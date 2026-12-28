@@ -37,7 +37,14 @@ const mix = (a: Fingers, b: Fingers, t: number): Fingers => {
 /** Below the picture, in view space: where the hand sets out from and goes back to. Then how it holds the canister on the way: which way
  *  the fuse points, and the fingers. */
 const TURNED = 0.65;
-const FROM = new V(-0.13, -0.5, -0.24), BACK = new V(-0.24, -0.52, -0.14), NOSE = new V(0.3, 0.72, -0.62).normalize(), FINGERS = new V(0.75, 0.1, 0.3);
+const FROM = new V(-0.14, -0.47, -0.26), BACK = new V(-0.24, -0.52, -0.14);
+/** The hand as it carries a canister: its back square to the base, fingers up one side. */
+function frame(nose: THREE.Vector3, fingers: THREE.Vector3) {
+  const back = nose.clone().normalize().negate(), y = fingers.clone().addScaledVector(back, -fingers.dot(back)).normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V().crossVectors(y, back), y, back));
+}
+/** On the way up it stands on the open palm like a bottle. On the way down the hand is empty, palm to the floor. */
+const CARRIED = frame(new V(0.42, 0.88, -0.2), new V(0.25, 0.25, -1)), LEAVING = frame(new V(0.35, -0.7, -0.6), new V(0.35, 0.3, -0.85));
 
 /** Cold air a hand from the eye: torn wisps that turn and thin out. Each puff's `color` carries its own shape, turn and brightness. */
 function wisps(puffs: PointSystem) {
@@ -64,7 +71,7 @@ export class QuenchHands {
   private puff = 0; private trail = 0;
   /** the last pose, for a hand that has to leave in the middle of something */
   private last: ReloadPose['hand'] = null;
-  private was = new V(); private wasNose = new V(); private wasFingers = new V();
+  private was = new V();
 
   constructor(camera: THREE.Object3D, mats: ReturnType<typeof suitMaterials>, flasks: FlaskMaterials) {
     const arm = (side: number) => {
@@ -129,42 +136,45 @@ export class QuenchHands {
     const nose = new V(0, 0, -1).transformDirection(barrel.matrixWorld);
     const fingers = seat.clone().sub(new V(-0.24, -0.4, 0.02)).normalize();
     fingers.addScaledVector(nose, -fingers.dot(nose)).normalize().applyAxisAngle(nose, TURNED);
-    const w = hand.carry, base = seat;
+    const w = hand.carry, base = seat, turn = frame(nose, fingers);
     if (w < 1) {
       base.lerpVectors(FROM, seat, w);
       const bow = Math.sin(Math.PI * w);
       base.x -= 0.035 * bow; base.y += 0.05 * bow; base.z += 0.03 * bow;
-      const turn = smoothstep(w, 0.25, 1);
-      nose.lerpVectors(NOSE, nose.clone(), turn).normalize();
-      fingers.lerpVectors(FINGERS, fingers.clone(), turn);
+      turn.slerpQuaternions(CARRIED, turn.clone(), smoothstep(w, 0.3, 1));
     }
     if (hand.leave > 0) { // straight back off the button first, then down and away
       base.addScaledVector(nose, -0.05 * smoothstep(hand.leave, 0, 0.25));
       base.lerp(BACK, smoothstep(hand.leave, 0.12, 1));
-      fingers.lerp(FINGERS, smoothstep(hand.leave, 0.2, 0.9));
-      nose.lerp(NOSE, 0.6 * smoothstep(hand.leave, 0.2, 1)).normalize();
+      turn.slerp(LEAVING, smoothstep(hand.leave, 0.1, 0.9));
     }
     base.y -= 0.34 * gone * gone; base.x -= 0.06 * gone;
-    fingers.addScaledVector(nose, -fingers.dot(nose)).normalize();
     if (this.trail === 0) this.was.copy(base);
 
     // The hand from the canister: its back is square to the base, and the base stands CUP_AT up the palm.
-    const back = nose.clone().negate(), across = new V().crossVectors(fingers, back);
+    const across = new V(1, 0, 0).applyQuaternion(turn), back = new V(0, 0, 1).applyQuaternion(turn);
+    fingers.set(0, 1, 0).applyQuaternion(turn); nose.copy(back).negate();
     const socket = base.clone().addScaledVector(fingers, (HAND.seat - CUP_AT) * S).addScaledVector(back, -0.006 * S);
     this.leftSolved = solveArm(-1, { socket, axis: across, radius: 0, flat: back });
     drawArm(this.left, this.leftSolved);
     this.left.shapeTo(mix(mix(PALM, CUP, hand.grip), LOOSE, smoothstep(hand.leave, 0.1, 0.7)));
 
+    // A wrist at its limit tilts the hand. On the way up the canister goes with the hand; at the chamber the hand goes with the canister.
+    const { orientation, wrist } = this.leftSolved, off = 1 - smoothstep(w, 0.8, 1);
+    if (off > 0) {
+      const palm = new V(0, (CUP_AT - HAND.wrist) * S, -(HAND.palm + 0.002) * S).applyQuaternion(orientation).add(wrist);
+      base.lerp(palm, off); nose.lerp(new V(0, 0, -1).applyQuaternion(orientation), off).normalize();
+    }
     this.held.position.copy(base).addScaledVector(nose, FLASK.base * GUN.scale);
     this.held.quaternion.setFromUnitVectors(new V(0, 1, 0), nose);
     // Cold air falls off it, and hangs along the way it came.
     if (hand.holding) {
       const from = this.trail === 0 ? 0 : this.was.distanceTo(base);
-      this.trail += dt * 34 + from * 90;
+      this.trail += (dt * 26 + from * 70) * (1 - smoothstep(w, 0.9, 1));
       for (; this.trail > 1; this.trail--) {
         const at = this.was.clone().lerp(base, Math.random()).addScaledVector(nose, rnd(0.01, 0.12) * GUN.scale);
         at.x += rnd(-0.02, 0.02); at.y += rnd(-0.02, 0.01);
-        this.spawn(at, new V(rnd(-0.03, 0.03), rnd(-0.12, -0.03), rnd(-0.02, 0.03)), rnd(0.018, 0.034), rnd(0.35, 0.7), 0.06, 0.13, light);
+        this.spawn(at, new V(rnd(-0.03, 0.03), rnd(-0.12, -0.03), rnd(-0.02, 0.03)), rnd(0.018, 0.034), rnd(0.3, 0.6), 0.06, 0.1, light);
       }
       this.trail = Math.max(this.trail, 0.01);
     }

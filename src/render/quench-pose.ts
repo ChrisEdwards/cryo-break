@@ -50,6 +50,7 @@ const TWIST: readonly Key[] = [[0, 0], [0.05, 0], [B.drop, 0.42, 'hit'], [B.shut
 /** The canister going in, from its seat: metres back along the chamber. It stops 9 mm proud, and the breech drives it home. */
 const PROUD = 0.009;
 const FEED: readonly Key[] = [[0.7, 0.16], [0.77, 0.125], [B.shove, 0.1], [B.seat, PROUD, 'hit'], [B.shut - 0.03, PROUD], [B.shut, 0, 'hit']];
+const MIST: readonly Key[] = [[B.drop, 0.3], [B.drop + 0.04, 1], [B.drop + 0.16, 0.9], [B.reach, 0.32], [B.shove - 0.04, 0.22], [B.seat, 0]];
 const EJECT: readonly Key[] = [[B.eject - 0.035, 0], [B.eject, 0.012], [B.eject + 0.05, 0.12]];
 
 // ---- the left hand
@@ -96,6 +97,6 @@ export function reloadPose(since: number, idle = Infinity, slack = 0): ReloadPos
       ? { carry: curve(CARRY, t), leave: curve(LEAVE, t), feed: curve(FEED, t), grip: curve(GRIP, t), holding: t < B.seat }
       : null,
     // cold air rolling out of the open breech
-    mist: done ? 0 : clamp((t - B.drop) / 0.04) * (1 - clamp((t - B.drop - 0.16) / 0.3) * 0.82) * (t < B.shut ? 1 : 0),
+    mist: done || t < B.drop ? 0 : curve(MIST, t),
   };
 }

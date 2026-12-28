@@ -325,27 +325,32 @@ export const QUENCH_SHUT: QuenchParts = { hinge: 0, jacket: 0, twist: 0, flask: 
 let liquid: THREE.CanvasTexture | null = null;
 /** Liquid nitrogen behind frosted glass: bright where it boils, dark in the folds. */
 function nitrogen() {
-  const m = new THREE.MeshStandardMaterial({ color: 0x0a2733, roughness: 0.16, metalness: 0, emissive: 0x7fe6ff, emissiveIntensity: 0.85 });
+  const m = new THREE.MeshStandardMaterial({ color: 0x0a2733, roughness: 0.16, metalness: 0, emissive: 0x9cecff, emissiveIntensity: 1.7 });
   if (typeof document === 'undefined') return m;
   if (!liquid) {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
+    const S = 256, c = document.createElement('canvas');
+    c.width = c.height = S;
     const x = c.getContext('2d')!;
-    x.fillStyle = '#2b6f86';
-    x.fillRect(0, 0, 128, 128);
+    x.fillStyle = '#1d5a72';
+    x.fillRect(0, 0, S, S);
     x.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 90; i++) {
-      const u = (i * 47.3) % 128, v = (i * 83.7) % 128, r = 5 + ((i * 29) % 17);
-      for (const [a, b] of [[0, 0], [128, 0], [-128, 0], [0, 128], [0, -128]] as const) {
-        const g = x.createRadialGradient(u + a, v + b, 0, u + a, v + b, r);
-        g.addColorStop(0, i % 3 ? 'rgba(70,150,170,.26)' : 'rgba(205,250,255,.42)');
+    // folds of boiling liquid, drawn out along the glass, then the bubbles in it
+    for (let i = 0; i < 260; i++) {
+      const u = (i * 97.3) % S, v = (i * 61.7) % S, bubble = i > 90, r = bubble ? 1.5 + ((i * 7) % 5) : 16 + ((i * 29) % 34);
+      for (const a of [0, S, -S]) {
+        const g = x.createRadialGradient(0, 0, bubble ? r * 0.45 : 0, 0, 0, r);
+        g.addColorStop(0, bubble ? 'rgba(190,245,255,.3)' : i % 4 ? 'rgba(40,120,150,.22)' : 'rgba(170,240,255,.3)');
         g.addColorStop(1, 'rgba(0,0,0,0)');
+        x.setTransform(1, 0, 0, bubble ? 1 : 1.7, u + a, v);
         x.fillStyle = g;
-        x.fillRect(u + a - r, v + b - r, 2 * r, 2 * r);
+        x.fillRect(-r, -r, 2 * r, 2 * r);
       }
     }
+    x.setTransform(1, 0, 0, 1, 0, 0);
     liquid = new THREE.CanvasTexture(c);
     liquid.wrapS = liquid.wrapT = THREE.RepeatWrapping;
+    liquid.repeat.setScalar(1 / 3); // kit shapes repeat three times
+    liquid.anisotropy = 4;
     liquid.colorSpace = THREE.SRGBColorSpace;
   }
   m.emissiveMap = liquid;
