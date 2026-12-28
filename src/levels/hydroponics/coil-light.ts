@@ -45,9 +45,19 @@ export function lightCoilVault(b: LevelBuilder) {
   b.lamp([lx, ly - 0.15, lz], WORK, 30, 9);
   p.place(b, [0, 0, 0]);
 
-  // The amber lamp on the valve: the one warm thing in the room, seen from the pit and from the top door.
+  // Amber on the valve, down at the bottom: the one warm thing in the room, seen from both doors. A work lamp over the wheel,
+  // and a flood under the end of the bridge that throws a cone of light down the shaft to it.
   const [vx, , vz] = DRAIN_WHEEL;
-  b.lamp([vx, VALVE_LANDING + 2.42, vz - 0.42], WORK, 34, 11);
+  b.lamp([vx, COIL_PIT + 2.42, vz - 0.42], WORK, 26, 11);
+  const flood: V3 = [72.95, VALVE_LANDING - 0.55, -23.2], down = new THREE.Vector3(vx, COIL_PIT, vz - 0.5).sub(new THREE.Vector3(...flood)), reach = down.length();
+  const hood = new Part();
+  hood.add('castDark', turn([[0.21, -0.2], [0.23, -0.2], [0.23, 0.02], [0.15, 0.16], [0.05, 0.2], [0, 0.2]], 24), { frost: 0.3 });
+  hood.lens(turn([[0, -0.08], [0.12, -0.06], [0.19, -0.02]], 24, { soft: true }), WORK, 9);
+  const q = new Part();
+  q.mergeAt(hood, new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), down.normalize())).setPosition(...flood));
+  strut(q, [72.6, VALVE_LANDING - 0.3, -23.2], flood, 0.05, 0.07, 'castGrey', { frost: 0.3 });
+  q.place(b, [0, 0, 0]);
+  b.lamp(flood, WORK, 420, reach * 1.6, { spot: { dir: down.toArray(), angle: 0.27, len: reach + 1, beam: 0.05, motes: true } });
   // What the crown's lenses and the standby panels give back.
   b.lamp([DOME[0] - 3, CROWN - 6.5, DOME[1] + 1], 0xdcebf2, 110, 30);
   // The ducts' mouths: work lights on the lamp ring's far side.

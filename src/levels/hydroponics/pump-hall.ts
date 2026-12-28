@@ -133,6 +133,10 @@ export function buildPipeMouth(b: LevelBuilder, { tail, lip }: { tail: V3; lip: 
     for (const side of [-1, 1]) blockMesh(b, 'cover', pose(new THREE.BoxGeometry(0.28, 1.65, run - 0.18), side * 1.04, -0.08));
   });
   portHousing(run, tag).place(b, lip, yaw);
+  // A bolted, dished end: one of them stands clear of the wall, and you can walk round behind it.
+  b.geo('gunmetal', pose(new THREE.CylinderGeometry(1.14, 1.14, 0.12, 36).rotateX(Math.PI / 2), 0, 0, -run / 2 - 0.02));
+  b.geo('steel', pose(new THREE.SphereGeometry(0.96, 32, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2).scale(1, 1, 0.3), 0, 0, -run / 2 - 0.08));
+  for (let i = 0; i < 16; i++) b.geo('steel', pose(new THREE.CylinderGeometry(0.036, 0.036, 0.06, 6).rotateX(Math.PI / 2), Math.cos(i * 0.3927) * 1.05, Math.sin(i * 0.3927) * 1.05, -run / 2 - 0.11));
   buildPipePort(b, { tail, lip });
 }
 

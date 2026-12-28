@@ -12,7 +12,7 @@ const deck = (x, z) => [x, W.TENDING_DECK, z], rim = (x, z) => [x, P.PUMP_FLOOR,
 const lines = {
   pipe: 'See that pipe? It goes straight up to the Foundry.', card: "But the doors need a keycard. There's one down there.",
   opens: 'That card opens both doors. Either way gets you to the valves.',
-  drain: "There's the drain valve. Up on the landing.", supply: "There's the supply valve. Middle of the ice.",
+  drain: "There's the drain valve. Bottom of the pit.", supply: "There's the supply valve. Middle of the ice.",
   eels: "That's not water. Something's in the pipes.", pumpNext: 'One down. Pump hall next.', coilNext: 'One down. Coil vault next.',
   count: 'Fourteen seventy-two.', both: "That's both. Back to the tower hall.",
   locked: 'There is no rest for you up there, Engineer.', won: "Pipe's empty. Door's open. Inside, quick, before the heat gets out.",
@@ -123,11 +123,14 @@ function die(point, label) {
 }
 
 const valveCoil = () => {
-  run([C.DRAIN_APPROACH]);
+  run(C.DRAIN_PATH.slice(1));
   turn(C.DRAIN_WHEEL, R.DRAIN_OPEN);
   // Down the climb and back, so the perches are always joined by a ramp.
-  clear(C.COIL_FIGHT_CLEAR, [C.DRAIN_APPROACH, ...C.COIL_CLIMB.slice(1, 12).reverse(), ...C.COIL_CLIMB.slice(2, 12)]);
+  clear(C.COIL_FIGHT_CLEAR, [C.DRAIN_APPROACH, ...C.DRAIN_PATH.slice(1, -1).reverse(), ...C.COIL_CLIMB.slice(0, 12)]);
   p.step(4);
+  // Leaves the player at the low door, whichever perch the fight ended on.
+  if (player.pos.y < C.COIL_LOW_CHECKPOINT[1] - 1) run([...C.DRAIN_PATH].reverse());
+  else run(C.COIL_CLIMB.slice(0, 1 + C.COIL_CLIMB.reduce((best, q, i) => (player.pos.distanceTo(new V(...q)) < player.pos.distanceTo(new V(...C.COIL_CLIMB[best])) ? i : best), 0)).reverse());
 };
 const valvePump = () => {
   turn(P.VALVE, R.SUPPLY_SHUT);
@@ -162,11 +165,11 @@ check(near(C.COIL_HIGH_CHECKPOINT), 'The vault did not take its upper checkpoint
 p.step(0.2);
 await shot('ring-coil-from-lane');
 hear('drain', 8);
-run(C.COIL_CLIMB.slice(10, 13).reverse());
+run(C.COIL_CLIMB.slice(0, 14).reverse());
 check(flowing() === 0, 'The drain line ran before the drain was opened');
 valveCoil();
 // Back up for a listen: with the supply still open the line runs full and steady, and nothing gurgles.
-run([...C.COIL_CLIMB.slice(10), C.JACKET_ENTRY, ...J.LANE_ROUTE.slice(9, 14).reverse()]);
+run([...C.COIL_CLIMB, C.JACKET_ENTRY, ...J.LANE_ROUTE.slice(9, 14).reverse()]);
 p.step(5);
 check(flowing() > 6 && water.length === 0, 'The fed drain line is not running steadily');
 run([...J.LANE_ROUTE.slice(9, 14), C.JACKET_ENTRY, ...C.COIL_CLIMB.slice(11).reverse()]);
@@ -237,11 +240,11 @@ hear('coilNext');
 check(log.at(-1) === lines.coilNext, `Wrong line after the first valve: ${JSON.stringify(log)}`);
 run([rim(170.6, -69.4), rim(170, -66.5), rim(172.6, -61.5), rim(174, -55), rim(179.2, -49), rim(178, -45.5), shelf(168, -45.5), shelf(166, -45.5), shelf(165, -48), ...coilToPump.slice(6).reverse()]);
 clear(G.GALLERY_FIGHT_CLEAR, G.GALLERY_ROUTES[0].slice(0, 3));
-run([...coilToPump.slice(0, 6).reverse(), G.COIL_ENTRY, ...C.COIL_CLIMB.slice(0, 11)]);
+run([...coilToPump.slice(0, 6).reverse(), G.COIL_ENTRY, C.COIL_LOW_CHECKPOINT]);
 valveCoil();
 hear('both');
 check(log.at(-1) === lines.both && game.objectiveText().startsWith('Climb to the Jacket Lane'), `Wrong ending in the vault: ${JSON.stringify(log)}`);
-run([...C.COIL_CLIMB.slice(10), C.JACKET_ENTRY, ...J.LANE_ROUTE.slice(9, 14).reverse()]);
+run([...C.COIL_CLIMB, C.JACKET_ENTRY, ...J.LANE_ROUTE.slice(9, 14).reverse()]);
 check(near(J.LANE_COIL_CHECKPOINT), 'The lane did not take a checkpoint at its vault end');
 const loops = flowing();
 die(J.LANE_COIL_CHECKPOINT, 'Lane');

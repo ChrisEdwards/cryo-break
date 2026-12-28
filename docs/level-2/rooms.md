@@ -44,7 +44,7 @@ The route, pumps first. Coils first runs 08, 07, 06, 05 and the header stair ins
 | Header stair | passage | 1 | nothing: a lull | 5 wide | +5 |
 | 05 Pump Hall | arena | 4 | Eels, the ice floor breaks | 50 × 65, 18 high | −3, 0, +5 |
 | 06 Brine Gallery | choke point, then quiet | 1 | frost curtain | 80 long, 7–18 wide, 4 high | −3 |
-| 07 Coil Vault | climb | 2 | the drain valve, in plain sight on the landing | 41 × 43, 24 high | −3 to +5 |
+| 07 Coil Vault | climb | 2 | the drain valve, lit amber at the bottom of the pit | 41 × 43, 24 high | −3 to +5 |
 | 08 Jacket Lane | quiet passage | 1 | way into the Seed Archive | 55 long, 6 wide | +5 |
 | 10 Seed Archive | hidden area, optional | 0 | climb secret | 23 × 25, 7 high | +5 |
 | 04 Tower Hall, again | stronghold | 5 | the same room icing over; all three lessons at once | as above | +5, 0, −5 |
@@ -355,7 +355,7 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 **Built**
 - **The pumps** (`pump-machines.ts`): teal volute, pale finned motor, so they stand off the sage wall. A spot from over the landing lights the motor heads as you walk in. P-1's riser stands behind it, out of that view.
 - **The shell** (`pump-architecture.ts`, `pump-works.ts`): ribs curve through true mitres into a compression ring, a sealed roof and a travelling crane. Lettuce racks with white and rose strips ring the wall.
-- **The ice** (`pump-ice.ts`): the section that gives way is paler, with white cracks along the slabs' own edges and the shelf's struts showing below.
+- **The ice** (`pump-ice.ts`): the section that gives way is paler, with white cracks along the slabs' own edges, an overcharge pickup in the middle, and the shelf's struts showing below. It breaks once ([the fight](#05-pump-hall)): cracks run out from whoever is crossing (`ice-cracks.ts`), the slabs sag, then tilt and go down into the slush (`ice-break.ts`). `ice-fall.ts` decides when, `T.iceFall` how fast.
 - **The shelf** (`pump-shelf.ts`): a strut grid under the glowing ice. Raft shadows let a fifth of the green through.
 - **Wet decks** mirror every lantern and strip (`reflectLamps`).
 
@@ -363,11 +363,13 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 
 **The fight (intensity 4)**
 - Crawlers hold the rim when you arrive.
-- Turning the valve is loud: Eels burst from three pipes, and a marked section of ice gives way onto the shelf below. Now there's a hole in the arena and a lower level to use. It is the level's one breakable ice section, with pooled debris.
+- You work the valve from the north, facing the ice. Turning it is loud: the first Eel bursts from the pipe across the lake, rears at the ice's edge until you are looking, then comes at you over it. The ice gives way under it (decision 254). It lies stunned on the shelf for `T.iceFall.stunned` seconds: free shots from the edge. The other two pipes follow.
+- **Cross the ice first** for the overcharge and it is you who falls: about half a second of cracks, no damage, a ramp out at either end. The Eel then comes round another way.
+- Now there's a hole in the arena and a lower level to use. It is the level's one breakable ice section.
 - **Coming the other way,** from the gallery, you walk in below the ice and see the robots' shapes moving on top of it.
 - **Why not fight from the door:** the valve is on the island in the middle, and turning it starts the main fight. Pump casings screen the high entrance.
 
-**From the older design, not reviewed:** keep the first Eel outlet across the basin, clear of the entry lane and of the ice that falls. The ramp should be reachable from both the hole and the rim.
+**From the older design, not reviewed:** the ramp should be reachable from both the hole and the rim.
 
 **Prove in the blockout:** entering from below, as well as from the stair.
 
@@ -401,14 +403,15 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 
 **Space** (41 × 43 m, 24 m high, floors from −3 to +5)
 - A walkway climbs 8 m round the walls.
-- The valve is in plain sight on the middle landing, at +2. You can reach it from the top or the bottom.
+- The valve is at the bottom of the pit, at −7, on the foot of the irrigation main, under an amber flood. From either door you see its amber light; the wheel itself comes into view at the rail, a few steps in. Take the ramp by the gallery door, or jump the rail.
+- The middle landing, at +2, is the way to the Jacket Lane and a place to shoot from, with cells at its end.
 
-**The fight (intensity 2):** a few crawlers clinging to the ice, up high, are in the way. Freeze the one over the pit and it drops.
+**The fight (intensity 2):** three crawlers cling to the ice, up high. The one by your door drops as you come in. Turning the wheel sends the water roaring up the glass beside you and wakes the other two, so you fight your way up and out. Freeze the one over the pit from the landing first and it falls and shatters.
 
 **Built** (`coil-vault.ts` calls the `coil-*.ts` files)
 - **The hero** is three hanging racks (`src/render/coil-ice.ts`): fat bars of frost with dark coil between, bare copper headers at the corners, icicles. Hard white projectors in the crown rake down them. Someone left a lead lamp inside the middle one, so its icicles glow amber.
 - **Shell** (`coil-shell.ts`): pale wall in stages, sage only at the service level; a dome of quilted foil on pale ribs; two ducts bringing the garden's wet air, one taking it out dry.
-- **Plant** (`coil-plant.ts`): ring main under the dome → racks → gutters → sump → irrigation main → drain, with the refrigerant skid at the north wall and brine and drain mains round the pit. Two bursts have frozen down the wall.
+- **Plant** (`coil-plant.ts`): ring main under the dome → racks → gutters → sump → irrigation main → drain, with the refrigerant skid at the north wall and brine and drain mains round the pit. The drain leaves the valve by a length of glass (`coil-drain.ts`) that fills as you turn the wheel. Two bursts have frozen down the wall.
 - **Colour is a guide.** Amber: the drain valve, the doors, and the two ramps out of the pit. Jade: panels on standby. Rose: the three lamps that kept the ducts clean.
 - **Rails** stop you and the robots, and let shots through. You can vault all of them into the pit.
 - **Cost at high quality, shadows apart:** `cv1` 490,000 triangles and 206 draws, `cv2` 475,000 and 141. The dearest view, west across the pit (spot `coil-west-turn`), is 656,000 and 220. Racks are 60,000 to 160,000 of that.

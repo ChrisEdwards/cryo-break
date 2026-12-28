@@ -1,7 +1,7 @@
 // npm run playtest -- hydroponics --hud --run scripts/playtests/coil-vault.js
 const {
   COIL_CLIMB, COIL_FIGHT_CLEAR, COIL_HIGH_CHECKPOINT, COIL_LOW_CHECKPOINT, COIL_PIT, COIL_TOP, COIL_VAULT,
-  DRAIN_APPROACH, DRAIN_WHEEL, DROP_COOLANT, EAST_RECOVERY, JACKET_SILL, PIT_HANGER, RACKS, VALVE_LANDING,
+  DRAIN_APPROACH, DRAIN_PATH, DRAIN_WHEEL, DROP_COOLANT, EAST_RECOVERY, JACKET_SILL, PIT_HANGER, RACKS, VALVE_LANDING,
 } = await import('/src/levels/hydroponics/coil-layout.ts');
 const {
   BAY_CRAWLERS, COIL_ENTRY, COIL_GALLERY_CHECKPOINT, COIL_SILL, GALLERY_COUNT_SEEN, GALLERY_FIGHT_CLEAR,
@@ -11,7 +11,7 @@ const { DRAIN_OPEN, PUMP_FIGHT_CLEAR, SUPPLY_SHUT } = await import('/src/levels/
 
 const check = (ok, message) => { if (!ok) throw new Error(message); };
 const lines = {
-  entry: "There's the drain valve. Up on the landing.",
+  entry: "There's the drain valve. Bottom of the pit.",
   supplyNext: 'One down. Pump hall next.',
   drainNext: 'One down. Coil vault next.',
   both: "That's both. Back to the tower hall.",
@@ -103,7 +103,8 @@ for (const fromHigh of [false, true]) {
 
   const dropView = [64, VALVE_LANDING, -20.9];
   const climb = fromHigh ? COIL_CLIMB.slice(10).reverse() : COIL_CLIMB.slice(0, 11);
-  const sentries = roster.filter((unit) => unit !== pitCrawler);
+  // Only the one by your door drops on the way in. The water wakes the others.
+  const sentries = [roster[fromHigh ? 2 : 0]];
   for (const point of climb) {
     walk([point]);
     shootVisible(0.9, sentries);
@@ -125,12 +126,16 @@ for (const fromHigh of [false, true]) {
   p.step(0.93);
   check(pitCrawler.pos.y < COIL_PIT + 0.2, `The frozen crawler did not reach the sump floor: ${pitCrawler.pos.toArray()}`);
 
-  if (!fromHigh) {
-    // Over the rail alongside the crawler, then take the low recovery ramp out on foot.
+  // Over the rail alongside the crawler.
+  function dropIn() {
     walk([[59.4, VALVE_LANDING, -22.6]]);
     aim([59.4, player.eye().y, -10]);
     for (let i = 0; i < 180 && player.pos.y > COIL_PIT + 0.3; i++) p.step(1 / 60, { keys: player.pos.z > -21.6 && player.pos.y > VALVE_LANDING - 0.3 ? ['KeyW', 'Space'] : ['KeyW'] });
     walk([[59.4, COIL_PIT, -18.9]]);
+  }
+  if (!fromHigh) {
+    // Then take the low recovery ramp out on foot.
+    dropIn();
     walk([[59.4, COIL_PIT, -16.3], EAST_RECOVERY.low, EAST_RECOVERY.high,
       [75.4, COIL_LOW_CHECKPOINT[1], -16.3], COIL_LOW_CHECKPOINT]);
     check(player.pos.y > COIL_PIT + 3.8, 'The player could not walk out of the sump');
@@ -139,7 +144,12 @@ for (const fromHigh of [false, true]) {
     check(pitCrawler.pos.y >= COIL_LOW_CHECKPOINT[1] - 0.1, `The thawed crawler stayed in the sump: ${positions()}`);
     walk(COIL_CLIMB.slice(1, 12));
   }
-  walk([DRAIN_APPROACH]);
+  check(roster[fromHigh ? 0 : 2].suspended, 'The far crawler must cling on until the water wakes it');
+  if (fromHigh) {
+    dropIn();
+    walk([[59.4, COIL_PIT, -21]]);
+  } else walk([...COIL_CLIMB.slice(0, 12)].reverse());
+  walk(fromHigh ? DRAIN_PATH.slice(-2) : DRAIN_PATH.slice(1));
   aim([DRAIN_WHEEL[0], DRAIN_WHEEL[1] + 0.08, DRAIN_WHEEL[2] - 0.24]);
   p.step(1.8, { keys: ['KeyE'] });
   check(!game.flags.has(DRAIN_OPEN), 'The drain latched before a full hold');
@@ -153,8 +163,11 @@ for (const fromHigh of [false, true]) {
   check(water().length === 1, 'The valve did not start a single positional runoff emitter');
 
   p.step(1 / 60, { keys: ['Digit2'] });
-  // Fight at the landing and along the catwalk. Retreats and changes of height expose different firing angles.
-  shootVisible(2);
+  // Up and out: fight at the valve, then up the ramp and along the catwalk.
+  await shot(fromHigh ? 'coil-water-high' : 'coil-water-low');
+  shootVisible(4);
+  for (const point of DRAIN_PATH.slice(0, -1).reverse()) { walk([point]); shootVisible(1); }
+  walk(COIL_CLIMB.slice(1, 12));
   for (const point of COIL_CLIMB.slice(2, 12).reverse()) {
     if (live().length === 0) break;
     walk([point]);

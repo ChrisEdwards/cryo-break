@@ -3,7 +3,8 @@
 // main and out by the drain. Every pipe here starts and ends at something.
 import * as THREE from 'three';
 import type { LevelBuilder } from '../../game/level';
-import { COIL_PIT, COIL_PLAN, DRAIN_OUT, DRAIN_WHEEL, RACKS, RACK_TOPS, SKID, SUMP, SUMP_HEIGHT } from './coil-layout';
+import { COIL_PIT, COIL_PLAN, DRAIN_OUT, DRAIN_GLASS, DRAIN_MAIN, RACKS, RACK_TOPS, SKID, SUMP, SUMP_HEIGHT, VALVE_LANDING,
+} from './coil-layout';
 import { DOME, domeY, SPRING, strut, WORK } from './coil-shell';
 import { fringe, glaze, skirt } from '../kit/ice';
 import { bulkhead } from '../kit/fixtures';
@@ -97,22 +98,21 @@ export function buildRackGear(b: LevelBuilder) {
 
 /** The irrigation main, down through the vault from the garden to its drain, and the drain's way out to the Jacket Lane. */
 export function buildDrain(b: LevelBuilder) {
-  const [vx, vy, vz] = DRAIN_WHEEL, z = vz + 1.14, p = new Part(), r = 0.4;
+  const [vx, z] = DRAIN_MAIN, vy = VALVE_LANDING + 1.35, p = new Part(), r = 0.4;
   pipe(p, [[vx, COIL_PIT + 0.16, z], [vx, domeY(vx, z) + 0.3, z]], r, { paint: 'pvcTeal', flange: 2.9, joint: 'castTeal', frost: 0.36, seg: 30 });
   p.add('castGrey', turn([[0, 0], [0.86, 0], [0.86, 0.05], [0.8, 0.09], [0.56, 0.11], [0.5, 0.2], [0.42, 0.22]], 28).translate(vx, COIL_PIT, z), { frost: 0.55 });
   for (let k = 0; k < 10; k++) p.add('stainless', hexBolt(0.028).rotateX(-Math.PI / 2).translate(vx + Math.cos(k / 5 * Math.PI) * 0.7, COIL_PIT + 0.095, z + Math.sin(k / 5 * Math.PI) * 0.7), {});
-  // Tee and gate where the valve takes it.
-  p.add('castTeal', ball(0.6, 26, 14).scale(1, 0.9, 1).translate(vx, vy, z), { frost: 0.3 });
+  // A made-up joint at the bridge.
   for (const y of [vy - 0.62, vy + 0.62]) flange(p, { at: [vx, y, z], dir: [0, 1, 0] }, r, { paint: 'castTeal', frost: 0.35 });
   // Lit level gauge up the column: it reads the main.
   sightGlass(p, [vx - 0.34, vy + 2.0, z - 0.4], 2.4, { yaw: Math.PI * 0.82, color: 0xa9efe2, strength: 3.2, fill: 0.93, frost: 0.2 });
   for (const y of [11.4, 14.6, 23, 26.4]) band(p, { at: [vx, y, z], dir: [0, 1, 0] }, r + 0.004, 0.16, 'white', 0.2);
   for (const [y, out] of [[21.9, [-0.2, 0, -1]], [13.2, [-0.5, 0, 1]]] as [number, V3][]) wrapLabel(p, { at: [vx, y, z], dir: [0, 1, 0] }, r, { kind: 'flow', text: RISER_MARK, w: 1.5, h: 0.24, color: 0x123f3a }, out);
   fringe(p, [vx - 0.4, vy - 0.75, z - 0.35], [vx + 0.4, vy - 0.75, z - 0.35], { max: 0.8, density: 12, cover: 0.8, seed: 3 });
-  // Below the gate: out to the east, up the end of the bridge and through the north wall to the lane.
+  // From the top of the glass beside the valve (`coil-drain.ts`): over to the end of the bridge, along it, and through the
+  // north wall to the lane.
   const [ox, oy, oz] = DRAIN_OUT, x = 73.05, low = 15.05;
-  const out = pipe(p, [[vx, low, z], [x, low, z], [x, low, -33.9], [x, oy, -33.9], [x, oy, -34.35], [ox, oy, -34.35], [ox, oy, oz - 0.05]], 0.27, { paint: 'pvcTeal', flange: 3, joint: 'castTeal', band: 'white', frost: 0.42, ice: 0.8, sweep: 1.7, seg: 22, label: { text: 'DRAIN TO JACKET LANE', every: 6, out: [-1, 0.15, 0] } });
-  p.add('castTeal', turn([[0.45, -0.42], [0.5, -0.4], [0.5, 0.4], [0.45, 0.42]], 28).translate(vx, low, z), { frost: 0.35 });
+  const out = pipe(p, [[DRAIN_GLASS.x, DRAIN_GLASS.y1, DRAIN_GLASS.z], [DRAIN_GLASS.x, low, DRAIN_GLASS.z], [x, low, DRAIN_GLASS.z - 1.6], [x, low, -33.9], [x, oy, -33.9], [x, oy, -34.35], [ox, oy, -34.35], [ox, oy, oz - 0.05]], 0.27, { paint: 'pvcTeal', flange: 3, joint: 'castTeal', band: 'white', frost: 0.42, ice: 0.8, sweep: 1.7, seg: 22, label: { text: 'DRAIN TO JACKET LANE', every: 6, out: [-1, 0.15, 0] } });
   for (const s of [5.6, 9.2, 12.8]) support(p, out.station(s), 0.27, { kind: 'hang', reach: 1.2, frost: 0.4 });
   p.place(b, [0, 0, 0]);
   b.physics_box([71.7, oy, -34.4], [0.8, 0.75, 0.4]);
@@ -173,7 +173,7 @@ export function buildSump(b: LevelBuilder) {
   p.add('castGrey', turn([[0, 0.05], [0.33, 0.05], [0.36, 0.03], [0.36, 0]].reverse() as unknown as V2[], 24).translate(mx, y + SUMP_HEIGHT + 0.01, mz), { frost: 0.4 });
   for (let i = 0; i < 8; i++) p.add('stainless', hexBolt(0.018).rotateX(-Math.PI / 2).translate(mx + Math.cos(i / 4 * Math.PI) * 0.29, y + SUMP_HEIGHT + 0.06, mz + Math.sin(i / 4 * Math.PI) * 0.29), {});
   // The reclaim line back to the foot of the main, laid in the gutter's shadow.
-  const z = DRAIN_WHEEL[2] + 1.14;
+  const z = DRAIN_MAIN[1];
   pipe(p, [[68.7, y + 0.36, -9.9], [69.6, y + 0.36, -9.9], [69.6, y + 0.36, z + 1.6], [70.4, y + 0.36, z + 0.75], [70.55, y + 0.36, z + 0.38]], 0.09, { paint: 'pvcTeal', joint: 'castGrey', flange: 2.2, frost: 0.4, ice: 0.18 });
   p.place(b, [0, 0, 0]);
 }

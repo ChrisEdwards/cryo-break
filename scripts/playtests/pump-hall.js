@@ -1,5 +1,5 @@
 // npm run playtest -- hydroponics --run scripts/playtests/pump-hall.js
-const { GALLERY_DOOR, GALLERY_OPEN, LOWER_CHECKPOINT, PUMP_ICE, PUMP_FLOOR, SHELF_FLOOR, VALVE } =
+const { GALLERY_DOOR, GALLERY_OPEN, ICE_MIDDLE, LOWER_CHECKPOINT, PUMP_ICE, PUMP_FLOOR, SHELF_FLOOR, SUPPLY_APPROACH, VALVE } =
   await import('/src/levels/hydroponics/pump-layout.ts');
 const { DRAIN_OPEN, SUPPLY_SHUT, PUMP_FIGHT_CLEAR } = await import('/src/levels/hydroponics/ring-valves.ts');
 const { COIL_FIGHT_CLEAR } = await import('/src/levels/hydroponics/coil-layout.ts');
@@ -36,19 +36,35 @@ requireThat(g.checkpoint.pos.distanceTo(new V(...LOWER_CHECKPOINT)) < 0.1, 'Reve
 aim(165.7, PUMP_FLOOR - 0.07, -55.6);
 await shot('gallery-under-ice');
 walkTo([165, SHELF_FLOOR, -48], [166, SHELF_FLOOR, -45.5], [168, SHELF_FLOOR, -45.5],
-  [178, PUMP_FLOOR, -45.5], [179.2, PUMP_FLOOR, -49], [174, PUMP_FLOOR, -55], [172, PUMP_FLOOR, -65.3]);
+  [178, PUMP_FLOOR, -45.5], [179.2, PUMP_FLOOR, -49], [174, PUMP_FLOOR, -55],
+  [172.6, PUMP_FLOOR, -61.5], [170, PUMP_FLOOR, -66.5], [170.6, PUMP_FLOOR, -69.4], SUPPLY_APPROACH);
 for (let i = 0; i < 480 && !g.flags.has(SUPPLY_SHUT); i++) {
-  aim(VALVE[0], VALVE[1] + 0.08, VALVE[2] + 0.24); // the grip walks you in, so keep looking at it
+  aim(VALVE[0], VALVE[1] + 0.08, VALVE[2] - 0.24); // the grip walks you in, so keep looking at it
   p.step(1 / 60, { keys: ['KeyE'] });
 }
 requireThat(g.flags.has(SUPPLY_SHUT), 'The supply valve did not latch with a held E');
 
 g.restartCheckpoint();
+player.yaw = Math.PI / 2;
 p.step(4);
 const ice = g.fracts.find((f) => f.def.id === PUMP_ICE);
 requireThat(player.pos.distanceTo(g.checkpoint.pos) < 1.1 && g.flags.has(DRAIN_OPEN) && g.flags.has(SUPPLY_SHUT),
   'Restart during the buildup lost the checkpoint or valve state');
-requireThat(ice.broken && crawlers().length >= 4 && g.enemies.some((e) => e.type === 'eel'), 'Restart during the buildup interrupted the ice break or the three pipe releases');
+requireThat(!ice.broken, 'The ice broke with nobody there to see it');
+// Back turned: the Eel waits at the edge. Come and look, and it sets off.
+player.yaw = Math.PI / 2;
+p.step(6);
+requireThat(!ice.broken, 'The first Eel did not wait for the player');
+const lake = [ICE_MIDDLE[0], PUMP_FLOOR, ICE_MIDDLE.at(-1)];
+p.pose(SUPPLY_APPROACH, lake);
+for (let i = 0; i < 60 * 12 && !ice.broken; i++) { aim(...lake); p.step(1 / 60); }
+requireThat(ice.broken, 'The ice did not break under the first Eel after a restart');
+await shot('ice-breaks-after-restart');
+g.restartCheckpoint();
+p.step(1);
+requireThat(ice.broken, 'A restart mended the ice');
+p.step(12);
+requireThat(crawlers().filter((e) => e.type === 'eel').length === 3, 'A restart lost one of the three Eels: ' + JSON.stringify(positions()));
 
 p.pose([165.8, SHELF_FLOOR, -54], [170, PUMP_FLOOR - 0.6, -56]);
 p.step(11);

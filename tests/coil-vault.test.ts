@@ -20,6 +20,7 @@ describe('Coil Vault progression', () => {
       flags, time: { now: 0 }, zone: { id: GALLERY }, player: { pos, dead: false },
       checkpoint: { pos: new Vector3(), yaw: 0 }, physics: {}, level: { sounds },
       handGear: { turned: vi.fn(() => 0) },
+      fx: { addTrauma: vi.fn() },
       spawnEnemy: vi.fn((_kind: string, at: Vector3) => ({
         pos: at.clone(), dead: false, suspended: false, hold: false, warp: vi.fn(),
       })),

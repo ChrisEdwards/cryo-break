@@ -4,11 +4,12 @@ import { coilIce } from '../../render/coil-ice';
 import { blockBox, blockIncline, blockMesh, blockWalls, slabGeometry } from '../shared/blockout';
 import {
   COIL_HIGH_CHECKPOINT, COIL_LOW_CHECKPOINT, COIL_PIT, COIL_PLAN, COIL_ROOF, COIL_TOP, COIL_VAULT,
-  DRAIN_WHEEL, DROP_COOLANT, EAST_RECOVERY, HIGH_FLIGHT, HIGH_WALK, JACKET_ENTRY, JACKET_OPEN, JACKET_SILL,
-  LOW_WALK, MIDDLE_WALK, RACK_TOPS, RACKS, SOUTH_FLIGHT, SOUTH_RECOVERY, SUMP, SUMP_HEIGHT, VALVE_LANDING, WEST_FLIGHT, WEST_TURN,
+  DRAIN_GLASS, DRAIN_MAIN, DRAIN_WHEEL, DROP_COOLANT, EAST_RECOVERY, HIGH_FLIGHT, HIGH_WALK, JACKET_ENTRY, JACKET_OPEN, JACKET_SILL,
+  LANDING_END, LOW_WALK, MIDDLE_WALK, RACK_TOPS, RACKS, SOUTH_FLIGHT, SOUTH_RECOVERY, SUMP, SUMP_HEIGHT, VALVE_LANDING, WEST_FLIGHT, WEST_TURN,
 } from './coil-layout';
 import { ARCHIVE } from './archive-layout';
 import { buildFrostFall } from './coil-air';
+import { buildDrainGlass } from './coil-drain';
 import { laneDoor } from './coil-door';
 import { buildFallenIce, buildFloorIce } from './coil-ice-floor';
 import { lightCoilVault } from './coil-light';
@@ -17,6 +18,7 @@ import { bySector, buildDome, buildShadowShell, buildWallLights, buildWalls } fr
 import { buildDecks, buildFloors, buildRails, buildValveStand } from './coil-walk';
 import { COIL_ENTRY, COIL_SILL, GALLERY, GALLERY_FLOOR, GALLERY_ROOF } from './gallery-layout';
 import { JACKET_LANE } from './jacket-layout';
+import { HAND_VALVE } from '../kit/hand-valve';
 import { collidersOnly } from '../kit/paint';
 import { HALL_FLOOR } from './tower-layout';
 
@@ -51,10 +53,14 @@ export function buildCoilVault(b: LevelBuilder) {
     recoveryRamp(b, SOUTH_RECOVERY);
     // A low coil foundation breaks up fire across the sump, clear of both ways out.
     blockMesh(b, 'cover', slabGeometry(SUMP, COIL_PIT + SUMP_HEIGHT, SUMP_HEIGHT));
-    const [vx, , vz] = DRAIN_WHEEL, drainRun = COIL_ROOF - COIL_PIT - 0.18, [cx, cy, cz] = DROP_COOLANT;
-    blockBox(b, 'main', [vx - 0.52, VALVE_LANDING - 0.42, vz - 0.35], [vx + 0.52, VALVE_LANDING - 0.015, vz + 0.8]);
-    blockMesh(b, 'main', new CylinderGeometry(0.43, 0.43, drainRun, 12).translate(vx, COIL_PIT + drainRun / 2 + 0.16, vz + 1.14));
-    blockBox(b, 'interactive', [vx - 0.78, VALVE_LANDING, vz + 0.085], [vx + 0.78, VALVE_LANDING + 1.92, vz + 0.74]);
+    const [vx, , vz] = DRAIN_WHEEL, [mx, mz] = DRAIN_MAIN, pipeZ = vz + HAND_VALVE.behind, y = COIL_PIT, drainRun = COIL_ROOF - COIL_PIT - 0.18, [cx, cy, cz] = DROP_COOLANT;
+    blockMesh(b, 'main', new CylinderGeometry(0.43, 0.43, drainRun, 12).translate(mx, COIL_PIT + drainRun / 2 + 0.16, mz));
+    // The valve with its frame, the run to it from the main's foot, and the glass riser beyond.
+    blockBox(b, 'interactive', [vx - 0.78, y, vz + 0.085], [vx + 0.78, y + 1.15, vz + 0.74]);
+    blockBox(b, 'interactive', [vx - 0.2, y + 1.15, vz + 0.24], [vx + 0.2, y + 1.92, vz + 0.68]);
+    blockBox(b, 'main', [mx - 0.26, y, pipeZ - 0.24], [vx - 0.78, y + 0.98, pipeZ + 0.24]);
+    blockBox(b, 'main', [mx - 0.26, y, pipeZ + 0.24], [mx + 0.26, y + 0.98, mz - 0.4]);
+    blockBox(b, 'main', [vx + 0.78, y, pipeZ - 0.34], [DRAIN_GLASS.x + 0.34, DRAIN_GLASS.y1 + 0.3, pipeZ + 0.34]);
     blockBox(b, 'interactive', [cx - 0.47, cy - 0.29, -20.04], [cx + 0.47, cy, cz + 0.48]);
   });
   const [x, , z] = JACKET_ENTRY;
@@ -68,6 +74,9 @@ export function buildCoilVault(b: LevelBuilder) {
     b.live(coilIce({ plan, bottom, top: RACK_TOPS[i]!, seed: i + 3, clear: { x: hx, z: hz, r: 1.05 } }), [plan[0][0], COIL_PIT + 1, plan[0][1]]);
   });
   b.data.canisters.push(DROP_COOLANT);
+  const [lx, ly, lz] = LANDING_END;
+  b.data.pickups.push({ kind: 'cells', pos: [lx + 1, ly + 0.28, lz - 0.4], amount: 20 }, { kind: 'health', pos: [58.4, COIL_PIT + 0.28, -26.4], amount: 25 });
+  buildDrainGlass(b);
 
   // By hand: at the doors its walls reach into its neighbours' zone boxes.
   b.claim(COIL_VAULT, () => {

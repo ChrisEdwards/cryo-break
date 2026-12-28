@@ -1952,6 +1952,17 @@ export const SFX: Record<SfxName, SfxDef> = {
       debris(v, 0.06, 11, 0.7, 0.3); v.grains(14, 0, 0.4, 3000, 9000, 0.22, 0.3, 8);
     },
   },
+  drain_surge: {
+    gain: 1.2, minGap: 1, slap: 1,
+    run: (v) => {
+      // the gate lifts off its seat: the main kicks, and forty tonnes of water go up the glass beside you
+      thump(v, 0, 84, 26, 0.9, 1.2, 0.3); ring(v, 0.01, 96, 1.6, 0.36, 0.7); click(v, 0, 0.8, 1300);
+      v.noise({ dur: 2.8, g: 0.95, a: 0.14, kind: 'brown', filter: lp([260, 1500], 0.9), wet: 0.35 });
+      v.noise({ t: 0.05, dur: 2.6, g: 0.5, a: 0.3, kind: 'pink', filter: bp([520, 1700], 0.8), wet: 0.4 });
+      v.noise({ t: 0.1, dur: 1.5, g: 0.22, a: 0.08, filter: [hp(2600), bp([4200, 7000], 0.7)], wet: 0.4 });
+      for (let i = 0; i < 6; i++) { const t = 0.18 + i * 0.19 + rand(0, 0.06); thump(v, t, 120, 48, 0.22, 0.5 - i * 0.05, 0.3); ring(v, t, rand(130, 220), 0.5, 0.12, 0.6); } // it hammers up the riser
+    },
+  },
   eel_crash: {
     gain: 1.15, minGap: 0.3, slap: 1,
     run: (v) => {

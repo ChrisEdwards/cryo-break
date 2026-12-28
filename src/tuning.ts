@@ -185,6 +185,7 @@ export const T = {
     entryWait: 7,
     entryGrace: 5,
     dropSpacing: 1.1,
+    wakeDelay: 1, // s from the water's roar to the first of the crawlers it wakes
     hangWakeRange: 4.1,
     hangWakeTime: 5,
     drainCrack: 0.12, // fraction of wheel travel where the drain starts passing water
