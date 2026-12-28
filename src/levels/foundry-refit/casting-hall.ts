@@ -128,7 +128,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     openings,
     floor: 0,
     roof: 28,
-    style: foundryWall((edge) => (edge % 19 === 3 ? 'repair' : L.shell[edge][1] < -42 ? 'scorched' : 'clean'), { frames: false, block: 1.2 }),
+    style: foundryWall((edge) => (L.shell[edge][1] < -42 ? 'scorched' : edge % 19 === 3 ? 'repair' : 'clean'), { frames: false, block: 1.2 }),
   });
   vault(b);
   castingWheel(b);

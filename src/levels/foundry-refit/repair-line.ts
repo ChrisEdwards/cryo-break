@@ -1,3 +1,4 @@
+import { foundryDoorFrame } from '../kit/foundry-door';
 import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
 import { Kit } from '../../render/models';
@@ -6,7 +7,7 @@ import type { LevelBuilder } from '../../game/level';
 import { buildTitan, titanSkin } from '../../render/titan';
 import { T } from '../../tuning';
 import { Part } from '../kit/paint';
-import { box, rod, tube, turn, plate } from '../kit/shape';
+import { box, Faces, rod, tube, turn, plate } from '../kit/shape';
 import { deck } from '../kit/floor';
 import { runs, type Opening } from '../kit/run';
 import { foundryLamp } from '../kit/foundry-fittings';
@@ -122,7 +123,16 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     outline: L.repairOutline,
     levels: [-3, 0, 3],
   });
-  for (const s of surfaces) b.geo(floor, quads([...s.top, ...s.ramps, ...s.sides]));
+  for (const s of surfaces) {
+    b.geo(floor, quads([...s.top, ...s.ramps]));
+    // Keep the collision strip's end caps and outside, replacing only the exposed fascia.
+    const sides =
+      s === surfaces[1]
+        ? s.sides.filter((face) => !face.every(([x, , z]) => L.store.some(({ left }) => left[0] === x && left[1] === z)))
+        : s.sides;
+    b.geo(floor, quads(sides));
+  }
+  fascia(b);
   deck(b, floor, entry, 0);
   deck(b, floor, end, -3);
   deck(b, floor, L.loft, 3);
@@ -135,6 +145,10 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     rail.lamp(0, -0.85, 1.9, 0xe0edff, 66, 12);
     p.merge(rail, x, 1.89, z, PI / 2 - (a * PI) / 180);
   }
+  const [a, c] = L.bayEntry,
+    dx = c[0] - a[0],
+    dz = c[1] - a[1];
+  foundryDoorFrame(Math.hypot(dx, dz), 7, 'amber').place(b, [(a[0] + c[0]) / 2, -3, (a[1] + c[1]) / 2], -Math.atan2(dz, dx));
   // Open observation slot, closed on the three blind sides only.
   for (const y of [-2.23, 1.63])
     p.add(
@@ -245,4 +259,56 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
   p.merge(foundryLamp(), -77.5, 3, -107);
   p.place(b, [0, 0, 0]);
   b.live(new StrippedLoaders(), L.feet(L.repair(190, 56), 6));
+}
+
+// Each web follows the two actual ramp heights. The flange runs through the
+// slope breaks without a step or a lip above the walking surface.
+function fascia(b: LevelBuilder) {
+  const p = new Part(),
+    panels = new Faces();
+  for (let i = 1; i < L.store.length; i++) {
+    const a = L.store[i - 1],
+      c = L.store[i],
+      [x, z] = a.left,
+      [u, v] = c.left;
+    const w = Math.hypot(u - x, v - z),
+      yaw = -Math.atan2(v - z, u - x);
+    const bottom = -3.08;
+    panels.flat(
+      [x, bottom, z],
+      [u, bottom, v],
+      [u, c.y, v],
+      [x, a.y, z],
+      [
+        [0, 0],
+        [w, 0],
+        [w, c.y - bottom],
+        [0, a.y - bottom],
+      ],
+      [0.19, 0.19, 0.48, 0.48],
+    );
+    const h = a.y - bottom;
+    if (h > 0.42) {
+      const post = new Part();
+      post.add('steel', box(0.15, h - 0.16, 0.072, 0.008).translate(0, (a.y + bottom) / 2, 0.025));
+      for (let y = bottom + 0.32; y < a.y - 0.23; y += 0.87)
+        post.add(
+          'railSteel',
+          rod(0.043, 0.024, 8)
+            .rotateX(PI / 2)
+            .translate(0, y, 0.06),
+        );
+      p.merge(post, x, 0, z, yaw);
+    }
+    const fall = c.y - a.y;
+    p.add(
+      'railSteel',
+      box(Math.hypot(w, fall) + 0.02, 0.14, 0.13, 0.012)
+        .rotateZ(Math.atan2(fall, w))
+        .rotateY(yaw)
+        .translate((x + u) / 2, (a.y + c.y) / 2 - 0.09, (z + v) / 2),
+    );
+  }
+  p.add('castGrey', panels.build(), { wear: 0.81 });
+  p.place(b, [0, 0, 0]);
 }

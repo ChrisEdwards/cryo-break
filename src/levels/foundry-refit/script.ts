@@ -86,7 +86,7 @@ export class Casting {
     this.gate = shutter(g, L.gate, 12, 0, 'freight');
     this.dispatch = shutter(g, L.exit, 4, -3);
     this.blue = shutter(g, L.blue, 5, 0, 'blue');
-    this.amber = shutter(g, L.bayEntry, 7, -3, 'amberCard');
+    this.amber = shutter(g, L.bayEntry, 7, -3, 'amber');
     this.mouth = shutter(g, L.returning, 4, 0, 'service');
     this.seals = [shutter(g, L.issue, 4, 0, 'service')];
     this.cap = new Mesh(checkerUV(new CylinderGeometry(1.34, 1.34, 0.2, 24)), g.mats[blockoutMaterial('interactive')]);
