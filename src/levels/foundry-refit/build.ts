@@ -1,3 +1,4 @@
+import { ingotGallery } from './ingot-gallery';
 import { controlRoom } from './control-room';
 import { quenchChannel } from './quench-channel';
 import { loaderBay } from './casting-ports';
@@ -56,29 +57,25 @@ function approach(b: LevelBuilder) {
     },
   );
   zone(b, 'gallery', 'INGOT GALLERY', L.gallery, -3, 14, [-10, 2, 11], 1.72, ['control', 'crib', 'cast', 'channel', 'lift', 'loader', 'tunnel'], () => {
-    slab(b, L.gallery, 2, 'floor', 5.25, [L.plan(L.trench)]);
-    strip(b, L.trench, -3.3);
-    ceiling(b, L.gallery, 14);
-    walls(b, L.gallery, 2, 14, [
-      [L.stock, 2, 5.6],
-      [L.booth, 2, 5.8],
-    ]);
-    for (let a = -19; a <= 19; a += 4) {
-      const [x, z] = L.ingot(a, 77);
-      blockMesh(b, 'cover', new BoxGeometry(1.6, 7, 2.4).rotateY((a * Math.PI) / 180).translate(x, 5.5, z));
-    }
-    // The booth frames the only exit.
-    blockBox(b, 'main', [-75, 2, 16.4], [-72, 5, 16.8]);
-    blockBox(b, 'main', [-75, 5, 10.7], [-63, 5.35, 16.8]);
-    blockBox(b, 'interactive', [-63.8, 4.35, 10.8], [-63.3, 4.98, 16.4]);
-    lights(b, [
-      [-12, 8, 15],
-      [-25, 6, 16],
-      [-44, 6, 19],
-      [-56, 6, 17],
-      [-64, 4, 13],
-      [-69, 4, 14],
-    ]);
+    let gaps: Opening[] = [], surface!: ReturnType<typeof strip>;
+    collidersOnly(b, () => {
+      slab(b, L.gallery, 2, 'floor', 5.25, [L.plan(L.trench)]);
+      surface = strip(b, L.trench, -3.3);
+      ceiling(b, L.gallery, 14);
+      gaps = walls(b, L.gallery, 2, 14, [
+        [L.stock, 2, 5.6],
+        [L.booth, 2, 5.8],
+      ]);
+      for (let a = -19; a <= 19; a += 4) {
+        const [x, z] = L.ingot(a, 77);
+        blockMesh(b, 'cover', new BoxGeometry(1.6, 7, 2.4).rotateY((a * Math.PI) / 180).translate(x, 5.5, z));
+      }
+      // The booth frames the only exit.
+      blockBox(b, 'main', [-75, 2, 16.4], [-72, 5, 16.8]);
+      blockBox(b, 'main', [-75, 5, 10.7], [-63, 5.35, 16.8]);
+      blockBox(b, 'interactive', [-63.8, 4.35, 10.8], [-63.3, 4.98, 16.4]);
+    });
+    ingotGallery(b, gaps, surface);
   });
   zone(b, 'crib', 'TOOL CRIB', L.crib, 0, 6, [-69, 2, 9], 0, ['gallery', 'cast', 'control', 'repair', 'lift', 'loader', 'tunnel'], () => {
     // Cross sections span the full width to the fan wall.

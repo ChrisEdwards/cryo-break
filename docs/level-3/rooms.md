@@ -43,3 +43,13 @@ The planning table follows the cover box. Ten instrument stations follow the gla
 | --- | ---: | ---: | ---: | ---: | ---: |
 | CR1 · entrance | 171 | 236,222 | 196 | 243,288 | 10 / 2 |
 | CR2 · glass | 278 | 304,797 | 278 | 227,831 | 10 / 2 |
+
+## Ingot gallery · first pass
+
+Three instanced sections fill the ten racks. The ends face down the aisle, with open sides and local saw arcs. The low beam test dealt 0 / 22 / 22 damage for away / turn / stay. The ramp is darker than the reference.
+
+| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| IG1 · entrance | 146 | 368,555 | 170 | 378,005 | 10 / 2 |
+| IG2 · trench | 110 | 194,601 | 132 | 195,385 | 10 / 2 |
+| IG3 · stock | 123 | 238,021 | 152 | 260,923 | 10 / 2 |

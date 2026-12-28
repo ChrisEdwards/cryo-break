@@ -1,0 +1,253 @@
+import { BoxGeometry, CylinderGeometry, Group, InstancedMesh, MeshStandardMaterial, Object3D, Color } from 'three';
+import type { LevelBuilder, V3 } from '../../game/level';
+import { Part, hash } from '../kit/paint';
+import { box, rod, tube } from '../kit/shape';
+import { deck, floorPlan } from '../kit/floor';
+import { quads } from '../shared/blockout-round';
+import type { Opening } from '../kit/run';
+import { lining } from './lining';
+import type { strip } from './shell';
+import { gallery, ingot, plan, trench } from './layout';
+const { PI } = Math;
+
+// One lot per section, with the local end coordinates carried through instancing.
+function stock() {
+  const m = new MeshStandardMaterial({ metalness: 0.45, roughness: 0.41 });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = 'varying vec3 saw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsaw=position;');
+    s.fragmentShader =
+      'varying vec3 saw;\n' +
+      s.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+ float radius=length(saw.xy-vec2(.71,-1.32));
+ float arcs=cos(radius*136.)*(1.-smoothstep(.006,.026,fwidth(radius)));
+ float endFace=step(.499,abs(saw.z));
+ diffuseColor.rgb*=mix(.22,1.24+.21*arcs+.34*sin(radius*9.),endFace);
+ diffuseColor.rgb+=vec3(.17,.15,.13)*endFace;`,
+      );
+  };
+  const root = new Group(),
+    pose = new Object3D();
+  const lots = [
+    new CylinderGeometry(0.5, 0.5, 1, 14).rotateX(PI / 2),
+    new BoxGeometry(),
+    new CylinderGeometry(0.5, 0.5, 1, 6).rotateX(PI / 2),
+  ].map((g) => {
+    const mesh = new InstancedMesh(g, m, 840);
+    mesh.count = 0;
+    root.add(mesh);
+    return mesh;
+  });
+  return {
+    root,
+    add(a: number, x: number, y: number, z: number, w: number, h: number, d: number, k: number, tint: number) {
+      const mesh = lots[k];
+      pose.position.set(x, y, z);
+      pose.rotation.y = a;
+      pose.scale.set(w, h, d);
+      pose.updateMatrix();
+      mesh.setMatrixAt(mesh.count, pose.matrix);
+      mesh.setColorAt(mesh.count++, new Color(tint));
+    },
+  };
+}
+
+export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnType<typeof strip>) {
+  lining(b, 'gallery', gallery, -3, 14, gaps, 'scorched', 0.47);
+  const floor = floorPlan(b, {
+    name: 'stock-floor',
+    outline: gallery,
+    levels: [-3, 2],
+    base: 'slate',
+    colors: { slate: 0x403d3a },
+    wet: { film: 0.4, rough: 0.32, sky: 0x777780 },
+    finish(m) {
+      const prepare = m.onBeforeCompile,
+        key = m.customProgramCacheKey();
+      m.onBeforeCompile = function (s, r) {
+        prepare.call(this, s, r);
+        s.fragmentShader = s.fragmentShader.replace(
+          'diffuseColor.rgb = albedo;',
+          `diffuseColor.rgb = albedo;
+ float phase=atan(vDeckW.x+43.,vDeckW.z+50.6)*230.;
+ float width=max(.001,fwidth(phase));
+ float ridge=(1.-smoothstep(.06,.06+width,abs(fract(phase)-.5)))*(1.-smoothstep(.18,.55,width));
+ diffuseColor.rgb+=vec3(.16)*ridge*(1.-step(.99,vDeckN.y));`,
+        );
+      };
+      m.customProgramCacheKey = () => key + '-stock';
+    },
+  });
+  deck(b, floor, gallery, 2, 5.25, [plan(trench)]);
+  b.geo(floor, quads([...surface.top, ...surface.ramps]));
+  const p = new Part(),
+    bars = stock();
+  for (let a = -19; a <= 19; a += 4) {
+    const [x, z] = ingot(a, 77),
+      yaw = (a * PI) / 180,
+      rack = new Part();
+    for (const u of [-0.74, 0.74]) {
+      rack.add('hullBlack', box(0.13, 7, 0.21, 0.025).translate(u, 3.5, 1.09));
+      rack.add('railSteel', box(0.082, 7, 0.095).translate(u, 3.5, -1.203), { frost: 0.18 });
+      rack.add('steel', box(0.22, 0.16, 2.51).translate(u, 0.09, 0));
+    }
+    for (let j = 0; j < 6; j++) {
+      const y = 0.2 + j * 1.12;
+      rack.add('foundryOrange', box(1.46, 0.118, 2.33, 0.018).translate(0, y, 0), { wear: 0.86, frost: 0.11 });
+      rack.add('rubber', box(1.34, 0.049, 2.21).translate(0, y + 0.08, 0));
+      const k = Math.floor(hash(a, j) * 4),
+        n = a === 1 && j === 1 ? 1 : k === 3 ? 2 : 4 + Math.floor(hash(a, j, 2) * 2);
+      const w = n === 1 ? 0.89 : 1.92 / n,
+        h = k === 3 ? 0.16 : w;
+      for (let row = 0; row < Math.floor(0.95 / h); row++)
+        for (let col = 0; col < n; col++) {
+          const seed = hash(a, j, row, col);
+          if (seed < 0.13 || hash(a, j, row) < 0.12) continue;
+          const dz = (col - (n - 1) * 0.5) * w,
+            d = 1.16 + 0.42 * seed,
+            dx = 0.025 * (seed - 0.5);
+          bars.add(
+            yaw + PI / 2,
+            x + dx * Math.cos(yaw) + dz * Math.sin(yaw),
+            2 + y + 0.11 + h * (row + 0.5),
+            z - dx * Math.sin(yaw) + dz * Math.cos(yaw),
+            w * 0.97,
+            h * 0.97,
+            d,
+            k === 3 ? 1 : k,
+            [0xcac2b7, 0x97816a, 0x9a9ea1][j % 3],
+          );
+        }
+    }
+    rack.add('hullBlack', box(1.86, 0.24, 0.68).translate(0, 7, -1.42));
+    rack.lens(box(1.52, 0.046, 0.23).translate(0, 6.857, -1.54), 0xfff4dd, 2.2);
+    rack.lamp(1.97, 4.87, -1.24, 0xfff4e5, 44, 10);
+    rack.decal({ kind: 'plate', title: 'STOCK   ' + (20 + a), lines: ['SWL  8 T'], w: 0.48, h: 0.095 }, 0, 2.44, -1.17, PI);
+    p.merge(rack, x, 2, z, yaw);
+  }
+  rootStock(b, bars.root);
+  for (const radius of [67.9, 70.1, 66, 72, 69]) {
+    const line = trench.map(({ left, right, y }): V3 => {
+      const t = (radius - 66) / 6;
+      return [
+        left[0] * (1 - t) + right[0] * t,
+        radius === 69 ? 10.8 : radius === 66 || radius === 72 ? 1.99 : y + 0.013,
+        left[1] * (1 - t) + right[1] * t,
+      ];
+    });
+    p.add(
+      radius === 69 ? 'foundryOrange' : radius === 66 || radius === 72 ? 'rustChip' : 'cutSteel',
+      tube(line, radius === 69 ? 0.18 : 0.054, 8),
+      { frost: 0.09 },
+    );
+  }
+  for (let i = 1; i < trench.length; i++) {
+    const a = trench[i - 1],
+      c = trench[i];
+    for (const side of ['left', 'right'] as const) {
+      const [x, z] = a[side],
+        dx = c[side][0] - x,
+        dz = c[side][1] - z;
+      const q = new Part(),
+        w = Math.hypot(dx, dz);
+      q.add('charcoal', box(w + 0.012, 5.13, 0.04, 0).translate(0, -0.57, 0), { wear: 0.95 });
+      q.add('railSteel', box(0.082, 5.05, 0.082).translate(-w / 2, -0.54, 0));
+      q.add('rubber', box(w, 0.23, 0.1).translate(0, -1.91, 0));
+      p.merge(q, x + dx / 2, 0, z + dz / 2, -Math.atan2(dz, dx));
+    }
+    if (i % 4 === 1) {
+      const [x, z] = c.right;
+      p.add('steel', box(0.33, 2.97, 0.33).translate((x + c.left[0]) / 2, 12.38, (z + c.left[1]) / 2));
+      p.add('hullBlack', box(0.53, 0.47, 19).translate(x, 13.72, z - 4));
+    }
+  }
+  // The trolley is parked on the straight bottom of the trench outside the running line.
+  const cart = new Part();
+  cart.add('foundryOrange', box(2.85, 0.26, 1.19, 0.05).translate(0, 0.32, 0));
+  for (const x of [-1.04, 1.04])
+    for (const z of [-0.51, 0.51])
+      cart.add(
+        'steel',
+        rod(0.17, 0.12)
+          .rotateX(PI / 2)
+          .translate(x, 0.17, z - 0.06),
+      );
+  for (const z of [-0.36, 0, 0.36])
+    cart.add(
+      'castGrey',
+      rod(0.174, 2.72, 20)
+        .rotateZ(-PI / 2)
+        .translate(-1.36, 0.63, z),
+    );
+  p.merge(cart, -43, -3, 20.6);
+  const hoist = new Part();
+  hoist.add('foundryOrange', box(1.67, 0.82, 1.13, 0.11));
+  for (const x of [-0.42, 0.42]) {
+    hoist.add(
+      'steel',
+      tube(
+        [
+          [x, -0.35, 0],
+          [x * 0.45, -2.54, 0],
+        ],
+        0.042,
+      ),
+    );
+    hoist.add(
+      'hullBlack',
+      rod(0.31, 0.26)
+        .rotateX(PI / 2)
+        .translate(x, 0, 0.47),
+    );
+  }
+  hoist.add(
+    'steel',
+    rod(0.326, 0.36)
+      .rotateX(PI / 2)
+      .translate(0, -2.62, -0.18),
+  );
+  hoist.add(
+    'cutSteel',
+    tube(
+      [
+        [0, -2.79, 0],
+        [0, -3.06, 0],
+        [-0.23, -3.31, 0],
+        [-0.17, -3.57, 0],
+        [0.16, -3.61, 0],
+        [0.29, -3.36, 0],
+      ],
+      0.092,
+    ),
+  );
+  hoist.decal({ kind: 'plate', title: '8 T', w: 0.61, h: 0.22 }, 0, -0.18, -0.57, PI);
+  p.merge(hoist, -31, 10.57, 17.34);
+  for (const x of [-75, -63.4]) p.add('hullBlack', box(0.36, 3.26, 0.38).translate(x, 3.63, 10.92));
+  p.add('charcoal', box(11.85, 0.29, 6.1).translate(-69, 5.17, 13.65));
+  p.add('foundryOrange', box(12.14, 0.49, 0.45).translate(-69, 5.25, 16.67));
+  p.add('charcoal', box(3, 3, 0.42).translate(-73.5, 3.5, 16.6));
+  p.lens(box(3.3, 0.17, 0.28).translate(-68.7, 4.92, 14), 0x6bb9ff, 2.5);
+  p.add('foundryOrange', box(0.47, 0.51, 6.1).translate(-63.2, 5.22, 13.68));
+  p.lens(box(0.14, 0.16, 4.93).translate(-63.03, 4.88, 13.68), 0x69aaff, 3);
+  p.lamp(-63.1, 4.06, 14, 0x659fff, 94, 23);
+  for (const j of [6, 15, 24, 30]) {
+    const {
+      left: [x, z],
+    } = trench[j];
+    p.add('hullBlack', box(1.57, 0.21, 0.19).translate(x, 1.59, z + 0.12));
+    p.lens(box(1.4, 0.045, 0.13).translate(x, 1.47, z + 0.14), 0xfff4e1, 2.4);
+    p.lamp(x, 0.97, z + 1.42, 0xfff0e0, 30, 10);
+  }
+  p.lamp(-68.7, 4.28, 14, 0x538cff, 62, 11);
+  for (const x of [-15, -32, -47, -60]) {
+    p.add('steel', box(2.35, 0.26, 0.47).translate(x, 9, 8.32));
+    p.lens(box(2.14, 0.1, 0.31).translate(x, 8.845, 8.38), 0xf0f6ff, 2.1);
+    p.lamp(x, 7.42, 10, 0xfffaff, 131, 20);
+  }
+  p.place(b, [0, 0, 0]);
+}
+function rootStock(b: LevelBuilder, root: Group) {
+  root.userData.noShadow = true;
+  b.live(root, [-43, 5, 26]);
+}
