@@ -179,3 +179,4 @@ Two or three at most (`AGENTS.md`). Finish shared parts before starting the room
 - Typecheck, tests and build pass. `walk` passes on the room's routes, and the room's script in `scripts/playtests/` still plays.
 - `rooms.md` says what was built and what it costs per view; delete the stale blockout notes.
 - **Teach the next agent.** Put what you proved in the skill it belongs to, replacing older advice. Cut what didn't help.
+- At 1 m the Foundry web showed ten flat sides per hole. Use 14 below 4 m and ten above. The splice and yoke read cleanly in railSteel (relief 0.3) in web1 and flood1.

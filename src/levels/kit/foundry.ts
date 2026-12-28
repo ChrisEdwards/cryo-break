@@ -4,7 +4,6 @@ import { bend, box, Faces, plate, rib, turn, type V2 } from './shape';
 import { hexBolt } from './panels';
 import { spans } from './run';
 import type { WallStyle } from './walls';
-import { duct } from './ceiling';
 import { cableTray } from './pipes';
 
 const PI = Math.PI;
@@ -15,7 +14,7 @@ export function hullFrame(h: number, radius = 1.5, reach = radius) {
   const arc = (d: number): V2[] => r ? bend(r, spring, r - d, PI, PI / 2, 10) : [];
   const path = (d: number): V2[] => [[d, 0], ...arc(d), ...(!r || reach > r ? [[r ? reach : d, h - (r ? d : 0)] as V2] : [])];
   const holes: V2[][] = [];
-  const punch = (z: number, y: number) => holes.push(bend(z, y, 0.115, 0, 2 * PI, h > 8 ? 10 : 14).slice(0, -1));
+  const punch = (z: number, y: number) => holes.push(bend(z, y, 0.115, 0, 2 * PI, y < 4 ? 14 : 10).slice(0, -1));
   const count = Math.floor((spring - 0.62) / (h > 8 ? 0.73 : 0.52));
   for (let i = 0; i < count; i++) punch(0.25, 0.35 + (i + 0.5) * (spring - 0.62) / count);
   const n = Math.floor((r - 0.25) * PI / 1.16);
@@ -28,11 +27,11 @@ export function hullFrame(h: number, radius = 1.5, reach = radius) {
   for (const d of [0, 0.45]) p.add('hullBlack', rib(path(0).reverse(), [
     [-0.15, d], [0.15, d], [0.15, d + 0.04], [0.14, d + 0.05], [-0.14, d + 0.05], [-0.15, d + 0.04],
   ]));
-  p.add('steel', box(0.44, 0.09, 0.59, 0.014).translate(0, 0.045, 0.25));
+  p.add('railSteel', box(0.44, 0.09, 0.59, 0.014).translate(0, 0.045, 0.25));
   for (const y of [0.21, spring - 0.12]) {
-    p.add('steel', box(0.33, 0.23, 0.04, 0.008).translate(0, y, 0.516));
+    p.add('railSteel', box(0.33, 0.23, 0.04, 0.008).translate(0, y, 0.516));
     for (const s of [-1, 1]) {
-      p.add('steel', box(0.04, 0.26, 0.398, 0.008).translate(s * 0.058, y, 0.25));
+      p.add('railSteel', box(0.04, 0.26, 0.398, 0.008).translate(s * 0.058, y, 0.25));
       for (const dy of [-0.068, 0.068]) {
         p.add('cutSteel', hexBolt(0.027).translate(s * 0.095, y + dy, 0.535));
         for (const z of [0.13, 0.37]) p.add('cutSteel', hexBolt(0.024).rotateY(s * PI / 2).translate(s * 0.078, y + dy, z));
@@ -128,7 +127,15 @@ export function foundryVault(width: number, depth: number) {
   const p = new Part();
   p.add('hullBlack', box(width, 0.1, depth, 0.01).translate(width/2, 0.05, depth/2));
   for (const x of [0, width/2, width]) p.add('steel', box(0.14, 0.25, depth, 0.014).translate(x,-0.12,depth/2));
-  p.merge(duct(width, 0.65, 0.42, { hang: 0.31, grille: 2, paint: 'aluminium' }), 0,0,depth * 0.65);
+  const z = depth * 0.65;
+  p.add('hullBlack', turn([[0.31,0],[0.31,width]],24).rotateZ(-PI/2).translate(0,-0.61,z));
+  const joints = Math.max(1, Math.round(width/1.8));
+  for (let i=0;i<joints;i++) {
+    const x = (i+0.5)*width/joints;
+    p.add('railSteel',turn([[0.308,-0.075],[0.34,-0.055],[0.34,0.055],[0.308,0.075]],24)
+      .rotateZ(-PI/2).translate(x,-0.61,z),{shade:0.54});
+    p.add('steel',box(0.085,0.32,0.11,0).translate(x,-0.16,z));
+  }
   p.merge(cableTray(width, { hang: 0.52, cables: 5 }), 0,-0.52,depth * 0.25);
   p.add('cutSteel', turn([[0.075,0],[0.075,width]], 12).rotateZ(-PI/2).translate(0,-0.37,depth * 0.25));
   return p;
