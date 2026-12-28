@@ -64,17 +64,30 @@ The padded jaws pivot from their trunnions when the player owns the quench gun. 
 | TL1 · issue arch | 237 | 622,025 | 261 | 627,643 | 10 / 2 |
 | TL2 · ramp | 53 | 194,457 | 111 | 265,771 | 10 / 1 |
 
-## Repair line and pattern loft · first pass
+## Repair line and pattern loft · round 4
 
-The six hanging loaders instance the Titan’s pelvis, legs and open torso. Alternate stations lose a shin or their side armour. The script now opens a pair of amber leaves in a fixed frame with a card reader. Riveted steel follows both ramps of the high lane.
+Eight stationary orange chassis hang from wheeled carriers on the curved I-beams. Three instanced assemblies share the HX skin at 269 px/m. The bare frames gain hydraulic rams and cable looms, then a pair of jaws. The white combat loaders keep their original timing. Hard floods cast the openings onto the low lane. The upper lane stays open for drops and shots.
 
-| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| RL1 · split | 127 | 309,561 | 176 | 362,315 | 10 / 1 |
-| RL2 · slot | 118 | 230,476 | 166 | 280,441 | 10 / 1 |
-| RL3 · patterns | 130 | 293,882 | 180 | 360,589 | 10 / 1 |
-| RL4 · loft | 105 | 228,669 | 155 | 310,085 | 10 / 1 |
-| RL5 · shutter | 83 | 68,280 | 140 | 132,924 | 10 / 1 |
+The pattern shop has two banks of frosted shelving, nine small patterns, laminated ribs, gears and elbows in steel cradles, and a lamp above the vice. The amber pickup keeps its glyph without the pillar. The shutter has dark bindings and folding grips within its 24 cm slide pocket. The empty hook turns back above the approach opposite a casting under a tied cover.
+
+The floor pass before dressing brought the red/blue ratio of the twelve sampled deck views into 0.99–1.06, including CF1 at 1.06. Scores against RL1–5 follow the room-finish order.
+
+| Round | Shape | Light | Materials | Density | Hero | Close-up | Largest gaps |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 1 | 6 | 4 | 5 | 5 | 5 | 6 | Distant frames, empty roof and dark slot |
+| 2 | 7 | 5 | 6 | 5 | 6 | 6 | Missing workshop, glare, black lane sides |
+| 3 | 7 | 5 | 6 | 7 | 6 | 6 | Peach door, missing cart, open backs on ribs |
+| 4 | 8 | 6 | 7 | 7 | 7 | 7 | Low contrast inside the slot, frame highlights, bench and door smaller in the fixed views |
+
+| View | Draws | Triangles |
+| --- | ---: | ---: |
+| RL1 · split | 115 | 281,412 |
+| RL2 · slot | 111 | 236,226 |
+| RL3 · patterns | 120 | 293,463 |
+| RL4 · loft | 91 | 215,743 |
+| RL5 · shutter | 82 | 72,780 |
+
+The table counts the colour pass. All five cameras used ten points and four spots. All 26 walks passed. The high and low scripted runs reached the report after 418 s and 414 s with 27 lines each. Culling changed none of 1,304 views on the two lanes, in the loft and at the five cameras. The slot still clips to black in places, with 1,552 pure black pixels in RL2.
 
 ## Last bay · first pass
 
