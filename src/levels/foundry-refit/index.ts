@@ -1,3 +1,4 @@
+import { Vent } from './quench-vent';
 import { titanSkin } from '../../render/titan';
 import { Casting } from './script';
 import type { LevelDef } from '../types';
@@ -16,5 +17,10 @@ export const foundryRefit: LevelDef = {
   // Bake the loader before the tunnel turn, where the first scripted spawn would stall.
   preload: async () => titanSkin(),
   build,
-  script: (g) => new Casting(g),
+  script: (g) => new class extends Casting {
+    override start() {
+      super.start();
+      for (const { object } of g.level.live) if (object instanceof Vent) object.restore(g.flags);
+    }
+  }(g),
 };
