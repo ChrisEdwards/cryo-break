@@ -24,6 +24,13 @@ export const foundryRefit: LevelDef = {
   script: (g) => new class extends Casting {
     override start() {
       super.start();
+      // Loading can present a frame before the first simulation tick.
+      g.player.applyCamera(g.camera, 1);
+      g.spark.position.copy(g.player.eye()).addScaledVector(g.player.forward(), 1.5);
+      g.spark.position.x += Math.cos(g.player.yaw) * 1.25;
+      g.spark.position.z -= Math.sin(g.player.yaw) * 1.25;
+      g.spark.position.y += 0.55;
+      g.idle(0.35);
       fitFreight(g);
       for (const { object } of g.level.live) {
         if (object instanceof StrippedLoaders) object.dress();

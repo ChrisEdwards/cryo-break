@@ -143,6 +143,18 @@ export function quenchChannel(b: LevelBuilder) {
     const r = channel[i];
     shell.add('hullBlack', box(width(r) + 0.04, h, 0.14).translate(centre(r), r.y + 8 - h / 2, r.left[1] + (i ? 0.07 : -0.07)));
   }
+  // Close the blind end with the same sprung ceramic lining as the channel.
+  for (let i = -2; i <= 2; i++) {
+    const x = 3 + i * 2.2;
+    shell.add('hallCeramic', box(2.18, 6, 0.11, 0).translate(x, 3.72, -73.94), { shade: 0.57 + hash(i) * 0.08 });
+    shell.add('steel', box(2.18, 0.73, 0.17).translate(x, 0.365, -73.9));
+    shell.add('hullBlack', box(0.14, 7.4, 0.31).translate(x - 1.09, 3.7, -73.84));
+    if (Math.abs(i) === 1) {
+      shell.add('steel', box(1.91, 0.28, 0.28).translate(x, 4.26, -73.77));
+      shell.lens(box(1.67, 0.086, 0.05).translate(x, 4.22, -73.62), 0xe2efff, 1.45);
+      b.lamp([x, 3.92, -72.25], 0xd4e6ff, 21, 7);
+    }
+  }
   crown(shell, rail);
   for (let j = 0; j < 11; j++) shell.add('railSteel', box(12, 0.08, 0.1, 0).translate(3.5, 2.04, -37.95 + j * 0.4));
   for (let x = -2.4; x < 9.5; x += 0.43) shell.add('steel', box(0.036, 0.074, 4.1, 0).translate(x, 2.033, -35.95));

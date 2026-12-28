@@ -101,3 +101,4 @@ This file is read every time it triggers, so every line has to earn its place. C
 - Give each run its own `--out`. Three at a time is safe. Two of them beside the test suite and a build made 30 tests time out.
 - To learn whether a failure is yours, run the same script on the last commit: `git worktree add --detach playtest-out/base HEAD`, run it from there, then `git worktree remove --force playtest-out/base`. Remove it before `npm test`, which would pick up its tests too.
 - Set a scene up for every reference camera that needs it. FL1 and FL2 showed a shut gate on their own because only TN2 had opened it. Both now open it in reference.js.
+- Check the unstepped opening with `--intro -e 'await shot("boot")'`. Foundry’s player had the correct yaw but the camera and SPARK were both at the world origin until the first tick. A pose hid it.
