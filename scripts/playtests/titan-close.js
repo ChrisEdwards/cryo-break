@@ -71,7 +71,7 @@ for (const gap of [4, 6, 9, 12]) { // 12 is down in the trench
   out.gun[gap] = [+s.toFixed(2), 10 - w.coolant];
   check(t.frozen > 0 && w.coolant >= 6 && g.stationHeat.level <= before, 'quench gun at ' + gap);
 }
-// Across the north straight, leading the arc. Each volley must chill, freeze, then extend.
+// Across the north straight, leading the arc. Each volley must chill twice, freeze, then extend.
 out.contacts = [];
 for (const gap of [4, 7, 10, 13, 16, 19, 22, 25]) {
   put();
@@ -80,14 +80,14 @@ for (const gap of [4, 7, 10, 13, 16, 19, 22, 25]) {
   p.step(0.15);
   t.mode = gap % 2 ? 'walk' : 'stompWind';
   const volley = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     const from = pl.eye(), aim = t.chest.sub(from);
     aim.y += 7 * (gap / 28) ** 2;
     w.quench.fire(from, aim.normalize().multiplyScalar(28));
     const before = t.frozen;
     for (let j = 0; j < 90 && w.quench.flying.some(c => c.live); j++) p.step(1/60);
     volley.push([t.frost, t.frozen]);
-    check(i === 0 ? t.frost > 0 : t.frozen > before, 'refused at ' + gap + JSON.stringify(volley));
+    check(i < 2 ? t.frost > 34 * (i + 1) : t.frozen > before, 'refused at ' + gap + JSON.stringify(volley));
   }
   out.contacts.push([gap, volley.length]);
 }
