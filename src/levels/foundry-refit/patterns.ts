@@ -1,4 +1,4 @@
-import { Matrix4, MeshStandardMaterial } from 'three';
+import { Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, rod, plate, tube, turn, type G, type V2, type V3 } from '../kit/shape';
@@ -373,6 +373,8 @@ export function patterns(b: LevelBuilder) {
       continue;
     }
     const start = 0.14 + (r.edge === 2 || r.edge === 4 ? 0.38 : 0);
+    b.physics.addStaticBox(new Vector3(...r.at(w / 2, 4.98, 0.29)),
+      new Vector3(w / 2 - start + 0.06, 1.98, 0.29), new Quaternion().setFromRotationMatrix(r.matrix));
     for (let k = 0; k <= 3; k++) {
       const x = start + ((w - 2 * start) * k) / 3;
       p.add('steel', box(0.085, 3.96, 0.095).translate(x, 4.98, 0.525));

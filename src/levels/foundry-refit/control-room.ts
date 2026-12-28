@@ -1,6 +1,6 @@
 import { bounceVolume } from '../../render/materials/bounce-volume';
 import { steelDeck } from './deck-steel';
-import { MeshStandardMaterial } from 'three';
+import { MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
@@ -225,6 +225,11 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
       p.add('warmGrey', box(w + 0.028, 0.61, 0.13).translate(w / 2, 2.32, 0.14));
       if (r.edge === 0 || r.edge === 10) p.decal({ kind: 'frost', w: 0.53, h: 0.61, seed: 3 }, r.edge === 0 ? w - 0.28 : 0.28, 3, -0.063);
       if (r.edge !== 5) {
+        const rotation = new Quaternion().setFromRotationMatrix(r.matrix);
+        const solid = (y: number, z: number, h: number, d: number) =>
+          b.physics.addStaticBox(new Vector3(...r.at(w / 2, y, z)), new Vector3(w / 2 - 0.025, h / 2, d / 2), rotation);
+        solid(2.47, 0.63, 0.94, 0.89);
+        solid(3.14, 0.5, 0.4, 0.22);
         p.merge(station(w - 0.05, r.edge), w / 2, 2, 0);
         if ([1, 4, 8].includes(r.edge)) p.merge(seat(), w / 2, 2, 1.56, 0.24);
         if (r.edge === 3) p.merge(seat(), w / 2 + 0.28, 2.34, 1.79, -0.34, 0, PI / 2);
