@@ -1,3 +1,4 @@
+import { lastBay } from './last-bay';
 import { repairLine } from './repair-line';
 import { toolCrib } from './tool-crib';
 import { ingotGallery } from './ingot-gallery';
@@ -253,19 +254,18 @@ function repair(b: LevelBuilder) {
     repairLine(b, gaps, surfaces, entry, end);
   });
   zone(b, 'last', 'LAST BAY', L.last, -3, 7, [-72, -3, -111], -2, ['repair', 'tunnel'], () => {
-    slab(b, L.last, -3);
-    ceiling(b, L.last, 7);
-    walls(b, L.last, -3, 7, [
-      [L.bayEntry, -3, 4],
-      [L.exit, -3, 1],
-    ]);
-    blockMesh(b, 'cover', new CylinderGeometry(2.4, 2.2, 1.35, 16).translate(-64, -2.325, -117));
-    blockMesh(b, 'main', new CylinderGeometry(3.6, 3.6, 1, 16).translate(-64, 4, -117));
-    b.lamp([-71, 0, -112], warm, 60, 12);
-    lights(b, [
-      [-64, 3, -117],
-      [-60, 0.5, -110],
-    ]);
+    let gaps: Opening[] = [];
+    collidersOnly(b, () => {
+      slab(b, L.last, -3);
+      ceiling(b, L.last, 7);
+      gaps = walls(b, L.last, -3, 7, [
+        [L.bayEntry, -3, 4],
+        [L.exit, -3, 1],
+      ]);
+      blockMesh(b, 'cover', new CylinderGeometry(2.4, 2.2, 1.35, 16).translate(-64, -2.325, -117));
+      blockMesh(b, 'main', new CylinderGeometry(3.6, 3.6, 1, 16).translate(-64, 4, -117));
+    });
+    lastBay(b, gaps);
   });
   zone(
     b,

@@ -74,3 +74,12 @@ The six hanging loaders instance the Titan’s pelvis, legs and open torso. Alte
 | RL3 · patterns | 143 | 263,557 | 167 | 277,636 | 10 / 1 |
 | RL4 · loft | 118 | 198,336 | 142 | 226,914 | 10 / 1 |
 | RL5 · shutter | 85 | 33,145 | 116 | 45,161 | 10 / 1 |
+
+## Last bay · first pass
+
+The hood lights the open trays, stacked arrays, square covered sensor and bell. The scripted mount retains its work order and the trolley collision. The turntable keeps the blockout’s 1.35 m rise. The inspection sequence reached a camera distance of 3.3 m. Settled readings precede the nozzle adjustment.
+
+| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| LB2 · bench | 66 | 33,766 | 93 | 39,144 | 10 / 0 |
+| LB1 · doorway | 81 | 31,347 | 114 | 45,422 | 10 / 0 |
