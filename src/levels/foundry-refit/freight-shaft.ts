@@ -107,13 +107,13 @@ export function freightShaft(b: LevelBuilder, openings: Opening[]) {
     p.add('cutSteel', box(0.142, 26, 0.19).translate(x, 13, -77.42), { frost: 0.23 });
     for (let j = 0; j < 9; j++) p.add('steel', box(0.54, 0.38, 1.36, 0.029).translate(x, 1 + j * 3, -78));
   }
-  for(let i=0;i<13;i++){
-    const a=(152+22*i)*PI/180;
-    const frame=new Part();
-    frame.add('hullBlack',box(.48,26,.31).translate(0,13,0));
-    for (const s of [-1,1]) frame.add('steel',box(.074,26,.28).translate(.217*s,13,.13));
-    for(let h=1;h<26;h+=4)frame.add('castGrey',box(.53,.38,.36).translate(0,h,.054));
-    p.merge(frame,-31.5+9.61*Math.cos(a),0,-70.5+9.61*Math.sin(a),-PI/2-a);
+  for (let i = 0; i < 13; i++) {
+    const a = ((152 + 22 * i) * PI) / 180;
+    const frame = new Part();
+    frame.add('hullBlack', box(0.48, 26, 0.31).translate(0, 13, 0));
+    for (const s of [-1, 1]) frame.add('steel', box(0.074, 26, 0.28).translate(0.217 * s, 13, 0.13));
+    for (let h = 1; h < 26; h += 4) frame.add('castGrey', box(0.53, 0.38, 0.36).translate(0, h, 0.054));
+    p.merge(frame, -31.5 + 9.61 * Math.cos(a), 0, -70.5 + 9.61 * Math.sin(a), -PI / 2 - a);
   }
   for (let k = 0; k < 10; k++) {
     const a = ((168 + k * 29) * PI) / 180,

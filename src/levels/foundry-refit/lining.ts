@@ -27,7 +27,10 @@ export function lining(
   shadowShell(b, shell);
   casting(b, false, () => {
     backing(b, shell);
-    walls(b, { ...shell, style: { ...foundryWall(heat, { frames: roof - floor > 5 && id !== 'lift' }), haunch: Math.min(1.3, (roof - floor) * 0.18) } });
+    walls(b, {
+      ...shell,
+      style: { ...foundryWall(heat, { frames: roof - floor > 5 && id !== 'lift' }), haunch: Math.min(1.3, (roof - floor) * 0.18) },
+    });
   });
 }
 export function paddedRoof(b: LevelBuilder, outline: Outline, y: number) {

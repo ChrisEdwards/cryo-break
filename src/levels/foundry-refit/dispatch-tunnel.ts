@@ -150,8 +150,14 @@ export function dispatchTunnel(b: LevelBuilder) {
     p.merge(q, ...point(r, i % 4 === 1 ? 0.69 : 0.31, 0), PI / 2);
   }
   const mouth = tunnel.at(-1)!;
-  p.lens(box(2.42, .049, .086).rotateY(-Math.atan2(mouth.right[1]-mouth.left[1],mouth.right[0]-mouth.left[0])).translate(...point(mouth,.5,3.92)),0xe3eaff,1.9);
-  b.lamp(point(mouth,.5,2.56),0xe3eaff,113,14);
+  p.lens(
+    box(2.42, 0.049, 0.086)
+      .rotateY(-Math.atan2(mouth.right[1] - mouth.left[1], mouth.right[0] - mouth.left[0]))
+      .translate(...point(mouth, 0.5, 3.92)),
+    0xe3eaff,
+    1.9,
+  );
+  b.lamp(point(mouth, 0.5, 2.56), 0xe3eaff, 113, 14);
   b.geo(floor, quads(top));
   p.place(b, [0, 0, 0], 0, { shadow: false });
 }

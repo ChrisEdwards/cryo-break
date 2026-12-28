@@ -1,10 +1,10 @@
-import { plate } from '../kit/shape';
-import { Group, Mesh, InstancedMesh, MeshStandardMaterial, Object3D, Matrix4 } from 'three';
+import { Kit } from '../../render/models';
+import { Group, Mesh, InstancedMesh, MeshStandardMaterial, Object3D } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { buildTitan, titanSkin } from '../../render/titan';
 import { T } from '../../tuning';
 import { Part } from '../kit/paint';
-import { box, rod, tube, turn } from '../kit/shape';
+import { box, rod, tube, turn, plate } from '../kit/shape';
 import { deck, floorPlan } from '../kit/floor';
 import { runs, type Opening } from '../kit/run';
 import { foundryLamp } from '../kit/foundry-fittings';
@@ -25,21 +25,31 @@ export class StrippedLoaders extends Group {
       frame = new MeshStandardMaterial();
     const rig = buildTitan(root, { armor: paint, dark: frame, steel: frame, rubber: frame, eye: frame });
     root.updateMatrixWorld(true);
-    const pose = new Object3D();
+    // Only two assemblies vary. Bake each joint into the same frame before instancing.
+    const base = new Kit(),
+      shin = new Kit(),
+      panels = new Kit();
     for (const joint of [rig.pelvis, rig.torso, ...rig.legs.flatMap((leg) => [leg.thigh, leg.shin, leg.foot])]) {
+      const removable = rig.legs.some((leg) => leg.side === 1 && (joint === leg.shin || joint === leg.foot));
       for (const mesh of joint.children) {
         if (!(mesh instanceof Mesh) || (mesh.material !== paint && mesh.material !== frame)) continue;
+        const kit = removable ? shin : joint === rig.torso && mesh.material === paint ? panels : base;
+        kit.add(mesh.material, mesh.geometry.applyMatrix4(mesh.matrixWorld));
+      }
+    }
+    const pose = new Object3D();
+    for (const kit of [base, shin, panels]) {
+      for (const mesh of kit.into()) {
         const batch = new InstancedMesh(mesh.geometry, mesh.material, stations.length);
         batch.name = mesh.material === paint ? 'paint' : 'frame';
         batch.count = 0;
         for (const [i, a] of stations.entries()) {
-          if (i % 3 === 1 && rig.legs.some((leg) => leg.side === 1 && (joint === leg.shin || joint === leg.foot))) continue;
-          if (i % 2 === 0 && joint === rig.torso && mesh.material === paint) continue;
+          if ((kit === shin && i % 3 === 1) || (kit === panels && i % 2 === 0)) continue;
           pose.position.set(...L.feet(L.repair(a, 56), 3.48));
           pose.rotation.y = (-a * PI) / 180;
           pose.scale.setScalar(0.49);
           pose.updateMatrix();
-          batch.setMatrixAt(batch.count++, new Matrix4().multiplyMatrices(pose.matrix, mesh.matrixWorld));
+          batch.setMatrixAt(batch.count++, pose.matrix);
         }
         this.add(batch);
       }
