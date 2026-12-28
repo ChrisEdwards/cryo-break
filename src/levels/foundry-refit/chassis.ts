@@ -1,3 +1,4 @@
+import { stand } from './load-test';
 import { type BufferGeometry, Group, InstancedMesh, MeshStandardMaterial, Object3D } from 'three';
 import { Kit, at, cbox, cyl, front, lathe, torus } from '../../render/models';
 import { ModelSkin, P } from '../../render/skin/model';
@@ -193,13 +194,13 @@ export class StrippedLoaders extends Group {
     const kits = chassisSkin.build(this, { armor: d, dark: d, steel: d, rubber: d, eye: d });
     for (const [stage, kit] of kits.entries()) {
       const mesh = kit.into()[0],
-        batch = new InstancedMesh(mesh.geometry, d, loads.length);
+        batch = new InstancedMesh(mesh.geometry, d, loads.length + 1);
       batch.count = 0;
-      for (const load of loads) {
+      for (const load of [...loads, stand]) {
         if (load.stage < stage) continue;
         const { a, r, y } = load;
         pose.position.set(...feet(repair(a, r), y));
-        pose.rotation.y = (-a * PI) / 180 + (load.stage === 2 ? PI : 0);
+        pose.rotation.y = (-a * PI) / 180 + (load === stand ? PI / 2 : load.stage === 2 ? PI : 0);
         pose.updateMatrix();
         batch.setMatrixAt(batch.count++, pose.matrix);
       }

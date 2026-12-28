@@ -238,7 +238,9 @@ function repair(b: LevelBuilder) {
       surfaces.push(strip(b, L.line, -3.3));
       surfaces.push(strip(b, L.store, -3.08, 'stair'));
       for (let a = 174; a < 215; a += 8) {
-        blockMesh(b, 'main', sweep({ x: -50, z: -58 }, { inner: 54, outer: 58, from: a - 3, to: a + 3, y0: 8, y1: 8, thick: 4.6 }));
+        // Clear the climbing capsule as it crosses the hanging load's underside.
+        const reach = (a - 174) % 16 === 0 ? 57.5 : 58;
+        blockMesh(b, 'main', sweep({ x: -50, z: -58 }, { inner: 54, outer: reach, from: a - 3, to: a + 3, y0: 8, y1: 8, thick: 4.6 }));
         blockMesh(b, 'cover', between(L.feet(L.repair(a, 56), 8), L.feet(L.repair(a, 56), 13), 0.18));
         blockMesh(b, 'cover', between(L.feet(L.repair(a, 51), 2), L.feet(L.repair(a, 51), 13), 0.25));
         blockMesh(b, 'cover', between(L.feet(L.repair(a, T.foundry.hookRadius), 7), L.feet(L.repair(a, T.foundry.hookRadius), 13), 0.12));

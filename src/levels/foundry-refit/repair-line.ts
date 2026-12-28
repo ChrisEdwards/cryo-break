@@ -1,4 +1,6 @@
-import { DoubleSide, MeshStandardMaterial, PlaneGeometry } from 'three';
+import { laneLadders } from './lane-ladders';
+import { loadTest } from './load-test';
+import { DoubleSide, MeshBasicMaterial, PlaneGeometry } from 'three';
 import { foundryDoorFrame } from '../kit/foundry-door';
 import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
@@ -34,6 +36,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     b.geo(floor, quads(sides));
   }
   fascia(b);
+  laneLadders(b);
   deck(b, floor, entry, 0);
   deck(b, floor, end, -3);
   deck(b, floor, L.loft, 3);
@@ -53,12 +56,11 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     'repair-window',
     'glass',
     () =>
-      new MeshStandardMaterial({
+      new MeshBasicMaterial({
         color: 0x172432,
-        metalness: 0.29,
-        roughness: 0.23,
+
         transparent: true,
-        opacity: 0.37,
+        opacity: 0.22,
         side: DoubleSide,
         depthWrite: false,
       }),
@@ -85,7 +87,14 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
         .translate(x, 0, z),
       { castShadow: false },
     );
-    p.merge(q, x, 0, z, yaw);
+    for (const side of [-1, 1]) q.decal({ kind: 'frost', w: 0.54, h: 0.42, seed: 3 }, w / 2 + side * (w / 2 - 0.37), -1.8, 0.014);
+    if (i === 3) {
+      q.add('hullBlack', box(2.8, 0.58, 0.23).translate(w / 2, 1.85, 0.18));
+      q.lens(box(2.61, 0.43, 0.025).translate(w / 2, 1.85, 0.31), 0xffda8e, 0.94);
+      q.decal({ kind: 'stencil', text: 'LOAD TEST', size: 0.285, color: 0x121213, worn: 0 }, w / 2, 1.85, 0.34);
+      q.decal({ kind: 'warning', title: 'STAND CLEAR', w: 1.32, h: 0.19 }, w / 2, -2.12, 0.32);
+    }
+    p.merge(q, v[0], 0, v[1], yaw + PI);
   }
   for (const r of runs(L.recess).slice(-3))
     p.add(
@@ -110,25 +119,6 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     beam.add('railSteel', box(r, 0.052, 0.27).translate(-r / 2, 1.4, 0));
     beam.add('hullBlack', box(0.18, 3.65, 0.19).translate(-r, -0.36, 0));
     beam.add('steel', box(r, 0.12, 0.19).translate(-r / 2, -2.18, 0));
-    // Unloaded carriers on the far side of the inspection glass.
-    if (i % 2 === 1) {
-      const rack = new Part();
-      for (const side of [-1, 1]) {
-        rack.add('steel', rod(0.045, 0.83).translate(side * 0.62, 0.47, 0));
-        rack.add(
-          'foundryOrange',
-          box(0.21, 1.41, 0.49, 0.047)
-            .rotateZ(side * 0.16)
-            .translate(side * 0.94, -0.17, 0),
-          { wear: 0.9, shade: 0.54 },
-        );
-        rack.add('castGrey', rod(0.097, 1.12).translate(side * 0.59, -0.76, 0));
-        rack.add('foundryOrange', box(2.15, 0.19, 0.54, 0.042).translate(0, -0.2 + side * 0.67, 0), { wear: 0.87, shade: 0.56 });
-        rack.add('steel', box(0.35, 0.31, 0.65, 0.052).translate(side * 0.91, -0.84, 0));
-      }
-      rack.add('castGrey', box(1.8, 0.12, 0.43).translate(0, -1, 0));
-      beam.merge(rack, -4.8, 0, 0, PI / 2);
-    }
     if (i === L.slot.length - 3) {
       beam.add('hullBlack', box(1.12, 0.15, 0.39).translate(-1.35, 1.34, 0));
       beam.lens(box(0.98, 0.04, 0.28).translate(-1.35, 1.25, 0), 0xc7dafa, 0.84);
@@ -152,6 +142,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
         ),
       );
     }
+  loadTest(b);
   repairTrack(b);
   patterns(b);
   // Cross the loader line from the slot side, leaving a dark bay between work pools.
