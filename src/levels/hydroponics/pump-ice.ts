@@ -1,16 +1,17 @@
 // The Pump Hall's frozen basin: bottle-green ice with crop rafts locked in it, and the one section that gives way.
 // The blockout's colliders are all here unchanged: the sheet, the island and the panel's box.
 import * as THREE from 'three';
-import { audio } from '../../audio';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { IceBreak } from '../../render/ice-break';
+import { CrackWeb } from '../../render/ice-cracks';
 import { crackBox, iceSheet, lineDistance, roundLoop, wobble, type FrostEdge, type Loop } from '../../render/ice-sheet';
 import { lakeIce } from '../../render/materials/lake-ice';
 import { smooth } from '../../render/materials/noise';
 import { refracts } from '../../render/scene-snapshot';
 import { rectangle, slabGeometry } from '../shared/blockout';
 import { cropRafts, raftMaterials, raftOutline, raftSize, type CropRaft } from './crop-raft';
-import { ICE_BOUNDS, PUMP_FLOOR, PUMP_ICE, PUMP_ISLAND, SHELF, SHELF_FLOOR } from './pump-layout';
+import { T } from '../../tuning';
+import { ICE_BOUNDS, ICE_MIDDLE, PUMP_FLOOR, PUMP_ICE, PUMP_ISLAND, SHELF, SHELF_FLOOR } from './pump-layout';
 
 /** The basin's edge. Its long north end is bevelled to frame the island from the header. */
 export const LAKE: Loop = roundLoop([
@@ -30,7 +31,7 @@ export const RAFTS: CropRaft[] = [
   { x: 178.9, z: -84.3, yaw: -0.32, roll: -0.02, rows: [5, 3], seed: 17 },
   // Over the shelf, where they show as dark shapes from below.
   { x: 174.6, z: -58.9, yaw: 0.5, pitch: 0.015, rows: [7, 4], seed: 18 }, { x: 173.4, z: -53.4, yaw: -0.18, rows: [6, 3], seed: 19 },
-  { x: 178.9, z: -59.0, yaw: 1.15, rows: [5, 3], seed: 20, crop: 'romaine' }, { x: 164.9, z: -61.2, yaw: 0.08, rows: [6, 3], seed: 21 },
+  { x: 178.9, z: -59.0, yaw: 1.15, rows: [5, 3], seed: 20, crop: 'romaine' }, { x: 181.6, z: -56.6, yaw: -0.3, rows: [4, 3], seed: 21 },
 ];
 
 /** More of the crop, frozen in under the pump floor round the pool, so the ceiling over the shelf is one sheet. */
@@ -60,17 +61,20 @@ function clip(loop: Loop, keep: (x: number, z: number) => number): Loop {
   });
 }
 
+/** What the section's mesh carries for the script that breaks it. */
+export interface BreakingIce { panel: IceBreak; cracks: CrackWeb }
+
 export function buildPumpIce(b: LevelBuilder) {
   const { x0, x1, z0, z1 } = ICE_BOUNDS, y = PUMP_FLOOR;
   b.physics.addStaticTrimesh(slabGeometry(LAKE, y, THICK, [rectangle(x0, z0, x1, z1), PUMP_ISLAND]));
 
   const material = lakeIce({ glow: 1.2, below: 0x188a50, shadows: shades });
-  const { slabs, rim } = crackBox(x0, z0, x1, z1, [5, 4], 7302);
+  const { slabs, rim } = crackBox(x0, z0, x1, z1, [6, 5], 7302);
   const frost: FrostEdge[] = [
     { line: LAKE, reach: 0.62, amount: 0.95 }, { line: PUMP_ISLAND, reach: 0.55, amount: 0.85 }, { line: rim, reach: 0.4, amount: 0.7 },
     ...RAFTS.map((raft) => ({ line: raftOutline(raft), reach: 0.24, amount: 0.85 })),
   ];
-  const middle: [number, number] = [(x0 + x1) / 2, (z0 + z1) / 2];
+  const middle = ICE_MIDDLE;
   const stress = (x: number, z: number) => {
     const out = Math.max(Math.abs(x - middle[0]) - (x1 - x0) / 2, Math.abs(z - middle[1]) - (z1 - z0) / 2);
     return Math.max(0, 0.75 * (1 - (out + wobble(x, z, 4) * 0.7) / 2.1));
@@ -94,22 +98,24 @@ export function buildPumpIce(b: LevelBuilder) {
 
   // What gives way. The slabs come to rest against the two sides, clear of the lane that crosses under the hole.
   const lane = (x: number, z: number) => Math.abs(z + 54.9 - (x - 162) * 0.2) < 1.15;
-  let landed = 0;
   const panel = new IceBreak({
-    slabs, rim, y, thickness: LOOKS, depth: 0.5, floor: SHELF_FLOOR, material, seed: 7302, rubble: 340,
+    slabs, rim, y, thickness: LOOKS, depth: 0.5, floor: SHELF_FLOOR, material, seed: 7311, rubble: 380,
     settle: (slab, random) => {
       if (slab.area < 1.7) return null;
       const north = slab.centre[1] < middle[1] - 0.4, spread = random();
-      return { x: slab.centre[0] + (random() - 0.5) * 1.2, z: north ? -58.4 + spread * 1.3 : -52.5 + spread * 1.2, tilt: 0.05 + 0.3 * random() ** 1.6, lift: random() * 0.13 };
+      return { x: slab.centre[0] + (random() - 0.5) * 1.2, z: north ? -59.6 + spread * 1.5 : -52.6 + spread * 1.3, tilt: 0.04 + 0.2 * random() ** 1.6, lift: random() * 0.13 };
     },
     clear: lane,
-    onLand: (point, size) => {
-      if (landed++ % 3 === 0) audio.play('cryo_break', { pos: point, volume: 0.32 + size * 0.12, pitch: 0.62 + (landed % 5) * 0.06 });
-      if (landed % 4 === 1) audio.play('land_heavy', { pos: point, volume: 0.5 });
-    },
   });
-  b.live(panel.mesh, at, (dt) => panel.update(dt));
+  const cracks = new CrackWeb({
+    y, under: LOOKS + 0.02, speed: T.iceFall.crackSpeed,
+    ice: (x, z) => inside(LAKE, x, z) && !inside(PUMP_ISLAND, x, z), panel: (x, z) => x > x0 && x < x1 && z > z0 && z < z1,
+  });
+  // The hall's script moves these (`IceFall`): the ice goes on falling when you have run out of its sight.
+  panel.mesh.userData.ice = { panel, cracks } satisfies BreakingIce;
+  b.live(panel.mesh, at);
   b.live(panel.debris, at);
+  b.live(cracks.object, at);
   b.data.fracts.push({
     id: PUMP_ICE, kind: 'ice', hp: 1, min: [x0, y - THICK, z0], max: [x1, y, z1], own: { object: panel.mesh, shatter: () => panel.shatter() },
   });

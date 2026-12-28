@@ -156,7 +156,7 @@ const results = [];
 
 // ---- In by the header stair.
 prepare();
-valves(P.PUMP_HALL, [172, W.HALL_FLOOR, -65]);
+valves(P.PUMP_HALL, [173.1, W.HALL_FLOOR, -68.6]);
 for (const x of [150, 147, 144.6]) check(unseen(new V(x, W.TENDING_DECK + 1.62, -110)), `A waiting robot can be shot from the header at x ${x}`);
 player.teleport(new V(...deck(150, -110)), Math.PI / 2); p.step(1);
 p.render(); await shot('tower-return-header');

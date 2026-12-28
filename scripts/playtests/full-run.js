@@ -386,9 +386,9 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
     const pumpHall = (from) => {
       takeIn(2.5);
       trial(`Pump Hall, from ${from}`);
-      go([172, P.PUMP_FLOOR, -65.3]);
+      go(P.SUPPLY_APPROACH);
       if (inPumpFight()) fight('Pump Hall, rim', () => !inPumpFight(), inPumps, { middle: [171, P.PUMP_FLOOR, -62] });
-      go([172, P.PUMP_FLOOR, -65.3], { flat: 0.5 });
+      go(P.SUPPLY_APPROACH, { flat: 0.5 });
       work(P.VALVE, R.SUPPLY_SHUT);
       trial('Supply just shut');
       const out = () => game.enemies.filter((e) => !e.dead && inPumps(e)).length;

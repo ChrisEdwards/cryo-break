@@ -17,9 +17,9 @@ const after = {
   hydroponics: {
     ph3: async () => { // the lake has come down
       const { DRAIN_OPEN, SUPPLY_SHUT } = await import('/src/levels/hydroponics/ring-valves.ts'), { COIL_FIGHT_CLEAR } = await import('/src/levels/hydroponics/coil-layout.ts');
-      p.pose([172, 14.8, -65.3], [172, 16, -69]);
-      game.flags.add(DRAIN_OPEN).add(COIL_FIGHT_CLEAR); game.emit(SUPPLY_SHUT);
-      steps(70);
+      p.pose([166.5, 14.8, -57], [166.5, 15, -50]); // out on the ice
+      game.flags.add(DRAIN_OPEN).add(COIL_FIGHT_CLEAR).add(SUPPLY_SHUT);
+      steps(40);
     },
   },
   'wake-cycle': {

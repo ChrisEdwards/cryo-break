@@ -22,7 +22,7 @@ const westToEast = [deck(65.3, -95.2), deck(64, -98), deck(64, -121), deck(72.5,
 const header = [deck(146, -110), deck(166.8, -110), deck(170, -109), deck(170, -97)];
 const coilToPump = [G.COIL_GALLERY_CHECKPOINT, [90, 11.8, -20.5], ...G.GALLERY_ROUTES[0].slice().reverse(), [127.4, 11.8, -30.1], [133.1, 11.8, -36.1],
   [136, 11.8, -43.2], G.PUMP_GALLERY_CHECKPOINT, P.LOWER_CHECKPOINT];
-const lowerToValve = [shelf(165, -48), shelf(166, -45.5), shelf(168, -45.5), rim(178, -45.5), rim(179.2, -49), rim(174, -55), rim(172, -65.3)];
+const lowerToValve = [shelf(165, -48), shelf(166, -45.5), shelf(168, -45.5), rim(178, -45.5), rim(179.2, -49), rim(174, -55), rim(172.6, -61.5), rim(170, -66.5), rim(170.6, -69.4), rim(173.1, -68.9)];
 const valveToHeader = [rim(168.5, -66.3), rim(169.5, -75), rim(169.5, -80), deck(169.5, -93.5), deck(170, -97)];
 
 let game, player, log, water, detach = () => {};
@@ -131,7 +131,7 @@ const valveCoil = () => {
 };
 const valvePump = () => {
   turn(P.VALVE, R.SUPPLY_SHUT);
-  clear(R.PUMP_FIGHT_CLEAR, [rim(172, -65.3), rim(170.5, -75.5), rim(172, -65.3), rim(174, -55)]);
+  clear(R.PUMP_FIGHT_CLEAR, [rim(173.1, -68.9), rim(170.5, -75.5), rim(170.6, -69.4), rim(170, -66.5), rim(172.6, -61.5), rim(174, -55)]);
   p.step(4);
 };
 /** The return fight, from just inside either deck door. It ends with the hall open and the garden hatch up. */
@@ -231,11 +231,11 @@ check(await c.load('hydroponics'), 'Could not reload Hydroponics');
 attach(); tower();
 run([...westToEast, ...header]);
 hear('supply');
-run([deck(169.5, -93.5), rim(169.5, -80), rim(169.5, -75), rim(168.5, -66.3), rim(172, -65.3)]);
+run([deck(169.5, -93.5), rim(169.5, -80), rim(169.5, -75), rim(170.8, -71), rim(173.1, -68.9)]);
 valvePump();
 hear('coilNext');
 check(log.at(-1) === lines.coilNext, `Wrong line after the first valve: ${JSON.stringify(log)}`);
-run([rim(174, -55), rim(179.2, -49), rim(178, -45.5), shelf(168, -45.5), shelf(166, -45.5), shelf(165, -48), ...coilToPump.slice(6).reverse()]);
+run([rim(170.6, -69.4), rim(170, -66.5), rim(172.6, -61.5), rim(174, -55), rim(179.2, -49), rim(178, -45.5), shelf(168, -45.5), shelf(166, -45.5), shelf(165, -48), ...coilToPump.slice(6).reverse()]);
 clear(G.GALLERY_FIGHT_CLEAR, G.GALLERY_ROUTES[0].slice(0, 3));
 run([...coilToPump.slice(0, 6).reverse(), G.COIL_ENTRY, ...C.COIL_CLIMB.slice(0, 11)]);
 valveCoil();

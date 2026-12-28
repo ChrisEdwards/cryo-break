@@ -19,7 +19,10 @@ export const PUMP_ENTRY: V3 = [170, TENDING_DECK, -100];
 export const GALLERY_ENTRY: V3 = [146, SHELF_FLOOR, -46];
 export const UPPER_CHECKPOINT: V3 = [170, TENDING_DECK, -96.8];
 export const LOWER_CHECKPOINT: V3 = [149, SHELF_FLOOR, -46];
-export const VALVE: V3 = [172, PUMP_FLOOR + 1.35, -67.2];
+/** The supply wheel faces north: working it, you look south, with the ice that breaks just to its right. */
+export const VALVE: V3 = [173.1, PUMP_FLOOR + 1.35, -67.4];
+/** Where you stand to turn it. */
+export const SUPPLY_APPROACH: V3 = [173.1, PUMP_FLOOR, -68.6];
 
 export const PUMP_PLAN: Outline = [
   [146, -49], [151, -62], [152, -78], [150, -92], [162, -100], [181, -100],
@@ -32,7 +35,9 @@ export const SHELF: Outline = [
 export const PUMP_ISLAND: Outline = [
   [168, -70], [171, -72], [174.5, -71.5], [176, -69], [175, -65.5], [171, -64], [168, -66],
 ];
-export const ICE_BOUNDS = { x0: 162, x1: 170, z0: -59, z1: -52 };
+/** The one section of the lake that gives way, over the shelf. */
+export const ICE_BOUNDS = { x0: 162, x1: 171, z0: -60.4, z1: -51.8 };
+export const ICE_MIDDLE: [number, number] = [(ICE_BOUNDS.x0 + ICE_BOUNDS.x1) / 2, (ICE_BOUNDS.z0 + ICE_BOUNDS.z1) / 2];
 export const WEST_SHELF_RAMP: [V3, V3] = [[156, SHELF_FLOOR, -52], [156, PUMP_FLOOR, -61]];
 export const EAST_SHELF_RAMP: [V3, V3] = [[168, SHELF_FLOOR, -45.5], [178, PUMP_FLOOR, -45.5]];
 export const NORTH_STAIR: [V3, V3] = [[169.5, PUMP_FLOOR, -80], [169.5, TENDING_DECK, -93.5]];
@@ -48,10 +53,10 @@ export const EAST_PUMP_RAMP: [V3, V3] = [
   foot, [aimX + inset * dx / dz, TENDING_DECK, lipZ + inset],
 ];
 
-// Crawler lanes run through the marked mouths. Points face into the arena.
+// The Eels' ways in, in the order they burst. Points face into the arena. The first looks across the ice at the wheel.
 export const PIPE_MOUTHS: { tail: V3; lip: V3 }[] = [
+  { tail: [158.4, PUMP_FLOOR, -40.4], lip: [160.9, PUMP_FLOOR, -46] },
   { tail: [192.5, PUMP_FLOOR, -70], lip: [187.7, PUMP_FLOOR, -70] },
-  { tail: [182.1, PUMP_FLOOR, -42.5], lip: [182.1, PUMP_FLOOR, -48.7] },
   { tail: [153.15, PUMP_FLOOR, -88.4], lip: [158, PUMP_FLOOR, -88.4] },
 ];
 

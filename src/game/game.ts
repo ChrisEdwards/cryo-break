@@ -490,7 +490,7 @@ export class Game {
     f.broken = true;
     const c = f.mesh.getWorldPosition(new THREE.Vector3()), s = new THREE.Box3().setFromObject(f.mesh).getSize(new THREE.Vector3()); // the pane may ride a moving part
     if (!f.def.own) f.mesh.removeFromParent();
-    this.physics.owners.delete(f.collider.handle); this.physics.world.removeCollider(f.collider, false);
+    this.physics.owners.delete(f.collider.handle); this.physics.world.removeCollider(f.collider, true); // and wake what lay on it
     const vol = s.x * s.y * s.z;
     f.def.own?.shatter();
     if (f.def.kind === 'glass') {
@@ -499,8 +499,7 @@ export class Game {
       for (let i = 0; i < n; i++) this.fx.shards(c.clone().add(new THREE.Vector3(rnd(-s.x / 2, s.x / 2), rnd(-s.y / 2, s.y / 2), rnd(-s.z / 2, s.z / 2))), 1, this.fx.glassMat, rnd(0.06, 0.16), 4, 0.1);
     } else if (f.def.kind === 'ice') {
       audio.play('cryo_break', { pos: c, volume: 0.7 });
-      if (!f.def.own) this.fx.shards(c, 30, this.fx.iceMat, 0.16, 6, Math.max(s.x, s.y) / 2);
-      this.fx.frostCloud(c, 1.5);
+      if (!f.def.own) { this.fx.shards(c, 30, this.fx.iceMat, 0.16, 6, Math.max(s.x, s.y) / 2); this.fx.frostCloud(c, 1.5); }
     } else if (f.def.kind === 'stack') {
       // a wall of stacked ingots comes down: heavy bars tumbling, dust; the thud of each bundle landing a beat later
       audio.play('impact_metal', { pos: c }); audio.play('land_heavy', { pos: c }); this.fx.addTrauma(0.25);

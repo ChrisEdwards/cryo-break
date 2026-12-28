@@ -1952,6 +1952,75 @@ export const SFX: Record<SfxName, SfxDef> = {
       debris(v, 0.06, 11, 0.7, 0.3); v.grains(14, 0, 0.4, 3000, 9000, 0.22, 0.3, 8);
     },
   },
+  eel_crash: {
+    gain: 1.15, minGap: 0.3, slap: 1,
+    run: (v) => {
+      // a third of a tonne of jointed steel, nose first and then the rest of it a link at a time
+      click(v, 0, 1, 1400); thump(v, 0, 92, 27, 0.62, 1.1, 0.2);
+      ring(v, 0, 148, 1.1, 0.4, 0.6);
+      v.noise({ dur: 0.45, g: 0.8, kind: 'brown', filter: lp([2200, 130]), wet: 0.4 });
+      for (let i = 1; i < 8; i++) { const t = i * 0.062 + rand(0, 0.02), g = 0.62 - i * 0.055; thump(v, t, 150, 58, 0.13, g); ring(v, t, 210 + i * 34, 0.34, g * 0.34, 0.5); click(v, t, g, 1900); }
+      v.tone({ t: 0.35, f: [620, 70], dur: 1.1, g: 0.16, a: 0.03, type: 'sawtooth', filter: lp([2200, 260], 2), wet: 0.4 }); // the drive winds down
+      debris(v, 0.1, 9, 0.8, 0.2);
+    },
+  },
+  // Thick ice under a load. A crack in a plate this size sings: its high notes reach you before its low ones, so the report
+  // is a pew that drops from a whistle to a boom in a quarter of a second.
+  ice_strain: {
+    gain: 1.05, minGap: 0.25, slap: 0.6,
+    run: (v) => {
+      v.tone({ f: [96, 58], dur: 1.1, g: 0.42, a: 0.05, type: 'sawtooth', filter: lp([420, 190], 2), vib: { rate: rand(11, 17), depth: 0.09 }, wet: 0.5, shape: 'soft' });
+      v.tone({ t: 0.04, f: [330, 176], dur: 0.75, g: 0.18, a: 0.04, type: 'sawtooth', filter: bp([1100, 620], 5), vib: { rate: rand(24, 38), depth: 0.13 }, wet: 0.8 });
+      for (let i = 0; i < 16; i++) click(v, 0.03 + 0.62 * (i / 16) ** 0.8 + rand(0, 0.03), rand(0.1, 0.34) * (0.5 + i / 20), rand(2400, 6400));
+      v.noise({ dur: 0.9, g: 0.34, a: 0.12, kind: 'brown', filter: lp([240, 110]), wet: 0.3 });
+    },
+  },
+  ice_report: {
+    gain: 1.2, minGap: 0.05, slap: 1,
+    run: (v) => {
+      const at = rand(0.9, 1.2);
+      v.noise({ dur: 0.02, g: 1, a: 0.0003, filter: hp(3600), wet: 0.4 });
+      v.tone({ f: [5600 * at, 170], sweep: 0.2, dur: 0.42, g: 0.42, a: 0.001, wet: 0.85 });
+      v.tone({ t: 0.004, f: [3300 * at, 120], sweep: 0.26, dur: 0.5, g: 0.26, a: 0.001, type: 'triangle', wet: 0.8 });
+      thump(v, 0.012, 128, 33, 0.52, 1.15, 0.35);
+      v.noise({ dur: 0.3, g: 0.75, kind: 'brown', filter: lp([1700, 120]), wet: 0.5 });
+      v.grains(9, 0.02, 0.34, 2600, 8800, 0.26, 0.6, 9);
+      v.noise({ t: 0.06, dur: 1.6, g: 0.13, a: 0.04, kind: 'pink', filter: bp([1600, 380], 0.8), wet: 1 }); // it rolls round the hall
+    },
+  },
+  ice_collapse: {
+    gain: 1.3, minGap: 0.5, slap: 1,
+    run: (v) => {
+      v.noise({ dur: 0.05, g: 1, a: 0.0004, filter: hp(2200), wet: 0.4 });
+      v.tone({ f: [4200, 90], sweep: 0.24, dur: 0.7, g: 0.32, a: 0.001, wet: 0.8 });
+      thump(v, 0, 88, 24, 1.1, 1.25, 0.3); thump(v, 0.13, 116, 34, 0.5, 0.8, 0.3); thump(v, 0.29, 98, 28, 0.6, 0.85, 0.3);
+      v.noise({ dur: 1.5, g: 1, kind: 'brown', filter: lp([1500, 80]), wet: 0.4 });
+      // the sheet tears out in every direction
+      for (let i = 0; i < 9; i++) { const t = 0.03 + i * 0.045 + rand(0, 0.03); v.noise({ t, dur: 0.05, g: 0.7 - i * 0.05, a: 0.0005, filter: bp(rand(900, 3400), 1.4), wet: 0.5 }); }
+      v.grains(60, 0.03, 1.4, 1500, 9000, 0.34, 0.5, 9, 1.2); v.tinkles(16, 0.2, 1.6, 2600, 9000, 0.12, 0.8, 1.2);
+      v.noise({ t: 0.1, dur: 2.4, g: 0.3, a: 0.2, kind: 'pink', filter: bp([900, 420], 0.7), wet: 1 });
+    },
+  },
+  ice_slab: {
+    gain: 1, minGap: 0.045, slap: 0.7,
+    run: (v) => {
+      // half a tonne lands flat and splits
+      const low = rand(74, 104);
+      thump(v, 0, low, low * 0.36, 0.4, 1.05, 0.15); click(v, 0, 0.8, rand(1500, 2600));
+      v.noise({ dur: 0.24, g: 0.75, kind: 'brown', filter: lp([1500, 150]), wet: 0.25 });
+      v.tone({ f: [rand(620, 900), rand(260, 340)], dur: 0.16, g: 0.2, a: 0.001, wet: 0.5, fm: { ratio: 1.7, index: 2.4, decay: 0.05 } });
+      v.grains(18, 0.01, 0.42, 1800, 9500, 0.32, 0.4, 9); v.tinkles(4, 0.05, 0.5, 3000, 9000, 0.1, 0.6);
+    },
+  },
+  ice_slush: {
+    gain: 0.9, minGap: 0.3, slap: 0.3,
+    run: (v) => {
+      // meltwater and broken ice slide off the edge and slap down
+      v.noise({ dur: 2.3, g: 0.34, a: 0.25, kind: 'pink', filter: bp([1500, 620], 0.9), wet: 0.4 });
+      for (let i = 0; i < 13; i++) { const t = 0.1 + 1.9 * (i / 13) ** 1.2 + rand(0, 0.08), g = 0.5 * (1 - i / 17); v.noise({ t, dur: rand(0.05, 0.15), g, a: 0.006, kind: 'pink', filter: lp([rand(1500, 2800), 380]), wet: 0.3 }); if (i % 2) v.tone({ t, f: [rand(280, 420), rand(560, 900)], dur: 0.05, g: g * 0.3, a: 0.004, wet: 0.4 }); }
+      v.grains(24, 0.05, 1.8, 2200, 7600, 0.16, 0.4, 8, 1.1);
+    },
+  },
   ice_link: {
     gain: 0.8, minGap: 0.02, slap: 0.5, precise: true,
     run: (v) => {

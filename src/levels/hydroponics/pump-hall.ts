@@ -15,7 +15,7 @@ import {
 } from '../shared/blockout';
 import {
   EAST_PUMP_RAMP, RAMP_WIDTH, EAST_SHELF_RAMP, GALLERY_DOOR, GALLERY_ENTRY, GALLERY_OPEN, HEADER, HEADER_DOOR, HEADER_WIDTH, HEADER_Z,
-  NORTH_STAIR, PIPE_MOUTHS, PUMP_ENTRY, PUMP_FLOOR, PUMP_HALL, PUMP_ISLAND,
+  ICE_MIDDLE, NORTH_STAIR, PIPE_MOUTHS, PUMP_ENTRY, PUMP_FLOOR, PUMP_HALL, PUMP_ISLAND,
   PUMP_PLAN, SHELF, SHELF_FLOOR, UPPER_CHECKPOINT, VALVE, WEST_SHELF_RAMP,
 } from './pump-layout';
 import { buildPumpIce, LAKE } from './pump-ice';
@@ -101,9 +101,12 @@ function buildIsland(b: LevelBuilder) {
   const y = PUMP_FLOOR;
   b.physics.addStaticTrimesh(slabGeometry(PUMP_ISLAND, y, 0.42));
   // Pedestal and supply header make the island legible from either approach.
-  collidersOnly(b, () => blockBox(b, 'interactive', [171.35, y, -68.1], [172.65, y + 1.81, -67.28]));
-  handValve(b, { pos: VALVE, yaw: 0, floor: y, label: 'SHUT SUPPLY VALVE', signal: SUPPLY_SHUT, turns: 'shut' });
-  for (const side of [-1, 1]) b.physics_box([VALVE[0] + side * 0.95, y + 0.47, VALVE[2] - HAND_VALVE.behind], [0.3, 0.47, HAND_VALVE.r]);
+  // You work the wheel from the north, so the ice that will break is in front of you, just to the right of the valve.
+  collidersOnly(b, () => blockBox(b, 'interactive', [VALVE[0] - 0.65, y, VALVE[2] + 0.08], [VALVE[0] + 0.65, y + 1.12, VALVE[2] + 0.9]));
+  // Its bonnet is no wider than it looks: what the game thinks you can see past it is what you can.
+  collidersOnly(b, () => blockBox(b, 'interactive', [VALVE[0] - 0.2, y + 1.12, VALVE[2] + 0.24], [VALVE[0] + 0.2, y + 1.81, VALVE[2] + 0.68]));
+  handValve(b, { pos: VALVE, yaw: Math.PI, floor: y, label: 'SHUT SUPPLY VALVE', signal: SUPPLY_SHUT, turns: 'shut' });
+  for (const side of [-1, 1]) b.physics_box([VALVE[0] + side * 0.95, y + 0.47, VALVE[2] + HAND_VALVE.behind], [0.3, 0.47, HAND_VALVE.r]);
 }
 
 function casing(b: LevelBuilder, x: number, z: number, width: number, length: number, height: number) {
@@ -186,7 +189,9 @@ export function buildPumpHall(b: LevelBuilder) {
   pumpLight(b);
   b.data.pickups.push(
     { kind: 'cells', pos: [183.5, PUMP_FLOOR + 0.28, -67.4], amount: 28 },
-    { kind: 'cells', pos: [161.5, PUMP_FLOOR + 0.28, -56.2], amount: 16 },
+    { kind: 'cells', pos: [160.6, PUMP_FLOOR + 0.28, -57.8], amount: 16 },
+    // Bait, in the middle of the section that gives way. It goes down with the ice.
+    { kind: 'overcharge', pos: [ICE_MIDDLE[0], PUMP_FLOOR + 0.28, ICE_MIDDLE[1]], amount: 25 },
     { kind: 'health', pos: [164, SHELF_FLOOR + 0.28, -47.8], amount: 25 },
     { kind: 'overcharge', pos: [SECRET[0], SECRET[1] + 0.28, SECRET[2]], amount: 35 },
   );

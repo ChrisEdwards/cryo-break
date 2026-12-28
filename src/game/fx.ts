@@ -137,7 +137,7 @@ interface DebrisRender {
 }
 interface Debris extends DebrisRender {
   mesh: THREE.Object3D; body: RAPIER.RigidBody | null; age: number; life: number;
-  die: number; scale0: THREE.Vector3;
+  die: number; scale0: THREE.Vector3; size: THREE.Vector3;
   rest?: { center: THREE.Vector3; rotation: THREE.Quaternion; radius: number; time: number };
 }
 
@@ -395,24 +395,35 @@ export class FX {
   addDebris(mesh: THREE.Object3D, size: THREE.Vector3, vel: THREE.Vector3, life = 15, spin?: THREE.Vector3,
     render: DebrisRender = {}) {
     if (!render.shardMaterial && !render.wreck) this.scene.add(mesh);
-    const hx = Math.max(0.03, size.x / 2), hy = Math.max(0.03, size.y / 2), hz = Math.max(0.03, size.z / 2);
-    const bd = RAPIER.RigidBodyDesc.dynamic()
-      .setTranslation(mesh.position.x, mesh.position.y, mesh.position.z)
-      .setRotation({ x: mesh.quaternion.x, y: mesh.quaternion.y, z: mesh.quaternion.z, w: mesh.quaternion.w })
-      .setLinvel(vel.x, vel.y, vel.z)
-      .setAngvel(spin ? { x: spin.x, y: spin.y, z: spin.z } : { x: rnd(-12, 12), y: rnd(-12, 12), z: rnd(-12, 12) })
-      .setLinearDamping(0.1).setAngularDamping(0.4).setCcdEnabled(!!render.wreck || vel.length() > 12);
-    const body = this.physics.world.createRigidBody(bd);
-    this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setCollisionGroups(G_DEBRIS).setRestitution(0.25).setFriction(0.8).setDensity(2), body);
+    const body = this.tumbling(mesh, size, vel, spin ?? new THREE.Vector3(rnd(-12, 12), rnd(-12, 12), rnd(-12, 12)), !!render.wreck);
     const rest = render.wreck ? {
-      center: mesh.position.clone(), rotation: mesh.quaternion.clone(), radius: Math.hypot(hx, hy, hz), time: 0,
+      center: mesh.position.clone(), rotation: mesh.quaternion.clone(), radius: Math.max(0.05, size.length() / 2), time: 0,
     } : undefined;
-    this.debris.push({ mesh, body, age: 0, life, die: -1, scale0: mesh.scale.clone(), rest, ...render });
+    this.debris.push({ mesh, body, age: 0, life, die: -1, scale0: mesh.scale.clone(), size: size.clone(), rest, ...render });
     // budget: oldest active debris gets frozen to static, oldest static gets removed
     let active = 0;
     for (const d of this.debris) if (d.body) active++;
     if (active > 260) for (const d of this.debris) if (d.body) { this.freezeDebris(d); break; }
     if (this.debris.length > DEBRIS_CAPACITY) this.discardDebris(this.debris.shift()!);
+  }
+  private tumbling(mesh: THREE.Object3D, size: THREE.Vector3, vel: THREE.Vector3, spin: THREE.Vector3, wreck: boolean) {
+    const bd = RAPIER.RigidBodyDesc.dynamic()
+      .setTranslation(mesh.position.x, mesh.position.y, mesh.position.z)
+      .setRotation({ x: mesh.quaternion.x, y: mesh.quaternion.y, z: mesh.quaternion.z, w: mesh.quaternion.w })
+      .setLinvel(vel.x, vel.y, vel.z).setAngvel(spin)
+      .setLinearDamping(0.1).setAngularDamping(0.4).setCcdEnabled(wreck || vel.length() > 12);
+    const body = this.physics.world.createRigidBody(bd);
+    this.physics.world.createCollider(RAPIER.ColliderDesc.cuboid(Math.max(0.03, size.x / 2), Math.max(0.03, size.y / 2), Math.max(0.03, size.z / 2))
+      .setCollisionGroups(G_DEBRIS).setRestitution(0.25).setFriction(0.8).setDensity(2), body);
+    return body;
+  }
+  /** The floor in `box` has gone: wreckage that had come to rest there falls with it. */
+  dropDebris(box: THREE.Box3) {
+    for (const d of this.debris) if (!d.body && d.die < 0 && d.mesh.visible && box.containsPoint(d.mesh.position)) {
+      d.body = this.tumbling(d.mesh, d.size, new THREE.Vector3(rnd(-0.6, 0.6), rnd(0, 1.5), rnd(-0.6, 0.6)), new THREE.Vector3(rnd(-3, 3), rnd(-3, 3), rnd(-3, 3)), !!d.wreck);
+      d.age = Math.min(d.age, 8);
+      if (d.rest) { d.rest.center.copy(d.mesh.position); d.rest.time = 0; }
+    }
   }
   // Contact impulses can keep reversing a resting fragment's velocity forever.
   // Compare to one pose over a whole interval so slides, falls and rolls keep going.

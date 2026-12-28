@@ -1,5 +1,6 @@
-// A section of ice that gives way. It stands as part of the sheet until `shatter()`: then the cracks run out from where
-// it was hit, slab after slab drops, turns over in the air, lands, rocks and lies still, with smaller pieces round it.
+// A section of ice that gives way. It stands as part of the sheet; `strain()` bends it down under a load; `shatter()` lets
+// it go: slab after slab tips up, nearest the load first, drops, turns over in the air, lands, rocks and lies still or goes
+// to pieces, with rubble round it.
 // Everything is one mesh for the slabs and one for the rubble. Nothing here collides: the level's own collider goes when
 // the ice does, and where the slabs come to rest is chosen so the ways through stay clear.
 import * as THREE from 'three';
@@ -21,13 +22,20 @@ export interface IceBreakDef {
   rubble?: number;
   material: THREE.Material;
   seed: number;
-  onLand?(at: THREE.Vector3, size: number): void;
 }
 
-const GRAVITY = 15, UP = new THREE.Vector3(0, 1, 0);
+/** How far from the load a slab still bends with it, and how deep the middle sinks, in metres. */
+export const BENDS = 5.6, SINKS = 0.42;
+/** Seconds a slab spends tipping up on its far edge before it lets go. */
+const TIPS = 0.26, TIP = 0.62;
+const GRAVITY = 19, UP = new THREE.Vector3(0, 1, 0);
 interface Piece {
   from: number; to: number; centre: THREE.Vector3; delay: number; axis: THREE.Vector3; spin: number; drift: THREE.Vector3;
-  rest: { at: THREE.Vector3; turn: THREE.Quaternion } | null; land: number; landed: boolean; size: number;
+  rest: { at: THREE.Vector3; turn: THREE.Quaternion } | null; land: number; landed: boolean; size: number; drop: number;
+  /** Its own share of chance: when it goes, how it shivers. */
+  lot: number;
+  /** Bent under the load: how far down, and how far round `axis`. */
+  sag: number; lean: number;
 }
 interface Crumb { from: THREE.Vector3; vel: THREE.Vector3; axis: THREE.Vector3; spin: number; delay: number; scale: THREE.Vector3; floor: number; rest: number }
 
@@ -41,6 +49,8 @@ export class IceBreak {
   private rubble: THREE.InstancedMesh;
   private home: Float32Array; private homeNormal: Float32Array;
   private time = -1; private end = 0;
+  /** Told of each slab as it lands: where, how wide it is, and whether it went to pieces. */
+  onLand?: (at: THREE.Vector3, size: number, broke: boolean) => void;
   private middle = new THREE.Vector3();
 
   constructor(private def: IceBreakDef) {
@@ -51,21 +61,17 @@ export class IceBreak {
     let from = 0;
     slabs.forEach((slab, i) => {
       const count = parts[i].getAttribute('position').count, centre = new THREE.Vector3(slab.centre[0], y - thickness / 2, slab.centre[1]).sub(this.middle);
-      const out = centre.clone().setY(0), far = out.length(), place = def.settle(slab, random);
-      // Slabs hinge down off the unbroken side, so the inner edge drops first.
-      const axis = far > 0.1 ? new THREE.Vector3(-out.z, 0, out.x).normalize() : new THREE.Vector3(1, 0, 0);
-      const half = thickness * 0.5;
+      const half = thickness * 0.5, place = def.settle(slab, random);
       let rest: Piece['rest'] = null;
       if (place) {
         const lean = random() * 6.28, turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(Math.cos(lean), 0, Math.sin(lean)), place.tilt)
           .multiply(new THREE.Quaternion().setFromAxisAngle(UP, (random() - 0.5) * 1.6));
         rest = { at: new THREE.Vector3(place.x, floor + half + place.lift + Math.sin(place.tilt) * Math.sqrt(slab.area) * 0.42, place.z).sub(this.middle), turn };
       }
-      const delay = 0.05 + far * 0.075 + random() * 0.16, drop = y - thickness / 2 - (rest ? rest.at.y + this.middle.y : floor + half);
       this.pieces.push({
-        from, to: from + count, centre, delay, axis, spin: 0.7 + random() * 1.5, rest, size: Math.sqrt(slab.area),
-        drift: (rest ? rest.at.clone().sub(centre).setY(0) : out.clone().normalize().multiplyScalar(-0.5 * random())),
-        land: delay + Math.sqrt(2 * drop / GRAVITY), landed: false,
+        from, to: from + count, centre, delay: 0, axis: new THREE.Vector3(1, 0, 0), spin: 0.7 + random() * 1.5, rest, size: Math.sqrt(slab.area),
+        drift: rest ? rest.at.clone().sub(centre).setY(0) : new THREE.Vector3((random() - 0.5) * 0.7, 0, (random() - 0.5) * 0.7),
+        land: 0, landed: false, drop: y - thickness / 2 - (rest ? rest.at.y + this.middle.y : floor + half), lot: random(), sag: 0, lean: 0,
       });
       from += count;
     });
@@ -103,10 +109,32 @@ export class IceBreak {
       skip: (x, _y, z) => Math.sin(x * 2.3 + seed) + Math.sin(z * 2.9 + seed * 2) + Math.sin((x - z) * 5.1) * 0.5 < 0.25 });
     this.debris.add(edge, this.rubble, icicles(hang, { seed }));
     this.debris.visible = false;
+    this.load(this.middle.x, this.middle.z);
+  }
+
+  /** The weight is here: what is nearest it goes first, and every slab hinges down on the side toward it. */
+  private load(x: number, z: number) {
+    for (const piece of this.pieces) {
+      const toward = new THREE.Vector3(x - this.middle.x - piece.centre.x, 0, z - this.middle.z - piece.centre.z), far = toward.length();
+      if (far > 0.05) piece.axis.crossVectors(UP, toward).normalize();
+      piece.delay = 0.02 + far * 0.064 + piece.lot * 0.13;
+      piece.land = piece.delay + Math.sqrt(2 * (piece.drop - piece.sag) / GRAVITY);
+    }
     this.end = Math.max(...this.pieces.map(({ land }) => land)) + 1.2;
   }
 
   get broken() { return this.time >= 0; }
+  /** Bend it under a weight at `at`: 0 flat, 1 about to go. `shake` is the shiver of slabs already loose from each other. */
+  strain(at: { x: number; z: number }, k: number, shake = 0) {
+    if (this.time >= 0) return;
+    for (const piece of this.pieces) {
+      const far = Math.hypot(at.x - this.middle.x - piece.centre.x, at.z - this.middle.z - piece.centre.z), near = Math.max(0, 1 - far / BENDS);
+      piece.sag = SINKS * k * near ** 1.25 + shake * 0.014 * Math.sin(shake * 260 + piece.lot * 40);
+      piece.lean = k * Math.min(0.13, far * 0.09) * near ** 0.5 * (0.7 + 0.6 * piece.lot);
+    }
+    this.load(at.x, at.z);
+    this.pose(-1);
+  }
   shatter() {
     if (this.time >= 0) return;
     this.time = 0;
@@ -123,13 +151,16 @@ export class IceBreak {
     const geometry = this.mesh.geometry, at = geometry.getAttribute('position') as THREE.BufferAttribute, normal = geometry.getAttribute('normal') as THREE.BufferAttribute;
     const p = at.array as Float32Array, q = normal.array as Float32Array, turn = new THREE.Quaternion(), where = new THREE.Vector3(), v = new THREE.Vector3();
     for (const piece of this.pieces) {
-      const { centre, delay, land, rest, axis, spin, drift } = piece, air = Math.max(0, Math.min(t, land) - delay), k = land > delay ? air / (land - delay) : 1;
+      const { centre, delay, land, rest, axis, spin, drift, sag, lean } = piece, air = Math.max(0, Math.min(t, land) - delay), k = land > delay ? air / (land - delay) : 1;
       where.copy(centre).addScaledVector(drift, k);
-      where.y -= 0.5 * GRAVITY * air * air;
-      turn.setFromAxisAngle(axis, -spin * air * (0.5 + air));
+      where.y -= sag + 0.5 * GRAVITY * air * air;
+      // Its near edge is gone from under it: it tips toward the load, the far edge kicks up, and then it drops.
+      const tips = Math.max(0, Math.min(1, (t - delay + TIPS) / TIPS)) ** 2 * TIP;
+      where.y += Math.sin(tips) * piece.size * 0.42 * (1 - Math.min(1, air * 3));
+      turn.setFromAxisAngle(axis, lean + tips + spin * air * (0.5 + air));
       let size = 1;
       if (t > land) {
-        if (!piece.landed) { piece.landed = true; this.def.onLand?.(where.clone().add(this.middle), piece.size); }
+        if (!piece.landed) { piece.landed = true; this.onLand?.(where.clone().add(this.middle), piece.size, !rest); }
         const s = t - land;
         if (rest) {
           // Down flat in a quarter of a second, with a rock that dies away.
@@ -146,6 +177,7 @@ export class IceBreak {
       }
     }
     at.needsUpdate = normal.needsUpdate = true;
+    if (t < 0) return; // only bent: no rubble yet
     const m = new THREE.Matrix4();
     this.crumbs.forEach(({ from, vel, axis, spin, delay, scale, floor, rest }, i) => {
       const s = Math.max(0, t - delay), fall = (vel.y + Math.sqrt(vel.y ** 2 + 2 * GRAVITY * Math.max(0, from.y - floor))) / GRAVITY, a = Math.min(s, fall);
