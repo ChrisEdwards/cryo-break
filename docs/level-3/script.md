@@ -47,7 +47,10 @@ All 31 lines are recorded. The three squad lines are reserved while heat squads 
 
 ## 5. Casting floor, and 6. Repair line
 
-No lines. The amber card is in the pattern loft, off the repair line's high lane. Taking it drops one more crew.
+The amber card is in the pattern loft, off the repair line's high lane. Taking it drops one more crew.
+
+**As you take the amber card.**
+- SPARK: *"That's it. That's the key to the freight lift."*
 
 ## 7. The satellite
 

@@ -941,6 +941,12 @@
    "text": "Shields are down! Freeze it!",
    "file": "spark-9e764808.mp3",
    "sig": "fed5ee21"
+  },
+  "ca3f1b71": {
+   "who": "spark",
+   "text": "That's it. That's the key to the freight lift.",
+   "file": "spark-ca3f1b71.mp3",
+   "sig": "6d391795"
   }
  }
 }

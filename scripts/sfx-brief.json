@@ -21,6 +21,12 @@
    3,
    1.0
   ],
+  "quench_fire": [
+   "One shot from a huge cryogenic grenade launcher: hard steel crack, thunderous chest-punching cannon boom, violent burst of freezing gas with icy crackle. Raw, explosive, gritty, no musical tone, no pitch sweep",
+   1.0,
+   4,
+   1.0
+  ],
   "wrench_swing": [
    "Heavy steel wrench swung with full force: loud, deep, powerful whoosh cutting the air",
    0.6,

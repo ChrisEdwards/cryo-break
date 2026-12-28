@@ -131,11 +131,11 @@
 
 ## Room: Repair Line
 - [x] The fast drumbeat fight music goes: see the Foundry fight music item at the top of this level.
-- [ ] When picking up the amber keycard, spark should say something like. THat's it, the key to the lift....or something like that.
+- [x] When picking up the amber keycard, spark should say something like. THat's it, the key to the lift....or something like that.
 
 ## Room: Tool Crib
 - [x] The hot gun cold gun line doesn't work because we haven't seen that hot breings more company yet. If that happens in the room before, then this line would make sense. otherwise we need another line.
-- [ ] The sound the quench gun makes is lame. Make it sound awesome, not like "boop".
+- [x] The sound the quench gun makes is lame. Make it sound awesome, not like "boop".
 
 ## Room: Casting Floor (first entry)
 - [x] The music during attacking is too monotonous...just repeats forever. Need a longer track with more variation.

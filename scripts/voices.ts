@@ -55,6 +55,7 @@ const DIRECTION: Record<string, string> = {
   "There's a control room ahead. We can spot the freight lift from there.": '[brisk, quietly hopeful]',
   "See the gate it just passed? That's the freight lift. It needs an amber card. Try the repair line.": '[hushed, relieved, practical]',
   "And it runs cold. Finally, a gun HALCYON won't complain about.": '[dry, pleased]',
+  "That's it. That's the key to the freight lift.": '[excited, hushed, delighted]',
   "You're absolutely right.": '[warm, offhand, agreeing with someone]',
   "I didn't say anything.": '[low, gravelly, dry]',
   "Sorry… old habit.": '[sheepish]',

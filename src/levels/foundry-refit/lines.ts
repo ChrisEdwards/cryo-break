@@ -28,6 +28,9 @@ export const lines = {
     { who: 'spark', text: "Quench gun. Liquid nitrogen. Freeze them, then switch guns and shatter them." },
     { who: 'spark', text: "And it runs cold. Finally, a gun HALCYON won't complain about." },
   ],
+  amber: [
+    { who: 'spark', text: "That's it. That's the key to the freight lift." },
+  ],
   satellite: [
     { who: 'player', text: "…That's one of mine." },
     { who: 'spark', text: "One of your what?" },

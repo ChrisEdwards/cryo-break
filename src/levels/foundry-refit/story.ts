@@ -48,6 +48,7 @@ export function story(g: Game) {
         talk('pipe', lines.pipe, () => !g.flags.has('pipe_burst') && !g.flags.has('channel_clear'));
       if (id === 'in_gallery') talk('blue', lines.blue, () => !g.cards.has('cyan'));
       if (id === 'quench_issued') talk('issue', lines.issue);
+      if (id === 'cache_open') g.after(0.8, () => talk('amber', lines.amber, () => !g.flags.has('bay_clear'))); // after the card's chime
       if (id === 'titan_dead') g.after(1, () => talk('fallen', lines.fallen));
     },
     notice() {

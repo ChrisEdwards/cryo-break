@@ -6,7 +6,8 @@
 //                                                 the next record tops the sound back up to its take count
 //   node scripts/sfx.ts audition                 write sfx-previews/index.html to listen to every take
 //
-// The brief is scripts/sfx-brief.json. Several takes per one-shot: the game picks one at random (never the same twice
+// The brief is scripts/sfx-brief.json. A prompt and the style together may be 450 characters at most. For a gun, ask for "no musical
+// tone, no pitch sweep": without it, half the quench gun's takes held one steady pitch, the "boop" Chris disliked. Several takes per one-shot: the game picks one at random (never the same twice
 // running) so repeated sounds - shots, impacts, footsteps - never machine-gun the same sample. One-shots are mono
 // (the game positions them in 3D), trimmed and peak-normalised; loops are seamless WAV (no MP3 padding click).
 // Key: ELEVENLABS_API_KEY from the environment, .env.local or .env (never printed). Behind a TLS-inspecting proxy, run
