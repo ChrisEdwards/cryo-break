@@ -212,8 +212,8 @@ export function toolCrib(b: LevelBuilder, gaps: Opening[], surface: ReturnType<t
   );
   p.lamp(-69, 4.27, 9.21, 0xc8f5ff, 12, 5);
   p.place(b, [0, 0, 0]);
-  shopFlood(b, [-76.25, 4.85, 5.3], [-69, 1.3, 4], 340, 0.51, 12);
-  shopFlood(b, [-67.45, 4.7, 1.6], [-74, 0, 2.6], 285, 0.47, 11);
+  shopFlood(b, [-76.25, 4.85, 5.3], [-69, 1.3, 4], 340, 0.51, 12, 6);
+  shopFlood(b, [-67.45, 4.7, 1.6], [-74, 0, 2.6], 285, 0.47, 11, 6);
   const clamp = new Cradle();
   b.live(clamp, arch, (dt) => clamp.tick(dt));
 }

@@ -157,15 +157,14 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
   // Cross the loader line from the slot side, leaving a dark bay between work pools.
   for (const a of [164, 194, 206, 235]) {
     const wall = L.repair(a, 58 - L.widthAt(a) + 1.45);
-    shopFlood(b, L.feet(wall, 7.9), L.feet(L.repair(a + 2, 56), 2.9), 580, 0.54, 17);
+    shopFlood(b, L.feet(wall, 7.9), L.feet(L.repair(a + 2, 56), 2.9), 580, 0.54, 17, 13);
   }
   // One high key through the open cage, with a subdued bank for the dark side.
   for (const a of [166, 174, 182, 190, 198, 206, 214, 230]) {
     const at = L.repair(a + 2.3, 58.45);
-    shopFlood(b, L.feet(at, a === 182 ? 10.8 : 11.2), L.feet(L.repair(a - 3, 53.5), -3), a === 182 ? 3240 : 2850, 0.36, 23);
-    p.add('steel', box(0.23, 2.25, 0.23).translate(at[0], 11.84, at[1]));
+    shopFlood(b, L.feet(at, a === 182 ? 10.8 : 11.2), L.feet(L.repair(a - 3, 53.5), -3), a === 182 ? 3240 : 2850, 0.36, 23, 13);
     const [x, z] = L.repair(a, 61.3);
-    p.add('railSteel', box(0.14, 2.46, 0.14).translate(x, 9.94, z));
+    p.add('railSteel', box(0.14, 4.27, 0.14).translate(x, 10.88, z));
     p.add(
       'steel',
       box(0.61, 0.23, 1.74)
@@ -190,7 +189,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     p.lamp(x, 7.53, z, 0xfff6ea, 43, 15);
   }
   p.merge(castingCart(), ...L.feet(L.repair(235, 63.62), -3), (-235 * PI) / 180);
-  shopFlood(b, L.feet(L.repair(234, 63.43), 5.65), L.feet(L.repair(235, 62.12), -3), 760, 0.49, 15);
+  shopFlood(b, L.feet(L.repair(234, 63.43), 5.65), L.feet(L.repair(235, 62.12), -3), 760, 0.49, 15, 13);
   const frame = foundryDoorFrame(Math.hypot(dx, dz), 7, 'amber');
   for (const s of [-1, 1]) frame.lamp(s * (Math.hypot(dx, dz) / 2 - 0.38), 7.17, -1.34, 0xffb758, 19, 10);
   frame.place(b, [(a[0] + c[0]) / 2, -3, (a[1] + c[1]) / 2], -Math.atan2(dz, dx));

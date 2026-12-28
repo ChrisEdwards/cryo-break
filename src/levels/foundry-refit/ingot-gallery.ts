@@ -128,7 +128,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
   for (const a of [-19, -5, 10, 21]) {
     const [x, z] = ingot(a, 75.6),
       [u, v] = ingot(a - 1, 68);
-    shopFlood(b, [x, 11.7, z], [u, -2, v], 2370, 0.48, 21);
+    shopFlood(b, [x, 11.7, z], [u, -2, v], 2370, 0.48, 21, 14);
   }
   rootStock(b, bars.root);
   for (const radius of [67.9, 70.1, 66, 72, 69]) {
@@ -245,6 +245,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
   }
   p.lamp(-68.7, 4.28, 14, 0x8cbfff, 26, 8);
   for (const x of [-15, -32, -47, -60]) {
+    for (const dx of [-0.87, 0.87]) p.add('steel', box(0.09, 5, 0.1).translate(x + dx, 11.5, 8.32));
     p.add('steel', box(2.35, 0.26, 0.47).translate(x, 9, 8.32));
     p.lens(box(2.14, 0.1, 0.31).translate(x, 8.845, 8.38), 0xf0f6ff, 2.1);
     p.lamp(x, 7.15, 11.2, 0xfffaff, 105, 17);

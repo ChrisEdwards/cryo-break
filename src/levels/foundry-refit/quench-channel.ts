@@ -1,4 +1,3 @@
-import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
 import { Vector3 } from 'three';
 import { buildBeam } from '../../render/lighting';
@@ -166,7 +165,7 @@ export function quenchChannel(b: LevelBuilder) {
     if (i === 32) {
       head.merge(foundryFlood(0.25));
       const beam = buildBeam(new Vector3(x + 0.18, y, z), new Vector3(1, -0.25, 0), 0.24, 7.3, 0xd2e5ff, 0.19);
-      head.add('steel', box(0.33, 0.12, 0.68).translate(0, -0.52, -0.23));
+      head.add('steel', box(0.33, 0.12, 0.97).translate(0, -0.52, -0.35));
       b.lamp([x + 0.38, y, z], 0xe9f3ff, power, 16, { spot: { dir: [1, -0.25, 0], angle: 0.48, len: 15, beam: 0 } });
       beam.userData.noShadow = true;
       b.live(beam, [x, y, z], (dt) => {
@@ -175,7 +174,7 @@ export function quenchChannel(b: LevelBuilder) {
     } else {
       head.add('hullBlack', box(2.44, 0.24, 0.2, 0.038));
       head.lens(box(2.26, 0.106, 0.037).translate(0, -0.01, 0.109), 0xe2efff, 1.85);
-      for (const d of [-1, 1]) head.add('steel', box(0.086, 0.19, 0.64).translate(d, 0.02, -0.27));
+      for (const d of [-1, 1]) head.add('steel', box(0.086, 0.19, 1.58).translate(d, 0.02, -0.74));
     }
     shell.merge(head, x, y, z, (-sign * PI) / 2, i === 32 ? 0 : sign ? 0.45 : PI / 2);
     if (i !== 32) b.lamp([x - sign * 1.57, y - 0.67, z], 0xe1edff, power * 0.63, 13);
@@ -184,7 +183,13 @@ export function quenchChannel(b: LevelBuilder) {
   for (const dx of [-0.37, 0, 0.37]) shell.merge(foundryLamp(), 1 + dx, 6.17, -9.81, PI);
   shell.lens(box(0.94, 0.13, 0.04).translate(1, 6.17, -10.018), 0xff9717, 4.8);
   b.lamp([1, 5.62, -12.3], 0xffba71, 14, 5);
-  shopFlood(b, [6, 4.3, -19], [1, 1, -15], 255, 0.49, 11);
+  // Bolt the return light to the tiled wall between carriers, outside their sweep.
+  const bracket = new Part();
+  bracket.add('steel', box(0.86, 0.14, 0.68).translate(0.29, -0.54, 0));
+  bracket.add('hullBlack', box(0.55, 1.02, 0.82).translate(0.73, -0.22, 0));
+  bracket.merge(foundryFlood(0.47), 0, 0, 0, -1.14);
+  shell.merge(bracket, 7.58, 4.4, -17.775);
+  b.lamp([7.19, 4.18, -17.59], 0xe2edff, 310, 12, { spot: { dir: [-0.81, -0.45, 0.37], angle: 0.49, len: 12, beam: 0 } });
   shell.place(b, [0, 0, 0], 0, { shadow: false });
   rail.place(b, [0, 0, 0]);
   coldMain(b);
