@@ -1,3 +1,4 @@
+import { quenchChannel } from './quench-channel';
 import { loaderBay } from './casting-ports';
 import { castingSurfaces } from './casting-surfaces';
 import { collidersOnly } from '../kit/paint';
@@ -21,20 +22,15 @@ function lights(b: LevelBuilder, places: V3[], power = 80) {
 
 function approach(b: LevelBuilder) {
   zone(b, 'channel', 'QUENCH CHANNEL', L.plan(L.channel), -2, 10, L.start, Math.PI + 0.25, ['control', 'cast', 'gallery', 'tunnel'], () => {
-    passage(b, L.channel, 8, -2.3, true);
-    blockBox(b, 'wall', [-1, 5.6, -9.69], [3, 10, -9.6]);
-    lights(b, [
-      [5, 5, -66],
-      [4, 3, -55],
-      [1, 3, -45],
-      [6, 3, -31],
-      [3, 4, -20],
-      [1, 6, -12],
-    ]);
-    for (let z = -38; z < -33.6; z += 0.4) blockBox(b, 'cover', [-2.5, 2, z], [9.5, 2.08, z + 0.1]);
-    const [x, y, z] = L.pipeCollar;
-    blockMesh(b, 'main', between([-4, y, z], [10, y, z], 0.5));
-    blockMesh(b, 'interactive', between([x - 0.5, y, z], [x + 0.5, y, z], 0.75), false);
+    collidersOnly(b, () => {
+      passage(b, L.channel, 8, -2.3, true);
+      blockBox(b, 'wall', [-1, 5.6, -9.69], [3, 10, -9.6]);
+      for (let z = -38; z < -33.6; z += 0.4) blockBox(b, 'cover', [-2.5, 2, z], [9.5, 2.08, z + 0.1]);
+      const [x, y, z] = L.pipeCollar;
+      blockMesh(b, 'main', between([-4, y, z], [10, y, z], 0.5));
+      blockMesh(b, 'interactive', between([x - 0.5, y, z], [x + 0.5, y, z], 0.75), false);
+    });
+    quenchChannel(b);
   });
   zone(
     b,
