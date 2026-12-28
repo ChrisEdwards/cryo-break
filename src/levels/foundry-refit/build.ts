@@ -1,3 +1,4 @@
+import { toolCrib } from './tool-crib';
 import { ingotGallery } from './ingot-gallery';
 import { controlRoom } from './control-room';
 import { quenchChannel } from './quench-channel';
@@ -78,23 +79,19 @@ function approach(b: LevelBuilder) {
     ingotGallery(b, gaps, surface);
   });
   zone(b, 'crib', 'TOOL CRIB', L.crib, 0, 6, [-69, 2, 9], 0, ['gallery', 'cast', 'control', 'repair', 'lift', 'loader', 'tunnel'], () => {
-    // Cross sections span the full width to the fan wall.
-    slab(b, L.cribRim, 2, 'floor', 2.3);
-    walls(b, L.crib, 0, 6, [
-      [L.booth, 2, 5.8],
-      [L.issue, 0, 4],
-    ]);
-    ceiling(b, L.crib, 6);
-    strip(b, L.cribSlope, -0.3);
-    lights(
-      b,
-      [
-        [-69, 5, 7],
-        [-71, 4, 2],
-      ],
-      32,
-    );
-    for (const x of [-71, -67]) blockBox(b, 'interactive', [x - 0.15, 2, 8.3], [x + 0.15, 5.5, 8.6]);
+    let gaps: Opening[] = [], surface!: ReturnType<typeof strip>;
+    collidersOnly(b, () => {
+      // Cross sections span the full width to the fan wall.
+      slab(b, L.cribRim, 2, 'floor', 2.3);
+      gaps = walls(b, L.crib, 0, 6, [
+        [L.booth, 2, 5.8],
+        [L.issue, 0, 4],
+      ]);
+      ceiling(b, L.crib, 6);
+      surface = strip(b, L.cribSlope, -0.3);
+      for (const x of [-71, -67]) blockBox(b, 'interactive', [x - 0.15, 2, 8.3], [x + 0.15, 5.5, 8.6]);
+    });
+    toolCrib(b, gaps, surface);
   });
 }
 

@@ -53,3 +53,12 @@ Three instanced sections fill the ten racks. The ends face down the aisle, with 
 | IG1 · entrance | 146 | 368,555 | 170 | 378,005 | 10 / 2 |
 | IG2 · trench | 110 | 194,601 | 132 | 195,385 | 10 / 2 |
 | IG3 · stock | 123 | 238,021 | 152 | 260,923 | 10 / 2 |
+
+## Tool Crib · first pass
+
+The padded jaws pivot from their trunnions when the player owns the quench gun. A live pickup check at z −7.9 confirmed ownership and full opening after 0.6 s. A separate control, trench and rack route culling check before the crib pass found 0 differences in 1,584 views.
+
+| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| TL1 · issue arch | 226 | 492,310 | 250 | 496,952 | 10 / 2 |
+| TL2 · ramp | 67 | 209,181 | 125 | 280,495 | 10 / 1 |

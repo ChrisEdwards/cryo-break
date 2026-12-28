@@ -1,3 +1,4 @@
+import { Cradle } from './tool-crib';
 import { Vent } from './quench-vent';
 import { titanSkin } from '../../render/titan';
 import { Casting } from './script';
@@ -20,7 +21,10 @@ export const foundryRefit: LevelDef = {
   script: (g) => new class extends Casting {
     override start() {
       super.start();
-      for (const { object } of g.level.live) if (object instanceof Vent) object.restore(g.flags);
+      for (const { object } of g.level.live) {
+        if (object instanceof Vent) object.restore(g.flags);
+        if (object instanceof Cradle) object.issued = () => g.weapons.owned.has('quench');
+      }
     }
   }(g),
 };

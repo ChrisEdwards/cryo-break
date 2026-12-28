@@ -14,15 +14,7 @@ import {
 } from 'three';
 import { hash } from '../kit/paint';
 
-// The effect follows the six 120 ms pulses in fitPipe. Restore the scar without replaying the blast.
-export class Vent extends Group {
-  flags?: Set<string>;
-  private elapsed = 0;
-  private broken = false;
-  private patch: Mesh;
-  private scar = new Group();
-  private jets = new Group();
-  private mist = new Mesh(new SphereGeometry(1, 16, 12), new ShaderMaterial({
+export const coldWisp = () => new Mesh(new SphereGeometry(1, 16, 12), new ShaderMaterial({
     uniforms: { age: { value: 0 } },
     transparent: true, blending: AdditiveBlending, depthWrite: false,
     vertexShader: `
@@ -51,6 +43,16 @@ export class Vent extends Group {
         gl_FragColor = vec4(.48,.82,1.,min(.68,fog*stepSize*2.4));
       }`,
   }));
+
+// The effect follows the six 120 ms pulses in fitPipe. Restore the scar without replaying the blast.
+export class Vent extends Group {
+  flags?: Set<string>;
+  private elapsed = 0;
+  private broken = false;
+  private patch: Mesh;
+  private scar = new Group();
+  private jets = new Group();
+  private mist = coldWisp();
   constructor() {
     super();
     const dark = new MeshStandardMaterial({ color: 0x17191c, roughness: 0.9 });
