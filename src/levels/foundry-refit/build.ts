@@ -1,3 +1,4 @@
+import { controlRoom } from './control-room';
 import { quenchChannel } from './quench-channel';
 import { loaderBay } from './casting-ports';
 import { castingSurfaces } from './casting-surfaces';
@@ -44,29 +45,14 @@ function approach(b: LevelBuilder) {
     1.5,
     ['cast', 'channel', 'gallery', 'lift', 'loader', 'crib', 'repair', 'tunnel'],
     () => {
-      slab(b, L.control, 2);
-      ceiling(b, L.control, 5.6);
-      walls(
-        b,
-        L.control,
-        2,
-        5.6,
-        [
-          [L.stock, 2, 5.6],
-          [L.intake, 2, 5.6],
-        ],
-        'control',
-      );
-      lights(
-        b,
-        [
-          [-2, 5, -4],
-          [-12, 5, 3],
-          [-18, 5, -7],
-        ],
-        32,
-      );
-      blockBox(b, 'cover', [-13, 2, -5], [-10, 3, -2]);
+      let gaps: Opening[] = [];
+      collidersOnly(b, () => {
+        slab(b, L.control, 2);
+        ceiling(b, L.control, 5.6);
+        gaps = walls(b, L.control, 2, 5.6, [[L.stock, 2, 5.6], [L.intake, 2, 5.6]], 'control');
+        blockBox(b, 'cover', [-13, 2, -5], [-10, 3, -2]);
+      });
+      controlRoom(b, gaps);
     },
   );
   zone(b, 'gallery', 'INGOT GALLERY', L.gallery, -3, 14, [-10, 2, 11], 1.72, ['control', 'crib', 'cast', 'channel', 'lift', 'loader', 'tunnel'], () => {

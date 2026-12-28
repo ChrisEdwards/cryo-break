@@ -34,3 +34,12 @@ High quality, 1280 × 720, December 28. Same convention as the casting floor. Th
 | QC1 · hanging load | 127 | 309,838 | 154 | 366,054 | 10 / 2 |
 | QC2 · collar | 147 | 315,334 | 173 | 390,198 | 10 / 2 |
 | QC3 · climb | 90 | 119,592 | 114 | 131,352 | 10 / 2 |
+
+## Control room · first pass
+
+The planning table follows the cover box. Ten instrument stations follow the glazing, leaving a clear bay at the pan. The crossing was photographed at 0.7 s intervals from the live scene. The floor still needs more light from the window.
+
+| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| CR1 · entrance | 171 | 236,222 | 196 | 243,288 | 10 / 2 |
+| CR2 · glass | 278 | 304,797 | 278 | 227,831 | 10 / 2 |
