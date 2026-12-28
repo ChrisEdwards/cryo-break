@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { Game } from '../../game/game';
 import type { LevelBuilder } from '../../game/level';
 import { GroundMist } from '../../render/groundmist';
-import { COIL_PIT, COIL_VAULT, DRAIN_WHEEL, RACKS } from './coil-layout';
+import { COIL_PIT, COIL_VAULT, DRAIN_MAIN, RACKS } from './coil-layout';
 import { DRAIN_OPEN } from './ring-valves';
 import { hash } from '../kit/paint';
 
@@ -57,7 +57,7 @@ const FIELD = /* glsl */`
     float lie = (0.05 + 0.12 * rim) * exp(-max(h, 0.0) / 0.34);
     return vec3(lie, 0.62 + 0.3 * rim, 1.0);
   }
-  vec2 mistFlow(vec3 p) { vec2 q = p.xz - vec2(${f(DRAIN_WHEEL[0])}, -13.0); return vec2(-q.y, q.x) * 0.02 - q * 0.012; }
+  vec2 mistFlow(vec3 p) { vec2 q = p.xz - vec2(${f(DRAIN_MAIN[0])}, -13.0); return vec2(-q.y, q.x) * 0.02 - q * 0.012; }
 `;
 
 export function coilAir(g: Game) {

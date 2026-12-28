@@ -158,9 +158,21 @@ export const T = {
     supplyHissStart: 0.34, // fraction of wheel travel where the narrowing starts to hiss
     supplyHissPeak: 0.94,
     pipeWarning: 0.55,
-    iceBreak: 1.8,
-    pipeSpacing: 3, // s between one Eel and the next: each gets its own entrance, and all three are out together
+    firstPipe: 1.1, // s after the wheel stops before the first blank starts to rattle
+    pipeSpacing: 3, // s between one Eel and the next: each gets its own entrance
+    afterIce: 1.7, // s from the ice going to the next blank's rattle, so the fall has the stage to itself
+    longestWait: 11, // s after the first blank rattles, the others stop waiting for the ice
     recoveryRadius: 9,
+  },
+  // The one section of the lake that gives way (src/levels/hydroponics/ice-fall.ts)
+  iceFall: {
+    crackTime: 0.55, crackSpeed: 23, reach: 13, runs: 12, // s from the first crack to the drop; m/s and m the cracks run; how many
+    ledge: 0.45, // m in from the edge before a player's weight counts
+    eelOn: 2.9, // m in from the edge an Eel's nose gets first, so all of it goes down
+    loomLeast: 0.6, watchFor: 0.22, // s it looms at the edge at the least; s of you looking at it before it comes
+    watchAngle: 0.62, watchRange: 46, // rad off the middle of your view, m
+    stunned: 4.2, // s the Eel lies at the bottom
+    pour: 2.6, // s slush runs off the broken edge
   },
   brineGallery: {
     navRefresh: 0.15,
@@ -176,6 +188,7 @@ export const T = {
     entryWait: 7,
     entryGrace: 5,
     dropSpacing: 1.1,
+    wakeDelay: 1, // s from the water's roar to the first of the crawlers it wakes
     hangWakeRange: 4.1,
     hangWakeTime: 5,
     drainCrack: 0.12, // fraction of wheel travel where the drain starts passing water
@@ -238,6 +251,7 @@ export const T = {
     breakStagger: 46, // this much damage while it rears knocks the strike out of it
     emergeSpeed: 5.4, frostFront: 9.5, // m/s
     shatterGap: 0.034, wreckGap: 0.05, // s between links as it goes
+    chargeSpeed: 10.2, fallGravity: 22, // m/s flat out in a scene; m/s² when the floor goes from under it
   },
   eelPort: { warn: 1.7 }, // s of rattling before the blank goes
   pollinators: {

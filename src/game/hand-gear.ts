@@ -5,7 +5,7 @@ import { at, cbox, cyl, Kit, lathe, rod, sphere, torus } from '../render/models'
 import type { Game } from './game';
 import type { V3 } from './level';
 import type { Input } from './player';
-import { Q_WORLD, type RAPIER } from './physics';
+import { G_RAIL, Q_WORLD, type RAPIER } from './physics';
 
 export interface HandGearDef {
   /** A button takes one tap of E: the hand comes down on it by itself. The rest are worked for as long as E is held. */
@@ -277,6 +277,8 @@ export class HandGear {
     if (def.inRoom) g.tagZone(root, root.localToWorld(new THREE.Vector3(0, 0, 0.5)));
     // The fixed guard is solid and keeps the actuator within its working envelope.
     const collider = button ? undefined : g.physics.addStaticBox(root.localToWorld(new THREE.Vector3(0, 0, 0.01)), new THREE.Vector3(halfWidth, halfHeight, 0.08), root.quaternion);
+    // A wheel is mostly gaps: like a guard rail it stops a body, and neither a look nor a shot. What you face as you work it is there.
+    if (def.kind === 'valve') collider!.setCollisionGroups(G_RAIL);
     const volume = def.volume && {
       center: new THREE.Vector3(...def.volume.center), half: new THREE.Vector3(...def.volume.half),
       inverse: new THREE.Quaternion().setFromAxisAngle(UP, -def.volume.yaw),

@@ -15,8 +15,16 @@ export const VALVE_LANDING = HALL_FLOOR + 2;
 export const COIL_LOW_CHECKPOINT: V3 = [78.5, GALLERY_FLOOR, -17];
 export const COIL_HIGH_CHECKPOINT: V3 = [67.5, COIL_TOP, -33.45];
 export const JACKET_ENTRY: V3 = [67.5, COIL_TOP, -35];
-export const DRAIN_WHEEL: V3 = [70.55, VALVE_LANDING + 1.35, -19.93];
-export const DRAIN_APPROACH: V3 = [70.25, VALVE_LANDING, -21.7];
+/** The irrigation main comes straight down through the vault here (x, z). */
+export const DRAIN_MAIN: [number, number] = [70.55, -18.79];
+/** The drain valve, at the bottom of the pit: on the main's foot, turned out from under the bridge and the low walk so that
+ *  you look down on it from either door. You work it from the north. */
+export const DRAIN_WHEEL: V3 = [73.3, COIL_PIT + 1.35, -20.76];
+export const DRAIN_APPROACH: V3 = [73.3, COIL_PIT, -21.96];
+/** The length of glass beside the wheel, where the water goes up past you: its middle line, and its ends. */
+export const DRAIN_GLASS = { x: 74.62, z: -20.3, y0: COIL_PIT + 1.45, y1: COIL_PIT + 6 };
+/** The east end of the bridge, over the pit: somewhere to shoot from. */
+export const LANDING_END: V3 = [70.25, VALVE_LANDING, -21.7];
 export const DROP_COOLANT: V3 = [66.6, VALVE_LANDING, -18.9];
 
 export const COIL_PLAN: Outline = [
@@ -53,11 +61,17 @@ export const PIT_EXITS = [
 ];
 export const PIT_ROUTES: V3[][] = [
   [eastToe, pitTurn, [67.9, COIL_PIT, -3.4], southFork, southToe],
-  [eastToe, [59, COIL_PIT, -20.75], [64.5, COIL_PIT, -21.8], [74, COIL_PIT, -22],
+  [eastToe, [59, COIL_PIT, -20.75], [64.5, COIL_PIT, -21.8], DRAIN_APPROACH, [76.6, COIL_PIT, -21.7],
     [78, COIL_PIT, -11], [77, COIL_PIT, -3.25], southFork],
   // The narrow strip under the outer wall also leads around the solid foot of the south ramp.
   [[55.4, COIL_PIT, 5.76], [62, COIL_PIT, 6.15], [68.7, COIL_PIT, 5.95], [71.2, COIL_PIT, 5.45], southToe],
   [[46.2, COIL_PIT, -17.8], [49.5, COIL_PIT, -8], pitTurn],
+];
+
+/** On foot from the gallery door to the drain valve, by the ramp. You can also just drop off the low walk beside it. */
+export const DRAIN_PATH: V3[] = [
+  COIL_LOW_CHECKPOINT, [75.4, GALLERY_FLOOR, -16.3], EAST_RECOVERY.high, EAST_RECOVERY.low, eastToe,
+  [59, COIL_PIT, -20.75], [64.5, COIL_PIT, -21.8], DRAIN_APPROACH,
 ];
 
 function flightNodes({ low, high }: Flight): V3[] {
@@ -71,7 +85,7 @@ export const COIL_ROUTES: V3[][] = [
   COIL_CLIMB,
   // Give the crawlers supported targets just beyond each seam as they change ramps.
   ...[SOUTH_FLIGHT, WEST_FLIGHT, HIGH_FLIGHT].map(flightNodes),
-  [upperTurn, DRAIN_APPROACH],
+  [upperTurn, LANDING_END],
   [COIL_ENTRY, COIL_LOW_CHECKPOINT, [76.75, GALLERY_FLOOR, -11.8]],
   [COIL_LOW_CHECKPOINT, [75.4, GALLERY_FLOOR, -16.3], EAST_RECOVERY.high, EAST_RECOVERY.low, eastToe],
   [southToe, SOUTH_RECOVERY.low, SOUTH_RECOVERY.high, [53, HALL_FLOOR, 3.85], [53, HALL_FLOOR, 0], SOUTH_FLIGHT.high],
@@ -108,9 +122,7 @@ export const RAILS: V3[][] = [
   line(HALL_FLOOR, [51.3, 5.11], [55.41, 5.11]),
   flightEdge(WEST_FLIGHT, 1), flightEdge(WEST_FLIGHT, -1),
   line(VALVE_LANDING, [43.6, -20.09], [48.0, -20.09]),
-  // Open at the drain valve's stand.
-  line(VALVE_LANDING, [54.0, -20.09], [69.62, -20.09]),
-  line(VALVE_LANDING, [71.48, -20.09], [72.61, -20.09], [72.61, -24.11], [70.1, -24.11]),
+  line(VALVE_LANDING, [54.0, -20.09], [72.61, -20.09], [72.61, -24.11], [70.1, -24.11]),
   line(VALVE_LANDING, [64.9, -24.11], [45.2, -24.11]),
   flightEdge(HIGH_FLIGHT, 1), flightEdge(HIGH_FLIGHT, -1),
   line(COIL_TOP, [63.89, -34.7], [63.89, -32.29], [64.9, -32.29]),

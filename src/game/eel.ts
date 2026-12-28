@@ -16,7 +16,7 @@ import type { Game } from './game';
 import { G_ENEMY_PART, Q_WORLD, RAPIER } from './physics';
 
 type V = THREE.Vector3;
-type Mode = 'emerge' | 'hunt' | 'rear' | 'strike' | 'recover' | 'spit';
+type Mode = 'emerge' | 'hunt' | 'rear' | 'strike' | 'recover' | 'spit' | 'limp';
 const K = T.eel;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const clamp = THREE.MathUtils.clamp, smooth = THREE.MathUtils.smoothstep;
@@ -54,6 +54,11 @@ export class Eel extends Enemy {
   readonly motion = new EelBody();
   /** the way to a player it can't see or can't reach in a straight line (a room's own navigation) */
   chasePoint?: (from: V) => V | null;
+
+  /** Worked by a scene, on its own body: it goes to `at` and looms there with its jaws open, runs at `at` flat out, or
+   *  skids where it is. It attacks no one meanwhile. Null: its own mind. */
+  cue: { act: 'loom' | 'charge' | 'skid'; at: V } | null = null;
+  private lies = 0; private down = false; private arc = 0; private limpFor = 0;
 
   private t = 0;
   private course = 0; private swayed = 0; private side = Math.random() < 0.5 ? -1 : 1; private pace = 0;
@@ -180,6 +185,63 @@ export class Eel extends Enemy {
     this.motion.pose(this.rig, ORIGIN, 0, dt, moved);
     this.glow(dt);
   }
+  /** The floor has gone from under it. It drops limp, and lies stunned for `lies` seconds: jaws open, no guard up. */
+  drop(lies: number) {
+    if (this.dead || this.out || this.mode === 'limp') return;
+    const run = this.forward().multiplyScalar(this.frozen > 0 ? 0 : this.pace);
+    this.go('limp'); this.releaseToken();
+    this.cue = null; this.lies = lies; this.down = false;
+    this.motion.loosen(run);
+    audio.play('eel_flinch', { pos: this.chest, pitch: 0.8 });
+  }
+  get stunned() { return this.mode === 'limp'; }
+  private fallen(dt: number) {
+    const { motion: m, g } = this, iced = this.frozen > 0;
+    if (iced && this.down) return;
+    const floor = (p: V) => g.physics.ray(_w.copy(p).setY(p.y + 0.3), DOWN, 9, Q_WORLD)?.point.y ?? -Infinity;
+    const hits = m.limp(dt, K.fallGravity, floor, iced);
+    this.pos.copy(m.at[0]!); this.pos.y -= EEL.ride * 0.84;
+    this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + this.centerY, z: this.pos.z });
+    this.root.position.copy(this.pos);
+    for (const [i, hard] of hits) {
+      if (hard < 4 || i >= m.count) continue;
+      const at = m.at[i]!;
+      if (!this.down) {
+        this.down = true; this.t = 0;
+        audio.play('eel_crash', { pos: at }); g.fx.addTrauma(0.22 * Math.max(0.25, 1 - at.distanceTo(g.player.pos) / 30));
+        // solid ice does not survive a three-metre drop
+        if (iced) { this.damage({ amount: this.maxHp, point: at.clone(), dir: new THREE.Vector3(0, -1, 0), kind: 'blast' }); return; }
+      } else if (i % 3 === 0) audio.play('eel_sever', { pos: at, volume: 0.35, pitch: 0.8 + 0.05 * i });
+      g.fx.sparkBurst(at, { x: 0, y: 1, z: 0 }, 7, 0xffc070, 6);
+    }
+  }
+  private come(to: V) { return Math.hypot(to.x - this.pos.x, to.z - this.pos.z); }
+  /** its part in a scene */
+  private perform(dt: number, { act, at }: NonNullable<Eel['cue']>) {
+    const m = this.motion, far = this.come(at), there = act === 'skid' || far < (act === 'charge' ? 0.5 : 0.9);
+    const up = act === 'loom' ? there : act === 'charge' && there;
+    m.rear += ((up ? 0.94 + 0.06 * Math.sin(this.t * 2.6) : act === 'skid' ? 0.3 : 0) - m.rear) * ease(up ? 7 : 9, dt);
+    m.reach += (0 - m.reach) * ease(9, dt);
+    m.load += ((up ? 0.4 + 0.4 * Math.sin(this.t * 1.9) : 0) - m.load) * ease(6, dt);
+    m.jaw += ((up ? 0.72 + 0.2 * Math.sin(this.t * 3.7) : act === 'charge' ? 0.6 : 0.9) - m.jaw) * ease(9, dt);
+    m.cutter += ((up || act === 'charge' ? 0.9 : 0) - m.cutter) * ease(6, dt);
+    if (there) {
+      this.pace *= 1 - ease(act === 'skid' ? 3.4 : 9, dt);
+      this.advance(dt, this.yaw, this.pace);
+      if (up && Math.random() < dt * 14) this.spit(0.4);
+      if (up && this.t > 2.5) { this.t = 0; audio.play('eel_rear', { pos: this.chest }); }
+      return;
+    }
+    let turn = Math.atan2(this.pos.x - at.x, this.pos.z - at.z) - this.course;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    this.course += clamp(turn, -K.turn * dt, K.turn * dt);
+    this.pace += ((act === 'charge' ? K.chargeSpeed : K.speed * 0.8) * (1 - 0.35 * Math.min(1, Math.abs(turn))) - this.pace) * ease(7, dt);
+    this.yaw = this.course + K.sway * (act === 'charge' ? 0.55 : 0.4) * Math.min(1, far / 2) * Math.sin((this.swayed / K.wave) * Math.PI * 2);
+    const went = this.advance(dt, this.yaw, this.pace);
+    this.swayed += Math.max(went, this.pace * dt * 0.3);
+    this.noise(went);
+    if (act === 'loom') this.t = Math.max(this.t, 2.3); // it screams as it comes up
+  }
   get inPipe() { return this.out !== null; }
   private place(axis: V) {
     this.pos.copy(axis); this.pos.y -= EEL.ride;
@@ -188,7 +250,7 @@ export class Eel extends Enemy {
     this.body.setTranslation(at, true); this.body.setNextKinematicTranslation(at);
   }
   onWarp() {
-    this.out = null; this.stowed = false; this.mode = 'hunt'; this.t = 0; this.releaseToken();
+    this.out = null; this.cue = null; this.stowed = false; this.mode = 'hunt'; this.t = 0; this.releaseToken();
     Object.assign(this.motion, { rear: 0, reach: 0, jaw: 0, load: 0, cutter: 0 });
     this.coil();
   }
@@ -321,13 +383,15 @@ export class Eel extends Enemy {
     this.frostReach.value += clamp(reach - this.frostReach.value, -6 * dt, (this.frozen > 0 ? K.frostFront : 5) * dt);
     if (this.frostReach.value > EEL.links * EEL.pitch + 1) this.frostReach.value = EEL.links * EEL.pitch + 1;
     if (iced && this.frozen <= 0) this.thaw();
-    this.solve(this.frozen > 0 ? 0 : dt, this.frozen > 0 ? 0 : moved);
+    this.limpFor = dt;
+    this.solve(this.frozen > 0 ? 0 : dt, this.frozen > 0 || this.mode === 'limp' ? 0 : moved);
+    if (this.dead) return;
     this.glow(dt);
   }
   private thaw() {
     this.motion.whip();
     this.g.fx.shards(this.motion.at[NECK]!, 14, this.g.fx.iceMat, 0.08, 4, 1.4);
-    if (this.mode !== 'emerge') { this.go('recover'); this.t = K.recover * 0.5; }
+    if (this.mode !== 'emerge' && this.mode !== 'limp') { this.go('recover'); this.t = K.recover * 0.5; }
   }
   standDown() {
     super.standDown();
@@ -335,7 +399,8 @@ export class Eel extends Enemy {
   }
   private solve(dt: number, moved: number) {
     const m = this.motion;
-    if (this.frozen <= 0) {
+    if (this.mode === 'limp') { this.fallen(this.limpFor); if (this.dead) return; }
+    else if (this.frozen <= 0) {
       if (this.mode === 'emerge' && this.out) m.advance(this.out.curve.getPointAt(Math.min(1, this.out.s / this.out.length)));
       else m.advance(_v.copy(this.pos).setY(this.pos.y + EEL.ride));
       m.solve(dt);
@@ -361,9 +426,11 @@ export class Eel extends Enemy {
     if (set && this.t - dt <= K.commitAt) this.commit(chest);
     if (this.mode !== 'strike') m.aim.lerp(set ? this.target : chest, ease(set ? 24 : 14, dt));
     if (this.mode === 'emerge') { this.slideOut(dt); return; }
+    if (this.mode === 'limp') { this.lie(dt); return; }
     const dist = Math.hypot(chest.x - this.pos.x, chest.z - this.pos.z), level = Math.abs(pl.pos.y - this.pos.y) < 1.5;
     switch (this.mode) {
       case 'hunt': {
+        if (this.cue) { this.perform(dt, this.cue); break; }
         m.rear += (0 - m.rear) * calm; m.reach += (0 - m.reach) * ease(9, dt); m.load += (0 - m.load) * calm;
         m.jaw += ((this.alerted ? 0.1 + 0.05 * Math.sin(this.t * 7) : 0) - m.jaw) * ease(8, dt);
         m.cutter += (0 - m.cutter) * calm;
@@ -418,6 +485,31 @@ export class Eel extends Enemy {
       }
     }
     if (this.stump > 0) { this.stump -= dt; if (Math.random() < dt * 22) this.g.fx.sparkBurst(m.at[m.count - 1]!, { x: 0, y: 0.6, z: 0 }, 5, 0x9fd8ff, 5); }
+  }
+
+  private lie(dt: number) {
+    const m = this.motion, left = this.lies - this.t;
+    if (!this.down) this.t = 0;
+    for (const k of ['rear', 'reach', 'load'] as const) m[k] *= 1 - ease(12, dt);
+    // Out cold, jaws hanging; then a twitch or two, and the cutter coughs before it is back.
+    m.jaw += ((left > 0.5 ? 0.9 + 0.08 * Math.sin(this.t * 17) * Math.max(0, Math.sin(this.t * 2.3)) : 0.3) - m.jaw) * ease(10, dt);
+    m.cutter += ((left < 0.8 ? 0.4 : 0) - m.cutter) * ease(3, dt);
+    if (this.down && Math.random() < dt * 11) this.g.fx.sparkBurst(m.at[Math.floor(Math.random() * m.count)]!, { x: 0, y: 1, z: 0 }, 5, 0x9fd8ff, 5);
+    // Shorting out, it lights the floor round it: you can find it from the edge above, down among the ice.
+    if (this.down && (this.arc -= dt) <= 0) {
+      this.arc = rnd(0.16, 0.6);
+      const at = m.at[Math.floor(Math.random() * m.count)]!.clone().setY(this.pos.y + 0.7);
+      this.g.fx.flash(at, 0xffb060, 46, 7, 0.22); this.g.fx.sparkBurst(at, { x: 0, y: 1, z: 0 }, 16, 0xffd090, 7);
+      if (Math.random() < 0.5) audio.play('arc_crackle', { pos: at, volume: 0.7 });
+    }
+    if (left > 0) return;
+    m.gather((p) => this.g.physics.ray(_w.copy(p).setY(p.y + 0.4), DOWN, 3, Q_WORLD)?.point.y ?? p.y - EEL.ride);
+    this.place(_v.copy(m.at[0]!).setY((this.g.physics.ray(_w.copy(m.at[0]!).setY(m.at[0]!.y + 0.4), DOWN, 3, Q_WORLD)?.point.y ?? this.pos.y) + EEL.ride));
+    _v.copy(m.at[0]!).sub(m.at[1]!);
+    this.yaw = this.course = Math.atan2(-_v.x, -_v.z);
+    m.whip(); this.pace = 0; this.dash = 0;
+    audio.play('eel_flinch', { pos: this.chest, pitch: 1.2 });
+    this.go('recover'); this.t = K.recover * 0.45;
   }
 
   private windUp(mode: 'rear' | 'spit') {
@@ -582,7 +674,7 @@ export class Eel extends Enemy {
    *  rush of white from the tail into the jaws as it loads a strike. */
   private glow(dt: number) {
     const m = this.motion, dead = this.frozen > 0, now = this.g.time.now;
-    const charge = this.mode === 'rear' ? smooth(this.t, 0, K.rearTime) : this.mode === 'spit' ? smooth(this.t, 0, K.spitTime) * 0.8 : 0;
+    const charge = this.cue && this.mode === 'hunt' ? 0.35 : this.mode === 'rear' ? smooth(this.t, 0, K.rearTime) : this.mode === 'spit' ? smooth(this.t, 0, K.spitTime) * 0.8 : 0;
     this.pulse += dt * (this.alerted ? 5 + 16 * charge : 2.2);
     for (let i = 0; i < EEL.links; i++) {
       this.flash[i] = Math.max(0, this.flash[i]! - dt * 7);
@@ -593,6 +685,7 @@ export class Eel extends Enemy {
       const wave = 0.5 + 0.5 * Math.cos(this.pulse + i * (0.85 - 0.25 * charge));
       if (dead) _c.copy(ICE).multiplyScalar(0.1 + 0.08 * Math.sin(now * 2 + i));
       else _c.copy(this.eyeMat.emissive).lerp(HOT, charge * wave).multiplyScalar(0.5 + 2.2 * wave ** 3 + 5 * charge * wave ** 2);
+      if (this.mode === 'limp' && !dead) _c.multiplyScalar(Math.random() < 0.12 ? 1.6 : 0.16); // its strips stutter
       if (this.stowed) _c.multiplyScalar(0.2 + 0.8 * this.readiness);
       this.lamps.setColorAt(i, _c.lerp(HOT, this.flash[i]!).multiplyScalar(1 + 5 * this.flash[i]!));
     }

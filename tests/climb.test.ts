@@ -5,7 +5,7 @@ import { Restraint } from '../src/game/control';
 import { Game } from '../src/game/game';
 import { HandGear } from '../src/game/hand-gear';
 import { LevelBuilder } from '../src/game/level';
-import { PLAYER_CENTER, Physics, Q_WORLD } from '../src/game/physics';
+import { PLAYER_CENTER, Physics, Q_FOOTING } from '../src/game/physics';
 import { Player, STILL, type Input } from '../src/game/player';
 import { climbCourse } from '../src/dev/climb-course';
 import { T } from '../src/tuning';
@@ -247,7 +247,7 @@ describe('hand-operated gear', () => {
     const work = keys('KeyE');
     let signals = 0;
     game.script.onEmit = () => { signals++; };
-    expect(physics.ray(vec(0, 1.44, 1.35), forward, 2, Q_WORLD)).not.toBeNull();
+    expect(physics.ray(vec(0, 1.44, 1.35), forward, 2, Q_FOOTING)).not.toBeNull();
     control.update(0.2, work);
     expect(control.engaged).toBe(true);
     expect(control.focused?.progress).toBeCloseTo(0.5);
@@ -343,7 +343,7 @@ describe('hand-operated gear', () => {
     expect(hub().distanceTo(before)).toBeLessThan(0.001);
     door.position.x += 1;
     expect(hub().x).toBeCloseTo(before.x + 1);
-    const inTheWay = () => physics.ray(vec(0, 1.44, 1.35), forward, 2, Q_WORLD);
+    const inTheWay = () => physics.ray(vec(0, 1.44, 1.35), forward, 2, Q_FOOTING);
     expect(inTheWay()).not.toBeNull();
     control.update(0.4, keys('KeyE'));
     physics.step();

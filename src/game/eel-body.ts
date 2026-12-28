@@ -2,6 +2,7 @@
 //   on the floor  every link follows the exact line the head took, so nothing slides sideways: real lateral undulation
 //   raised        the front links leave that line as one jointed neck, built outward from the last link still on the floor.
 //                 Rearing and striking only turn the neck's joints, so the links never stretch apart
+//   limp          the floor has gone and nothing holds it: a chain that drops, whips, rolls over and piles up (`limp`)
 //   in a bore     the wheel arms swing out and brace on the wall, and the body turns slowly round its own axis
 import * as THREE from 'three';
 import { EEL, type EelRig } from '../render/robots-hydro';
@@ -86,6 +87,7 @@ export class EelBody {
   private travelled = 0;
   private roll: number[] = new Array(N).fill(0);
   private jolt = Infinity; private joltSide = 1;
+  private speed: V[] | null = null; private slump = 0;
 
   /** what the pilot asks for */
   aim = new THREE.Vector3(0, 0, -1);
@@ -103,6 +105,48 @@ export class EelBody {
 
   /** the head's place on the floor (its axis, one ride height up) has moved to `head` */
   advance(head: V) { this.trail.advance(head); }
+
+  /** Nothing holds it up any more. `vel` is how it was moving. */
+  loosen(vel: V) { this.speed = this.at.map((_, i) => vel.clone().multiplyScalar(1 - 0.05 * i)); }
+  /** One frame of falling. `floor` is the ground under a point, and `stiff` means a body frozen solid. Returns how hard
+   *  each link that has just landed hit, by link. */
+  limp(dt: number, gravity: number, floor: (p: V) => number, stiff = false): Map<number, number> {
+    const landed = new Map<number, number>(), { at, speed } = this;
+    if (!speed || dt <= 0) return landed;
+    const steps = Math.max(1, Math.ceil(dt * 120)), h = dt / steps, was = at.map((p) => p.clone());
+    this.slump += (1 - this.slump) * ease(3.2, dt);
+    for (let k = 0; k < steps; k++) {
+      let resting = false;
+      for (let i = 0; i < N; i++) { was[i]!.copy(at[i]!); speed[i]!.y -= gravity * h; at[i]!.addScaledVector(speed[i]!, h); }
+      const low = at.map((p, i) => floor(p) + EEL.ride * (i ? 0.72 : 0.84));
+      for (let n = 0; n < 10; n++) {
+        if (!stiff) for (let i = 1; i < N; i++) {
+          hold(at[i - 1]!, at[i]!, EEL.pitch, EEL.pitch);
+          if (i > 1) hold(at[i - 2]!, at[i]!, EEL.pitch * 1.72, Infinity); // its boots only fold so far
+        }
+        for (let i = 0; i < N; i++) if (at[i]!.y < low[i]!) { at[i]!.y = low[i]!; resting = true; }
+        if (stiff) break;
+      }
+      for (let i = 0; i < N; i++) {
+        const v = speed[i]!, hit = -v.y, on = at[i]!.y <= low[i]! + 0.004;
+        v.copy(at[i]!).sub(was[i]!).divideScalar(h);
+        if (!on) continue;
+        if (hit > 2.4) { landed.set(i, Math.max(hit, landed.get(i) ?? 0)); if (!stiff) v.y = Math.min(2.6, hit * 0.16); } else v.y = Math.max(0, v.y);
+        const drag = Math.exp(-7 * h); v.x *= drag; v.z *= drag;
+      }
+      if (stiff && resting) break;
+    }
+    for (let i = 0; i < N; i++) this.ground[i]!.copy(at[i]!);
+    this.orient(dt);
+    return landed;
+  }
+  /** It has its grip back, and goes on from the line it lies along. */
+  gather(ride: (p: V) => number) {
+    this.speed = null;
+    const line = this.at.map((p) => p.clone().setY(ride(p) + EEL.ride)).reverse();
+    line.unshift(line[0]!.clone().addScaledVector(_d.copy(line[0]!).sub(line[1]!).setY(0).normalize(), 1));
+    this.trail.seed(line);
+  }
 
   /** work out where every link is */
   solve(dt: number) {
@@ -160,6 +204,12 @@ export class EelBody {
       at[i]!.y += Math.abs(k) * 0.5;
     }
 
+    this.slump *= 1 - ease(5, dt);
+    this.orient(dt);
+  }
+
+  private orient(dt: number) {
+    const { at } = this;
     // which way each link points, its top carried along from link to link so a raised neck never flips over
     this.up.copy(UP);
     for (let i = N - 1; i >= 0; i--) {
@@ -171,7 +221,7 @@ export class EelBody {
       if (this.up.lengthSq() < 1e-4) this.up.set(0, 0, 1).addScaledVector(_f, -_f.z);
       this.up.normalize();
       const inBore = this.braced(i);
-      this.roll[i]! += ((inBore ? this.travelled * 0.9 : 0) - this.roll[i]!) * (inBore ? 1 : ease(7, dt));
+      this.roll[i]! += ((inBore ? this.travelled * 0.9 : this.slump * (1.9 + 0.13 * i)) - this.roll[i]!) * (inBore ? 1 : ease(7, dt));
       _u.copy(this.up).applyAxisAngle(_f, this.roll[i]!);
       _z.copy(_f).negate(); _x.crossVectors(_u, _z);
       this.facing[i]!.setFromRotationMatrix(_m.makeBasis(_x, _u, _z));
@@ -210,6 +260,13 @@ export class EelBody {
   }
 }
 
+/** Move two points apart or together, half each, until they are between `least` and `most` metres from each other. */
+function hold(a: V, b: V, least: number, most: number) {
+  const far = _d.copy(b).sub(a).length(), want = clamp(far, least, most);
+  if (far === want || far < 1e-5) return;
+  _d.multiplyScalar((far - want) / far / 2);
+  a.add(_d); b.sub(_d);
+}
 /** turn `dir` toward `to` by t, both unit vectors, without stalling when they oppose */
 function blend(dir: V, to: V, t: number) {
   if (t <= 0) return;

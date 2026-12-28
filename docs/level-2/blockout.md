@@ -53,7 +53,7 @@ Tower east deck (+5) → header, east then south (+5) → Pump Hall north landin
 ```
 
 - **Header, passage 1.** The 5 m run bends once to keep the Tower Hall and Pump Hall reveals separate. The existing east frame opens to the Tower Hall's keycard ([rooms.md](rooms.md#04-tower-hall)).
-- **Pump Hall, arena 4.** Three rim crawlers, then an Eel from each pipe, in east, south and north-west order, `T.pumpHall.pipeSpacing` apart. The first pipe opens as the ice fails. The two shelf ramps connect before the break, and the break adds a drop. The north-west recess holds an overcharge pickup. The ice has full movement grip for this pass. Size and encounter count remain provisional until it is played.
+- **Pump Hall, arena 4.** Three rim crawlers, then an Eel from each pipe, in south-west, east and north-west order. The first breaks the ice ([rooms.md](rooms.md#05-pump-hall)); the others follow `T.pumpHall.afterIce` later, `T.pumpHall.pipeSpacing` apart, or after `T.pumpHall.longestWait` if nobody comes to look. The two shelf ramps connect before the break, and the break adds a drop. The north-west recess holds an overcharge pickup. The ice has full movement grip for this pass. Size and encounter count remain provisional until it is played.
 - **Gallery connection.** The low sill faces west at x146, z−46, 3 m below the deck. Arriving through `GALLERY_ENTRY` sets the shelf checkpoint.
 - **Valve contract.** Emit `SUPPLY_SHUT` and `DRAIN_OPEN` from hand gear. `ringValves()` derives both-valves state from the level flags. `PUMP_FIGHT_CLEAR` is separate and waits for every rim and pipe crawler, including the final staggered pair. The valve, broken ice and fight progress survive both checkpoint paths. Unit 5 can use `TOWER_FIRST_CLEAR` to reuse the east shutter.
 
@@ -73,12 +73,12 @@ Pump shelf → low sill → bend → screen →╭── dry bypass ──╮→
 ### Unit 3
 
 ```text
-Gallery → east ledge (−3) → south ramp (0) → west ramp → drain valve (+2) → north ramp → Jacket sill (+5)
+Gallery → east ledge (−3) → south ramp (0) → west ramp → landing (+2) → north ramp → Jacket sill (+5)
               ↖                        ↗
-                       sump (−7)
+                 pit, drain valve (−7)
 ```
 
-- **Coil Vault, climb (2).** The drain is on the pit edge of the middle landing, visible from both approaches. Three crawlers start under the coil racks. The coolant on the landing drops the middle crawler into the sump, which has two walkable ways out.
+- **Coil Vault, climb (2).** The drain is at the bottom of the pit (`DRAIN_PATH`), which has two walkable ways out. Three crawlers start under the coil racks: one drops as you enter, the wheel wakes the rest `T.coilVault.wakeDelay` later. The coolant on the landing drops the middle one into the pit.
 - **Progress.** `DRAIN_OPEN` starts one positioned runoff emitter at the wheel. [The drain line](rooms.md#the-drain-line) says what it and the Jacket Lane's pipe carry in each valve state; `scripts/playtests/drain-line.js` checks them all. `COIL_FIGHT_CLEAR` waits for all three crawlers. The ring announces each milestone once, after the associated fights, and leaves the gallery count passage quiet. Unit 5 can use `ringValves()`, `PUMP_FIGHT_CLEAR` and `COIL_FIGHT_CLEAR` to start the return.
 
 ### Unit 4

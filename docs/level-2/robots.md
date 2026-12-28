@@ -60,6 +60,7 @@ A segmented pipe-inspection snake robot (real technology). **Home:** the Pump Ha
   - **Shooting it:** the open maw takes 1.6×, and enough damage while it rears breaks the strike. Any link behind the neck can be shot through, and everything behind that comes off.
   - **Cold** creeps along it from where you hit it. A Cryo-Break runs outward from the blow, link by link.
   - **A pipe** is `buildPipePort` and `PipePort` (`pipe-port.ts`): the blank rattles and glows for `T.eelPort.warn`, blows off, and the Eel slides out braced on the bore. Give it a `chasePoint` for the room's ways round.
+  - **A scripted entrance** sets `eel.cue` (rear and wait, then charge a point). `drop()` lets it fall limp and lie stunned, arcing, before it gathers itself.
 - **Research:**
   - snake-robot locomotion: CMU Biorobotics Lab's modular snakes, Hirose's serpenoid curve;
   - the gaits: lateral undulation, sidewinding, rectilinear, concertina inside pipes;

@@ -70,6 +70,8 @@ What exists and how to call it: `docs/building-blocks.md#water-and-ice`. Worked 
 - **Frost made of value noise shows its cells at 2 m.** `frostify(…, crystal: true)` uses real needles. Use it on anything the player stands beside.
 
 - Keep the angle of a stationary tilted vessel in the geometry, then hang icicles straight down from the transformed rim. Merging the bowl into the hanger by paint kept the frozen Foundry ladle at six draws with both icicle sizes.
+- **A collapse is hidden by its own powder.** Smoke sprites add up to a white wall: at alpha 0.03 to 0.13 the falling slabs stay readable (Pump Hall ice).
+- **Trigger a break from the player's view, not a clock.** Test line of sight from where they will really stand: a pedestal's and a wheel's invisible colliders blocked both the test and the robot's drawing (`cullEnemies`).
 
 ## Cost
 

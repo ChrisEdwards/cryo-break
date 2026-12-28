@@ -73,15 +73,15 @@ export function pumpFloors(b: LevelBuilder, shelf: Outline) {
     name: PUMP_DECK, outline: PUMP_PLAN, levels: [Y, TENDING_DECK, SHELF_FLOOR], base: 'grating', upper: SHELF_FLOOR - 1,
     wet: { film: 0.8, rough: 0.2, split: Y - 0.4 },
     zones: [
-      { finish: 'tread', shape: { path: [[155.5, -84], [155.6, -66], [150.6, -53], [157, -46], [165, -40.6]], width: 2.2 }, why: 'The round: plate down the west side for the trolley' },
+      { finish: 'tread', shape: { path: [[155.5, -84], [155.6, -66], [150.6, -53], [156.6, -49.2], [163.6, -48.4], [166.4, -41.4]], width: 2.2 }, why: 'The round: plate down the west side for the trolley' },
       { finish: 'tread', shape: { path: [[190, -73], [191.8, -57], [185, -46]], width: 1.6 }, why: 'Behind the pumps, between the ports' },
       { finish: 'epoxy', shape: { band: [0, 0.75] }, why: 'Coated gutter along the walls' },
       { finish: 'tread', shape: { rect: [167.1, -81.4, 171.9, -79.6] }, why: 'Foot of the stair' },
       { finish: 'rubber', shape: { rect: [167.6, -99.8, 172.4, -97.9] }, why: 'Mat inside the header door' },
-      { finish: 'rubber', shape: { disc: [172, -65.6, 1.25] }, why: 'Where you stand to turn the wheel' },
+      { finish: 'rubber', shape: { disc: [VALVE[0], VALVE[2] - 1.3, 1.25] }, why: 'Where you stand to turn the wheel' },
     ],
     stencils: [
-      { text: 'P-3', at: [182.6, -50.4], size: [1.6, 0.8], up: [0, -1] }, { text: 'SUPPLY', at: [172, -64.75], size: [1.6, 0.3], up: [0, -1] },
+      { text: 'P-3', at: [182.6, -50.4], size: [1.6, 0.8], up: [0, -1] }, { text: 'SUPPLY', at: [VALVE[0], -70.6], size: [1.6, 0.3], up: [0, 1] },
     ],
     traffic: [{ path: [[169.7, -99], [169.7, -94]], width: 1.4 }, { path: [[155.5, -84], [155.6, -66], [150.6, -53]], width: 1.0 }],
     // Ice crept out over the grating from the basin, and lies white in the bars.
@@ -279,7 +279,7 @@ export function pumpCrane(b: LevelBuilder) {
   for (const s of [-0.75, 0.75]) p.add('sageLight', box(L + 0.5, 0.62, 0.36, 0.02).translate((x0 + x1) / 2, y - 0.2, z + s), { slide: true, frost: 0.16 });
   for (const x of [x0, x1]) { p.add('charcoal', box(0.5, 0.4, 2.7, 0.03).translate(x, y - 0.19, z), { slide: true, frost: 0.2 }); for (const s of [-1.36, 1.36]) p.decal({ kind: 'hazard', w: 0.48, h: 0.3 }, x, y - 0.19, z + s, s > 0 ? 0 : Math.PI); }
   for (const s of [-1, 1]) p.decal({ kind: 'stencil', text: 'SWL 12 t', size: 0.4, color: 0x26322d, worn: 0.25 }, 167, y - 0.2, z + s * 0.931, s > 0 ? 0 : Math.PI);
-  const tx = VALVE[0] - 3.2;
+  const tx = 168.8;
   p.add('charcoal', box(1.7, 0.36, 2.2, 0.03).translate(tx, y + 0.32, z), { slide: true, frost: 0.2 });
   p.add('castGreen', rod(0.34, 1.3, 24).rotateZ(Math.PI / 2).translate(tx + 0.65, y + 0.78, z), { slide: true, frost: 0.3 });
   p.add('castPale', rod(0.24, 0.6, 20).rotateZ(Math.PI / 2).translate(tx + 1.3, y + 0.78, z), { slide: true, frost: 0.3 });
@@ -310,15 +310,15 @@ export function pumpCrane(b: LevelBuilder) {
 export function pumpLanterns(b: LevelBuilder) {
   const stand = (x: number, z: number, lamp?: [number, number]) => lantern({ strength: 3.2, frost: 0.2, wash: [1.5, 0.6], lamp }, 0.4).place(b, [x, Y + 0.006, z]);
   for (const [x, z] of [[158.4, -66.2], [158.6, -74.6], [161.6, -84.4], [180.9, -86.6], [187.4, -72.6], [186.0, -64.6], [180.2, -53.2], [165.4, -49.4]] as const) stand(x, z);
-  stand(169.2, -66.3); stand(174.4, -66.3);
+  stand(169.6, -69.5); stand(171.0, -66.0);
   // Swan neck: PH1's little street lamp in the middle of the ice.
   const p = new Part(), h = 2.75;
   p.add('castDark', turn([[0.17, 0], [0.17, 0.03], [0.09, 0.07], [0.06, 0.16], [0.045, 0.2]], 18), { slide: true, frost: 0.4 });
   p.add('castDark', tube([[0, 0.1, 0], [0, h - 0.5, 0], ...Array.from({ length: 13 }, (_, i): V3 => { const a = Math.PI - i / 12 * Math.PI * 1.02; return [0, h - 0.4 + Math.sin(a) * 0.4, 0.4 + Math.cos(a) * 0.4]; })], 0.035, 12), { slide: true, frost: 0.35 });
   p.merge(lantern({ strength: 3.6, frost: 0.2, lamp: [17, 9] }, 0.36), 0, h - 0.38, 0.8, 0, Math.PI);
   p.wash(AMBER, 0.22, 4.4, 4.4, 0, 0.012, 1.1, 0, -Math.PI / 2);
-  p.place(b, [173.3, Y, -69.0]);
-  b.physics_box([173.3, Y + 1.2, -69.0], [0.06, 1.2, 0.06]);
+  p.place(b, [174.7, Y, -67.6], -0.9);
+  b.physics_box([174.7, Y + 1.2, -67.6], [0.06, 1.2, 0.06]);
 }
 
 /** Tubes on the walls: jade working light low, rose above, some of them long dead. */

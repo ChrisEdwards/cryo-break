@@ -6,9 +6,10 @@ import type { Game } from '../../game/game';
 import type { V3 } from '../../game/level';
 import { T } from '../../tuning';
 import { groundNavigation } from './ground-navigation';
+import { IceFall, onIce } from './ice-fall';
 import {
   EAST_PUMP_RAMP, EAST_SHELF_RAMP, GALLERY_OPEN, LOWER_CHECKPOINT, NORTH_STAIR, PIPE_MOUTHS, PUMP_FLOOR, PUMP_HALL,
-  PUMP_ICE, RIM_CRAWLERS, SHELF_FLOOR, UPPER_CHECKPOINT, VALVE, WEST_SHELF_RAMP,
+  RIM_CRAWLERS, SHELF_FLOOR, UPPER_CHECKPOINT, VALVE, WEST_SHELF_RAMP,
 } from './pump-layout';
 import { PipePort } from './pipe-port';
 import type { gardenBriefing } from './ring-dialogue';
@@ -18,7 +19,9 @@ const rim = (x: number, z: number): V3 => [x, PUMP_FLOOR, z];
 const shelf = (x: number, z: number): V3 => [x, SHELF_FLOOR, z];
 const west = rim(156, -67), north = rim(169.5, -77), east = rim(184, -64), south = rim(176, -50);
 const lowWest = shelf(156, -50.4), lowEast = shelf(166, -45.5);
-const recovery = [rim(158, -77), rim(182, -60), rim(174, -79), rim(161, -56), rim(183, -71), rim(170, -50)];
+const recovery = [rim(158, -77), rim(182, -60), rim(174, -79), rim(160.8, -56), rim(183, -71), rim(160.5, -86)];
+/** Where the first Eel rears up, between its pipe and the ice, until you are looking. */
+const LOOM = rim(163.6, -51);
 
 export const PUMP_ROUTES: V3[][] = [
   [LOWER_CHECKPOINT, shelf(154.5, -46), lowWest, WEST_SHELF_RAMP[0], WEST_SHELF_RAMP[1], west],
@@ -30,7 +33,7 @@ export const PUMP_ROUTES: V3[][] = [
   [north, rim(167, -64), rim(171, -62), south],
   // Round the edges, behind the casings and the pipes. The player can get there, so a robot has to find a way in and out.
   [west, rim(152.9, -62.7), rim(151.2, -55), rim(151.5, -49.8), rim(161, -50)],
-  [rim(161, -50), rim(165, -42), rim(170, -40.8), rim(179.2, -41.2), rim(180, -45.5)],
+  [rim(161, -50), rim(164.6, -47.6), rim(166, -42.4), rim(170, -40.8), rim(179.2, -41.2), rim(180, -45.5)],
   [rim(179.2, -41.2), rim(181.2, -41.4)],
   [rim(184, -57), rim(188.6, -55.6), rim(189.8, -51), rim(188.3, -46.9), rim(185.3, -44.8)],
   [rim(188.6, -55.6), rim(193.2, -57.4), rim(194.3, -60), rim(194.7, -62.5), rim(193.2, -67), rim(186.4, -66.9), east, rim(184, -57)],
@@ -48,11 +51,13 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
   const navigate = groundNavigation(g.physics, PUMP_ROUTES);
   const roster: { unit: Crawler | Eel; recover: () => void }[] = [];
   const ports = PIPE_MOUTHS.map((mouth) => new PipePort(g, mouth, UPPER_CHECKPOINT));
-  const ice = g.fracts.find(({ def }) => def.id === PUMP_ICE)!;
-  const supply = new Vector3(...VALVE).add(new Vector3(0.35, -0.9, -0.58));
+  const ice = new IceFall(g);
+  const supply = new Vector3(...VALVE).add(new Vector3(-0.35, -0.9, 0.58));
   const water = { rush: T.pumpHall.supplyFlow, hiss: 0 };
   g.level.sounds.push({ kind: 'pipe_water', pos: supply.toArray(), water });
-  let entered = false, inRoom = false, rimReleased = false, breaking = false, pipesReleased = 0;
+  let entered = false, inRoom = false, rimReleased = false, pipesReleased = 0, nextPipe = Infinity, waited = Infinity;
+  /** The first Eel, until it has gone down with the ice or lost its chance to. */
+  let opener: Eel | null = null, loomed = 0;
 
   /** give a robot the hall's ways round, and somewhere to be put back */
   function enlist<U extends Crawler | Eel>(unit: U, home: Vector3) {
@@ -83,13 +88,48 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
     const eel = g.spawnEnemy('eel', lip, false, undefined, false) as Eel;
     enlist(eel, new Vector3(...recovery[3 + index]));
     port.lurk(eel, [lip.clone().addScaledVector(port.out, 3.4)]);
-    port.warn(() => eel.emerge());
+    port.warn(() => {
+      eel.emerge();
+      if (index || ice.state !== 'whole') return;
+      opener = eel; loomed = 0;
+      eel.cue = { act: 'loom', at: new Vector3(...LOOM) };
+    });
     pipesReleased++;
+    nextPipe = g.time.now + (index || ice.state === 'gone' ? T.pumpHall.pipeSpacing : T.pumpHall.longestWait);
+  }
+
+  /** The ice goes once, under whoever is first out on it: you, at any time, or an Eel, while you are looking. The first Eel
+   *  sees to that. It rears at the edge until it has your eye, and then it comes. */
+  function crossing(dt: number) {
+    const { player } = g;
+    if (ice.state === 'whole') {
+      const eels = g.enemies.filter((e): e is Eel => e instanceof Eel && !e.dead && !e.inPipe);
+      const out = eels.find((e) => onIce(e.pos, T.iceFall.eelOn) && Math.abs(e.pos.y - PUMP_FLOOR) < 0.5);
+      const seen = ice.watched(dt, (out ?? opener)?.chest);
+      if (!player.dead && player.grounded && Math.abs(player.pos.y - PUMP_FLOOR) < 0.4 && onIce(player.pos, T.iceFall.ledge)) ice.start(player.pos);
+      else if (out && (seen || out === opener)) { // you were looking when it set off: it is too late to look away
+        ice.start(out.pos);
+        if (out === opener) out.cue = { act: 'skid', at: out.pos };
+      } else if (opener?.cue?.act === 'loom' && !opener.inPipe) {
+        loomed += dt;
+        if (loomed > T.iceFall.loomLeast && seen) {
+          // At you, but never so far off the middle that the section could go without it.
+          const at = player.pos.clone().sub(ice.middle).setY(0).clampLength(0, 1.6).add(ice.middle);
+          opener.cue = { act: 'charge', at };
+          audio.play('eel_strike', { pos: opener.chest, pitch: 0.85 });
+        }
+      }
+    }
+    if (opener && (opener.dead || opener.stunned || ice.state === 'gone')) { opener.cue = null; opener = null; }
+    ice.update(dt);
+    if (ice.state === 'gone' && waited === Infinity) { waited = g.time.now; if (pipesReleased) nextPipe = Math.min(nextPipe, waited + T.pumpHall.afterIce); }
   }
 
   return {
     update(dt: number) {
       for (const port of ports) port.update(dt);
+      crossing(dt);
+      if (pipesReleased < ports.length && g.time.now >= nextPipe) releasePipe(pipesReleased);
       const shut = g.flags.has(SUPPLY_SHUT) ? 1 : g.handGear.turned(SUPPLY_SHUT);
       const { supplyFlow, supplyHissStart, supplyHissPeak } = T.pumpHall;
       water.rush = supplyFlow * (1 - MathUtils.smoothstep(shut, 0, 1));
@@ -126,14 +166,9 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
         audio.play('hull_groan', { pos: lip, volume: 0.92, pitch: 0.9 });
         dialogue.pumpRattle();
       });
-      g.after(T.pumpHall.iceBreak, () => {
-        breaking = true;
-        g.hitFract(ice, { amount: 1, kind: 'blast', point: ice.mesh.position.clone(), dir: new Vector3(0, -1, 0) });
-        breaking = false;
-      });
-      PIPE_MOUTHS.forEach((_, i) => g.after(T.pumpHall.iceBreak + i * T.pumpHall.pipeSpacing, () => releasePipe(i)));
+      nextPipe = g.time.now + T.pumpHall.firstPipe;
     },
-    fractAllowed(id: string) { return id !== PUMP_ICE || breaking; },
+    fractAllowed: (id: string) => ice.allows(id),
     quiet() {
       return !inRoom || g.flags.has(PUMP_FIGHT_CLEAR)
         || (!ringValves(g.flags).supplyShut && (!rimReleased || roster.every(({ unit }) => unit.dead)));
@@ -141,7 +176,8 @@ export function pumpHallBeats(g: Game, dialogue: ReturnType<typeof gardenBriefin
     onRespawn() {
       const p = g.player.pos;
       for (const { unit, recover } of roster) {
-        if (!unit.dead && !unit.stowed && unit.pos.distanceTo(p) < T.pumpHall.recoveryRadius) recover();
+        // The Eel that is waiting for you to look goes on waiting.
+        if (unit !== opener && !unit.dead && !unit.stowed && unit.pos.distanceTo(p) < T.pumpHall.recoveryRadius) recover();
       }
     },
     objective() {

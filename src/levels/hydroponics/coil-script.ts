@@ -1,4 +1,5 @@
 import { MathUtils, Vector3 } from 'three';
+import { audio } from '../../audio';
 import type { EmitterDef } from '../../audio/emitters';
 import type { Crawler } from '../../game/crawler';
 import type { Game } from '../../game/game';
@@ -7,6 +8,7 @@ import {
   COIL_FIGHT_CLEAR, COIL_HIGH_CHECKPOINT, COIL_LOW_CHECKPOINT, COIL_PIT, COIL_ROUTES, COIL_TOP, COIL_VAULT,
   DRAIN_WHEEL, HIGH_FLIGHT, PIT_EXITS, PIT_HANGER, PIT_ROUTES, RACKS, SOUTH_FLIGHT, WEST_FLIGHT,
 } from './coil-layout';
+import { showGlass, spray } from './coil-drain';
 import { COIL_OPEN } from './gallery-layout';
 import { groundNavigation } from './ground-navigation';
 import { DRAIN_OPEN, ringValves } from './ring-valves';
@@ -23,12 +25,12 @@ export function coilBeats(g: Game) {
   }));
   const low = new Vector3(...COIL_LOW_CHECKPOINT), high = new Vector3(...COIL_HIGH_CHECKPOINT);
   const recovery = [SOUTH_FLIGHT.low, WEST_FLIGHT.high, WEST_FLIGHT.low].map((point) => new Vector3(...point));
-  const drain = new Vector3(...DRAIN_WHEEL).add(new Vector3(0, -1.8, 1.14));
+  const drain = new Vector3(DRAIN_WHEEL[0], DRAIN_WHEEL[1], DRAIN_WHEEL[2] + 0.46);
   const water = { rush: 0, hiss: 0 };
   const drainSound: EmitterDef = { kind: 'pipe_water', pos: drain.toArray(), water };
   g.level.sounds.push(drainSound);
   let inside = false, approachAt: number | undefined, releasedAt: number | undefined;
-  let pitWakeAt: number | undefined, drainOpenedAt: number | undefined;
+  let pitWakeAt: number | undefined, drainOpenedAt: number | undefined, flooded = 0;
   const crawlers = RACKS.map(({ hanger: [x, z], bottom }) => {
     const unit = g.spawnEnemy('crawler', new Vector3(x, bottom - 0.9, z), false, undefined, false) as Crawler;
     unit.suspended = true;
@@ -60,7 +62,7 @@ export function coilBeats(g: Game) {
   const fighting = () => inside && releasedAt !== undefined && !g.flags.has(COIL_FIGHT_CLEAR);
 
   return {
-    update() {
+    update(dt = 0) {
       const { drainCrack, drainSurge, drainSettle, drainFed, drainRunoff } = T.coilVault;
       if (drainOpenedAt === undefined) {
         const opened = g.flags.has(DRAIN_OPEN) ? 0 : MathUtils.smoothstep(g.handGear.turned(DRAIN_OPEN), drainCrack, 1);
@@ -72,6 +74,11 @@ export function coilBeats(g: Game) {
         water.rush = MathUtils.lerp(1, ringValves(g.flags).supplyShut ? drainRunoff : drainFed, settled);
         water.hiss = 0;
       }
+      // The water climbs the glass as the wheel opens, and goes the rest of the way in a rush.
+      flooded += ((drainOpenedAt === undefined ? 0.42 * water.rush : 1) - flooded) * (1 - Math.exp(-dt * 3.4));
+      showGlass(flooded, water.rush);
+      const since = drainOpenedAt === undefined ? Infinity : g.time.now - drainOpenedAt;
+      if (since < drainSettle) spray(g, 1 - since / drainSettle, dt);
       if (g.player.dead) return;
       const p = g.player.pos;
       const here = g.zone?.id === COIL_VAULT;
@@ -100,16 +107,19 @@ export function coilBeats(g: Game) {
         releasedAt = g.time.now;
       }
       if (releasedAt === undefined) return;
-      for (const i of [0, 2]) {
-        const unit = crawlers[i];
-        const delay = (i === 2) === fromHigh ? 0 : T.coilVault.dropSpacing;
-        if (!unit.dead && unit.suspended && g.time.now >= releasedAt + delay) {
+      // The one near your door drops on your way in. The water wakes the rest.
+      const first = fromHigh ? 2 : 0;
+      for (const [i, unit] of crawlers.entries()) {
+        const last = i === first ? 0 : i === PIT_HANGER ? 2 : 1;
+        const due = Math.min(i === first ? releasedAt : Infinity, (drainOpenedAt ?? Infinity) + T.coilVault.wakeDelay + last * T.coilVault.dropSpacing);
+        const shot = i !== PIT_HANGER && !unit.dead && (unit.alerted || unit.frozen > 0);
+        if (!unit.dead && unit.suspended && (shot || g.time.now >= due)) {
           unit.hold = false;
           unit.release();
           unit.alert();
         }
       }
-      // It stays over open space while the player approaches the landing, long enough for a charged swing.
+      // Left alone, it stays over the pit while the player approaches along the bridge, long enough for a charged swing.
       const hanger = crawlers[PIT_HANGER];
       if (!hanger.dead && hanger.suspended) {
         if (hanger.chest.distanceTo(g.player.eye()) < T.coilVault.hangWakeRange) pitWakeAt ??= g.time.now;
@@ -132,6 +142,8 @@ export function coilBeats(g: Game) {
       if (id !== DRAIN_OPEN) return;
       if (g.zone?.id !== COIL_VAULT) return false;
       drainOpenedAt = g.time.now;
+      audio.play('drain_surge', { pos: drain });
+      g.fx.addTrauma(0.45);
     },
     onRespawn() {
       approachAt = undefined;
@@ -143,8 +155,8 @@ export function coilBeats(g: Game) {
     quiet() { return !fighting() && (drainOpenedAt === undefined || g.time.now >= drainOpenedAt + T.coilVault.drainSettle); },
     objective() {
       const { drainOpen, bothTurned } = ringValves(g.flags);
-      if (!g.flags.has(COIL_FIGHT_CLEAR)) return drainOpen ? 'Clear the crawlers in the Coil Vault.' : 'Get to the drain valve on the middle landing.';
-      if (!drainOpen) return 'Hold E at the drain valve on the middle landing.';
+      if (!g.flags.has(COIL_FIGHT_CLEAR)) return drainOpen ? 'Clear the crawlers in the Coil Vault.' : 'Get to the drain valve at the bottom of the pit.';
+      if (!drainOpen) return 'Hold E at the drain valve at the bottom of the pit.';
       return bothTurned ? 'Climb to the Jacket Lane and follow the drain line to the Tower Hall.' : 'Take the Brine Gallery to the supply valve in the Pump Hall.';
     },
   };

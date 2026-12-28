@@ -63,7 +63,7 @@ for (const first of [DRAIN_OPEN, SUPPLY_SHUT]) {
   }
   const emitAtValve = (flag) => {
     // The valves only latch with the player in their room.
-    if (flag === DRAIN_OPEN) p.pose(C.COIL_HIGH_CHECKPOINT, C.DRAIN_WHEEL); else p.pose([172, 14.8, -65.3], [170, 15, -60]);
+    if (flag === DRAIN_OPEN) p.pose(C.COIL_HIGH_CHECKPOINT, C.DRAIN_WHEEL); else p.pose([173.1, 14.8, -68.6], [170, 15, -60]);
     p.step(0.2); game.emit(flag);
     check(game.flags.has(flag), `${flag} did not latch in ${game.zone?.id}`);
     p.step(0.2);

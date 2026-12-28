@@ -79,7 +79,7 @@
 
 ## Room: Pump Hall
 - [x] Fix the gap and overlapping railing where the left-hand ramp from Tower Hall meets the Pump Hall platform.
-- [ ] The ice breaks on a timer behind your back, so nobody sees it. **Agreed design: it breaks once, under whoever crosses it first, and you always see it.**
+- [x] The ice breaks on a timer behind your back, so nobody sees it. **Agreed design: it breaks once, under whoever crosses it first, and you always see it.**
   - Turn the supply wheel round so you work it from the north side, facing south: the ice is then in view just to the right of the wheel. (Now you face north with the ice behind you.)
   - Move the south-east pipe mouth about 20 m west, to the far side of the ice (near x 161, z -46). The first Eel bursts from it after the valve shuts and comes at you across the ice.
   - White cracks race out under it, the ice sags, then it all gives way. The Eel drops to the shelf and lies stunned: free shots from the edge. As a backup it rears at the ice's edge until you are looking.
@@ -91,7 +91,7 @@
 - [x] **Agreed:** the Brine Gallery exchange becomes SPARK, his lamp on the number: *"Fourteen seventy-two."* (a beat) Player: *"Then that's how many we save."* Cut *"My last idea was fire"* and *"This one's water"*.
 
 ## Room: Coil Vault
-- [ ] The bottom of the vault is wasted. **Agreed design: the drain valve moves to the bottom of the pit,** straight down the pipe it is already on. Still just two valves to turn.
+- [x] The bottom of the vault is wasted. **Agreed design: the drain valve moves to the bottom of the pit,** straight down the pipe it is already on. Still just two valves to turn.
   - You see it below you, lit amber, as you come in by either door. SPARK: *"There's the drain valve. Bottom of the pit."* [to record; replaces "Up on the landing."]
   - Drop in or take a ramp. The crawler over the pit can still be frozen from above so it falls and shatters.
   - Turning the wheel sends the water roaring away beside you and wakes the last crawlers: you fight your way up and out.
