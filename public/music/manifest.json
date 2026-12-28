@@ -127,21 +127,6 @@
     145,
     180
    ]
-  },
-  "forge_battle": {
-   "file": "forge_battle.mp3",
-   "sig": "4a40dc4e",
-   "bpm": 122,
-   "seconds": 230,
-   "body": 0,
-   "marks": [
-    0,
-    40,
-    85,
-    115,
-    150,
-    185
-   ]
   }
  }
 }

@@ -9,8 +9,8 @@ The brief for every track is `scripts/music-score.json`. `scripts/music.ts` comp
 
 ```sh
 node scripts/music.ts list
-node scripts/music.ts compose forge_battle     # costs credits; the raw take stays in music-raw/
-node scripts/music.ts master forge_battle      # trim and level again, free
+node scripts/music.ts compose forge_battle_2   # costs credits; the raw take stays in music-raw/
+node scripts/music.ts master forge_battle_2    # trim and level again, free
 node scripts/music.ts audition                 # music-previews/index.html, for Chris's ears
 ```
 

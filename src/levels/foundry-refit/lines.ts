@@ -1,8 +1,4 @@
-import type { Game } from '../../game/game';
 import type { GuideLine } from '../../game/guided';
-
-/** Both banks of hooks, and the crew that drops when you take the amber card. */
-export const lineClear = (g: Game) => ['clear_hooks0', 'clear_hooks1', 'clear_cache'].every((f) => g.flags.has(f));
 
 // The locked script is in docs/level-3/script.md. Heat lines are reserved for the squad pass.
 export const lines = {
@@ -28,6 +24,12 @@ export const lines = {
     { who: 'spark', text: "Quench gun. Liquid nitrogen. Freeze them, then switch guns and shatter them." },
     { who: 'spark', text: "And it runs cold. Finally, a gun HALCYON won't complain about." },
   ],
+  floor: [
+    { who: 'spark', text: "That's all of them. The blue door goes to the repair line. Our amber card should be in there." },
+  ],
+  booth: [
+    { who: 'spark', text: "That's all of them. We still need the blue card. It's back in the crane booth." },
+  ],
   amber: [
     { who: 'spark', text: "That's it. That's the key to the freight lift." },
   ],
@@ -49,8 +51,15 @@ export const lines = {
     { who: 'halcyon', text: "That is far enough, Engineer." },
     { who: 'spark', text: "…It noticed us." },
   ],
+  freeze: [
+    { who: 'spark', text: "Use the quench gun! Freeze it solid, then hit it with a charged wrench." },
+  ],
+  core: [
+    { who: 'spark', text: "Its chest plate's off! Shoot the core!" },
+  ],
   fallen: [
     { who: 'halcyon', text: "That unit was built to help people. So was I." },
+    { who: 'spark', text: "The gate's open. Get on the freight lift and hit the green button." },
   ],
   lift: [
     { who: 'player', text: "Release the brake. Make no mistakes." },

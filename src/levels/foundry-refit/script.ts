@@ -2,37 +2,17 @@ import { story } from './story';
 import { T } from '../../tuning';
 import type { Crawler } from '../../game/crawler';
 import { ring } from './pursuit';
-import { BoxGeometry, CylinderGeometry, Mesh, Vector3 } from 'three';
+import { CylinderGeometry, Mesh, Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { CueId } from '../../audio/score';
 import type { Game } from '../../game/game';
 import type { Enemy } from '../../game/enemies';
 import type { Titan } from '../../game/titan';
 import { blockoutMaterial, checkerUV } from '../shared/blockout';
-import type { FoundryDoor } from '../kit/foundry-door';
-import { shutterArt } from './shutter-art';
+import { Shutter } from './shutter';
 import { fitPipe, readyCrews } from './entry';
-import { lineClear } from './lines';
+import { KEYS } from '../../game/keys';
 import * as L from './layout';
-
-// A shutter spans the actual chord, including the diagonal tunnel and freight sills.
-function shutter(g: Game, [a, b]: L.Point[], height: number, base = 0, skin: 'interactive' | 'amberCard' | FoundryDoor = 'interactive') {
-  const dx = b[0] - a[0],
-    dz = b[1] - a[1],
-    width = Math.hypot(dx, dz);
-  const mesh = skin === 'interactive' || skin === 'amberCard'
-    ? new Mesh(checkerUV(new BoxGeometry(width, height, 0.24)), g.mats[blockoutMaterial(skin)])
-    : shutterArt(g, width, height, skin);
-  mesh.position.set(a[0] + dx / 2, base + height / 2, a[1] + dz / 2);
-  mesh.rotation.y = -Math.atan2(dz, dx);
-  g.scene.add(mesh);
-  const body = g.physics.addStaticBox(mesh.position, new Vector3(width / 2, height / 2, 0.12), mesh.quaternion);
-  return (closed: boolean) => {
-    if (mesh.visible === closed) return;
-    mesh.visible = closed;
-    body.setEnabled(closed);
-  };
-}
 
 export const approach = new Vector3(-75.425, -2.37, -63.721);
 const yaw = -2.89;
@@ -42,12 +22,13 @@ export class Casting {
   onEmit(id: string) {
     if (id === L.FREIGHT.signal && !this.g.flags.has('titan_dead')) return false;
     this.scenes?.event(id);
+    // Whoever you left behind on the line stays behind the door. Nobody is waiting there when the loader comes for you.
+    if (id === 'bay_clear') for (const w of this.g.waves) if (/^(hooks|cache)/.test(w.def.id)) for (const e of w.stages.flat()) this.g.removeEnemy(e);
   }
   onCard(card: string) { if (card === 'amber') this.g.emit('cache_open'); }
-  musicCue(): CueId { return this.titan ? 'titan' : this.g.flags.has('titan_dead') ? 'aftermath' : this.battle ? this.battleCue : 'forge'; }
+  musicCue(): CueId { return this.titan ? 'titan' : this.g.flags.has('titan_dead') ? 'aftermath' : this.battle ? 'forge_battle_2' : 'forge'; }
   /** The casting floor's own music, until its last couple of robots. Every other fight keeps the level's track. */
   private battle = false;
-  private battleCue: CueId = 'forge_battle';
   private score() {
     const { flags } = this.g;
     const battle = !this.titan && flags.has('casting_live') && !flags.has('casting_clear')
@@ -58,8 +39,8 @@ export class Casting {
   }
   dispose() { this.scenes?.dispose(); }
   hostilitiesHeld() { return this.g.guide.active?.id === 'satellite'; }
-  private gate!: ReturnType<typeof shutter>;
-  private seals: ReturnType<typeof shutter>[] = [];
+  private gate!: Shutter;
+  private issued!: Shutter;
   private lamps: ReturnType<Game['addLamp']>[] = [];
   private inside = false;
   /** over the pad up to the crane cab, which the Titan can't reach: no hiding there */
@@ -74,29 +55,28 @@ export class Casting {
   private tried = 0;
   private unfolding = 0;
   private firstIce = false;
-  private marked = false;
-  private dispatch!: ReturnType<typeof shutter>;
-  private blue!: ReturnType<typeof shutter>;
-  private amber!: ReturnType<typeof shutter>;
-  private mouth!: ReturnType<typeof shutter>;
+  private marked = '';
+  private dispatch!: Shutter;
+  private blue!: Shutter;
+  private amber!: Shutter;
+  private mouth!: Shutter;
+  private get shutters() { return [this.gate, this.issued, this.dispatch, this.blue, this.amber, this.mouth]; }
   constructor(private g: Game) {}
   init() {
     const g = this.g;
     this.scenes = story(g);
-    this.gate = shutter(g, L.gate, 12, 0, 'freight');
-    this.dispatch = shutter(g, L.exit, 4, -3);
-    this.blue = shutter(g, L.blue, 5, 0, 'blue');
-    this.amber = shutter(g, L.bayEntry, 7, -3, 'amber');
-    this.mouth = shutter(g, L.returning, 4, 0, 'service');
-    this.seals = [shutter(g, L.issue, 4, 0, 'service')];
+    this.gate = new Shutter(g, L.gate, 12, 0, 'freight', T.foundry.gateOpen);
+    this.dispatch = new Shutter(g, L.exit, 4, -3, 'service');
+    this.blue = new Shutter(g, L.blue, 5, 0, 'blue');
+    this.amber = new Shutter(g, L.bayEntry, 7, -3, 'amber');
+    this.mouth = new Shutter(g, L.returning, 4, 0, 'service');
+    this.issued = new Shutter(g, L.issue, 4, 0, 'service');
     this.cap = new Mesh(checkerUV(new CylinderGeometry(1.34, 1.34, 0.2, 24)), g.mats[blockoutMaterial('interactive')]);
     this.cap.position.set(...L.cabPad[0]).y += 0.1;
     g.scene.add(this.cap);
     this.lock(false);
   }
   start() {
-    // Two takes, for Chris to choose between by ear: `?battle=2` plays the second.
-    if (new URLSearchParams(location.search).get('battle') === '2') this.battleCue = 'forge_battle_2';
     fitPipe(this.g);
     readyCrews(this.g);
     // A lap can pass both reserves. Keep the far deck and booth back while the opening crew fights.
@@ -129,7 +109,7 @@ export class Casting {
     for (const e of [...this.g.enemies]) this.g.removeEnemy(e);
     this.g.cards.add('cyan'); this.g.cards.add('amber');
     this.g.flags.add('casting_clear'); this.g.flags.add('bay_clear'); this.g.flags.add('opened');
-    this.mouth(false); this.dispatch(false);
+    this.mouth.set(false, true); this.dispatch.set(false, true);
     // what you would be carrying by now
     this.g.weapons.owned.add('quench');
     this.g.weapons.coolant = this.g.weapons.maxCoolant;
@@ -231,28 +211,36 @@ export class Casting {
   }
   private lock(closed: boolean) {
     this.inside = closed;
-    for (const seal of this.seals) seal(closed);
+    this.issued.set(closed);
     this.gates();
     if (this.cap) this.cap.visible = closed;
     const [from] = L.cabPad, { level } = this.g;
     level.lifts = [...level.lifts.filter((l) => l.from !== from), ...(closed ? [] : [{ from, to: L.cabPad[1] }])];
   }
+  /** The two card doors open as you come up to them and shut behind you, like every other card door. The rest follow the story. */
   private gates() {
-    const g = this.g;
-    const returned = this.inbound || g.flags.has('titan_dead');
-    this.blue(!this.unlocked && (this.inside || !g.cards.has('cyan') || !g.flags.has('casting_clear')));
-    this.amber(!this.unlocked && !(g.cards.has('amber') && lineClear(g)));
-    this.dispatch(!this.unlocked && !g.flags.has('bay_clear'));
-    this.mouth(!this.unlocked && (this.inside || !returned));
+    const { flags, cards } = this.g, F = T.foundry;
+    const blue = cards.has('cyan') && flags.has('casting_clear') && !this.inside;
+    this.blue.set(!this.unlocked && !(blue && this.blue.near(F.doorNear)));
+    if (!blue && !this.inside && !this.unlocked) this.blue.refuse(() => this.remaining(), cards.has('cyan') ? undefined : 'cyan');
+    // From inside the bay it lets go of you at once: nothing follows you in to the satellite.
+    this.amber.set(!this.unlocked && !(cards.has('amber') && this.amber.near(this.g.zone?.id === 'last' ? F.doorBehind : F.doorNear)));
+    if (!cards.has('amber') && !this.unlocked) this.amber.refuse(() => '', 'amber');
+    this.dispatch.set(!this.unlocked && !flags.has('bay_clear'));
+    this.mouth.set(!this.unlocked && (this.inside || !(this.inbound || flags.has('titan_dead'))));
+  }
+  private remaining() {
+    const left = [...this.crawlers, ...this.g.waves.find(w => w.def.id === 'casting')!.stages.flat()].filter(e => !e.dead).length;
+    return `SEALED — ${left} ROBOT${left === 1 ? '' : 'S'} LEFT ON THE FLOOR`;
   }
   unlockTraversal() {
     this.unlocked = true;
-    this.gate(false);
+    this.gate.set(false, true);
     this.lock(false);
     return () => {
       this.unlocked = false;
       this.gates();
-      this.gate(!this.g.flags.has('titan_dead'));
+      this.gate.set(!this.g.flags.has('titan_dead'), true);
     };
   }
   private deploy() {
@@ -288,11 +276,23 @@ export class Casting {
       this.supplies.push(g.pickups.at(-1)!);
     }
   }
+  /** On the casting floor, with its fight over, the way on is marked: the repair line, and later the lift. */
+  private point() {
+    const { g } = this, here = g.zone?.id === 'cast';
+    const mark = !here ? '' : g.flags.has('titan_dead') ? 'FREIGHT LIFT' : g.flags.has('casting_clear') && !this.inbound ? 'REPAIR LINE' : '';
+    if (mark === this.marked) return;
+    this.marked = mark;
+    if (mark === 'FREIGHT LIFT') g.hud.objective(this.gate.middle.clone().setY(2.5), KEYS.amber.css, mark);
+    else g.hud.objective(mark ? new Vector3(-88, 2, -30) : null, KEYS.cyan.css, mark);
+  }
   update(dt = 0) {
     const g = this.g,
       p = g.player.pos;
     if (this.unlocked || g.player.dead) return;
-    this.scenes.tick(dt, !!this.titan);
+    this.scenes.tick(dt, this.titan);
+    this.gates();
+    for (const door of this.shutters) door.tick(dt);
+    this.point();
     if (g.flags.has('titan_dead')) return;
     this.score();
     this.pipeCrew(dt);
@@ -305,12 +305,6 @@ export class Casting {
     if (g.zone?.id === 'repair') {
       if (p.z < -37) g.emit('drop0');
       if (p.z < -62) g.emit('drop1');
-    }
-    this.gates();
-    const mark = !this.inbound && g.zone?.id === 'cast' && g.flags.has('casting_clear');
-    if (mark !== this.marked) {
-      this.marked = mark;
-      g.hud.objective(mark ? new Vector3(-88, 2, -30) : null, '#43caff', 'REPAIR LINE');
     }
     if (!this.inbound && g.cards.has('amber') && g.zone?.id === 'tunnel' && p.z < -62 && p.x < -69) {
       this.inbound = true;
@@ -361,7 +355,7 @@ export class Casting {
     g.fx.addTrauma(0.8);
     this.inbound = false;
     g.emit('titan_dead');
-    this.gate(false);
+    this.gate.set(false);
     this.lock(false);
     g.checkpoint.pos.set(-44, 0.08, -55);
     g.checkpoint.yaw = -0.9;
@@ -377,7 +371,6 @@ export class Casting {
           ? 'Take the blue card from the crane booth in the ingot gallery.'
           : !this.g.flags.has('casting_clear') ? 'Clear the casting floor to open the blue door.'
           : !this.g.cards.has('amber') ? 'Find the amber card on the repair line, beyond the blue door.'
-          : !lineClear(this.g) ? 'Clear the repair line to open the amber door.'
           : !this.g.flags.has('bay_clear') ? 'Go through the amber door at the end of the repair line.'
           : 'Return through the dispatch tunnel.';
   }

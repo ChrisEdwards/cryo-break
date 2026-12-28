@@ -946,7 +946,37 @@
    "who": "spark",
    "text": "That's it. That's the key to the freight lift.",
    "file": "spark-ca3f1b71.mp3",
-   "sig": "6d391795"
+   "sig": "28cee3b6"
+  },
+  "3cae5d2b": {
+   "who": "spark",
+   "text": "That's all of them. The blue door goes to the repair line. Our amber card should be in there.",
+   "file": "spark-3cae5d2b.mp3",
+   "sig": "30ef27c1"
+  },
+  "423fc539": {
+   "who": "spark",
+   "text": "That's all of them. We still need the blue card. It's back in the crane booth.",
+   "file": "spark-423fc539.mp3",
+   "sig": "aed27b6b"
+  },
+  "b3bb0b31": {
+   "who": "spark",
+   "text": "Use the quench gun! Freeze it solid, then hit it with a charged wrench.",
+   "file": "spark-b3bb0b31.mp3",
+   "sig": "a6fc39cf"
+  },
+  "7281cb0b": {
+   "who": "spark",
+   "text": "Its chest plate's off! Shoot the core!",
+   "file": "spark-7281cb0b.mp3",
+   "sig": "c9cb708d"
+  },
+  "94529eec": {
+   "who": "spark",
+   "text": "The gate's open. Get on the freight lift and hit the green button.",
+   "file": "spark-94529eec.mp3",
+   "sig": "27cfccf9"
   }
  }
 }

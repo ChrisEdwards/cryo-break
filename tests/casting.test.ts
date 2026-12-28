@@ -60,6 +60,8 @@ it('accepts cold immediately after a break, and another canister prolongs the fr
   }
 });
 
+const shutters = () => Object.fromEntries(['gate', 'issued', 'blue', 'amber', 'mouth', 'dispatch'].map(name => [name, { set: vi.fn(), near: () => false, refuse: vi.fn(), tick: vi.fn() }]));
+
 it.each([
   ['under the arch', 'crib', arch[2]],
   ['on the casting floor, if you got there without it', 'cast', -5],
@@ -83,7 +85,7 @@ it.each([
     emit: vi.fn(),
     hud: { toast: vi.fn() },
   } as unknown as Game);
-  Object.assign(script, { scenes: { tick: vi.fn() }, crawlers, blue: vi.fn(), amber: vi.fn(), mouth: vi.fn(), dispatch: vi.fn() });
+  Object.assign(script, { scenes: { tick: vi.fn() }, crawlers, ...shutters() });
   script.update();
   expect(collectPickup).not.toHaveBeenCalled();
   zone.id = id;
@@ -128,7 +130,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
       level: { lifts: [] },
       emit: (id: string) => flags.add(id),
       fx: { addTrauma: vi.fn(), explosion: vi.fn() },
-      hud: { boss: vi.fn(), toast: vi.fn() },
+      hud: { boss: vi.fn(), toast: vi.fn(), objective: vi.fn() },
     } as unknown as Game);
     script.init();
     const open = () => {
@@ -156,7 +158,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
     arrive();
     script.onEnemyDeath(script.titan!);
     script.onRespawn();
-    script.update();
+    script.update(T.foundry.gateOpen);
     expect(open()).toBe(true);
     expect(flags.has('titan_dead')).toBe(true);
     expect(spawnEnemy).toHaveBeenCalledTimes(2);
@@ -202,37 +204,33 @@ it.each(['damage','close','frozen','kill'])('wakes the whole waiting crew on %s'
   }
 });
 
-it('requires both the blue card and the last kill, then amber and a clear line for the bay, the satellite for dispatch and a return trip for the mouth', () => {
+it('opens the blue door to the card once the floor is clear, the amber door to its card, and only while you are at them', () => {
   const cards = new Set<string>(), flags = new Set<string>();
-  const blue = vi.fn(), amber = vi.fn(), mouth = vi.fn(), dispatch = vi.fn();
-  const script = new Casting({cards,flags} as unknown as Game);
-  Object.assign(script,{blue,amber,mouth,dispatch});
-  function check(b:boolean,d:boolean,m:boolean) {
-    script['gates']();
-    expect(blue).toHaveBeenLastCalledWith(b);
-    expect(dispatch).toHaveBeenLastCalledWith(d);
-    expect(mouth).toHaveBeenLastCalledWith(m);
-  }
-  check(true,true,true);
+  const door = () => ({ here: true, shut: true, set(closed: boolean) { this.shut = closed; }, near() { return this.here; }, refuse: vi.fn() });
+  const blue = door(), amber = door(), mouth = door(), dispatch = door();
+  const crew = [{ dead: true }, { dead: false }];
+  const script = new Casting({ cards, flags, waves: [{ def: { id: 'casting' }, stages: [crew] }] } as unknown as Game);
+  Object.assign(script, { blue, amber, mouth, dispatch });
+  const shut = () => { script['gates'](); return [blue, amber, dispatch, mouth].map(d => d.shut); };
+  expect(shut()).toEqual([true, true, true, true]);
+  expect(blue.refuse).toHaveBeenLastCalledWith(expect.anything(), 'cyan');
   cards.add('cyan');
-  check(true,true,true);
+  expect(shut()).toEqual([true, true, true, true]);
+  expect(blue.refuse.mock.lastCall![0]()).toContain('1 ROBOT LEFT');
   flags.add('casting_clear');
-  check(false,true,true);
-  cards.delete('cyan');
-  check(true,true,true);
-  cards.add('cyan');
+  expect(shut()).toEqual([false, true, true, true]);
+  blue.here = false;
+  expect(shut()).toEqual([true, true, true, true]); // it shuts behind you
   cards.add('amber');
-  check(false,true,true);
-  expect(amber).toHaveBeenLastCalledWith(true);
-  for (const f of ['clear_hooks0','clear_hooks1','clear_cache']) flags.add(f);
-  check(false,true,true);
-  expect(amber).toHaveBeenLastCalledWith(false);
+  expect(shut()).toEqual([true, false, true, true]); // whoever is still on the line
+  amber.here = false;
   flags.add('bay_clear');
-  check(false,false,true);
-  Object.assign(script,{inbound:true});
-  check(false,false,false);
-  Object.assign(script,{inside:true});
-  check(true,false,true);
+  expect(shut()).toEqual([true, true, false, true]);
+  Object.assign(script, { inbound: true });
+  expect(shut()).toEqual([true, true, false, false]);
+  blue.here = true;
+  Object.assign(script, { inside: true });
+  expect(shut()).toEqual([true, true, false, true]); // the Titan's fight locks you in
 });
 
 it('spaces the first tells of overlapping shifts while retaining both attack slots', () => {

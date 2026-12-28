@@ -47,6 +47,10 @@ All 31 lines are recorded. The three squad lines are reserved while heat squads 
 
 ## 5. Casting floor, and 6. Repair line
 
+**When the last robot on the casting floor falls.** The blue door stays shut until then, and opens to the card as you walk up.
+- SPARK, with the blue card: *"That's all of them. The blue door goes to the repair line. Our amber card should be in there."*
+- SPARK, without it: *"That's all of them. We still need the blue card. It's back in the crane booth."*
+
 The amber card is in the pattern loft, off the repair line's high lane. Taking it drops one more crew.
 
 **As you take the amber card.**
@@ -77,8 +81,15 @@ No squad and no wave may start during it. Save a checkpoint when it ends, so dyi
 - HALCYON: *"That is far enough, Engineer."* Its pale optics turn amber.
 - SPARK: *"…It noticed us."*
 
-No lines during the fight. **When it falls,** after a beat:
+**Five seconds into the fight,** and once more after half a minute if you still haven't frozen it. Skipped if you have.
+- SPARK: *"Use the quench gun! Freeze it solid, then hit it with a charged wrench."*
+
+**When its chest plate breaks off,** at half health:
+- SPARK: *"Its chest plate's off! Shoot the core!"*
+
+**When it falls,** after a beat:
 - HALCYON: *"That unit was built to help people. So was I."* (a loader's job, not a guard's)
+- SPARK: *"The gate's open. Get on the freight lift and hit the green button."*
 
 ## 9. The freight lift
 

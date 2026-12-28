@@ -3,8 +3,9 @@ import { audio } from '../../audio';
 import type { Game } from '../../game/game';
 import type { GuideHandle, GuideLine } from '../../game/guided';
 import { T } from '../../tuning';
-import { FREIGHT } from './layout';
-import { lineClear, lines } from './lines';
+import type { Titan } from '../../game/titan';
+import { FREIGHT, bench } from './layout';
+import { lines } from './lines';
 import { crossing, freight, inspection, warning } from './staging';
 
 export function story(g: Game) {
@@ -22,6 +23,11 @@ export function story(g: Game) {
     framing = 0;
   let boarding: Vector3 | undefined;
   let calm = 0;
+  const bay = bench(0).map((v, i) => v - (i ? 0 : 10.5));
+  let fought = 0,
+    told = false,
+    froze = false,
+    bared = false;
   const talk = (group: string, script: GuideLine[], valid?: () => boolean) => {
     for (const line of script) g.say(line.who, line.text, { priority: 'story', group, valid });
   };
@@ -31,6 +37,8 @@ export function story(g: Game) {
     if (hushed) audio.setVacuum(0);
     hushed = false;
     ride = fade = -1;
+    fought = 0;
+    told = froze = bared = false;
     hoist(0);
     if (g.flags.has(FREIGHT.signal)) g.handGear.rearm(FREIGHT.signal); // back at the checkpoint, the lift waits for its button again
     g.restraint.release('exit');
@@ -48,6 +56,9 @@ export function story(g: Game) {
         talk('pipe', lines.pipe, () => !g.flags.has('pipe_burst') && !g.flags.has('channel_clear'));
       if (id === 'in_gallery') talk('blue', lines.blue, () => !g.cards.has('cyan'));
       if (id === 'quench_issued') talk('issue', lines.issue);
+      if (id === 'casting_clear') g.after(1.2, () => g.cards.has('cyan')
+        ? talk('floor', lines.floor, () => g.zone?.id === 'cast')
+        : talk('booth', lines.booth, () => !g.cards.has('cyan')));
       if (id === 'cache_open') g.after(0.8, () => talk('amber', lines.amber, () => !g.flags.has('bay_clear'))); // after the card's chime
       if (id === 'titan_dead') g.after(1, () => talk('fallen', lines.fallen));
     },
@@ -55,7 +66,7 @@ export function story(g: Game) {
       shadow(false);
       talk('notice', lines.notice);
     },
-    tick(dt: number, deployed: boolean) {
+    tick(dt: number, titan?: Titan) {
       const p = g.player.pos,
         zone = g.zone?.id;
       const idle = !guide || guide.state === 'ended';
@@ -84,8 +95,25 @@ export function story(g: Game) {
           talk('quiet', lines.quiet);
         }
       }
-      const clear = lineClear(g);
-      const near = clear && zone === 'last' && !g.flags.has('bay_clear');
+      if (titan && g.dialogue.pending('notice')) fought = 0;
+      else if (titan) {
+        fought += dt;
+        const F = T.foundry;
+        if (titan.frozen > 0) froze = true;
+        // How to fight it, once it has come at you; again later if it has still never been frozen.
+        if (!froze && fought > (told ? F.freezeAgain : F.freezeHint)) {
+          told = true;
+          fought = 0;
+          talk('freeze', lines.freeze, () => titan.frozen <= 0 && !titan.dead);
+        }
+        if (titan.plateGone && !bared) {
+          bared = true;
+          talk('core', lines.core, () => !titan.dead);
+        }
+      }
+      // Nothing that got in with you may talk over it. The door has shut on the rest.
+      const alone = !g.enemies.some(e => !e.dead && Math.hypot(e.pos.x - bay[0], e.pos.z - bay[1]) < 9.8);
+      const near = alone && zone === 'last' && !g.flags.has('bay_clear');
       if (near !== hushed) {
         hushed = near;
         audio.setVacuum(near ? 0.36 : 0);
@@ -117,7 +145,7 @@ export function story(g: Game) {
       }
       const speed = framing === 1 ? 0.85 : 0.21;
       inspectionDistance += (framing - inspectionDistance) * (1 - Math.exp(-speed * dt));
-      const below = !deployed && zone === 'tunnel' && g.cards.has('amber') && !g.flags.has('titan_dead');
+      const below = !titan && zone === 'tunnel' && g.cards.has('amber') && !g.flags.has('titan_dead');
       shadow(below);
       if (below && g.time.now >= nextStep) {
         nextStep = g.time.now + 0.85;

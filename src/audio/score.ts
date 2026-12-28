@@ -10,7 +10,7 @@ export interface Note { step: number; midi: number; len: number; vel: number }
 export type Voice = 'bell' | 'glass' | 'choir' | 'bowed';
 export type CombatKind = 'verse' | 'chorus' | 'gallop' | 'breakdown' | 'blast';
 export type CueId = 'cryobay' | 'thaw' | 'atrium' | 'ward' | 'cold' | 'lift' | 'purge' | 'aftermath'
-  | 'forge' | 'forge_battle' | 'forge_battle_2' | 'foundry_cold' | 'foundry_combat' | 'furnace' | 'titan' | 'breach';
+  | 'forge' | 'forge_battle_2' | 'foundry_cold' | 'foundry_combat' | 'furnace' | 'titan' | 'breach';
 
 export interface Section {
   name: string;
@@ -107,7 +107,6 @@ export const CUES: Record<CueId, Cue> = {
   purge: { id: 'purge', bpm: 150, tonic: 37, mode: 'phrygian', voice: 'choir', voice2: 'bowed', form: [PULSE, BRIDGE, PULSE, VAR], combat: ['blast', 'gallop', 'verse', 'breakdown', 'chorus', 'blast'], melodyOct: -12 },
   // the Foundry's refit: one long track to move through it, two to fight to
   forge: { id: 'forge', bpm: 122, tonic: 38, mode: 'minor', voice: 'bowed', voice2: 'glass', form: [PULSE, THEME, BRIDGE, NEW, PULSE, VAR], combat: ['gallop', 'verse', 'chorus', 'breakdown'] },
-  forge_battle: { id: 'forge_battle', bpm: 122, tonic: 38, mode: 'minor', voice: 'bowed', voice2: 'choir', form: [PULSE, BRIDGE, NEW, VAR], combat: ['gallop', 'verse', 'breakdown', 'chorus'] },
   forge_battle_2: { id: 'forge_battle_2', bpm: 122, tonic: 38, mode: 'minor', voice: 'glass', voice2: 'bowed', form: [PULSE, NEW, BRIDGE, VAR], combat: ['verse', 'gallop', 'chorus', 'breakdown'] },
   // the Foundry (Level 3): iron and heat. Cold halls first, then the furnace swell, the Titan, the strike's sting
   foundry_cold: { id: 'foundry_cold', bpm: 116, tonic: 35, mode: 'phrygian', voice: 'bowed', voice2: 'glass', form: [INTRO, HUSH, FRAG, REST, THEME, HUSH, NEW, VAR], combat: ['breakdown', 'verse', 'gallop', 'chorus'], melodyOct: -12 },
