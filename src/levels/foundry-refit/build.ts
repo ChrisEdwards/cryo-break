@@ -29,9 +29,10 @@ function approach(b: LevelBuilder) {
       [3, 4, -20],
       [1, 6, -12],
     ]);
-    for (let z = -56; z < -51.6; z += 0.4) blockBox(b, 'cover', [-5, 2, z], [8, 2.08, z + 0.1]);
-    blockMesh(b, 'main', between([-4, 2.5, -42], [9, 2.5, -42], 0.5));
-    blockMesh(b, 'interactive', between([1, 2.5, -42], [2, 2.5, -42], 0.75), false);
+    for (let z = -38; z < -33.6; z += 0.4) blockBox(b, 'cover', [-2.5, 2, z], [9.5, 2.08, z + 0.1]);
+    const [x, y, z] = L.pipeCollar;
+    blockMesh(b, 'main', between([-4, y, z], [10, y, z], 0.5));
+    blockMesh(b, 'interactive', between([x - 0.5, y, z], [x + 0.5, y, z], 0.75), false);
   });
   zone(
     b,
@@ -186,7 +187,9 @@ function casting(b: LevelBuilder) {
         blockMesh(b, 'drum', between([-52, 3.8, -36.6], [-52, 13, -36.6], 0.53));
         for (const x of [-55, -49]) blockMesh(b, 'main', between([x, 13, -38], [x, 21, -38], 0.21));
       });
+      const firstPad = b.data.lamps.length;
       for (const [from, to] of L.pads) b.gravLift(from, to);
+      for (const lamp of b.data.lamps.slice(firstPad)) lamp.dist = 2.2;
       castingHall(b, openings);
     },
   );

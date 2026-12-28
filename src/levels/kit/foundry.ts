@@ -9,12 +9,15 @@ import { cableTray } from './pipes';
 const PI = Math.PI;
 
 /** Floor to crown. The end of the return is at z = reach. */
-export function hullFrame(h: number, radius = 1.5, reach = radius) {
+export function hullFrame(h: number, radius = 1.5, reach = radius, section = 1) {
+  h /= section; radius /= section; reach /= section;
   const p = new Part(), r = Math.min(radius, h * 0.43), spring = h - r;
+  const add = (paint: Parameters<Part['add']>[0], g: Parameters<Part['add']>[1]) =>
+    p.add(paint, section === 1 ? g : g.scale(section,section,section));
   const arc = (d: number): V2[] => r ? bend(r, spring, r - d, PI, PI / 2, 10) : [];
   const path = (d: number): V2[] => [[d, 0], ...arc(d), ...(!r || reach > r ? [[r ? reach : d, h - (r ? d : 0)] as V2] : [])];
   const holes: V2[][] = [];
-  const punch = (z: number, y: number) => holes.push(bend(z, y, 0.115, 0, 2 * PI, y < 4 ? 14 : 10).slice(0, -1));
+  const punch = (z: number, y: number) => holes.push(bend(z, y, 0.115, 0, 2 * PI, y * section < 4 ? 14 : 10).slice(0, -1));
   const count = Math.floor((spring - 0.62) / (h > 8 ? 0.73 : 0.52));
   for (let i = 0; i < count; i++) punch(0.25, 0.35 + (i + 0.5) * (spring - 0.62) / count);
   const n = Math.floor((r - 0.25) * PI / 1.16);
@@ -23,18 +26,18 @@ export function hullFrame(h: number, radius = 1.5, reach = radius) {
     punch(r - (r - 0.25) * Math.cos(a), spring + (r - 0.25) * Math.sin(a));
   }
   for (let z = r + 0.33; r && z < reach - 0.22; z += 0.55) punch(z, h - 0.25);
-  p.add('hullBlack', plate([...path(0.02), ...path(0.48).reverse()], 0.08, { holes, back: true, c: h > 8 ? 0 : 0.005 }).rotateY(-PI / 2).translate(-0.04, 0, 0));
-  for (const d of [0, 0.45]) p.add('hullBlack', rib(path(0).reverse(), [
+  add('hullBlack', plate([...path(0.02), ...path(0.48).reverse()], 0.08, { holes, back: true, c: h > 8 ? 0 : 0.005 }).rotateY(-PI / 2).translate(-0.04, 0, 0));
+  for (const d of [0, 0.45]) add('hullBlack', rib(path(0).reverse(), [
     [-0.15, d], [0.15, d], [0.15, d + 0.04], [0.14, d + 0.05], [-0.14, d + 0.05], [-0.15, d + 0.04],
   ]));
-  p.add('railSteel', box(0.44, 0.09, 0.59, 0.014).translate(0, 0.045, 0.25));
+  add('railSteel', box(0.44, 0.09, 0.59, 0.014).translate(0, 0.045, 0.25));
   for (const y of [0.21, spring - 0.12]) {
-    p.add('railSteel', box(0.33, 0.23, 0.04, 0.008).translate(0, y, 0.516));
+    add('railSteel', box(0.33, 0.23, 0.04, 0.008).translate(0, y, 0.516));
     for (const s of [-1, 1]) {
-      p.add('railSteel', box(0.04, 0.26, 0.398, 0.008).translate(s * 0.058, y, 0.25));
+      add('railSteel', box(0.04, 0.26, 0.398, 0.008).translate(s * 0.058, y, 0.25));
       for (const dy of [-0.068, 0.068]) {
-        p.add('cutSteel', hexBolt(0.027).translate(s * 0.095, y + dy, 0.535));
-        for (const z of [0.13, 0.37]) p.add('cutSteel', hexBolt(0.024).rotateY(s * PI / 2).translate(s * 0.078, y + dy, z));
+        add('cutSteel', hexBolt(0.027).translate(s * 0.095, y + dy, 0.535));
+        for (const z of [0.13, 0.37]) add('cutSteel', hexBolt(0.024).rotateY(s * PI / 2).translate(s * 0.078, y + dy, z));
       }
     }
   }
@@ -43,7 +46,7 @@ export function hullFrame(h: number, radius = 1.5, reach = radius) {
 
 export type Heat = 'clean' | 'scorched' | 'repair';
 /** One field of blocks, cropped to the opening. Joint shadows share vertices' shade with the smoke. */
-function lining(p: Part, left: number, right: number, bottom: number, top: number, floor: number, heat: Heat, seed: number) {
+function lining(p: Part, left: number, right: number, bottom: number, top: number, floor: number, heat: Heat, seed: number, block: number) {
   const width = right - left, mid = (left + right) / 2, kick = Math.min(top, floor + 1.2);
   p.add('steel', box(width, top - bottom, 0.036, 0).translate(mid, (bottom + top) / 2, 0.018));
   if (bottom < kick) {
@@ -55,7 +58,7 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
   }
   const lo = Math.max(bottom, kick);
   if (top <= lo + 0.02) return;
-  const cols = Math.max(1, Math.round(width / 0.6)), rows = Math.max(1, Math.round((top - lo) / 0.6));
+  const cols = Math.max(1, Math.round(width / block)), rows = Math.max(1, Math.round((top - lo) / block));
   const w = width / cols, h = (top - lo) / rows;
   const smoke = (x: number, y: number) => {
     const u = x + seed, v = y - floor - 1.2;
@@ -84,6 +87,7 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
         [[0,0],[w,0],[w,h],[0,h]], [shade(-a,-b),shade(a,-b),shade(a,b),shade(-a,b)]);
       p.add(!fresh && smoke(x, y) > 0.32 ? 'scorchedCeramic' : 'boneCeramic', f.build(), { slide: [x * 1.17, y + seed] });
       if (Math.min(w,h) <= 0.16) continue;
+      if (block > 1 && y - floor > 4) continue;
       if (y - floor < 3) {
         p.add('aluminiumDark', turn([[0.026,0],[0.02,0.006],[0.013,0.014],[0,0.014]], 8).rotateX(PI/2).translate(x,y,0.079));
       } else {
@@ -99,7 +103,7 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
   if (!highStuds.empty) p.add('aluminiumDark', highStuds.build(), { shadow: false });
 }
 
-export function foundryWall(heat: Heat | ((edge: number, bay: number) => Heat)): Partial<WallStyle> {
+export function foundryWall(heat: Heat | ((edge: number, bay: number) => Heat), options: { frames?: boolean; block?: number } = {}): Partial<WallStyle> {
   return { pitch: 4, haunch: 1.5, buildRun(b, run, style, o) {
     const n = Math.max(1, Math.round(run.length / style.pitch)), step = run.length / n;
     const height = (x: number) => {
@@ -112,9 +116,9 @@ export function foundryWall(heat: Heat | ((edge: number, bay: number) => Heat)):
         const gaps = run.gaps.filter(g => g.to > x && g.from < x + step).map(g => ({ ...g, from: g.from - x, to: g.to - x }));
         const roof = Math.min(height(x),height(x + step),height(x + step / 2));
         for (const s of spans(step, o.floor, roof, gaps)) lining(p, x + s.x0, x + s.x1, s.y0, s.y1, o.floor,
-          typeof heat === 'function' ? heat(run.edge, i) : heat, (o.seed ?? 0) + run.edge * 11);
+          typeof heat === 'function' ? heat(run.edge, i) : heat, (o.seed ?? 0) + run.edge * 11, options.block ?? 0.6);
       }
-      if ((i < n || !run.turn[1]) && !run.gaps.some(g => g.from < x + 0.23 && g.to > x - 0.23))
+      if (options.frames !== false && (i < n || !run.turn[1]) && !run.gaps.some(g => g.from < x + 0.23 && g.to > x - 0.23))
         p.merge(hullFrame(height(x) - o.floor, style.haunch), x, o.floor, 0.08);
       p.place(b, run.matrix);
     }
