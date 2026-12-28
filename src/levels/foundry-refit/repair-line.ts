@@ -1,3 +1,4 @@
+import { DoubleSide, MeshStandardMaterial, PlaneGeometry } from 'three';
 import { foundryDoorFrame } from '../kit/foundry-door';
 import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
@@ -42,22 +43,50 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     const rail = new Part();
     rail.add('hullBlack', box(1.6, 0.23, 0.36).translate(0, 0, -0.11));
     rail.lens(box(1.43, 0.059, 0.18).translate(0, -0.121, 0), 0xe4f1ff, 1.65);
-    rail.lamp(0, -0.85, 1.9, 0xe0edff, a === 191 ? 90 : 38, 14);
+    rail.lamp(0, -0.85, 1.9, 0xe0edff, a === 191 ? 54 : 31, 14);
     p.merge(rail, x, 1.89, z, PI / 2 - (a * PI) / 180);
   }
   const [a, c] = L.bayEntry,
     dx = c[0] - a[0],
     dz = c[1] - a[1];
-  // Open observation slot, closed on the three blind sides only.
-  for (const y of [-2.23, 1.63])
-    p.add(
-      'hullBlack',
-      tube(
-        L.slot.map((v) => L.feet(v, y)),
-        0.105,
-        8,
-      ),
+  const glass = b.derive(
+    'repair-window',
+    'glass',
+    () =>
+      new MeshStandardMaterial({
+        color: 0x172432,
+        metalness: 0.29,
+        roughness: 0.23,
+        transparent: true,
+        opacity: 0.37,
+        side: DoubleSide,
+        depthWrite: false,
+      }),
+  );
+  for (const [i, v] of L.slot.slice(1).entries()) {
+    const [x, z] = L.slot[i],
+      dx = v[0] - x,
+      dz = v[1] - z,
+      w = Math.hypot(dx, dz);
+    const yaw = -Math.atan2(dz, dx);
+    const q = new Part();
+    for (const y of [-2.12, 1.48]) {
+      q.add('steel', box(w + 0.04, 0.26, 0.56, 0.026).translate(w / 2, y, 0));
+      q.add('railSteel', box(w + 0.03, 0.046, 0.61).translate(w / 2, y + 0.079, 0));
+      q.add('rubber', box(w + 0.01, 0.11, 0.14).translate(w / 2, y - Math.sign(y) * 0.16, 0));
+    }
+    q.add('hullBlack', box(0.16, 3.55, 0.22).translate(0, -0.32, 0));
+    q.add('railSteel', box(0.035, 3.5, 0.24).translate(0, -0.32, 0));
+    b.geo(
+      glass,
+      new PlaneGeometry(w, 3.4)
+        .translate(w / 2, -0.32, 0)
+        .rotateY(yaw)
+        .translate(x, 0, z),
+      { castShadow: false },
     );
+    p.merge(q, x, 0, z, yaw);
+  }
   for (const r of runs(L.recess).slice(-3))
     p.add(
       'hullBlack',
@@ -79,15 +108,34 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     const beam = new Part();
     beam.add('steel', box(r, 0.16, 0.19).translate(-r / 2, 1.5, 0));
     beam.add('railSteel', box(r, 0.052, 0.27).translate(-r / 2, 1.4, 0));
-    beam.add('castGrey', box(0.18, 3.65, 0.19).translate(-r, -0.36, 0));
+    beam.add('hullBlack', box(0.18, 3.65, 0.19).translate(-r, -0.36, 0));
     beam.add('steel', box(r, 0.12, 0.19).translate(-r / 2, -2.18, 0));
-    if (i % 3 === 1 || i === L.slot.length - 1) {
-      beam.add('hullBlack', box(1.12, 0.15, 0.39).translate(-1.35, 1.34, 0));
-      beam.lens(box(0.98, 0.04, 0.28).translate(-1.35, 1.25, 0), 0xc7dafa, 1.36);
-      beam.lamp(-1.37, 0.72, 0, 0xc9dbff, 49, 22);
+    // Unloaded carriers on the far side of the inspection glass.
+    if (i % 2 === 1) {
+      const rack = new Part();
+      for (const side of [-1, 1]) {
+        rack.add('steel', rod(0.045, 0.83).translate(side * 0.62, 0.47, 0));
+        rack.add(
+          'foundryOrange',
+          box(0.21, 1.41, 0.49, 0.047)
+            .rotateZ(side * 0.16)
+            .translate(side * 0.94, -0.17, 0),
+          { wear: 0.9, shade: 0.54 },
+        );
+        rack.add('castGrey', rod(0.097, 1.12).translate(side * 0.59, -0.76, 0));
+        rack.add('foundryOrange', box(2.15, 0.19, 0.54, 0.042).translate(0, -0.2 + side * 0.67, 0), { wear: 0.87, shade: 0.56 });
+        rack.add('steel', box(0.35, 0.31, 0.65, 0.052).translate(side * 0.91, -0.84, 0));
+      }
+      rack.add('castGrey', box(1.8, 0.12, 0.43).translate(0, -1, 0));
+      beam.merge(rack, -4.8, 0, 0, PI / 2);
     }
-    beam.wash(0xb8d4ff, 0.09, 5.8, 6.4, -3.1, 1.649, 0, 0, PI / 2);
-    beam.wash(0xc1d5ef, 0.062, 5.8, 6.4, -3.1, -2.192, 0, 0, -PI / 2);
+    if (i === L.slot.length - 3) {
+      beam.add('hullBlack', box(1.12, 0.15, 0.39).translate(-1.35, 1.34, 0));
+      beam.lens(box(0.98, 0.04, 0.28).translate(-1.35, 1.25, 0), 0xc7dafa, 0.84);
+      beam.lamp(-1.37, 0.72, 0, 0xc9dbff, 20, 16);
+    }
+    beam.wash(0xb8d4ff, 0.047, 5.8, 6.4, -3.1, 1.649, 0, 0, PI / 2);
+    beam.wash(0xc1d5ef, 0.028, 5.8, 6.4, -3.1, -2.192, 0, 0, -PI / 2);
     p.merge(beam, v[0], 0, v[1], -t);
   }
   for (const h of [1.32, -2.14])
@@ -174,19 +222,21 @@ function fascia(b: LevelBuilder) {
         [w, c.y - bottom],
         [0, a.y - bottom],
       ],
-      [0.32, 0.32, 0.63, 0.63],
+      [0.17, 0.17, 0.51, 0.51],
     );
     const h = a.y - bottom;
     if (h > 0.42) {
       const post = new Part();
-      post.add('steel', box(0.15, h - 0.16, 0.072, 0.008).translate(0, (a.y + bottom) / 2, 0.025));
+      post.add('steel', box(0.24, h - 0.16, 0.088, 0.008).translate(0, (a.y + bottom) / 2, 0.025));
       for (let y = bottom + 0.32; y < a.y - 0.23; y += 0.87)
         post.add(
           'railSteel',
-          rod(0.043, 0.024, 8)
+          rod(0.057, 0.042, 10)
             .rotateX(PI / 2)
-            .translate(0, y, 0.06),
+            .translate(0, y, 0.072),
         );
+      for (const side of [-1, 1])
+        post.add('cutSteel', box(0.026, h - 0.2, 0.044, 0.007).translate(side * 0.102, (a.y + bottom) / 2, 0.077), { wear: 0.95 });
       p.merge(post, x, 0, z, yaw);
     }
     const fall = c.y - a.y;
