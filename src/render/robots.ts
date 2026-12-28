@@ -3,7 +3,7 @@
 // Every piece wears its robot's unique skin (render/skin): `P(geometry, spec)` maps it into the atlas in its own frame,
 // before it is placed. Build through the robot's ModelSkin (robot-skins.ts), never directly.
 import * as THREE from 'three';
-import { Kit, warp, at, cbox, taper, prof, lathe, latheZ, cyl, sphere, torus, rod, piston, fins, type P3 } from './models';
+import { Kit, warp, at, cbox, taper, prof, lathe, latheZ, cyl, sphere, torus, rod, piston, fins, norm, type P3 } from './models';
 import { P } from './skin/model';
 import type { SkinSpec } from './skin';
 import { WA, ST, type LegArt, type BulwarkArt, type PrimeArt } from './robots-skin';
@@ -77,13 +77,20 @@ export function buildWasp(root: THREE.Object3D, m: RobotMats) {
 
 // ------------------------------------------------------------------ BULWARK-TYPE BIPEDS (Bulwark, Prime, Torch)
 export interface BipedArm { shoulder: THREE.Group; elbow: THREE.Group }
+/** Bolts a plate on as a piece of its own (a joint that can be shed) instead of melting it into the body. `stage`: which
+ *  of the Prime's two losses takes it (game/prime.ts). */
+export type PlateMount = (name: string, stage: 1 | 2, parent: THREE.Object3D) => THREE.Object3D;
+/** the mount: every plate a group of its own, marked for whoever sheds it */
+export const shedding: PlateMount = (name, stage, parent) => {
+  const g = new THREE.Group(); g.name = name; g.userData.plate = stage; parent.add(g); return g;
+};
 export interface BipedRig { arms: BipedArm[]; legs: THREE.Group[]; joints: { knee: THREE.Group; ankle: THREE.Group }[]; torso: THREE.Group; cell: THREE.Mesh }
 /** two jointed legs and an upper body (returns its glowing weak point) on a torso pivot at the hips */
-export function buildBiped(root: THREE.Object3D, m: RobotMats, A: LegArt, upper: (torso: THREE.Group, m: RobotMats, arms: BipedArm[]) => THREE.Mesh, hip = 0.32): BipedRig {
+export function buildBiped(root: THREE.Object3D, m: RobotMats, A: LegArt, upper: (torso: THREE.Group, m: RobotMats, arms: BipedArm[]) => THREE.Mesh, hip = 0.32, plate?: PlateMount): BipedRig {
   const legs: THREE.Group[] = [], joints: BipedRig['joints'] = [];
   for (const side of [-1, 1]) {
     const leg = new THREE.Group(); leg.position.set(side * hip, 1.0, 0);
-    joints.push(buildBulwarkLeg(leg, side, m, A));
+    joints.push(buildBulwarkLeg(leg, side, m, A, plate));
     root.add(leg); legs.push(leg);
   }
   const torso = new THREE.Group(); torso.position.y = 1.0; root.add(torso);
@@ -96,7 +103,7 @@ export function buildBiped(root: THREE.Object3D, m: RobotMats, A: LegArt, upper:
  * foot (pivots at the ankle, y -0.9). Parts are modelled in hip space and offset into their joint's frame.
  * Returns the knee and ankle groups for the gait to drive.
  */
-export function buildBulwarkLeg(leg: THREE.Object3D, side: number, m: RobotMats, A: LegArt): { knee: THREE.Group; ankle: THREE.Group } {
+export function buildBulwarkLeg(leg: THREE.Object3D, side: number, m: RobotMats, A: LegArt, plate?: PlateMount): { knee: THREE.Group; ankle: THREE.Group } {
   const KY = -0.56, AY = -0.9;
   const knee = new THREE.Group(); knee.position.y = KY; leg.add(knee);
   const ankle = new THREE.Group(); ankle.position.y = AY - KY; knee.add(ankle);
@@ -106,7 +113,8 @@ export function buildBulwarkLeg(leg: THREE.Object3D, side: number, m: RobotMats,
   t.add(m.steel, at(P(cyl(0.12, 0.24, 14), A.hipAxle()), 0, 0, 0, 0, 0, Math.PI / 2));
   t.add(m.dark, at(P(taper(0.24, 0.48, 0.3, 0.2, 0.24, 0.02), A.thigh(side)), 0, -0.28, 0));
   t.add(m.steel, ...ppiston([0, -0.12, 0.18], [0, -0.5, 0.18], 0.035, A.ram('thigh'), A.rod('thigh')));
-  t.add(m.armor, at(P(prof([[0.17, -0.04], [0.13, -0.44], [-0.08, -0.5], [-0.16, -0.12], [-0.06, 0.04]], 0.06, 0.012), A.thighGuard(side)), side * 0.15, 0, 0));
+  const guard = at(P(prof([[0.17, -0.04], [0.13, -0.44], [-0.08, -0.5], [-0.16, -0.12], [-0.06, 0.04]], 0.06, 0.012), A.thighGuard(side)), side * 0.15, 0, 0);
+  if (plate) new Kit().add(m.armor, guard).into(plate('thighGuard', 2, leg)); else t.add(m.armor, guard);
   into(t, leg, 0);
   // shin: knee joint, kneecap, greave, the lower hydraulic, ankle axle
   const k = new Kit();
@@ -125,16 +133,18 @@ export function buildBulwarkLeg(leg: THREE.Object3D, side: number, m: RobotMats,
 }
 
 /** the Bulwark's upper body; returns its rear power cell (the glowing weak point) */
-export function buildBulwarkTorso(torso: THREE.Object3D, m: RobotMats, A: BulwarkArt, arms: BipedArm[]) {
+export function buildBulwarkTorso(torso: THREE.Object3D, m: RobotMats, A: BulwarkArt, arms: BipedArm[], plate?: PlateMount) {
   const k = new Kit();
+  /** a plate that can come off, or part of the body */
+  const shell = (name: string, stage: 1 | 2, whole: Kit, mat: THREE.Material, ...g: THREE.BufferGeometry[]) => { if (plate) new Kit().add(mat, ...g).into(plate(name, stage, torso)); else whole.add(mat, ...g); };
   // pelvis + waist
   k.add(m.dark, at(P(taper(0.72, 0.22, 0.42, 0.82, 0.46, 0.03), A.pelvis()), 0, 0.05, 0));
   k.add(m.steel, P(lathe([[0.2, 0.14], [0.22, 0.18], [0.19, 0.2], [0.22, 0.24], [0.19, 0.26], [0.21, 0.3]], 16), A.waist()));
   // chest: sloped barrel chest
-  k.add(m.armor, P(warp(prof([[-0.3, 0.26], [0.2, 0.26], [0.34, 0.48], [0.33, 0.78], [0.18, 0.95], [-0.26, 0.96], [-0.36, 0.7], [-0.36, 0.42]], 1.06, 0.05),
+  shell('chest', 2, k, m.armor, P(warp(prof([[-0.3, 0.26], [0.2, 0.26], [0.34, 0.48], [0.33, 0.78], [0.18, 0.95], [-0.26, 0.96], [-0.36, 0.7], [-0.36, 0.42]], 1.06, 0.05),
     (v) => { v.x *= THREE.MathUtils.lerp(0.62, 1, THREE.MathUtils.clamp((v.y - 0.26) / 0.55, 0, 1)) * (1 - 0.22 * Math.max(0, -v.z - 0.1) / 0.26); }), A.chest()));
   // sternum keel
-  k.add(m.dark, P(warp(prof([[0.3, 0.42], [0.37, 0.5], [0.36, 0.8], [0.22, 0.93], [0.12, 0.9], [0.24, 0.5]], 0.16, 0.015), (v) => { v.x *= 1 - Math.max(0, -v.z - 0.3) * 4; }), A.keel()));
+  shell('keel', 2, k, m.dark, P(warp(prof([[0.3, 0.42], [0.37, 0.5], [0.36, 0.8], [0.22, 0.93], [0.12, 0.9], [0.24, 0.5]], 0.16, 0.015), (v) => { v.x *= 1 - Math.max(0, -v.z - 0.3) * 4; }), A.keel()));
   // collar + head
   k.add(m.dark, at(P(taper(0.62, 0.12, 0.5, 0.46, 0.42, 0.02), A.collar()), 0, 0.98, -0.02));
   k.add(m.dark, P(prof([[-0.08, 0.92], [0.28, 0.93], [0.31, 1.02], [0.26, 1.16], [-0.04, 1.19], [-0.13, 1.06]], 0.4, 0.03), A.head()));
@@ -152,8 +162,8 @@ export function buildBulwarkTorso(torso: THREE.Object3D, m: RobotMats, A: Bulwar
   for (const s of [-1, 1]) {
     const a = new Kit();
     // pauldron
-    a.add(m.armor, at(P(S(lathe([[0.27, -0.1], [0.29, 0], [0.24, 0.12], [0.13, 0.19], [0, 0.2]], 18), [1, 0.9, 1.1]), A.pauldron(s)), s * 0.64, 0.86, 0, 0, 0, s * -0.25));
-    a.add(m.dark, at(P(S(torus(0.27, 0.025, 6, 20), [1, 1.1, 1]), { map: 'wrap', axis: Z, ...A.rim() }), s * 0.64, 0.78, 0, Math.PI / 2, 0, s * -0.25));
+    shell('pauldron', 1, a, m.armor, at(P(S(lathe([[0.27, -0.1], [0.29, 0], [0.24, 0.12], [0.13, 0.19], [0, 0.2]], 18), [1, 0.9, 1.1]), A.pauldron(s)), s * 0.64, 0.86, 0, 0, 0, s * -0.25));
+    shell('rim', 1, a, m.dark, at(P(S(torus(0.27, 0.025, 6, 20), [1, 1.1, 1]), { map: 'wrap', axis: Z, ...A.rim() }), s * 0.64, 0.78, 0, Math.PI / 2, 0, s * -0.25));
     a.into(torso);
     const arm = new Kit();
     arm.add(m.steel, at(P(sphere(0.13, 12, 10), A.shoulder()), s * 0.6, 0.76, 0), at(P(cyl(0.08, 0.2, 12), A.elbow()), s * 0.66, 0.38, 0, 0, 0, Math.PI / 2));
@@ -193,22 +203,29 @@ export const PRIME_HIP = 0.38;
  * chest vents, then the plate a riot frame doesn't carry: a slab mantle and a lower lame layered over each shoulder,
  * flared tassets over the hips, and a reactor pack on its back between the exhaust stacks, with cooling fins and a
  * coolant tank either side of the power cell. The cell itself stays bare: it is still the weak point.
+ * Every plate is a piece of its own (`plate`), and under the breastplate there is a machine to find: see buildPrimeCore.
  */
-export function buildPrimeExtras(torso: THREE.Object3D, m: RobotMats, glow: THREE.Material, A: PrimeArt) {
+export function buildPrimeExtras(torso: THREE.Object3D, m: RobotMats, glow: THREE.Material, A: PrimeArt, plate: PlateMount) {
   const k = new Kit();
-  k.add(m.armor, P(prof([[-0.2, 1.12], [0.22, 1.16], [0.1, 1.24], [-0.32, 1.36], [-0.3, 1.2]], 0.06, 0.01), A.crest()));
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
-    k.add(m.steel, at(P(cyl(0.04, 0.22 - i * 0.04, 6, 0.001), A.spike(i)), s * (0.6 + i * 0.07), 1.06 - i * 0.03, -0.1 + i * 0.12, -0.2 + i * 0.2, 0, s * -0.6));
-  }
+  const shell = (name: string, stage: 1 | 2, fill: (q: Kit) => void) => { const q = new Kit(); fill(q); q.into(plate(name, stage, torso)); };
+  shell('crest', 1, (q) => q.add(m.armor, P(prof([[-0.2, 1.12], [0.22, 1.16], [0.1, 1.24], [-0.32, 1.36], [-0.3, 1.2]], 0.06, 0.01), A.crest())));
   for (const s of [-1, 1]) {
-    // the mantle: a thick slab riding over the pauldron, raked down and out, and a lower lame under its edge
-    const slab = prof([[-0.36, 0], [0.3, 0], [0.38, 0.06], [0.3, 0.14], [-0.28, 0.15], [-0.4, 0.07]], 0.46, 0.025);
-    k.add(m.armor, at(P(slab, A.mantle(s)), s * 0.68, 1.0, 0.02, 0, 0, s * -0.34));
-    const lame = prof([[-0.3, 0], [0.26, 0], [0.31, 0.05], [0.24, 0.1], [-0.24, 0.1], [-0.33, 0.05]], 0.24, 0.018);
-    k.add(m.armor, at(P(lame, A.mantle(s)), s * 0.93, 0.83, 0.02, 0, 0, s * -0.78));
+    // the mantle: a thick slab riding over the pauldron, raked down and out, its spikes bolted through it, and a lower
+    // lame under its edge
+    shell('mantle', 1, (q) => {
+      const slab = prof([[-0.36, 0], [0.3, 0], [0.38, 0.06], [0.3, 0.14], [-0.28, 0.15], [-0.4, 0.07]], 0.46, 0.025);
+      q.add(m.armor, at(P(slab, A.mantle(s)), s * 0.68, 1.0, 0.02, 0, 0, s * -0.34));
+      for (let i = 0; i < 3; i++) q.add(m.steel, at(P(cyl(0.04, 0.22 - i * 0.04, 6, 0.001), A.spike(i)), s * (0.6 + i * 0.07), 1.06 - i * 0.03, -0.1 + i * 0.12, -0.2 + i * 0.2, 0, s * -0.6));
+    });
+    shell('lame', 1, (q) => {
+      const lame = prof([[-0.3, 0], [0.26, 0], [0.31, 0.05], [0.24, 0.1], [-0.24, 0.1], [-0.33, 0.05]], 0.24, 0.018);
+      q.add(m.armor, at(P(lame, A.mantle(s)), s * 0.93, 0.83, 0.02, 0, 0, s * -0.78));
+    });
     // tasset: a flared plate hung off the pelvis outside the thigh, clear of the stride
-    const tasset = prof([[0.2, 0.06], [-0.18, 0.06], [-0.22, -0.2], [-0.12, -0.34], [0.16, -0.3]], 0.05, 0.012);
-    k.add(m.armor, at(P(tasset, A.tasset(s)), s * 0.62, 0.02, 0.02, 0, 0, s * 0.16));
+    shell('tasset', 1, (q) => {
+      const tasset = prof([[0.2, 0.06], [-0.18, 0.06], [-0.22, -0.2], [-0.12, -0.34], [0.16, -0.3]], 0.05, 0.012);
+      q.add(m.armor, at(P(tasset, A.tasset(s)), s * 0.62, 0.02, 0.02, 0, 0, s * 0.16));
+    });
     // coolant tanks flanking the power cell, strapped to the back plate
     k.add(m.steel, at(P(cyl(0.065, 0.44, 14), A.tank()), s * 0.31, 0.6, 0.47));
     for (const y of [0.46, 0.74]) k.add(m.dark, at(P(cbox(0.17, 0.035, 0.16, 0.008), A.reactor()), s * 0.31, y, 0.44));
@@ -217,10 +234,49 @@ export function buildPrimeExtras(torso: THREE.Object3D, m: RobotMats, glow: THRE
   k.add(m.dark, at(P(cbox(0.44, 0.38, 0.32, 0.04), A.reactor()), 0, 1.04, 0.46));
   k.add(m.steel, at(P(fins(5, 0.36, 0.07, 0.016, 0.062), A.ventFin()), 0, 1.03, 0.645));
   k.into(torso);
-  const g = new Kit();
+  // the vents are slots in the breastplate, and go with it; the pack's own slot stays
+  const g = new Kit(), chest = torso.children.find((c) => c.name === 'chest')!;
   for (const s of [-1, 1]) g.add(glow, at(fins(3, 0.16, 0.02, 0.018, 0.05), s * 0.26, 0.62, -0.345, 0.05));
-  g.add(glow, at(cbox(0.3, 0.018, 0.05, 0.006), 0, 1.232, 0.46)); // the pack's vent slot, glowing
-  const vents = g.into(torso); vents.forEach((v) => (v.userData.noDebris = true));
+  const vents = g.into(chest);
+  g.add(glow, at(cbox(0.3, 0.018, 0.05, 0.006), 0, 1.232, 0.46));
+  for (const v of [...vents, ...g.into(torso)]) v.userData.noDebris = true;
+}
+
+/**
+ * What the Prime's breastplate hides: a spine and back plate that carry the cell, a yoke between the shoulders, rams
+ * down to the pelvis, and an open cage of ribs round a reactor vessel. Returns the burning core, hidden until the plate
+ * is off. Everything here sits inside the shell's walls.
+ */
+export const REACTOR_AT = new THREE.Vector3(0, 0.655, -0.06);
+export function buildPrimeCore(torso: THREE.Object3D, m: RobotMats, A: PrimeArt): THREE.Mesh {
+  const k = new Kit(), { y: RY, z: RZ } = REACTOR_AT;
+  k.add(m.dark, at(P(cbox(0.2, 0.66, 0.13, 0.025), A.spine()), 0, 0.6, 0.2));
+  k.add(m.dark, at(P(cbox(0.62, 0.52, 0.05, 0.015), A.backPlate()), 0, 0.62, 0.29));
+  for (let i = 0; i < 4; i++) k.add(m.steel, at(P(cbox(0.25, 0.05, 0.17, 0.014), A.vertebra()), 0, 0.38 + i * 0.145, 0.19));
+  // the yoke the arms hang from
+  k.add(m.steel, at(P(cyl(0.062, 1.12, 14), A.yoke()), 0, 0.79, 0.1, 0, 0, Math.PI / 2));
+  for (const s of [-1, 1]) {
+    k.add(m.dark, at(P(taper(0.15, 0.24, 0.2, 0.12, 0.15, 0.02), A.bearing()), s * 0.44, 0.76, 0.1));
+    k.add(m.steel, ...ppiston([s * 0.2, 0.27, 0.02], [s * 0.41, 0.68, 0.08], 0.036, A.ram('torso'), A.rod('torso')));
+    // ribs: open at the front, so the vessel shows
+    for (let i = 0; i < 4; i++) {
+      const rib = norm(new THREE.TorusGeometry(1, 0.085, 8, 18, 1.95), 1); // from the spine round to beside the vessel
+      k.add(m.dark, at(P(at(rib, 0, 0, 0, Math.PI / 2, 0, 0, [0.31 - Math.abs(i - 2) * 0.018, 0.27, 0.27]), A.rib()), 0, 0.44 + i * 0.13, -0.01, 0, s > 0 ? 0.38 : -1.57, 0));
+    }
+    // coolant lines from the tanks into the vessel
+    k.add(m.steel, prod([s * 0.3, 0.5, 0.3], [s * 0.15, RY - 0.15, RZ + 0.08], 0.022, 10, A.line()), prod([s * 0.3, 0.82, 0.3], [s * 0.13, RY + 0.17, RZ + 0.08], 0.022, 10, A.line()));
+  }
+  // the vessel: end caps, four tie rods and a hoop round the middle of the light
+  for (const s of [-1, 1]) k.add(m.steel, at(P(lathe([[0, 0], [0.17, 0], [0.19, 0.03], [0.17, 0.075], [0.09, 0.1], [0, 0.1]], 20), A.vesselCap()), 0, RY + s * 0.15, RZ, s > 0 ? 0 : Math.PI));
+  for (let i = 0; i < 4; i++) { const a = (i + 0.5) / 4 * Math.PI * 2, x = Math.sin(a) * 0.172, z = RZ + Math.cos(a) * 0.172; k.add(m.steel, prod([x, RY - 0.16, z], [x, RY + 0.16, z], 0.013, 8, A.tieRod())); }
+  k.add(m.steel, at(P(torus(0.172, 0.016, 8, 28), A.hoop()), 0, RY, RZ, Math.PI / 2));
+  k.into(torso);
+  const core = new THREE.Mesh(lathe([[0, -0.15], [0.115, -0.15], [0.14, -0.08], [0.146, 0], [0.14, 0.08], [0.115, 0.15], [0, 0.15]], 24),
+    new THREE.MeshStandardMaterial({ color: 0x140600, emissive: 0xff6a1a, emissiveIntensity: 5, toneMapped: false }));
+  core.name = 'reactorCore'; core.position.copy(REACTOR_AT); core.visible = false;
+  core.userData.noDebris = core.userData.noMerge = core.userData.noShadow = true;
+  torso.add(core);
+  return core;
 }
 
 // ------------------------------------------------------------------ STRIDER (tripod laser sniper)

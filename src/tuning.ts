@@ -425,6 +425,19 @@ export const T = {
     shieldHp: 100, // front shield integrity: ~9 pulse bolts or one point-blank scatter blast
     chargedShieldDmg: 50, // a charged wrench strike also knocks the shield down for 4 s
   },
+  prime: {
+    hp: 1700, segmentHp: 160, // one charged wrench hit smashes a segment outright
+    shielded: 0.15, // share of a hit that gets through while any segment is up
+    bare: 1.3, // hits on the open reactor
+    frozenTime: 4,
+    heavy: 38, // a hit this hard explodes the ice at once (any wrench swing, lance, Nova)...
+    iceHolds: 120, // ...and lighter fire cracks it open after this much
+    canisterCold: 90, // frost from one bursting canister that freezes it, shields or not: about 4 m
+    reel: 1.05, // s it flails, armour gone, before it comes for you
+    surge: 6, // s at most its reactor then runs too hot for the wrench's cold: over once it has made its rush
+    throwOut: 13.5, throwUp: 7.5, throwReach: 10, // m/s, m/s, m: how the bursting ice throws you
+    walk: [3.6, 4.7, 5.8], charge: [18, 21, 24], windup: [0.75, 0.6, 0.5], // by armour lost
+  },
   // hitPad (m): how far outside a robot's collider your shot may pass and still hit it (generous hit volumes, scaled
   // up x1.35 for the small ones: drones and crawlers). Bosses never get it: where you hit them matters.
   difficulty: {

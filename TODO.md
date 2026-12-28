@@ -36,7 +36,7 @@
 ## Room: Atrium (after Cold Storage)
 - [x] Need a little bit more of a pause between halcyons line that they will not wake, and then the line "you have been given every opportunity to rest... " give it 2.5 - 3 seconds to make it look like she was thinking, and decided the engineer is a threat. Don't change the line, just give it a pause so it looks like she is thinking and reaching a conclusion.
 - [x] Doors should not show the feedback that they are sealed unless you walk forward into them as if you are trying to go through then. I have the message in the atrium in the middle of a fight when I back up to a door. It's distracting. Fix it everywhere. The user must show intent to walk thru it before showing the message
-- [ ] Too easy to kill Bulwark Prime by freezing him with the wrench (charged hits re-freeze him forever, through his shields, and skip phases 2 and 3). **Agreed design:**
+- [x] Too easy to kill Bulwark Prime by freezing him with the wrench (charged hits re-freeze him forever, through his shields, and skip phases 2 and 3). **Agreed design:**
   - Shields up: a charged wrench hit smashes one segment and doesn't freeze him. Guns still break segments too. A broken segment never comes back.
   - Shields down: a charged hit freezes him. The next heavy hit explodes the ice: about a third of his health, a big piece of armour gone, and the blast throws the player back several metres (no damage, full air control).
   - He breaks loose and comes straight at you, faster. Another freeze has to be earned the same way. The third shatter kills him. Armour shows progress: plated, stripped, bare glowing reactor.

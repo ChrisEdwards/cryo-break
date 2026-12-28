@@ -154,6 +154,9 @@ export interface PrimeArt extends BulwarkArt {
   crest(): SkinSpec; spike(i: number): SkinSpec;
   /** the command frame's heavy plate: the slab mantles over its shoulders, the hip tassets, the reactor pack and tanks */
   mantle(s: number): SkinSpec; tasset(s: number): SkinSpec; reactor(): SkinSpec; tank(): SkinSpec; ventFin(): SkinSpec;
+  /** what the breastplate hides */
+  spine(): SkinSpec; backPlate(): SkinSpec; vertebra(): SkinSpec; yoke(): SkinSpec; bearing(): SkinSpec; rib(): SkinSpec; line(): SkinSpec;
+  vesselCap(): SkinSpec; tieRod(): SkinSpec; hoop(): SkinSpec;
 }
 
 /** a security livery: who the frame is and how hard its life has been */
@@ -338,6 +341,22 @@ export function securityBiped(L: SecLivery): PrimeArt {
       p.brushed(0, 0, p.w, p.h, true, 24); for (let i = 0; i < 4; i++) p.oil(p.r(0, p.w), p.r(0, p.h * 0.2), 0.008, 0.6);
     }, { map: 'wrap', share: L.model + 'tank' }),
     ventFin: () => spec(FIN.steel, (p) => { p.heat(0, 0, p.w, p.h, 0.8, 0.25); p.soot(p.w / 2, p.h, p.w, p.h * 0.6, 0.5); }, { share: L.model + 'ventFin' }),
+    // under the breastplate: bare working metal, scorched by the vessel it stands round
+    spine: () => spec(F, (p) => { if (p.side) { p.bolts(p.w * 0.5, 0.05, p.w * 0.5, p.h - 0.05, 5, 0.01); p.heat(0, p.h * 0.2, p.w, p.h * 0.5, 0.6, 0.3); } wearSmall(p, 1.4); }),
+    backPlate: () => spec(F, (p) => {
+      if (p.axis !== '-z') return;
+      p.heat(p.w * 0.15, p.h * 0.1, p.w * 0.7, p.h * 0.7, 0.8, 0.3); p.soot(p.w / 2, p.h * 0.45, p.w * 0.7, p.h * 0.7, 0.7);
+      p.bolts(0.04, 0.04, p.w - 0.04, 0.04, 6, 0.01); p.bolts(0.04, p.h - 0.04, p.w - 0.04, p.h - 0.04, 6, 0.01);
+      p.text('CORE BAY', p.w * 0.16, p.h * 0.86, 0.03, L.ink, { align: 'center' }); wearSmall(p, 1.2);
+    }),
+    vertebra: () => spec(FIN.steel, (p) => { p.scratches(6, 0, 0, p.w, p.h, 0.04); p.oil(p.w / 2, p.h * 0.6, 0.012, 0.6); }, { share: L.model + 'vertebra', dirt: 0.8 }),
+    yoke: () => spec(FIN.steel, (p) => { if (p.axis === 'wrap') { p.brushed(0, 0, p.w, p.h, true, 40); p.heat(0, p.h * 0.3, p.w, p.h * 0.4, 0.7, 0.3); } }, { map: 'wrap' }),
+    bearing: () => spec(F, (p) => { if (p.side) { p.bolts(0.03, p.h * 0.2, p.w - 0.03, p.h * 0.2, 2, 0.01); p.oil(p.w / 2, p.h * 0.7, 0.014, 0.8); } wearSmall(p, 1.6); }, { share: L.model + 'bearing' }),
+    rib: () => spec(F, (p) => { p.heat(p.w * 0.5, 0, p.w * 0.5, p.h, 0.8, 0.3); p.scratches(8, 0, 0, p.w, p.h, 0.05); }, { map: 'native', native: [0.56, 0.15], wear: 0.8 }),
+    line: () => spec(FIN.steel, (p) => { if (p.axis === 'wrap') { p.area(-1, p.h * 0.4, p.w + 2, 0.02, { color: '#2e8fb0' }); p.heat(0, 0, p.w, p.h * 0.3, 0.6, 0.2); } }),
+    vesselCap: () => spec(FIN.steel, (p) => { p.heat(0, 0, p.w, p.h, 0.95, 0.35); if (p.axis === 'wrap') p.bolts(0, p.h * 0.5, p.w, p.h * 0.5, 12, 0.008); }, { map: 'wrap', share: L.model + 'vesselCap' }),
+    tieRod: () => spec(FIN.steel, (p) => p.heat(0, 0, p.w, p.h, 0.9, 0.3), { share: L.model + 'tieRod' }),
+    hoop: () => spec(FIN.steel, (p) => p.heat(0, 0, p.w, p.h, 1, 0.35), { map: 'wrap', axis: new THREE.Vector3(0, 0, 1) }),
   };
 }
 

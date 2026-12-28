@@ -120,23 +120,11 @@
    "file": "spark-97a13962.mp3",
    "sig": "304267d1"
   },
-  "6768b6e7": {
-   "who": "spark",
-   "text": "Shields are down — hit it!",
-   "file": "spark-6768b6e7.mp3",
-   "sig": "3c3e8fd2"
-  },
   "783ea654": {
    "who": "spark",
    "text": "Shield segment down.",
    "file": "spark-783ea654.mp3",
    "sig": "1d83c7a1"
-  },
-  "3b9e8bd7": {
-   "who": "spark",
-   "text": "It's frozen — the core takes triple damage!",
-   "file": "spark-3b9e8bd7.mp3",
-   "sig": "fe60d8f8"
   },
   "2fea82ab": {
    "who": "spark",
@@ -941,6 +929,18 @@
    "text": "Hull temperature climbing. Units dispatched.",
    "file": "halcyon-588bce7f.mp3",
    "sig": "98977e41"
+  },
+  "f4777c3e": {
+   "who": "spark",
+   "text": "It's frozen! Hit it hard!",
+   "file": "spark-f4777c3e.mp3",
+   "sig": "015e906d"
+  },
+  "9e764808": {
+   "who": "spark",
+   "text": "Shields are down! Freeze it!",
+   "file": "spark-9e764808.mp3",
+   "sig": "fed5ee21"
   }
  }
 }

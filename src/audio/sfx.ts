@@ -726,6 +726,45 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.tinkles(8, 0.2, 1.5, 2500, 7000, 0.07, 0.8);
     },
   },
+  /** one of the Prime's shield segments smashed: the field collapses, then its glass comes down */
+  prime_segment: {
+    slap: 0.5, gain: 1.1,
+    run: (v) => {
+      click(v, 0, 0.9, 4200); thump(v, 0, 190, 48, 0.3, 0.8, 0.1);
+      v.tone({ f: [1900, 110], dur: 0.42, g: 0.24, type: 'sawtooth', filter: lp([5200, 380]), wet: 0.3, fm: { ratio: 1.5, index: 5, decay: 0.3 } });
+      v.noise({ dur: 0.12, g: 0.6, filter: bp([6500, 1800], 0.8), shape: 'hard', wet: 0.2 });
+      glassCascade(v, 0.03, 22, 0.8, 0.5);
+      v.tinkles(10, 0.08, 1.0, 2600, 8000, 0.14, 0.7, 1.3);
+    },
+  },
+  /** its ice explodes and takes the armour with it: a crack, a body blow, plate tearing off its bolts, slabs landing */
+  prime_shatter: {
+    slap: 0.8, gain: 1.3,
+    run: (v) => {
+      v.noise({ dur: 0.05, g: 1.1, a: 0.0004, filter: [hp(2400), bp(4600, 0.6)] }); click(v, 0, 0.9, 5200);
+      thump(v, 0.004, 95, 22, 1.1, 1.25, 0.22);
+      v.noise({ dur: 0.7, g: 0.9, kind: 'brown', filter: lp([1700, 60]), wet: 0.45 });
+      v.grains(54, 0.01, 0.9, 1900, 11000, 0.32, 0.5, 12, 1.4);
+      for (let i = 0; i < 6; i++) v.noise({ t: 0.03 + i * 0.035, dur: 0.045, g: 0.45, filter: bp(rand(500, 1500), 4), shape: 'hard' }); // bolts letting go
+      v.tone({ t: 0.05, f: [340, 120], dur: 0.6, g: 0.22, type: 'sawtooth', filter: lp([2600, 400]), wet: 0.4, fm: { ratio: 2.73, index: 7, decay: 0.45 } }); // plate tearing
+      ring(v, 0.32, rand(150, 200), 1.3, 0.35, 0.6); thump(v, 0.32, 120, 42, 0.22, 0.6); // the first slab lands
+      ring(v, 0.58, rand(240, 330), 0.9, 0.24, 0.6); thump(v, 0.58, 150, 55, 0.16, 0.4);
+      debris(v, 0.12, 22, 1.5, 0.15, 0.5);
+      v.tinkles(14, 0.1, 1.7, 3200, 10500, 0.13, 0.9, 1.3);
+      v.noise({ t: 0.06, dur: 2.4, a: 0.08, g: 0.13, filter: [hp(4200), bp([9000, 4200], 0.5)], wet: 1 });
+    },
+  },
+  /** it tears loose: a reactor running up past its limit under a metal roar */
+  prime_surge: {
+    slap: 0.6, gain: 1.15,
+    run: (v) => {
+      v.tone({ f: [52, 148], dur: 1.0, a: 0.08, g: 0.42, type: 'sawtooth', filter: lp([380, 2600]), shape: 'hard', wet: 0.4, fm: { ratio: 0.51, index: 4, decay: 1.2 } });
+      v.tone({ f: [78, 221], dur: 0.95, a: 0.1, g: 0.24, type: 'sawtooth', filter: bp([500, 1900], 1.4), shape: 'hard', wet: 0.5, detune: 13 });
+      v.tone({ t: 0.1, f: [420, 1900], dur: 0.9, a: 0.3, g: 0.1, type: 'triangle', wet: 0.6, fm: { ratio: 1.41, index: 2, decay: 0.9 } });
+      v.noise({ dur: 1.1, a: 0.35, g: 0.42, kind: 'pink', filter: bp([600, 3600], 0.8), shape: 'hard', wet: 0.4 });
+      thump(v, 0.92, 110, 30, 0.5, 0.95, 0.12); v.noise({ t: 0.92, dur: 0.7, g: 0.3, filter: [hp(2600)], wet: 0.6 });
+    },
+  },
   heat_warn: {
     gain: 0.6, precise: true, minGap: 0.1,
     run: (v) => { v.tone({ f: 2400, dur: 0.05, g: 0.12, type: 'square', filter: lp(5000), fixed: true }); v.noise({ dur: 0.08, g: 0.05, filter: hp(6000) }); },

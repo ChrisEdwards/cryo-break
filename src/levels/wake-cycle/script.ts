@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
-import type { Enemy, Prime } from '../../game/enemies';
+import type { Enemy } from '../../game/enemies';
+import type { Prime } from '../../game/prime';
 import type { Card, V3, Zone } from '../../game/level';
 import type { WeaponId } from '../../game/weapons';
 import type { CueId } from '../../audio/score';
@@ -250,7 +251,8 @@ export class WakeCycle implements LevelScript {
     if (this.atrium.incoming) return 'Collision alert. Brace.';
     if (this.atrium.revealing) return 'An impact sealed the atrium. Check the sleeper board.';
     if (g.flags.has('lockdown_active')) {
-      if (g.enemies.some((e) => e.type === 'prime' && !e.dead)) return 'Destroy Bulwark Prime. Strip its shield segments to expose the chassis.';
+      const prime = g.enemies.find((e) => e.type === 'prime' && !e.dead) as Prime | undefined;
+      if (prime) return prime.shieldsUp ? 'Destroy Bulwark Prime. Smash its shield segments: a charged wrench breaks one outright.' : 'Destroy Bulwark Prime. Freeze it with a charged wrench or coolant, then shatter the ice.';
       return 'Survive the coolant purge. Destroy every robot in the atrium.';
     }
     if (this.lift.active) return this.lift.climbing ? 'Spire Lift ascending toward Deck 3 · Hydroponics.' : 'Stay aboard the Spire Lift while the gate closes.';

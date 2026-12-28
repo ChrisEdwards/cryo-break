@@ -9,7 +9,7 @@ import { audio } from '../audio';
 import { frostify, ensureMaterials } from '../render/materials';
 import { energize, energyUniforms } from '../render/materials/energy';
 import { ShieldState, ShieldFx, shieldGeometry } from './shield';
-import { PRIME_SCALE, type RobotMats, type BipedRig } from '../render/robots';
+import type { RobotMats, BipedRig } from '../render/robots';
 import { ROBOT_SKINS } from '../render/robot-skins';
 import type { ModelSkin } from '../render/skin/model';
 import { sphere, skinify } from '../render/models';
@@ -17,7 +17,7 @@ import { Laser } from '../render/laser';
 
 export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan' | 'harvester' | 'eel' | 'pollinator';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const PASSIVE = new THREE.Color(0xa9c7ff), ENGAGED = new THREE.Color(0xff8a2a), ALARM = new THREE.Color(0xff2b3a);
+export const PASSIVE = new THREE.Color(0xa9c7ff), ENGAGED = new THREE.Color(0xff8a2a), ALARM = new THREE.Color(0xff2b3a);
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);
 /** spawn height above the placed point: more than the enemy character controller's 0.03 m offset (Game.enemyCC) */
 const SPAWN_LIFT = 0.06;
@@ -214,6 +214,8 @@ export abstract class Enemy {
   quenchHit(amount: number) { this.applyFrost(amount); }
   /** A full burst anywhere in range, even through existing ice. */
   get holdsQuench() { return false; }
+  /** does a charged wrench freeze it, as it stands before the blow? */
+  get takesCold() { return !(this.holdsQuench && this.frozen > 0); }
   applyFrost(amount: number) {
     if (this.dead || this.frozen > 0) return;
     this.frost += amount;
@@ -587,8 +589,8 @@ export class Bulwark extends Enemy {
   legs: THREE.Group[] = []; torso: THREE.Group; shield: THREE.Mesh; shieldUp = true; shieldDown = 0;
   shieldState = new ShieldState(T.bulwark.shieldHp); shieldFx: ShieldFx; frontShield = true;
   mode: 'walk' | 'windup' | 'charge' | 'stunned' | 'recover' | 'slam' = 'walk'; mt = 0; chargeDir = new THREE.Vector3();
-  scale = 1; chargeSpeed = 16; windup = 0.6; cell: THREE.Mesh;
-  joints: { knee: THREE.Group; ankle: THREE.Group }[] = []; private motor: BipedMotion;
+  scale = 1; walkSpeed = 3.6; chargeSpeed = 16; windup = 0.6; cell: THREE.Mesh;
+  joints: { knee: THREE.Group; ankle: THREE.Group }[] = []; protected motor: BipedMotion;
   /** the legs, torso pivot and weak point, as built */
   biped: BipedRig;
   /** skin: which Bulwark-type robot this is (its body and its unique skin: the B-7 by default, Prime, the Torch) */
@@ -625,7 +627,7 @@ export class Bulwark extends Enemy {
     const progress = this.mt / (action === 'windup' ? this.windup : action === 'slam' ? 0.5 : 1);
     switch (this.mode) {
       case 'walk': {
-        const sp = 3.6 * (this.stagger > 0 ? 0.2 : 1);
+        const sp = this.walkSpeed * (this.stagger > 0 ? 0.2 : 1);
         const way = this.steerRound(toP, dist > 2.2 ? sp : 0, dt, true);
         this.faceToward(this.pos.clone().add(way), 2.6, dt);
         this.stagger -= dt;
@@ -924,112 +926,4 @@ export class Strider extends Enemy {
     link.quaternion.setFromUnitVectors(this.up, dir.normalize());
   }
   modifyDamage(d: DamageInfo) { if (this.phase === 'roam') this.pt = Math.max(this.pt, 1); return d.amount; }
-}
-
-// ======================================================= BULWARK PRIME (boss)
-/** its shield array was laid out for a 1.75 frame: orbit, height and segment size grow with it */
-const SEG_K = PRIME_SCALE / 1.75;
-export class Prime extends Bulwark {
-  type: EnemyType = 'prime';
-  segs: { mesh: THREE.Mesh; hp: number; collider: RAPIER.Collider; body: RAPIER.RigidBody }[] = [];
-  ring: THREE.Mesh | null = null; ringR = 0; slamWind = -1; phaseN = 1; spin = 0;
-  constructor(g: Game) {
-    super(g, 1400 * (g.difficulty === 'operator' ? 0.72 : 1), PRIME_SCALE, { skin: ROBOT_SKINS.prime });
-    this.chargeSpeed = 18; this.windup = 0.75; this.frontShield = false; // Prime's shields are its orbiting segments
-    this.boss = true;
-  }
-  bossBar(): BossBar {
-    const up = this.segs.filter((s) => s.hp > 0).length;
-    return {
-      phase: this.phaseN, phases: 3, notches: [0.66, 0.33],
-      parts: this.segs.map((s, i) => ({ label: i === 0 ? 'SHIELD' : '', v: Math.max(0, s.hp / 160), kind: 'shield' as const })),
-      status: up ? `SHIELD ARRAY ${up}/${this.segs.length}` : this.phaseN === 3 ? 'REACTOR OVERLOAD' : 'SHIELDS DOWN · OPEN FIRE', alert: !up || this.phaseN === 3,
-    };
-  }
-  spawn(p: THREE.Vector3) {
-    super.spawn(p);
-    const w = this.g.physics.world;
-    for (let i = 0; i < 3; i++) {
-      const mesh = new THREE.Mesh(new THREE.CylinderGeometry(1.0 * SEG_K, 1.0 * SEG_K, 1.6 * SEG_K, 12, 1, true, 0, 1.1), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffa040, emissiveIntensity: 2.2, transparent: true, opacity: 0.55, side: THREE.DoubleSide, toneMapped: false }));
-      this.g.scene.add(mesh);
-      const body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, p.y + 2 * SEG_K, p.z));
-      const collider = w.createCollider(RAPIER.ColliderDesc.ball(0.75 * SEG_K).setCollisionGroups(G_ENEMY), body);
-      this.g.physics.owners.set(collider.handle, { segmentOf: this, index: i });
-      this.segs.push({ mesh, hp: 160, collider, body });
-    }
-    this.shield.visible = false;
-  }
-  segmentHit(i: number, d: DamageInfo) {
-    const s = this.segs[i]; if (!s || s.hp <= 0) return;
-    s.hp -= d.amount; this.alert();
-    this.g.hud.hitmarker('hit');
-    (s.mesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 6;
-    audio.play('impact_metal', { pos: d.point, pitch: 1.5, volume: 0.6 });
-    if (s.hp <= 0) {
-      audio.play('glass_shatter', { pos: d.point }); audio.play('enemy_part_break', { pos: d.point });
-      this.g.fx.shards(s.mesh.position.clone(), 24, new THREE.MeshStandardMaterial({ color: 0x110800, emissive: 0xffa040, emissiveIntensity: 3, toneMapped: false }), 0.14, 9);
-      this.g.fx.flash(s.mesh.position, 0xffa040, 60, 10, 0.2); this.g.fx.addTrauma(0.25);
-      s.mesh.removeFromParent(); this.g.physics.owners.delete(s.collider.handle); this.g.physics.world.removeRigidBody(s.body);
-      const all = this.segs.every((x) => x.hp <= 0);
-      this.g.say('spark', all ? 'Shields are down — hit it!' : 'Shield segment down.', all ? { priority: 'urgent', valid: () => !this.dead } : { key: 'prime_seg', cooldown: 12, priority: 'chatter', maxWait: 1.5, valid: () => !this.dead });
-    }
-  }
-  destroy() { super.destroy(); for (const s of this.segs) if (s.hp > 0) { s.mesh.removeFromParent(); this.g.physics.world.removeRigidBody(s.body); } this.ring?.removeFromParent(); }
-  think(dt: number) {
-    const frac = this.hp / this.maxHp;
-    const newPhase = frac < 0.33 ? 3 : frac < 0.66 ? 2 : 1;
-    if (newPhase !== this.phaseN) {
-      this.phaseN = newPhase;
-      this.g.onBossPhase(this, newPhase);
-      this.chargeSpeed = newPhase === 3 ? 22 : 19; this.windup = newPhase === 3 ? 0.5 : 0.65;
-    }
-    // orbiting shield segments
-    this.spin += dt * (this.phaseN === 3 ? 2.2 : 1.4);
-    this.segs.forEach((s, i) => {
-      if (s.hp <= 0) return;
-      const a = this.spin + (i / 3) * Math.PI * 2;
-      const p = new THREE.Vector3(this.pos.x + Math.sin(a) * 2.5 * SEG_K, this.pos.y + (2.0 + Math.sin(this.spin * 2 + i) * 0.2) * SEG_K, this.pos.z + Math.cos(a) * 2.5 * SEG_K);
-      s.mesh.position.copy(p); s.mesh.rotation.y = a + Math.PI - 0.55;
-      s.body.setNextKinematicTranslation(p);
-      const m = s.mesh.material as THREE.MeshStandardMaterial; m.emissiveIntensity += (2.2 - m.emissiveIntensity) * Math.min(1, dt * 8);
-    });
-    // ground slam shockwave
-    if (this.ring) {
-      this.ringR += dt * 13;
-      this.ring.scale.set(this.ringR, 1, this.ringR);
-      (this.ring.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 1 - this.ringR / 16);
-      const pl = this.g.player;
-      const d = Math.hypot(pl.pos.x - this.pos.x, pl.pos.z - this.pos.z);
-      if (!this.ring.userData.hit && Math.abs(d - this.ringR) < 0.7 && pl.pos.y < this.pos.y + 0.7) { this.ring.userData.hit = true; pl.damage(28, this.pos); pl.vel.y = 8; }
-      if (this.ringR > 16) { this.ring.removeFromParent(); this.ring = null; }
-    }
-    if (this.mode === 'walk' && this.alerted && this.cooldown < -0.5 && this.slamWind < 0 && Math.random() < dt * 0.8) { this.slamWind = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 0.7 }); }
-    if (this.slamWind >= 0) {
-      this.slamWind += dt;
-      this.eyeMat.emissive.copy(Math.sin(this.slamWind * 30) > 0 ? ALARM : ENGAGED);
-      this.move(new THREE.Vector3(0, -9 * dt, 0));
-      this.animLegs(dt, 'slam', this.slamWind / 0.8);
-      if (this.slamWind > 0.8) {
-        this.slamWind = -1; this.cooldown = 1.5;
-        audio.play('boss_slam', { pos: this.pos }); this.g.fx.addTrauma(0.6);
-        this.g.fx.explosion(this.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), 0xff9a40, 3);
-        this.ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: 0xff6030, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-        this.ring.rotation.x = -Math.PI / 2; this.ring.position.copy(this.pos).add(new THREE.Vector3(0, 0.15, 0)); this.ringR = 0.5;
-        this.g.scene.add(this.ring);
-        if (this.phaseN >= 2) this.g.spawnEnemy('wasp', this.pos.clone().add(new THREE.Vector3(rnd(-6, 6), 10, rnd(-6, 6))), true);
-        if (this.phaseN >= 2 && Math.random() < 0.6) this.g.dropCanister();
-      }
-      this.root.position.copy(this.pos); this.root.rotation.y = this.yaw;
-      return;
-    }
-    super.think(dt);
-  }
-  modifyDamage(d: DamageInfo) {
-    const shielded = this.segs.some((s) => s.hp > 0);
-    const base = super.modifyDamage({ ...d, kind: d.kind === 'charged' ? 'melee' : d.kind });
-    if (this.frozen > 0) return d.amount * 3;
-    return base * (shielded ? 0.15 : 1);
-  }
-  freeze() { this.frozen = 3; this.frost = 0; this.releaseToken(); this.onFreeze(); this.g.onFrozen(this); audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 2.5); this.g.say('spark', "It's frozen — the core takes triple damage!", { key: 'prime_frozen', cooldown: 25, limit: 3, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.5 && !this.dead }); }
-  applyFrost(amount: number) { super.applyFrost(amount * 0.45); }
 }

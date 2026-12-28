@@ -313,7 +313,10 @@ export class FX {
       ? { root: new THREE.Group(), remaining: pieces.length, skins: [], around: new THREE.Sphere(), box: new THREE.Box3() } : undefined;
     const materials = new Set<THREE.Material>(), casting = new Set<THREE.Material>();
     const fragments = pieces.map((m) => {
-      const clone = new THREE.Mesh(m.geo, extraMat && Math.random() < 0.35 ? extraMat : this.scrapify(m.mat, cache, extraMat === this.iceMat));
+      // some pieces turn wholly to ice; a big plate never does (2 m of it was one flat teal slab), it only goes cold
+      if (!m.geo.boundingSphere) m.geo.computeBoundingSphere();
+      const small = m.geo.boundingSphere!.radius * m.matrix.getMaxScaleOnAxis() < 0.5;
+      const clone = new THREE.Mesh(m.geo, extraMat && small && Math.random() < 0.35 ? extraMat : this.scrapify(m.mat, cache, extraMat === this.iceMat));
       const pose = wreck ? new THREE.Object3D().add(clone) : clone;
       m.matrix.decompose(pose.position, pose.quaternion, pose.scale);
       if (!m.geo.boundingBox) m.geo.computeBoundingBox();

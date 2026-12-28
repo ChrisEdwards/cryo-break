@@ -52,3 +52,9 @@ Work in this order. Each step can be judged before the next one starts.
 - Showroom entry, objective text, checkpoint and respawn behaviour, every script that counted the stand-in.
 - Synth recipes in `src/audio/sfx.ts`, and say they are unheard. Recording costs credits, so ask first.
 - Docs: the robot's own section, the rooms it is in, `CONTEXT.md` for new words, `docs/DECISIONS.md` for changed decisions.
+
+## Armour that comes off
+Bulwark Prime (`src/game/prime.ts`, `scripts/playtests/prime-looks.js`) loses two layers. What it took:
+- Mount each plate on a group of its own (`shedding` in `robots.ts`) **before** `skinify`: every group becomes a bone, `fx.breakApart(root, from, force, mat, only)` throws just those, then scale the group to 0. Plates merged into the torso can't leave.
+- Build what is underneath inside the shell's walls, and photograph it from the front: ribs turned the wrong way closed over the reactor and it read as a vent.
+- Gate health by layer, or one big hit skips a phase.
