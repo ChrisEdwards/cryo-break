@@ -38,7 +38,8 @@ for (const gap of [1.5, 2.5, 3.5, 4.5]) {
     const a = k * Math.PI / 4, at = new V(X + Math.cos(a) * gap, 0.05, Z + Math.sin(a) * gap);
     pl.teleport(at, 0); face(at, 0.15); p.step(0.05);
     t.mode = ['walk', 'stompWind', 'staggered', 'sweepWind'][k % 4];
-    w.select('wrench'); w.meleeHit(true);
+    w.select('wrench'); w.meleeHit(true); w.meleeHit(true);
+    if (t.frozen <= 0) w.meleeHit(true); // each blow is worth a canister, and the third freezes it
     if (t.frozen > 0) froze++;
   }
   out.wrench[gap] = froze;
@@ -48,13 +49,13 @@ for (const gap of [1.5, 2.5, 3.5, 4.5]) {
 put();
 pl.teleport(new V(X, 0.05, Z - 2.2), Math.PI); p.step(0.05);
 g.stationHeat.add(0.8, 'pulse'); p.step(0.02);
-w.meleeHit(true);
+for (let i = 0; i < 3; i++) { check(t.frozen <= 0, 'froze too soon'); w.meleeHit(true); }
 const hp = t.hp, heat = g.stationHeat.level;
 w.meleeHit(true);
 out.shatter = [Math.round(hp - t.hp), +(g.stationHeat.level - heat).toFixed(2)];
 check(t.frozen === 0 && hp - t.hp > t.maxHp * 0.045 && g.stationHeat.level < heat, 'shatter');
 w.meleeHit(true);
-check(t.frozen > 0, 'next swing refused');
+check(t.frost > 0, 'next swing refused');
 out.gun = {};
 for (const gap of [4, 6, 9, 12]) { // 12 is down in the trench
   put();
@@ -90,4 +91,8 @@ for (const gap of [4, 7, 10, 13, 16, 19, 22, 25]) {
   }
   out.contacts.push([gap, volley.length]);
 }
+// the charge ring says what the blow will do: chill, chill, freeze, shatter
+put(); t.alerted = true; w.select('wrench'); pl.teleport(new V(X, 0.05, Z - 4), Math.PI); out.says = [];
+for (const [frost, frozen] of [[0, 0], [35, 0], [70, 0], [0, 4]]) { t.frost = frost; t.frostHold = 9; t.frozen = frozen; p.step(0.1, { buttons: ['r2'] }); out.says.push(document.querySelector('#chargering .lbl').textContent.split(' ').at(-1)); }
+check(String(out.says) === 'CHILL,CHILL,FREEZE,SHATTER', 'the ring');
 return out;

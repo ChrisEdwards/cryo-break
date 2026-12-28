@@ -154,5 +154,5 @@
   - Motion: the gun kicks and the breech drops open with cold vapour; the spent canister pops out frosted white and clatters on the floor; the left hand brings up a fresh one trailing mist and shoves it in; a flick of the wrist snaps it shut and the coils light up.
   - Quality bar: top notch, with great sound for every beat (kick, vapour, clatter, shove, heavy clunk, coils). Study BioShock's grenade launcher for overall weight and roughness only. The mechanism, poses, timing, model and sounds must be our own: copy nothing.
   - Time the Casting Floor fight before and after, so ordinary fights don't drag. Check that the charged wrench (still freezes the Titan in one hit) doesn't become the shortcut.
-- [ ] **[proposal]** On the Titan, count a charged wrench blow as one canister of the three. It is a shortcut today: the wrench alone wins in 49–70 s, the quench gun in 92–133 s. Counted as a canister, it took 96–139 s with more damage taken. The code is in commit `99ea286` (`thermalShock`).
+- [x] On the Titan, a charged wrench blow counts as one canister of the three (it was a shortcut: 49–70 s with the wrench alone).
 

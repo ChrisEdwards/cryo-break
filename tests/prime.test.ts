@@ -27,8 +27,9 @@ async function fight() {
 describe('Bulwark Prime', () => {
   it('spends a charged hit on one shield segment, and never freezes behind them', async () => {
     const { e, hit, up } = await fight();
+    expect(e.chargedDoes).toBe('SMASH');
     for (const left of [2, 1, 0]) { hit('charged', 80); expect(up()).toBe(left); expect(e.frozen).toBeLessThanOrEqual(0); }
-    expect(e.hp).toBe(e.maxHp);
+    expect(e.hp).toBe(e.maxHp); expect(e.chargedDoes).toBe('FREEZE');
     hit('charged', 80); expect(e.frozen).toBeGreaterThan(0);
   });
   it('takes three earned shatters: a third of its health, a layer of armour and a throw each', async () => {

@@ -216,6 +216,10 @@ export abstract class Enemy {
   get holdsQuench() { return false; }
   /** does a charged wrench freeze it, as it stands before the blow? */
   get takesCold() { return !(this.holdsQuench && this.frozen > 0); }
+  /** what a charged wrench's cold does to it */
+  thermalShock() { this.freeze(); }
+  /** what letting go of a charged wrench would do to it now: the ring says so for a boss */
+  get chargedDoes(): string { return this.frozen > 0 ? 'SHATTER' : 'FREEZE'; }
   applyFrost(amount: number) {
     if (this.dead || this.frozen > 0) return;
     this.frost += amount;

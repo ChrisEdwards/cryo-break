@@ -49,6 +49,8 @@ export class Prime extends Bulwark {
   /** the wrench's cold only takes on a chassis with no shields round it and no surge running through it */
   get takesCold() { return !this.shieldsUp && this.frozen <= 0 && this.reel <= 0 && this.surge <= 0; }
 
+  get chargedDoes() { return this.frozen > 0 ? 'SHATTER' : this.shieldsUp ? 'SMASH' : this.takesCold ? 'FREEZE' : 'STRIKE'; }
+
   bossBar(): BossBar {
     const up = this.segs.filter((s) => s.hp > 0).length;
     return {

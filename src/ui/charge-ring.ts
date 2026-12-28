@@ -27,13 +27,17 @@ export function ringLook(c: Pick<WrenchCharge, 'charge' | 'ready' | 'readyFor'>)
  *  and lock together at the top, where the ring flashes, grows frost spikes and says what letting go will do. */
 export class ChargeRing {
   private root = document.getElementById('chargering')!;
+  private label = this.root.querySelector('.lbl')!;
+  private does = 'FREEZE';
   private out = 0;
   private sig = '';
 
   /** off the screen at once (death, a new level) */
   reset() { this.out = 0; this.draw(null, 0); }
 
-  update(c: WrenchCharge, dt: number) {
+  /** does: what the blow will do to the boss in front of you, if there is one */
+  update(c: WrenchCharge, dt: number, does = 'FREEZE') {
+    if (does !== this.does) { this.does = does; this.label.textContent = `RELEASE TO ${does}`; }
     if (c.charge > 0) { const look = ringLook(c); this.out = look.alpha; this.draw(look, look.alpha); return; }
     this.out = Math.max(0, this.out - dt / T.wrench.ringOut);
     this.draw(null, this.out);

@@ -492,6 +492,6 @@ export class Hud {
     const spread = 6 + Math.min(14, w.burst * 1.2) + (w.current === 'scatter' ? 10 : 0);
     this.el.cross.style.setProperty('--s', `${spread}px`);
     this.el.cross.classList.toggle('charged', w.wind.ready && !p.dead);
-    if (p.dead) this.chargeRing.reset(); else this.chargeRing.update(w.wind, dt);
+    if (p.dead) this.chargeRing.reset(); else this.chargeRing.update(w.wind, dt, g.enemies.find((e) => e.boss && !e.dead && e.alerted && e.pos.distanceTo(p.pos) < 16)?.chargedDoes);
   }
 }
