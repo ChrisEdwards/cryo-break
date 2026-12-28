@@ -163,7 +163,7 @@ export function repairTrack(b: LevelBuilder) {
     q.add('steel', box(0.35, 0.23, 0.41, 0.04).translate(0, centre - 0.85, 0));
     chain(q, 0, centre - 0.89, centre - 1.83);
     hook(q, centre - 1.83);
-    fringe(q, [1.05, centre - 0.77, -0.89], [1.05, centre - 0.77, 0.89], { max: 0.29, density: 7, cover: 0.52, seed: 15 + i });
+    fringe(q, [1.05, centre - 0.77, -0.89], [1.05, centre - 0.77, 0.89], { max: 0.39, density: 10, cover: 0.52, seed: 15 + i });
     p.merge(q, ...feet(repair(a, r), railY), -angle(a));
   }
   for (const a of stations)

@@ -59,10 +59,10 @@ function round(share: string, finish = iron): SkinSpec {
 }
 export const stations = span(174, 214, 5);
 export const loads = [
-  ...stations.map((a, i) => ({ a, r: 56, y: 4.28, stage: [2, 2, 1, 0, 2, 0][i] })),
+  ...stations.map((a, i) => ({ a: a === 190 ? 191.55 : a, r: 56, y: a === 190 ? 2.72 : 4.28, stage: [2, 2, 1, 0, 2, 0][i] })),
   // Two waiting loads over clear deck. Even the lowest hook clears a full jump.
   { a: 166, r: 56, y: 4.19, stage: 1 },
-  { a: 188.2, r: 51, y: 2.85, stage: 1 },
+  { a: 202, r: 51, y: 2.85, stage: 1 },
 ];
 // Local X across the line, Y up, Z along the track. The pins stay in the
 // same sockets whether a frame is stripped, plumbed or carrying its jaws.
