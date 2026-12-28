@@ -4,7 +4,7 @@ import { steelDeck } from './deck-steel';
 import { StrippedLoaders, stations } from './chassis';
 export { StrippedLoaders } from './chassis';
 import type { LevelBuilder } from '../../game/level';
-import { T } from '../../tuning';
+import { repairTrack } from './repair-track';
 import { Part } from '../kit/paint';
 import { box, Faces, rod, tube, turn, plate } from '../kit/shape';
 import { deck } from '../kit/floor';
@@ -124,60 +124,35 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
         .rotateX(PI / 2)
         .translate(0, y, 0),
     );
-  for (const radius of [51, 56, T.foundry.hookRadius])
-    p.add(
-      radius === 56 ? 'foundryOrange' : 'steel',
-      tube(
-        L.lineAngles.map((a) => L.feet(L.repair(a, radius), 12.31)),
-        0.243,
-        8,
-      ),
-    );
+  repairTrack(b);
   for (const [i, a] of stations.entries()) {
-    for (const [r, h] of [
-      [51, 2],
-      [56, 7.73],
-      [T.foundry.hookRadius, 7],
-    ]) {
-      const [x, z] = L.repair(a, r);
-      p.add('steel', rod(r === 56 ? 0.19 : 0.114, 13 - h).translate(x, h, z));
-      p.add('foundryOrange', box(0.71, 0.57, 0.86, 0.062).translate(x, 12.21, z));
-      p.add('railSteel', rod(0.235, 0.35, 12).translate(x, h, z));
-      p.add(
-        'cutSteel',
-        tube(
-          [
-            [x, h + 0.09, z],
-            [x, h - 0.26, z],
-            [x + 0.22, h - 0.37, z],
-            [x + 0.32, h - 0.17, z],
-          ],
-          0.071,
-          10,
-        ),
-      );
-    }
     const [x, z] = L.repair(a, 58 + L.widthAt(a) - 1.6);
     p.merge(pattern(i), x, 3, z, (-a * PI) / 180);
-    const [u, v] = L.repair(a, 56);
-    p.add(
-      'foundryOrange',
-      box(2.81, 0.26, 0.48)
-        .rotateY((-a * PI) / 180)
-        .translate(u, 7.68, v),
-    );
   }
   // Cross the loader line from the slot side, leaving a dark bay between work pools.
   for (const a of [163, 174, 190, 206, 222, 237]) {
     const wall = L.repair(a, 58 - L.widthAt(a) + 1.45);
-    shopFlood(b, L.feet(wall, 7.9), L.feet(L.repair(a + 1, 55), -2.8), 3350, 0.54, 23);
+    shopFlood(b, L.feet(wall, 7.9), L.feet(L.repair(a + 1, 55), -2.8), 1250, 0.48, 23);
   }
-  for (const a of L.span(153, 238, 11)) {
-    const yaw = (-a * PI) / 180;
-    const [u, v] = L.repair(a, 59);
-    p.add('charcoal', box(0.83, 0.17, 2.7).rotateY(yaw).translate(u, 11.96, v));
-    p.lens(box(0.55, 0.079, 2.53).rotateY(yaw).translate(u, 11.84, v), 0xe7edff, 1.3);
-    p.lamp(u, 10.67, v, 0xfff6ea, 211, 21);
+  // One high key through the open cage, with a subdued bank for the dark side.
+  for (const a of [174, 190, 206, 222]) {
+    const at = L.repair(a + 1.9, 56);
+    shopFlood(b, L.feet(at, 10.88), L.feet(L.repair(a - 3, 54), -3), 2900, 0.43, 19);
+    const [x, z] = L.repair(a, 58.6);
+    p.add(
+      'steel',
+      box(0.61, 0.23, 1.74)
+        .rotateY((-a * PI) / 180)
+        .translate(x, 8.72, z),
+    );
+    p.lens(
+      box(0.32, 0.051, 1.53)
+        .rotateY((-a * PI) / 180)
+        .translate(x, 8.59, z),
+      0xe7edff,
+      1.24,
+    );
+    p.lamp(x, 7.53, z, 0xfff6ea, 165, 19);
   }
   for (const r of runs(L.loft).slice(3, 8)) {
     const q = new Part();
