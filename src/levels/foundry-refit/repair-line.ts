@@ -1,10 +1,9 @@
 import { foundryDoorFrame } from '../kit/foundry-door';
 import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
-import { Kit } from '../../render/models';
-import { Group, Mesh, InstancedMesh, MeshStandardMaterial, Object3D } from 'three';
+import { StrippedLoaders, stations } from './chassis';
+export { StrippedLoaders } from './chassis';
 import type { LevelBuilder } from '../../game/level';
-import { buildTitan, titanSkin } from '../../render/titan';
 import { T } from '../../tuning';
 import { Part } from '../kit/paint';
 import { box, Faces, rod, tube, turn, plate } from '../kit/shape';
@@ -16,54 +15,6 @@ import { lining } from './lining';
 import * as L from './layout';
 import type { strip } from './shell';
 const { PI } = Math;
-const stations = L.span(174, 214, 5);
-
-// Salvage the load-bearing subassemblies, without the core, head, arms or chest plate.
-// Their existing Titan UVs take the same two materials after preload.
-export class StrippedLoaders extends Group {
-  constructor() {
-    super();
-    const root = new Group(),
-      paint = new MeshStandardMaterial(),
-      frame = new MeshStandardMaterial();
-    const rig = buildTitan(root, { armor: paint, dark: frame, steel: frame, rubber: frame, eye: frame });
-    root.updateMatrixWorld(true);
-    // Only two assemblies vary. Bake each joint into the same frame before instancing.
-    const base = new Kit(),
-      shin = new Kit(),
-      panels = new Kit();
-    for (const joint of [rig.pelvis, rig.torso, ...rig.legs.flatMap((leg) => [leg.thigh, leg.shin, leg.foot])]) {
-      const removable = rig.legs.some((leg) => leg.side === 1 && (joint === leg.shin || joint === leg.foot));
-      for (const mesh of joint.children) {
-        if (!(mesh instanceof Mesh) || (mesh.material !== paint && mesh.material !== frame)) continue;
-        const kit = removable ? shin : joint === rig.torso && mesh.material === paint ? panels : base;
-        kit.add(mesh.material, mesh.geometry.applyMatrix4(mesh.matrixWorld));
-      }
-    }
-    const pose = new Object3D();
-    for (const kit of [base, shin, panels]) {
-      for (const mesh of kit.into()) {
-        const batch = new InstancedMesh(mesh.geometry, mesh.material, stations.length);
-        batch.name = mesh.material === paint ? 'paint' : 'frame';
-        batch.count = 0;
-        for (const [i, a] of stations.entries()) {
-          if ((kit === shin && i % 3 === 1) || (kit === panels && i % 2 === 0)) continue;
-          pose.position.set(...L.feet(L.repair(a, 56), 3.48));
-          pose.rotation.y = (-a * PI) / 180;
-          pose.scale.setScalar(0.49);
-          pose.updateMatrix();
-          batch.setMatrixAt(batch.count++, pose.matrix);
-        }
-        this.add(batch);
-      }
-    }
-  }
-  dress() {
-    const { paint, frame } = titanSkin();
-    for (const batch of this.children) if (batch instanceof InstancedMesh) batch.material = batch.name === 'paint' ? paint : frame;
-  }
-}
-
 function pattern(i: number) {
   const p = new Part();
   p.add('hullBlack', box(2, 0.87, 3, 0.074).translate(0, 0.46, 0));

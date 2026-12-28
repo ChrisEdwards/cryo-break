@@ -37,4 +37,4 @@ Measurements and what is built: `docs/performance.md`. This is how to get them r
 - Uniforms are resent only when the material changes: two draws of one material in a row need theirs sent by hand.
 - `movingShadows.update()` turns `active[i].world` into view space.
 - Never take a derivative of a derivative in GLSL: it is undefined. To drop a pixel early but keep its 2x2 neighbours, make one looser test, widened by the pixel's size. Testing all four places cost 3 ms at 4K (`hw1` 14.0 to 16.6).
-- For repeated stripped robots, merge joints by which ones come off together before instancing. The six hanging loaders took 17 batches by joint and five by assembly. CR2 sees them through the hall and dropped from 301 to 285 draws.
+- Group repeated machines by fitted assemblies before instancing. Six hanging frames, four sets of rams and two pairs of jaws use three batches with one 269 px/m skin (chassis.ts). The original stripped Titan used 17 by joint.
