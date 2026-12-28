@@ -1226,6 +1226,17 @@ export const SFX: Record<SfxName, SfxDef> = {
       click(v, 0.083, 0.19, 2170);
     },
   },
+  button_slap: {
+    gain: 0.95,
+    run: (v) => {
+      // A gloved palm on a big spring button: the slap, the contact block snapping over, then the cap coming back.
+      thump(v, 0, 175, 66, 0.12, 0.72, 0.12);
+      v.noise({ dur: 0.045, a: 0.001, g: 0.5, kind: 'pink', filter: [bp(720, 0.8), lp(2600)] });
+      click(v, 0.012, 0.62, 1900);
+      ring(v, 0.014, 410, 0.12, 0.13, 0.25);
+      click(v, 0.15, 0.24, 2700);
+    },
+  },
   lever_pull: {
     gain: 0.95,
     run: (v) => {

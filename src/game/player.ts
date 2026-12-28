@@ -315,7 +315,7 @@ export class Player {
 
     // move with KCC
     const desired = this.vel.clone().multiplyScalar(dt);
-    if (this.grounded && !dashing && !this.launched && wish.lengthSq() === 0 && input.down('KeyE')) {
+    if (this.grounded && !dashing && !this.launched && wish.lengthSq() === 0 && (input.down('KeyE') || this.g.handGear?.walkingUp)) {
       this.g.handGear?.approach(dt, desired);
     }
     if (this.dashTime <= 0 && !this.launched) desired.add(this.g.doorFunnel(this.pos, this.vel).multiplyScalar(dt));

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Kit, cbox, cyl, at, rod, sphere, lathe } from '../../render/models';
 import { fitText } from '../../render/sign-font';
-import { thrownLever } from './start-lever';
+import { spentButton } from './start-button';
 import { ladderGeometry } from '../../render/ladder';
 import { makeLadder } from '../../game/climb';
 import { LIGHT } from '../../render/lighting';
@@ -54,8 +54,9 @@ export function plateTexture(lines: [string, number, string][], w = 512, h = 160
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
-/** The control pedestal in the car's frame, and how far its front stands from its middle. */
-export const PEDESTAL = { x: 1.75, z: -1.85, yaw: -0.55, front: 0.18 };
+/** The control pedestal in the car's frame, and the green button's seat on its sloped desk. */
+export const PEDESTAL = { x: 1.75, z: -1.85, yaw: -0.55 };
+export const START_SEAT = { at: [-0.14, 1.031, 0.157], tilt: Math.PI / 2 - 0.5 } as const;
 
 /** what the pedestal screen shows */
 export interface CarReadout {
@@ -140,7 +141,7 @@ export class LiftCar {
     pk.add(M.hullDark, blk(-0.24, 0, -0.18, 0.24, 1.0, 0.18, 0.02));
     pk.add(M.steel, boxUV(at(cbox(0.56, 0.06, 0.44, 0.015), 0, 1.06, 0.04, 0.5)));
     pk.add(M.steel, blk(-0.28, 0, -0.22, 0.28, 0.06, 0.22));
-    pk.add(this.button, boxUV(at(cyl(0.05, 0.04, 16), -0.14, 1.055, 0.15, 0.5)));
+    if (o.gateUp === false) ped.add(spentButton(this.button, M.steel, START_SEAT)); // a car still waiting has the live one (start-button.ts)
     pk.add(stop, boxUV(at(sphere(0.055, 12, 8), 0.15, 1.06, 0.15)));
     pk.add(M.hazard, boxUV(at(cyl(0.075, 0.015, 16), 0.15, 1.04, 0.15, 0.5)));
     pk.into(ped);
@@ -158,7 +159,6 @@ export class LiftCar {
       cap.position.set(1.19, 1.75, -2.409);
     } else cap.position.set(-0.9, 1.75, -HALF + 0.04);
     this.car.add(ped, cap);
-    if (o.gateUp === false) this.car.add(thrownLever(M, { x: PEDESTAL.x, y: 0, z: PEDESTAL.z, yaw: PEDESTAL.yaw, front: PEDESTAL.front }));
     k.into(this.car);
     for (const m of this.car.children) if (m instanceof THREE.Mesh) { m.castShadow = true; m.receiveShadow = true; }
 

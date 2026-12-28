@@ -142,7 +142,6 @@ export class SpireLift {
     if (crossed(HORN_TIME)) {
       audio.play('lift_klaxon', { pos: lc.lamp.pos });
       for (const b of lc.beacons) b.on = true;
-      lc.button.emissive.setHex(0xffb020);
     }
 
     const prevClimbT = this.climbT;
@@ -179,7 +178,7 @@ export class SpireLift {
   }
 
   /** SPARK rides in the car's own frame, as near to where you look as leaves you room. (Following your eye, it lagged the climb
-   *  and ended up inside your helmet when you stood at the lever.) False: you aren't aboard, so it follows you as usual. */
+   *  and ended up inside your helmet when you stood at the controls.) False: you aren't aboard, so it follows you as usual. */
   placeSpark(dt: number) {
     const g = this.g, eye = g.player.eye(), x = eye.x - SPIRE.x, z = eye.z - SPIRE.z, spark = g.spark.position;
     if (Math.max(Math.abs(x), Math.abs(z)) > CAR_HALF || Math.abs(g.player.pos.y - this.carY) > 2) { this.sparkAt = null; return false; }

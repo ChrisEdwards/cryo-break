@@ -104,7 +104,7 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
     for (const k of [...level.pickups.map((p) => p.lockedUntil), ...level.doors.map((d) => d.lockedUntil)]) if (k) expect(ids.has(k), `unlock ${k}`).toBe(true);
     for (const d of level.doors) if (d.openOn) expect(ids.has(d.openOn), `open ${d.id} on ${d.openOn}`).toBe(true);
   });
-  // Hydroponics ends by script at the top of the last climb; the others end at the lever that starts their lift, or an exit trigger
+  // Hydroponics ends by script at the top of the last climb; the others end at the button that starts their lift, or an exit trigger
   it('has an exit', () => expect(level.handGear.some((h) => h.signal === 'exit') || level.triggers.some((t) => t.id === 'exit') || level.zones.some((z) => z.id === LAST_CLIMB)).toBe(true));
   it('sound emitters that follow a lamp point at a real lamp', () => {
     for (const s of level.sounds) if (s.lamp !== undefined) expect(level.lamps[s.lamp]).toBeDefined();
@@ -196,8 +196,8 @@ describe('Level 1 specifics', () => {
   });
 });
 
-describe('spire lift start lever', () => {
-  it('waits for the lever: walking aboard starts nothing', () => {
+describe('spire lift start button', () => {
+  it('waits for the button: walking aboard starts nothing', () => {
     expect(level.triggers.some((t) => t.id === 'exit')).toBe(false);
     const { pos: [x, y, z], yaw } = level.handGear.find((h) => h.signal === 'exit')!;
     // It stands inside the car, and its face looks back toward the gate, so you see it as you board.

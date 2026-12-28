@@ -351,7 +351,7 @@ export class Casting {
   }
   objective() {
     return this.g.flags.has('titan_dead')
-      ? 'Board the freight lift and pull the lever.'
+      ? 'Board the freight lift and press the green button.'
       : this.titan
         ? 'Destroy the Titan to open the lift.'
         : !this.g.cards.has('cyan')

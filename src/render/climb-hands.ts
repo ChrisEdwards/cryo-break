@@ -1,4 +1,4 @@
-// The player's hands on what they hold: ladder rungs, valve wheels, levers and cranks, and the edge they pull themselves over.
+// The player's hands on what they hold: ladder rungs, valve wheels, levers, cranks and buttons, and the edge they pull themselves over.
 //
 // The weapon scene has its own lens and is drawn over the world, so three things keep a hand on its bar:
 // - `stage` squeezes the picture so that it matches the world's lens, whatever the field of view.
@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { pressureArm, suitMaterials } from './pressure-suit';
 import { HAND, pose as fingersFor, REACH, shoulderAt, solveArm, type Fingers, type Solved } from './grip';
-import { LEVER, type HandGear } from '../game/hand-gear';
+import { LEVER, slap, type HandGear } from '../game/hand-gear';
 import type { Player } from '../game/player';
 import { HAND_STRIDE, type Ladder } from '../game/climb';
 import { T } from '../tuning';
@@ -146,7 +146,7 @@ export class ClimbHands {
       root.visible = false;
       this.stage.add(root);
       const pose: Pose = { socket: new V(), axis: new V(1, 0, 0), radius: 0, close: 0, slant: 0, flat: false };
-      return { ...arm, root, pose, joints: null as Solved['joints'] | null, fingers: null as Fingers | null };
+      return { ...arm, root, pose, surface: null as THREE.Vector3 | null, joints: null as Solved['joints'] | null, fingers: null as Fingers | null };
     });
   }
 
@@ -197,6 +197,12 @@ export class ClimbHands {
             radius: T.valve.tubeRadius, release: stroke.release, flat: null, weight: this.work };
         }
         if (side !== this.workSide) return null;
+        if (kind === 'button') {
+          // An open palm, square to you: up, then down flat on the cap.
+          const normal = new V(0, 0, 1).applyQuaternion(rotation), across = new V(1, 0, 0).applyQuaternion(world.quaternion);
+          across.addScaledVector(normal, -across.dot(normal)).normalize();
+          return { at: view(center.clone().addScaledVector(normal, slap(control.progress).off)), axis: turn(across), radius: 0, release: 0, flat: turn(normal), weight: this.work };
+        }
         // A crank's grip stands upright on its own bearing: hold it thumb up.
         const axis = (kind === 'crank' ? new V(0, -side, 0) : new V(1, 0, 0)).applyQuaternion(rotation);
         return { at: view(center.clone()), axis: turn(axis), radius: LEVER.radius, release: 0, flat: null, weight: this.work };
@@ -224,7 +230,7 @@ export class ClimbHands {
       }
     }
     // Settle both palms before the first visible movement of the wheel.
-    const rate = mechanism?.kind === 'valve' ? 5 / (T.valve.seconds * T.valve.plant) : suit.reachRate;
+    const rate = mechanism?.kind === 'valve' ? 5 / (T.valve.seconds * T.valve.plant) : mechanism?.kind === 'button' ? 5 / (T.button.seconds * T.button.windup) : suit.reachRate;
     this.work = lerp(this.work, p.mantle || mechanism ? 1 : 0, 1 - Math.exp(-dt * rate));
     // Match the world's lens, so that a hand on a bar stays on it at every field of view.
     const lens = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.tan(THREE.MathUtils.degToRad(world.fov / 2));
@@ -234,7 +240,7 @@ export class ClimbHands {
     // stroke must never swap hands.
     if (mechanism && !this.lastMechanism) {
       const x = mechanism.center.clone().sub(world.position).applyQuaternion(this.inverse).x;
-      this.workSide = mechanism.kind === 'lever' && x < suit.leftReach ? -1 : 1;
+      this.workSide = (mechanism.kind === 'lever' || mechanism.kind === 'button') && x < suit.leftReach ? -1 : 1;
     }
     this.lastMechanism = mechanism;
     if (returning) this.withdraw(); else this.hold(this.wants(p, world, mechanism));
@@ -264,7 +270,7 @@ export class ClimbHands {
         pose.socket.lerp(new V(side * 0.21, -0.5, -0.3), away);
         pose.axis.lerp(new V(1, side * -0.35, 0).normalize(), away).normalize();
       }
-      pose.radius = want.radius * this.k; pose.flat = !!want.flat;
+      pose.radius = want.radius * this.k; pose.flat = !!want.flat; arm.surface = want.flat;
       // Fingers open before the hand leaves the bar, and close only once it is back.
       pose.close = tight(w) * (1 - smoothstep(want.release, 0, 0.45));
       this.place(arm, want.flat);
@@ -281,8 +287,8 @@ export class ClimbHands {
       pose.socket.x += side * 0.03 * lift; pose.socket.y += 0.035 * lift; pose.socket.z += 0.06 * lift;
       pose.socket.lerp(new V(side * 0.21, -0.5, -0.3), drop);
       pose.axis.lerp(new V(1, side * -0.35, 0).normalize(), drop).normalize();
-      pose.close = kept.close * (1 - open); pose.flat = false;
-      this.place(arm, null);
+      pose.close = kept.close * (1 - open);
+      this.place(arm, arm.surface); // a palm comes off a surface open, not as a fist
       Object.assign(pose, kept);
     }
   }

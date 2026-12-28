@@ -10,7 +10,7 @@ export type SfxName =
   | 'wasp_charge' | 'wasp_fire' | 'bulwark_windup' | 'bulwark_slam' | 'bulwark_stomp' | 'strider_laser' | 'strider_fire' | 'enemy_projectile_impact'
   | 'chain_up' | 'overclock' | 'lockdown_alarm' | 'boss_slam' | 'ui_click' | 'ui_confirm' | 'interact_focus' | 'spark_chirp' | 'halcyon_voice' | 'heartbeat' | 'exhale' | 'key_release' | 'access_granted' | 'heat_warn' | 'vent_close' | 'dry_fire' | 'low_ammo'
   | 'step_plate' | 'step_grate' | 'step_rubber' | 'step_tile' | 'step_concrete' | 'step_ice' | 'suit_foley' | 'jump_effort'
-  | 'rung_metal' | 'rung_ice' | 'mantle_grab' | 'climb_breath' | 'gear_ratchet' | 'gear_latch'
+  | 'rung_metal' | 'rung_ice' | 'mantle_grab' | 'climb_breath' | 'gear_ratchet' | 'gear_latch' | 'button_slap'
   | 'valve_turn' | 'valve_stop' | 'pipe_shut' | 'pipe_gurgle' | 'pipe_drip'
   | 'lever_pull' | 'trolley_gate_swing' | 'trolley_gate_stop'
   | 'foliage_snap'

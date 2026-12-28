@@ -31,7 +31,7 @@ export function story(g: Game) {
     hushed = false;
     ride = fade = -1;
     hoist(0);
-    if (g.flags.has(FREIGHT.signal)) g.handGear.rearm(FREIGHT.signal); // back at the checkpoint, the lift waits for its lever again
+    if (g.flags.has(FREIGHT.signal)) g.handGear.rearm(FREIGHT.signal); // back at the checkpoint, the lift waits for its button again
     g.restraint.release('exit');
     g.hud.fade(0);
   }

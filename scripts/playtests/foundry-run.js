@@ -348,7 +348,7 @@ if (globalThis.full) {
   const start = nearest(ring);
   go(start < 4 ? ring.slice(start, 5) : ring.slice(4, start + 1).reverse());
   go(r.lift.slice(2));
-  check(p.work('freight_go'), 'the lift lever');
+  check(p.work('freight_go'), 'the lift button');
   for (let i = 0; i < 50 && !g.finished; i++) step([], false, 1);
   check(g.finished, 'report');
   report.push(['report', Math.round(elapsed + fight.time), spoken.length, storeRack?.taken, spoken.at(-1)]);

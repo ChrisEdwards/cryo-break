@@ -5,7 +5,7 @@
 import { at, cbox, cyl } from '../../render/models';
 import { LIGHT } from '../../render/lighting';
 import * as F from '../../game/furniture';
-import { startLever } from '../shared/start-lever';
+import { startButton } from '../shared/start-button';
 import type { LevelBuilder } from '../../game/level';
 import { FREIGHT as FR, QUENCH } from './layout';
 import { door, snd, slab, rect } from './kit';
@@ -80,5 +80,5 @@ export function buildQuench(b: LevelBuilder) {
   b.wallpack(33.48, 6, -158, Math.PI / 2, { intensity: 9, dist: 10 });
   snd(b, 'transformer', [26.6, 13, -158]); snd(b, 'fan', [33, 10, -150]);
   // the platform itself is live (./freight.ts): built and run by the script
-  b.handGear(startLever('exit', { x: FR.cx + 4.6, y: FR.y, z: FR.cz - 4.4, yaw: 0, front: 0.275 }));
+  b.handGear(startButton('exit', { x: FR.cx + 4.6, y: FR.y, z: FR.cz - 4.4, yaw: 0 }, { at: [0.17, 1.07, 0.15], tilt: Math.PI / 2 - 0.35 }));
 }

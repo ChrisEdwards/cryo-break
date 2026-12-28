@@ -151,7 +151,7 @@ describe('Level 3 (foundry): the set pieces', () => {
     expect(level.lifts.some((l) => inHall(l.from[0], l.from[2]) && l.to[1] >= HALL.ring2 - 0.5)).toBe(true);
   });
 
-  it('has a trigger for the ignition console, and a lever that starts the freight lift', () => {
+  it('has a trigger for the ignition console, and a button that starts the freight lift', () => {
     expect(level.triggers.some((t) => t.id === 'ignite')).toBe(true);
     expect(level.triggers.some((t) => t.id === 'exit')).toBe(false);
     expect(level.handGear.some((h) => h.signal === 'exit')).toBe(true);

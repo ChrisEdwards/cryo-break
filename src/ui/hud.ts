@@ -408,15 +408,16 @@ export class Hud {
     const p = g.player, hg = g.handGear;
     let gear = hg.focused;
     const last = this.working;
-    if (!gear && last && g.flags.has(last.def.signal)) this.done = { gear: last, t: 0.95 };
+    if (!gear && last && last.def.kind !== 'button' && g.flags.has(last.def.signal)) this.done = { gear: last, t: 0.95 };
     this.working = gear;
     if (this.done && (gear || (this.done.t -= dt) <= 0)) this.done = null;
     if (!gear && this.done) gear = this.done.gear;
+    if (hg.pressing) gear = null; // the hand is on its way: leave the button in clear view
     const state: PromptState = this.done ? 'done' : hg.refused ? 'refused' : hg.engaged ? 'working' : 'idle';
     const pad = document.body.classList.contains('controller');
     if (p.dead) this.action.set(null);
     else if (gear) {
-      const verb = state === 'done' ? 'DONE' : state === 'refused' ? 'LOCKED OUT' : 'HOLD';
+      const verb = state === 'done' ? 'DONE' : state === 'refused' ? 'LOCKED OUT' : gear.def.kind === 'button' ? 'PRESS' : 'HOLD';
       this.action.set({ key: state === 'done' ? '✓' : pad ? '□' : 'E', verb, text: gear.def.label }, gear.progress, state);
     } else this.action.set(null);
     this.brackets.update(g.camera, gear && !p.dead ? gear.grip : null, state);

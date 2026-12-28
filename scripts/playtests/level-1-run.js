@@ -129,7 +129,7 @@ globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = fa
     fight(hall, () => g.enemies.some((e) => e.type === 'prime' && !e.dead), 300); await stage('prime');
     fight(hall, () => g.flags.has('purge_done'), 300); await stage('prime down'); wait(3); quiet(20);
     go([[-12, 0, -88], [-8, 0, -90.5], [-2.4, 0, -91.5], [-2.4, 1.2, -97], [0, 1.2, -99.6], [0, 1.2, -102.2], [0.6, 1.2, -104.8]], { near: 0.6 }); await stage('aboard');
-    if (!p.work('exit')) throw new Error('the lift lever'); wait(4); await stage('the climb');
+    if (!p.work('exit')) throw new Error('the lift button'); wait(4); await stage('the climb');
     until('the report', () => finished, 120); await stage('report');
   } catch (e) { problems.push(`${stageName}: ${e.message}`); note('stopped', e.message); try { p.render(); await shot('stopped'); } catch {} }
   return { log, problems, peak, health: player.health };

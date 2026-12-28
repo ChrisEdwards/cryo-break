@@ -255,7 +255,7 @@ export class WakeCycle implements LevelScript {
       return 'Survive the coolant purge. Destroy every robot in the atrium.';
     }
     if (this.lift.active) return this.lift.climbing ? 'Spire Lift ascending toward Deck 3 · Hydroponics.' : 'Stay aboard the Spire Lift while the gate closes.';
-    if (g.flags.has('purge_done')) return 'The amber door on the command dais is open. Board the Spire Lift and pull the lever.';
+    if (g.flags.has('purge_done')) return 'The amber door on the command dais is open. Board the Spire Lift and press the green button.';
     if (g.cards.has('amber')) return 'Return to the atrium with the amber keycard. The Spire Lift is behind the amber door on the dais.';
     if (g.flags.has('zone:E')) return this.coldStorage.describe();
     if (g.cards.has('cyan')) return 'Use the blue keycard on the blue door, east side of the atrium. Find the amber keycard in Cold Storage.';

@@ -1,4 +1,4 @@
-// npm run playtest -- <hydroponics|wake-cycle|climb-course> --sheet --size 640x360 --run scripts/playtests/hands.js
+// npm run playtest -- <hydroponics|wake-cycle|foundry-refit|climb-course> --sheet --size 640x360 --run scripts/playtests/hands.js
 // The player's hands on everything they hold in that level, at a few moments of each motion, from the player's eye.
 // -e 'globalThis.USES=["shaft","drain"]' picks uses; -e 'globalThis.CLOSE=true' adds the same frame seen along the bar,
 // from the thumb's side: the hands are put into the world where they really are, so gaps and overlaps show.
@@ -51,6 +51,21 @@ const work = (signal, name, at) => ({ name, run: async (snap) => {
   for (const s of at) { p.step(s - t, { keys: ['KeyE'] }); t = s; await snap(`${s}s`); }
   p.step(0.1); await snap('letting go');
 } });
+// one tap, then hands off the keys: the slap sees itself through
+const press = (signal, name) => ({ name, run: async (snap) => {
+  const gear = handGear.find((h) => h.signal === signal), { pos, yaw } = gear;
+  const away = globalThis.AWAY ?? 0.75, x = pos[0] + Math.sin(yaw) * away, z = pos[2] + Math.cos(yaw) * away;
+  for (const f of ['titan_dead', 'purge_done']) g.flags.add(f);
+  p.pose([x, pos[1] - 1.05, z], pos); p.step(0.4); p.pose(g.player.pos.toArray(), [pos[0], pos[1] + 0.12, pos[2]]); p.step(0.2);
+  await snap('before');
+  p.step(1 / 60, { keys: ['KeyE'] });
+  let t = 1 / 60, hit = 0;
+  for (const s of globalThis.AT ?? [0.1, 0.2, 0.26, 0.31, 0.36, 0.42, 0.52, 0.62]) {
+    for (; t < s - 1e-4; t += 1 / 60) { p.step(1 / 60); if (!hit && g.flags.has(signal)) hit = t; }
+    await snap(`${s}s`);
+  }
+  most[`wrist ${name} pressed at`] = [hit.toFixed(2)];
+} });
 const mantle = (from, at, yaw) => ({ name: 'mantle', run: async (snap) => {
   p.pose(from, at, yaw); g.player.pitch = -0.35;
   p.step(0.02, { keys: ['KeyW', 'Space'] });
@@ -59,7 +74,9 @@ const mantle = (from, at, yaw) => ({ name: 'mantle', run: async (snap) => {
 } });
 const valve = [0.18, 0.5, 0.9, 1.2, 1.5, 1.8, 2.2, 2.5], lever = [0.08, 0.16, 0.3, 0.42];
 const uses = {
-  'wake-cycle': () => [work('crane_drive', 'crane-lever', lever)],
+  'wake-cycle': () => [work('crane_drive', 'crane-lever', lever), press('exit', 'lift-button')],
+  'foundry-refit': () => [press('freight_go', 'lift-button')],
+  foundry: () => [press('exit', 'lift-button')],
   'climb-course': () => {
     // nothing in the game has a crank yet: hang one beside the lever
     const crank = { kind: 'crank', pos: [2.6, 11.05, -7.4], yaw: 0, label: 'CRANK', signal: 'crank' };

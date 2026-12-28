@@ -373,6 +373,38 @@ describe('hand-operated gear', () => {
     expect(control.focused).toBeNull();
   });
 
+  function button() {
+    builder.box([-4, -1, -4], [4, 0, 4], 'floor');
+    builder.handGear({ kind: 'button', pos: [0, 1.05, 0], yaw: 0, tilt: 1.1, signal: 'go', label: 'GO', interaction: { range: 3.4, aimDot: 0.86 } });
+    const mat = new THREE.MeshStandardMaterial();
+    const control = new HandGear(game, builder.data.handGear, { steel: mat, hullDark: mat, rubber: mat, hazard: mat });
+    game.handGear = control;
+    const run = (input: Input, seconds: number) => { for (let t = 0; t < seconds; t += dt) { frame(input); control.update(dt, input); } };
+    return { control, run };
+  }
+
+  it('slaps a button on one tap, from a few steps off, and does it once however long E is held', () => {
+    const { control, run } = button(), sent: string[] = [];
+    game.script.onEmit = (signal: string) => { sent.push(signal); };
+    spawn(0, 0, 2.4); look(vec(0, 1.05, 0)); run(STILL, 0.05);
+    run(keys('KeyE'), dt / 2);
+    expect(sent).toEqual([]);
+    run(STILL, T.button.reachFor + T.button.seconds);
+    expect(sent).toEqual(['go']);
+    run(keys('KeyE'), 2);
+    expect(sent).toEqual(['go']);
+    expect(control.engaged).toBe(false);
+  });
+
+  it('gives up on a button it cannot get to, and hands control back', () => {
+    const { control, run } = button();
+    spawn(0, 0, 2.4); look(vec(0, 1.05, 0)); run(STILL, 0.05);
+    physics.addStaticBox(vec(0, 0.3, 1.5), vec(2, 0.3, 0.1)); physics.step();
+    run(keys('KeyE'), dt / 2); run(STILL, T.button.reachFor + 0.1);
+    expect(game.flags.has('go')).toBe(false);
+    expect(control.pressing).toBe(false);
+  });
+
   it('focuses a control by its volume, the machine it is wired to, but never through a wall', () => {
     const volume = { center: [1.5, 1, -0.1] as [number, number, number], half: [0.6, 1, 0.4] as [number, number, number], yaw: 0.2 };
     builder.handGear({ kind: 'lever', pos: [0, 1.53, 0], yaw: 0, signal: 'drive', label: 'DRIVE', volume });

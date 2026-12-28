@@ -80,6 +80,15 @@ export const T = {
     rungClear: 0.12, // metres the reaching hand stands off the rungs it passes
     maxStepDown: 0.23,
   },
+  button: { // one tap of E: the hand comes up and slaps it
+    seconds: 0.36, // from the hand rising to the cap all the way down
+    windup: 0.58, contact: 0.87, // fractions of that: the palm at its highest, and on the cap
+    lift: 0.17, // m the palm rises off it
+    dwell: 0.11, // s the palm stays down
+    spring: 16, // per second: the cap coming back up
+    reach: 1.18, // m from the eye: the corner of a wide desk can hold you 1.14 off
+    reachFor: 0.9, // s a tap from a few steps off has to get you there
+  },
   valve: {
     rimRadius: 0.365,
     tubeRadius: 0.026,

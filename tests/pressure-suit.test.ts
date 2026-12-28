@@ -150,6 +150,20 @@ describe('hands on what the player holds', () => {
     }
   });
 
+  it('slaps a button flat-handed, whether it lies flat or slopes, from in front and from the side', () => {
+    const player = new Player({} as Game);
+    for (const tilt of [Math.PI / 2, 1.07]) for (const x of [-0.3, 0, 0.3]) for (const depth of [0.45, 0.6, 0.95]) {
+      const center = new V(x, -0.55, -depth), rotation = new THREE.Quaternion().setFromAxisAngle(new V(1, 0, 0), -tilt);
+      world.rotation.set(0, 0, 0); hands.update(player, world, null, 1);
+      world.rotation.x = -0.6;
+      for (let i = 0; i <= 30; i++) {
+        hands.update(player, world, { kind: 'button', center, rotation, progress: i / 30, solid }, T.button.seconds / 30);
+        if (hands.posed.length) check(`button leaning ${tilt.toFixed(2)}, ${x} across, ${depth} off, at ${i}/30`);
+      }
+      expect(onScreen(hands.posed[0]!.pose.socket, hands.posed[0]!.root, center)).toBeLessThan(0.02);
+    }
+  });
+
   it('presses down on a ledge without bending the wrists past their range', () => {
     const player = new Player({} as Game), hits: number[] = [];
     world.rotation.set(-0.3, 0, 0);
