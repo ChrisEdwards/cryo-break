@@ -42,6 +42,7 @@ Try two versions of one action. A turret can track smoothly while the base turns
 ## 3. Rig around physical constraints
 
 - Put pivots on bearings, pins and axles. Give each rigid piece one parent. Check the rest pose and both limits of each joint separately. Keep armor clear through the whole arc. Preserve breakable parts, weapon sockets, weak points and shadow ownership.
+- For a reversible shutter derive every joint from absolute phase. The freight gate spends 0.9 of 3.6 s on pins. Easing the remaining run symmetrically leaves only 26% open when collision clears halfway. Front-loading the ease restores 50% and keeps a long brake.
 - Mark local forward, up, hinge axes, rest rotations and the actual sole or tool offset. Move one axis a little and inspect from the side. In this repo's usual +Y up, −Z forward frame, rotating an upright chassis around X by a negative angle tips its top forward. A hanging arm points down and has a different sign for forward reach.
 - Keep physics movement on the root. Put visual compression, twist and weight shift on a child. Work in one space per calculation. Convert world targets into the parent's local frame before setting joints. Account for scale once. Test the largest and smallest users of a shared rig.
 - Prefer authored poses for intent and timing, procedural adjustments for changing speed and aim, and inverse kinematics (IK) where something must meet the world. A simple hinge needs only its angle. A piston needs both attachment points. A planted foot needs a position and orientation.

@@ -151,8 +151,10 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
       const r = Math.hypot(x + 52, z + 30);
       const pit = 4 * Math.exp(-(((r - 11) / 5) ** 2 + ((y + 1) / 4) ** 2));
       const crown = 0.68 * Math.exp(-(((y - 26) / 5) ** 2 + ((z + 31) / 21) ** 2));
+      // Diffuse return from the lit slots and the shaft on both faces.
+      const gate = 2.1 * Math.exp(-(((x + 36.45) / 6) ** 2 + ((z + 59.74) / 4) ** 2 + ((y - 3.8) / 5) ** 2));
       const work = 2.5 * Math.exp(-((r / 16) ** 2));
-      return { light: pit + crown + work, from: [0.35, y > 23 ? -0.8 : 0.55, 0.28] };
+      return { light: pit + crown + work + gate, from: [0.35, y > 23 ? -0.8 : 0.55, 0.28] };
     },
   });
   b.derive(RING, 'steel', () => field.apply(ringMaterial()));

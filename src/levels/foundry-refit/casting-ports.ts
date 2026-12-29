@@ -14,13 +14,16 @@ export function castingPorts(b: LevelBuilder) {
       w = Math.hypot(dx, dz);
     const p = foundryDoorFrame(w, h, kind);
     if (kind === 'freight') {
-      p.merge(foundryLamp(), -1.21, h + 1.67, 0.24);
-      p.add('hullBlack', box(0.48, 0.64, 0.37, 0.04).translate(-1.21, h + 1.67, 0.055));
-      p.lamp(-1.21, h + 1.65, 1.16, 0xff861c, 6, 4);
-      p.wash(0xff771c, 0.34, 1.9, 1.65, -1.21, h + 1.67, 0.45);
-      glint(p, [-1.21, h + 1.52, 0.46], [-1.21, h + 1.82, 0.46], 0xff9022, 16);
-      p.decal({ kind: 'bloom', w: 5, h: 3.4, color: 0x0a0907, strength: 0.94 }, 0, h + 2.45, 0.03);
-      for (const s of [-1, 1]) p.lamp(s * 2.05, h * 0.574, 1.3, 0xb7daff, 12, 8);
+      p.add('hullBlack', box(0.68, 0.94, 1.03, 0.04).translate(-1.21, h + 1.86, 0.49));
+      p.merge(foundryLamp(), -1.21, h + 1.86, 1);
+      p.lens(box(0.34, 0.58, 0.13, 0.055).translate(-1.21, h + 1.86, 1.11), 0xff7508, 2.1);
+      for (const y of [-0.29, -0.12, 0.12, 0.29]) p.add('steel', box(0.48, 0.039, 0.28).translate(-1.21, h + 1.86 + y, 1.088));
+      for (const x of [-0.17, 0, 0.17]) p.add('railSteel', box(0.026, 0.67, 0.04).translate(-1.21 + x, h + 1.86, 1.23));
+      p.lamp(-1.21, h + 1.86, 1.65, 0xff6508, 16, 5);
+      p.wash(0xff7416, 0.41, 2.35, 2.1, -1.21, h + 1.86, 1.21);
+      glint(p, [-1.21, h + 1.65, 1.28], [-1.21, h + 2.07, 1.28], 0xff9022, 24);
+      p.decal({ kind: 'bloom', w: 5, h: 3.4, color: 0x0a0907, strength: 1 }, 0, h + 2.45, 0.116);
+      for (const s of [-1, 1]) p.lamp(s * 2.05, h * 0.54, 2.14, 0xb7daff, 11, 9);
     }
     if (kind === 'open') {
       for (const s of [-1, 1]) p.add('hullBlack', box(0.6, h + 0.8, 0.32).translate(s * (w / 2 + 0.76), h / 2 + 0.4, 0.24));

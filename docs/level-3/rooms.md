@@ -125,6 +125,19 @@ The roof impressions use the Titan’s 1.24 × 2 m sole, three toes and heel spu
 | TN1 · bend | 118 | 353,529 | 179 | 430,715 | 10 / 2 |
 | TN2 · mouth | 179 | 533,006 | 229 | 601,862 | 10 / 2 |
 
+## Freight gate · round 2
+
+FG1 uses the existing 7.60 × 12 m chord. The carrier plates recess into the 24 cm slide pocket. A separate drive moves four locking pins, sheaves, chain, weights and projected floor light. Pins withdraw from the top down in 0.9 s. The seal parts and the leaves run out to their stops at 3.6 s. Collision releases halfway as before. A reverse or checkpoint snap uses the same phase.
+
+High quality at 1280 × 720, shadows excluded, before the casting wall pass. Shut and halfway use the same draws. All six passes on the 47 m lift route succeeded.
+
+| View | Shut draws | Shut triangles | Open draws | Open triangles |
+| --- | ---: | ---: | ---: | ---: |
+| Casting floor 18 m | 133 | 225,836 | 122 | 207,626 |
+| Pins 3 m | 84 | 120,593 | 73 | 102,383 |
+| Looking back from the lift | 228 | 502,180 | 217 | 483,970 |
+| Chain 3 m | 80 | 143,418 | 74 | 126,238 |
+
 ## Freight lift · first pass
 
 The ribbed platform and six frosted weights follow the scene’s original transforms. In the ride check the player rose from 0.1 to 18.1 m while the counterweight descended from 19 to 1 m. The button stays on the existing pedestal. Both cameras now open the gate independently.

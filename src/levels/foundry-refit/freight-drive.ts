@@ -24,11 +24,11 @@ function ease(t: number) {
 // Load the teeth, free them, run fast through the centre, then brake.
 export function travel(phase: number) {
   const t = phase * 3.6;
+  const run = Math.min(1, Math.max(0, (t - 1.08) / 2.45));
   return (
     0.028 * ease((t - 0.9) / 0.115) -
     0.013 * ease((t - 1.015) / 0.105) +
-    0.74 * ease((t - 1.08) / 1.45) +
-    0.245 * ease((t - 1.8) / 1.73) +
+    0.985 * ease(run * (2 - run)) +
     0.009 * ease((t - 3.26) / 0.16) -
     0.009 * ease((t - 3.42) / 0.18)
   );
@@ -45,16 +45,18 @@ function hardware(side: number, W: number, h: number) {
         'steel',
         plate(
           [
-            [-0.19, -0.157],
+            [-0.296, -0.157],
             [0.12, -0.157],
             [0.18, -0.08],
             [0.18, 0.088],
             [0.12, 0.157],
-            [-0.19, 0.157],
+            [-0.296, 0.157],
           ],
           0.118,
           { c: 0.016, back: true },
-        ).translate(edge, y, 0.214),
+        )
+          .rotateY(side > 0 ? Math.PI : 0)
+          .translate(edge, y, side > 0 ? 0.096 : 0.214),
       );
       p.add('railSteel', hexBolt(0.046, 0.027).translate(edge + side * 0.12, y, 0.21));
     }
@@ -66,6 +68,14 @@ function hardware(side: number, W: number, h: number) {
     p.add('steel', box(0.44, 0.64, 0.46, 0.079).translate(x, y, 0.38), { wear: 1.9 });
     for (const s of [-1, 1]) p.add('cutSteel', hexBolt(0.056).translate(x + s * 0.136, y + 0.25, 0.604));
     p.add('hullBlack', box(0.245, 0.56, 0.48, 0.034).translate(x, y, 0.4));
+    p.add('steel', box(0.37, 0.51, 0.13, 0.026).translate(x, y, -0.16));
+    for (const s of [-1, 1])
+      p.add(
+        'cutSteel',
+        hexBolt(0.051)
+          .rotateY(Math.PI)
+          .translate(x, y + s * 0.132, -0.22),
+      );
   }
   return p;
 }
@@ -126,7 +136,7 @@ function lettering() {
   c.fillText('FREIGHT 1', 384, 150, 724);
   for (let i = 0; i < 3800; i++) c.clearRect(hash(i, 1) * 768, hash(i, 2) * 192, hash(i, 3) * 6, hash(i, 4) * 4);
   return new Mesh(
-    new PlaneGeometry(2.61, 0.67),
+    new PlaneGeometry(2.08, 0.71),
     new MeshBasicMaterial({ map: new CanvasTexture(canvas), transparent: true, depthWrite: false }),
   );
 }
@@ -165,17 +175,17 @@ export function freightDrive(g: Game, leaves: Mesh[], centre: Vector3, yaw: numb
   const weights = new Part(),
     chains = new Part();
   const wheels: Mesh[] = [];
-  const glass = new MeshBasicMaterial({ color: 0x8eb6d9, side: DoubleSide });
+  const glass = new MeshBasicMaterial({ color: 0x81a6cb, side: DoubleSide });
   for (const [i, leaf] of leaves.entries()) {
     const side = i ? 1 : -1,
       x = side * (half + 0.72);
     make(hardware(side, half / 2, h), leaf, 0, 0, 0);
     const pane = new Mesh(new PlaneGeometry(half - 1.31, 0.81), glass);
-    pane.position.set(side * 0.13, h * (slotLevel - 0.5), -0.105);
+    pane.position.set(side * 0.13, h * (slotLevel - 0.5), -0.022);
     leaf.add(pane);
     if (!i && typeof document !== 'undefined') {
       const sign = lettering();
-      sign.position.set(-0.13, h * (slotLevel - 0.5 + 0.266), -0.058);
+      sign.position.set(-0.55, h * (slotLevel - 0.5 + 0.266), -0.058);
       leaf.add(sign);
     }
     for (const y of [0.63, h - 0.63]) wheels.push(make(roller(), root, x, y, 1.07));
@@ -206,10 +216,10 @@ export function freightDrive(g: Game, leaves: Mesh[], centre: Vector3, yaw: numb
  float z=4.-pos.y,x=abs(pos.x)/(1.+z*.065);
  float u=x-shift-2.03;
  float bars=smoothstep(.055,.17,abs(fract(u/.306)-.5));
- float stripe=(1.-smoothstep(1.12,1.24,abs(u)))*bars*(1.-smoothstep(1.,3.79,shift))*smoothstep(.15,1.5,z);
+ float stripe=(1.-smoothstep(1.08,1.22,abs(u)))*bars*(1.-smoothstep(0.,1.57,shift))*smoothstep(.15,1.5,z);
  float gate=1.-smoothstep(shift,shift+.28,x);
  float grain=fract(sin(dot(floor(pos*62.),vec2(31.73,43.17)))*4278.);
- gl_FragColor=vec4(vec3(.56,.76,1.)*(.78+.22*grain)*(stripe*.74+gate*.39*min(1.,shift*5.))*(1.-smoothstep(1.,7.6,z)),1.);
+ gl_FragColor=vec4(vec3(.56,.76,1.)*(.78+.22*grain)*(stripe*.47+gate*.21*min(1.,shift*5.))*(1.-smoothstep(1.,7.6,z)),1.);
  }`,
     }),
   );
