@@ -25,19 +25,19 @@ function stair(p: Part, w: number) {
     const y = s === 1 ? 2 : 5,
       z = s === 1 ? -0.87 : -2.03;
     const at = (t: number, dy = 0, dz = 0): V3 => [s * run * (t - 0.5), y + t * 3 + dy, z + dz];
-    for (let i = 1; i <= 16; i++) {
-      const [x, h] = at((i - 0.5) / 16);
-      p.add('foundryDeck', box(run / 16 + 0.036, 0.083, 1.09, 0.012).translate(x, h + 0.041, z));
+    for (let i = 1; i <= 32; i++) {
+      const [x, h] = at((i - 0.5) / 32);
+      p.add('foundryDeck', box(run / 32 + 0.036, 0.083, 1.09, 0.012).translate(x, h + 0.041, z));
     }
     for (const e of [-1, 1]) {
       p.add(
         'foundryOrange',
-        box(Math.hypot(run, 3) + 0.12, 0.26, 0.088, 0.015)
+        box(Math.hypot(run, 3) + 0.12, 0.37, 0.12, 0.015)
           .rotateZ(s * Math.atan2(3, run))
           .translate(0, y + 1.45, z + e * 0.535),
         { wear: 1.6 },
       );
-      for (let j = 0; j <= 4; j++) p.add('railSteel', tube([at(j / 4, 0, e * 0.51), at(j / 4, 1.09, e * 0.51)], 0.042, 6));
+      for (let j = 0; j <= 8; j++) p.add('railSteel', tube([at(j / 8, 0, e * 0.51), at(j / 8, 1.09, e * 0.51)], 0.042, 6));
       for (const h of [0.54, 1.09]) p.add('railSteel', tube([at(0, h, e * 0.51), at(1, h, e * 0.51)], 0.044, 6));
     }
     const tx = s * (run / 2 + 0.72);
@@ -51,11 +51,28 @@ function stair(p: Part, w: number) {
   for (let j = 0; j < 32; j++) p.add('steelDark', box(0.026, 0.94, 0.034, 0).translate(((j - 15.5) * w) / 32, 2.59, -0.086));
   for (const y of [2.17, 3.04]) p.add('steelDark', box(w, 0.104, 0.14).translate(0, y, -0.077));
   for (let i = -4; i <= 4; i++) p.add('steel', box(0.081, 1.11, 0.09).translate((i * w) / 9, 2.54, -0.081));
-  return workLight(p, -end + 0.32, 8.88, -0.26, 0xffbe66);
+  for (let k = 0; k < 5; k++) {
+    const x = ((k - 2) * w) / 5;
+    p.add('steel', box(w / 5 - 0.044, 9.32, 0.054, 0).translate(x, 6.67, -2.82), { slide: true, shade: 0.76 });
+    p.add('railSteel', box(0.133, 9.32, 0.18, 0).translate(x + w / 10, 6.67, -2.72));
+  }
+  const door = -run / 2 - 0.7;
+  p.add('foundryOrange', box(1.34, 2.29, 0.11, 0.04).translate(door, 9.17, -2.62), { wear: 1.6 });
+  p.add('railSteel', box(0.83, 0.68, 0.11, 0.07).translate(door, 9.63, -2.54));
+  p.lens(box(0.69, 0.54, 0.05, 0.04).translate(door, 9.63, -2.47), 0xffb559, 1.1);
+  p.add('steel', box(0.26, 0.07, 0.17).translate(door + 0.4, 8.98, -2.48));
+  for (const x of [-run * 0.31, run * 0.31]) {
+    const h = 6.5 - (3 * x) / run;
+    p.add('steelDark', box(0.21, 11.4 - h, 0.21).translate(x, (11.4 + h) / 2, -2.63));
+    workLight(p, x, h - 0.29, -1.92, 0xff9d32);
+    p.wash(0xffad59, 0.105, 7.2, 5.4, x, h - 0.5, -2.78);
+  }
+  p.wash(0xff9824, 0.19, 3, 3, door, 9.5, -2.77);
+  return workLight(p, door, 10.61, -2.53, 0xff982c);
 }
 
 function hood(p: Part, w: number) {
-  const r = w / 2 - 0.57;
+  const r = 3.12;
   // Bell-mouth and inclined cheeks converge on a 1.2 m flue.
   p.add('hullBlack', box(2 * r, 2.87, 0.54, 0.074).translate(0, 4.97, -2.41));
   p.add(
@@ -99,17 +116,22 @@ function hood(p: Part, w: number) {
   }
   const trunk: V3[] = [
     [0, 7.86, -1.24],
-    [0, 12.6, -1.24],
-    [0.12, 13.13, -1.24],
-    [1.51, 15.02, -1.24],
-    [1.64, 15.55, -1.24],
-    [1.64, 28, -1.24],
+    [0, 8.1, -1.24],
+    [0, 8.35, -0.88],
+    [0, 8.36, 2.26],
+    [0, 8.65, 2.8],
+    [0, 12.6, 2.8],
+    [0.12, 13.13, 2.8],
+    [1.51, 15.02, 2.8],
+    [1.64, 15.55, 2.8],
+    [1.64, 28, 2.8],
   ];
   p.add('aluminium', tube(trunk, 0.6, 16), { slide: true, shade: 0.73 });
-  for (const y of [8.19, 8.66, 11.83, 12.46, 15.67, 18.81, 22.04, 25.37, 27.73]) {
+  for (const y of [10.49, 11.28, 11.83, 12.46, 15.67, 18.81, 22.04, 25.37, 27.73]) {
     const x = y > 13 ? 1.64 : 0;
-    p.add('railSteel', rod(0.689, 0.185, 16).translate(x, y, -1.24));
-    p.add('steelDark', box(0.39, 0.16, 1.34).translate(x, y + 0.089, -2.19));
+    const z = 2.8;
+    p.add('railSteel', rod(0.689, 0.185, 16).translate(x, y, z));
+    p.add('steelDark', box(0.39, 0.16, z + 2.65).translate(x, y + 0.089, (z - 3.15) / 2));
   }
   for (const x of [-1.88, -1.42]) {
     p.add(
@@ -127,29 +149,33 @@ function hood(p: Part, w: number) {
     );
     for (const y of [8.7, 12, 16.54]) p.add('steel', box(0.32, 0.13, 1.96).translate(x, y, -1.9));
   }
+  for (const x of [-1.84, 1.84]) workLight(p, x, 5.31, -0.28, 0xc2eaff);
+  p.wash(0x96cdff, 0.28, 5.9, 3.2, 0, 4, -2.11);
   return workLight(p, 0, 5.31, -0.27, 0xc4eaff);
 }
 
 function mains(p: Part, w: number) {
   for (const [i, paint] of (['pipeYellow', 'pipeBlue', 'copper'] as const).entries()) {
-    const x = (i - 1) * 1.94,
+    const x = (i - 1) * 4.76,
       r = i === 1 ? 0.354 : 0.251,
       y = 1.56 + 0.31 * i,
-      top = 7.64 - i * 1.46;
+      top = 9.01 - i * 0.92;
     p.add(
       paint,
       tube(
         [
           [x, 0, -1.56],
           [x, top - 0.52, -1.56],
-          [x, top - 0.13, -1.69],
-          [x, top, -2.07],
-          [x, top, -2.91],
+          [x + 0.16, top - 0.16, -1.56],
+          [x + 0.52, top, -1.56],
+          [w / 2 - 0.55, top, -1.56],
+          [w / 2 - 0.18, top, -1.69],
+          [w / 2 + 0.17, top, -2.17],
         ],
         r,
         12,
       ),
-      { shade: 0.69 },
+      { shade: 1.18 },
     );
     for (const h of [0.18, y - 0.55, y + 0.43, top - 0.98]) {
       p.add('steelDark', rod(r + 0.11, 0.14, 12).translate(x, h, -1.56));
@@ -173,6 +199,12 @@ function mains(p: Part, w: number) {
         .rotateX(pi / 2)
         .translate(x, y, -1.54),
     );
+    p.add(
+      'cutSteel',
+      rod(0.083, 0.64, 10)
+        .rotateX(pi / 2)
+        .translate(x, y, -0.71),
+    );
     p.merge(handwheel(0.444, 'foundryOrange', 0), x, y, -0.355);
     p.add(
       'railSteel',
@@ -180,21 +212,26 @@ function mains(p: Part, w: number) {
         .rotateX(pi / 2)
         .translate(x, y + 1.11, -1.41),
     );
-    p.decal({ kind: 'dial', unit: i ? 'BAR' : 'KPA', max: i ? 25 : 800, w: 0.4 }, x, y + 1.11, -1);
+    p.decal({ kind: 'dial', unit: i ? 'BAR' : 'KPA', max: i ? 25 : 800, w: 0.4 }, x, y + 1.11, -1.199);
     for (const dy of [y + 0.88, top - 1.42]) p.add('railSteel', box(0.29, 0.113, 1.28).translate(x, dy, -2.3));
+  }
+  for (const x of [-4.76, 0, 4.76]) {
+    p.add('steel', box(0.24, 3.31, 0.32).translate(x, 8.56, -2.04));
+    p.add('steel', box(0.28, 0.13, 1.63).translate(x, 6.71, -2.16));
+    if (x !== 0) workLight(p, x, 3.75, -2.22, 0xffdfac);
   }
   for (const y of [3.83, 8.68]) p.add('steel', box(w, 0.19, 0.51).translate(0, y, -2.6));
   return workLight(p, -0.49, 3.75, -2.22, 0xffdd9b);
 }
 
 function store(p: Part, w: number) {
-  p.add('steel', box(w, 0.28, 2.73, 0.028).translate(0, 4.58, -1.41));
-  for (const [i, y] of [0.18, 1.63, 3.08].entries()) {
+  p.add('steel', box(w, 0.28, 2.73, 0.028).translate(0, 8.35, -1.41));
+  for (const [i, y] of [0.18, 1.81, 3.44, 5.07, 6.7].entries()) {
     p.add('steelDark', box(w - 0.32, 0.14, 2.53).translate(0, y, -1.53));
     for (let j = 0; j < 3; j++) {
       if ((i === 1 && j === 0) || (i === 2 && j === 2)) continue;
       const x = ((j - 1) * (w - 0.58)) / 3,
-        r = 0.73 - 0.09 * i;
+        r = 0.75 - 0.056 * i;
       p.add(
         'frozenMetal',
         turn(
@@ -232,12 +269,18 @@ function store(p: Part, w: number) {
       ],
       0.46,
     );
-  for (let x = -w / 2 + 0.15; x < w / 2; x += 0.17) strip(x, 0, x + 0.018, 4.49);
-  for (let y = 0.13; y < 4.49; y += 0.146) strip(-w / 2, y, w / 2, y + 0.016);
+  for (let x = -w / 2 + 0.15; x < w / 2; x += 0.17) strip(x, 0, x + 0.018, 8.22);
+  for (let y = 0.13; y < 8.22; y += 0.146) strip(-w / 2, y, w / 2, y + 0.016);
   p.add('steel', screen.build());
-  for (const x of [-w / 2 + 0.27, 0, w / 2 - 0.27]) p.add('foundryOrange', box(0.134, 4.51, 0.153, 0.016).translate(x, 2.25, -0.18));
-  for (const y of [0.15, 2.44, 4.41]) p.add('railSteel', box(w, 0.126, 0.141).translate(0, y, -0.107));
-  return workLight(p, 0.34, 4.34, -0.52, 0xc7efff);
+  for (const x of [-w / 2 + 0.27, 0, w / 2 - 0.27])
+    p.add('foundryOrange', box(0.134, 8.25, 0.153, 0.016).translate(x, 4.13, -0.18));
+  for (const y of [0.15, 3.39, 6.64, 8.17]) p.add('railSteel', box(w, 0.126, 0.141).translate(0, y, -0.107));
+  for (const x of [-w / 2 + 0.27, w / 2 - 0.27]) {
+    p.add('steel', box(0.19, 8.38, 0.26).translate(x, 4.19, -2.59));
+    workLight(p, x * 0.66, 8.13, -0.62, 0x58efbd);
+    p.wash(0x1ec99c, 0.44, 3.2, 4, x * 0.57, 6.71, -2.78);
+  }
+  return workLight(p, 0, 4.86, -0.52, 0x54d7b1);
 }
 
 function firebrick(p: Part, w: number) {
@@ -276,22 +319,63 @@ function firebrick(p: Part, w: number) {
     p.add('steel', box(w, 0.21, 0.52, 0.019).translate(0, y, -1.53), { shade: 0.48 });
     for (const x of [-3.42, -0.46, 3.37]) p.add('railSteel', box(0.38, 0.41, 0.11, 0.023).translate(x, y, -1.24));
   }
-  p.add('hullBlack', box(w, 3.06, 1.57).translate(0, 1.53, -1.15));
-  for (let i = 0; i < 5; i++)
-    p.add('scorchedCeramic', box((w - 0.49) / 5, 0.52, 1.62, 0.024).translate(((i - 2) * (w - 0.39)) / 5, 3.19, -1.17), {
-      shade: 0.3 + hash(i) * 0.29,
-    });
+  // Projecting refractory breast, with a newly keyed patch in the old courses.
+  p.add('steelDark', box(w, 0.21, 1.72).translate(0, 0.113, -1.09));
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i < 10; i++) {
+      const bw = (w - 0.32) / 10;
+      p.add(
+        i > 5 && j > 1 ? 'boneCeramic' : 'scorchedCeramic',
+        box(bw - 0.019, 0.346, 1.31, 0.022).translate((i - 4.5) * bw, 0.39 + j * 0.36, -1.294),
+        { shade: 0.55 + 0.36 * hash(i, j), slide: true },
+      );
+    }
+  for (const x of [-3.02, -2.37, -1.72]) {
+    p.add('steel', box(0.23, 0.33, 1.42).translate(x, 3.51, -1.26));
+    p.add(
+      'railSteel',
+      tube(
+        [
+          [x, 3.86, -0.48],
+          [x, 2.48, -0.48],
+          [x + 0.07, 2.29, -0.48],
+          [x + 0.26, 2.26, -0.48],
+          [x + 0.38, 2.37, -0.48],
+          [x + 0.41, 2.56, -0.48],
+        ],
+        0.072,
+        9,
+      ),
+    );
+  }
+  const ram = new Part();
+  ram.add('railSteel', rod(0.054, 1.84).translate(0, 1.12, 0));
+  ram.add('foundryOrange', rod(0.123, 0.68).translate(0, 0.55, 0));
+  ram.add('steel', rod(0.186, 0.18).translate(0, 0.105, 0));
+  ram.add('rubber', box(0.62, 0.085, 0.11).translate(0, 2.06, 0));
+  p.merge(ram, 0.14, 0.228, -0.42, 0, 0, -0.09);
+  p.add('steel', box(2.4, 0.14, 0.64).translate(2.53, 0.29, -0.32));
+  p.add('foundryOrange', box(2.43, 0.68, 0.07, 0.019).translate(2.53, 0.63, -0.04), { wear: 2 });
+  for (const x of [1.36, 3.7]) p.add('steelDark', box(0.11, 0.79, 0.61).translate(x, 0.63, -0.36));
+  for (let i = 0; i < 13; i++)
+    p.add(
+      'scorchedCeramic',
+      box(0.32, 0.21, 0.26, 0.029)
+        .rotateZ(hash(i) * 1.6 - 0.8)
+        .translate(1.64 + (i % 6) * 0.34, 0.89 + hash(i, 1) * 0.26, -0.21 - 0.21 * (i % 2)),
+      { slide: true },
+    );
   return workLight(p, 2.4, 5.47, -1.14, 0xff9a39);
 }
 
 // Endpoints on the unmodified collision outline. The freight mechanism
 // occupies the sixth bay between the refractory patch and the hood.
 const shops = [
-  [14, 18, stair, 9.6],
-  [26, 29, mains, 9.06],
-  [41, 44, store, 4.76],
+  [12, 19, stair, 11.4],
+  [26, 32, mains, 10.5],
+  [41, 44, store, 8.96],
   [59, 63, firebrick, 12.88],
-  [69, 72, hood, 28],
+  [69, 73, hood, 28],
 ] as const;
 
 export function castingBays(b: LevelBuilder) {
@@ -338,12 +422,30 @@ export function castingBays(b: LevelBuilder) {
     }
     const [lx, ly, lz] = fit(p, w);
     const yaw = -Math.atan2(dz, dx);
-    lights.push([x + dx / 2 + (dx * lx - dz * lz) / w, ly, z + dz / 2 + (dz * lx + dx * lz) / w]);
+    // Recess a wide chord by its greatest departure from the oval.
+    const inset = Math.max(...shell.slice(a, c + 1).map(([u, v]) => ((u - x) * dz - (v - z) * dx) / w));
+    const centre: V3 = [x + dx / 2 + (dz * inset) / w, 0, z + dz / 2 - (dx * inset) / w];
+    const light = (u: number, h: number, d: number) =>
+      lights.push([centre[0] + (dx * u - dz * d) / w, h, centre[2] + (dz * u + dx * d) / w]);
+    light(lx, ly, lz);
+    if (fit === stair) {
+      light(-4, 7, 0.16);
+      light(4, 6, 0.16);
+      light(0, 6, 0.16);
+    }
+    if (fit === mains) {
+      light(-4.76, 4, -1);
+      light(4.76, 4, -1);
+    }
+    if (fit === store) light(0, 8, -0.3);
     // The service tray used to cantilever from the tiled wall. Support it
     // across the new recess even where its clips land between two posts.
     p.add('steelDark', box(w, 0.66, 0.28, 0.018).translate(0, 9.47, -0.038));
-    back.place(b, [x + dx / 2, 0, z + dz / 2], yaw);
-    p.place(b, [x + dx / 2, 0, z + dz / 2], yaw, { shadow: false });
+    for (const side of [-1, 1])
+      p.add('steelDark', box(0.24, 28.1, inset + 0.44, 0).translate((side * w) / 2, 14, inset / 2 + 0.05));
+    for (const y of [-0.072, 28.072]) p.add('steelDark', box(w + 0.16, 0.12, inset + 0.32, 0).translate(0, y, inset / 2 + 0.13));
+    back.place(b, centre, yaw);
+    p.place(b, centre, yaw, { shadow: false });
   }
   return { skip, lights };
 }

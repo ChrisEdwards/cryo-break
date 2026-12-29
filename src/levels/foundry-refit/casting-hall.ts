@@ -14,9 +14,9 @@ import { castingWheel } from './casting-wheel';
 import type { LevelBuilder } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, plate, tube, turn, type V2 } from '../kit/shape';
-import { foundryWall, hullFrame } from '../kit/foundry';
+import { hullFrame } from '../kit/foundry';
 import { foundryFlood } from '../kit/foundry-fittings';
-import { walls } from '../kit/walls';
+import { castingLining } from './casting-lining';
 import type { Opening } from '../kit/run';
 import * as L from './layout';
 
@@ -46,7 +46,9 @@ function vault(b: LevelBuilder) {
         length = Math.hypot(x + 52, z + 30);
       const yaw = -Math.atan2(z + 30, x + 52);
       const base = a > start && a < end ? 5.35 : 0;
-      hullFrame(28 - base, 3.5, 3.5, 1.84).place(b, [x, base, z], yaw - Math.PI / 2, { shadow: false });
+      // The service stair and manifold have their own full-height jambs.
+      if (!(a > 64 && a < 91) && !(a > 122 && a < 145))
+        hullFrame(28 - base, 3.5, 3.5, 1.84).place(b, [x, base, z], yaw - Math.PI / 2, { shadow: false });
       for (const y of [27.13, 27.94])
         roof.add(
           'steel',
@@ -126,17 +128,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     { amb: 0.4, sky: 0xd9e0ef, ground: 0x79849b, fog: 0x192230, fogDensity: 0.0011 },
   );
   const bays = castingBays(b);
-  walls(b, {
-    skip: bays.skip,
-    outline: L.shell,
-    openings,
-    floor: 0,
-    roof: 28,
-    style: foundryWall((edge) => (L.shell[edge][1] < -42 ? 'scorched' : edge % 19 === 3 ? 'repair' : 'clean'), {
-      frames: false,
-      block: 1.2,
-    }),
-  });
+  castingLining(b, openings, bays.skip);
   vault(b);
   castingWheel(b);
   castingCrane(b);
@@ -158,7 +150,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
       const gate = 2.1 * Math.exp(-(((x + 36.45) / 6) ** 2 + ((z + 59.74) / 4) ** 2 + ((y - 3.8) / 5) ** 2));
       const work = 2.5 * Math.exp(-((r / 16) ** 2));
       let fittings = 0;
-      for (const [bx, by, bz] of bays.lights) fittings += 16 / (5 + (x - bx) ** 2 + (y - by) ** 2 + (z - bz) ** 2);
+      for (const [bx, by, bz] of bays.lights) fittings += 44 / (6 + (x - bx) ** 2 + (y - by + 1.1) ** 2 + (z - bz) ** 2);
       return { light: pit + crown + work + gate + fittings, from: [0.35, y > 23 ? -0.8 : 0.55, 0.28] };
     },
   });
@@ -194,16 +186,17 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
   for (const dz of [-0.7, 0, 0.7]) bank.merge(foundryFlood(0.24), -22, 15.1, -12 + dz, -2.29);
   glint(bank, [-22, 15, -12.8], [-22, 15, -11.2], 0xfff7ed, 280);
   for (const a of [134, 198, 335, 254, 297]) {
-    const [x, z] = L.hall(a, 1.45),
+    const [x, z] = L.hall(a, 3.56),
       yaw = Math.atan2(-52 - x, -30 - z);
     const fixture = new Part();
-    fixture.add('hullBlack', box(0.78, 0.18, 1.92).translate(0, -0.56, -0.69));
-    fixture.merge(foundryFlood(0.58));
-    fixture.lamp(0, -1, 1.8, 0xfff6ec, a === 297 ? 87 : 340, 23);
+    fixture.add('hullBlack', box(0.78, 0.18, 3.92).translate(0, -0.56, -1.72));
+    fixture.merge(foundryFlood(1.01), 0, 0, 0, 1.21);
+    fixture.lamp(1.8, -3.6, 0.55, 0xfff6ec, a === 297 ? 67 : 221, 22);
     glint(fixture, [-0.3, 0, 0.25], [0.3, 0, 0.25], 0xfff6ec, a === 297 ? 43 : 232);
     const height = a === 297 ? 14 : 11;
-    fixture.add('railSteel', box(0.55, 0.84, 0.48).translate(0, -0.45, -1.54));
-    fixture.place(b, [x, height, z], yaw);
+    fixture.add('railSteel', box(0.55, 0.84, 0.48).translate(0, -0.45, -3.5));
+    if (a === 134) fixture.add('steelDark', box(0.48, 0.58, 1.81, 0.021).translate(0, -0.23, -4.18));
+    fixture.place(b, [x, height, z], yaw, { shadow: false });
   }
   for (const x of [-71, -52, -32]) {
     bank.add('steel', box(0.66, 0.14, 0.82).translate(x, 22.87, -35.57));

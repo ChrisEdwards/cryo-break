@@ -3,7 +3,7 @@
 Read before you build a hero, a repeated part or anything seen across a hall, and when a view is over budget or shimmers. Part of the `room-finish` skill: each line was paid for in a real room.
 
 - At 1 m the Foundry web showed ten flat sides per hole. Use 14 below 4 m and ten above in the hall. Against bright ceramic use a dark insert inside the web and stop punching at 3 m. RL1 lost the white dots and 51k triangles. The splice and yoke read cleanly in railSteel (relief 0.3) in web1 and flood1.
-- For a circular arena, shoot eight compass views from one standing eye. In the casting hall the moulds hid the low cage from the wheel. A flue to 28 m and orange stair to 8 m stood out. Five inset bays using the existing wall batches cost CF2 7,100 triangles and zero draws.
+- In a circular arena, shuffle eight 300 px wall crops from a standing eye at the centre. The casting wheel hid the 4.6 m cage. At 8.5 m it showed over the moulds. Changing the lining in whole arcs and ending the grid at 9 m made all eight directions readable for 0.67% more triangles at CF2.
 - Scale to the long view. At CF1 (40 m across), 1.2 m blocks with no studs above 4 m and 8.5 m between 55 cm frames cleared the pinstripes. The same camera fell from 348k to 185k triangles.
 - **Fine stripes shimmer.** Louvres 5 cm apart crawled at ten metres; 8 cm did not. Look at the far view too.
 - **A kit circle's coarse version is made for pipes.** At 1.7 m radius it still has 35 sides. For big hoops that repeat, pass `tiered` your own far shape: 16 sides and the outline's corners (`hoop` in `grow-tower.ts`). In the Tower Hall that alone took 80,000 triangles off the view up the towers.
