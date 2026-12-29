@@ -35,11 +35,11 @@ export function entry(b: LevelBuilder) {
     ]] },
   );
   b.data.triggers.push(
-    { id: 'pipe_seen', min: [-6, -3, -68], max: [11, 5, -46], once: true },
+    { id: 'pipe_seen', min: [-6, -4, -68], max: [11, 5, -46], once: true },
     { id: 'in_gallery', min: [-65, -4, 9], max: [-5, 8, 26], once: true },
   );
   b.data.pickups.push(
-    { kind: 'overcharge', pos: [6.6, 0.8, -63] },
+    { kind: 'overcharge', pos: [6.6, -2.2, -63] },
     { kind: 'card_cyan', pos: [-68.5, 2.85, 14] },
     { kind: 'health', pos: [4, -1.2, -28], amount: 25 },
     { kind: 'cells', pos: [1, 2.8, -11], amount: 60 },

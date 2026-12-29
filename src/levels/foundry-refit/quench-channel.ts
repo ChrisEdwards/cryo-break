@@ -1,7 +1,7 @@
 import { steelDeck } from './deck-steel';
 import { Vector3 } from 'three';
 import { buildBeam } from '../../render/lighting';
-import { width, centre, railX, crown, tide } from './quench-vault';
+import { width, centre, railX, crown, fine, side as wall, tide } from './quench-vault';
 import type { LevelBuilder, V3 } from '../../game/level';
 
 import { Part, hash } from '../kit/paint';
@@ -9,7 +9,10 @@ import { box, Faces, tube } from '../kit/shape';
 import { hullFrame } from '../kit/foundry';
 import { foundryLamp, foundryFlood } from '../kit/foundry-fittings';
 import { quads, type Quad } from '../shared/blockout-round';
-import { channel, feet, plan, type Rib } from './layout';
+import { mouthFloor, mouthHole, MOUTH_SPANS } from './quench-mouth';
+import { channel, datum, feet, MOUTH, plan, WATERLINE, type Rib } from './layout';
+import { soaked } from '../kit/round';
+import { deck } from '../kit/floor';
 import { coldMain, carrier } from './quench-plant';
 
 const { PI } = Math;
@@ -22,7 +25,7 @@ export function quenchChannel(b: LevelBuilder) {
   const floor = steelDeck(b, {
     name: 'quench-deck',
     outline: plan(channel),
-    levels: [0, -2, 2],
+    levels: [MOUTH.y, -2, 2],
     traffic: [{ path: channel.map((r) => [centre(r), r.left[1]]), width: 3, weight: 1 }],
     finish(m) {
       const prepare = m.onBeforeCompile,
@@ -45,24 +48,27 @@ export function quenchChannel(b: LevelBuilder) {
   });
   const top: Quad[] = [],
     shell = new Part(),
+    under = new Part(),
     rail = new Part();
   let last = -80;
   for (const [i, r] of channel.entries()) {
     const z = r.left[1],
       y = r.y,
+      high = datum(r),
+      tall = high + 8 - y,
       a = channel[i - 1];
     if (z - last > 3.65 && i < channel.length - 1) {
       last = z;
       for (const s of [-1, 1]) {
-        shell.add('hullBlack', box(0.21, 6.94, 0.29, 0).translate(centre(r) - s * (width(r) / 2 - 0.12), y + 3.47, z), { shade: 0.62 });
-        shell.merge(hullFrame(8, Math.min(1.35, width(r) * 0.32), width(r) / 2, 0.76, true), centre(r) - (s * width(r)) / 2, y, z, (s * PI) / 2);
+        shell.add('hullBlack', box(0.21, tall - 1.06, 0.29, 0).translate(centre(r) - s * (width(r) / 2 - 0.12), y + (tall - 1.06) / 2, z), { shade: 0.62 });
+        shell.merge(hullFrame(tall, Math.min(1.35, width(r) * 0.32), width(r) / 2, 0.76, true), centre(r) - (s * width(r)) / 2, y, z, (s * PI) / 2);
       }
-      shell.add('steel', box(0.19, 1.23, 0.24).translate(railX(r), y + 7.35, z));
+      shell.add('steel', box(0.19, 1.23, 0.24).translate(railX(r), high + 7.35, z));
     }
     if (!a) continue;
-    top.push([feet(a.left, a.y), feet(r.left, y), feet(r.right, y), feet(a.right, a.y)]);
+    if (i > MOUTH_SPANS) top.push([feet(a.left, a.y), feet(r.left, y), feet(r.right, y), feet(a.right, a.y)]);
     const roof = new Faces();
-    roof.flat(feet(a.right, a.y + 8), feet(r.right, y + 8), feet(r.left, y + 8), feet(a.left, a.y + 8), [
+    roof.flat(feet(a.right, datum(a) + 8), feet(r.right, high + 8), feet(r.left, high + 8), feet(a.left, datum(a) + 8), [
       [a.right[0], a.left[1]],
       [r.right[0], z],
       [r.left[0], z],
@@ -70,50 +76,55 @@ export function quenchChannel(b: LevelBuilder) {
     ]);
     shell.add('hullBlack', roof.build(), { shade: 0.27 });
     for (const side of ['left', 'right'] as const) {
-      tide(shell, a, r, side);
+      tide(shell, under, ...wall(a, r, side));
       const s = side === 'left' ? 1 : -1;
-      const at = (r: Rib, h: number, d = 0): V3 => [r[side][0] + s * d, r.y + h, r[side][1]];
+      const at = (r: Rib, h: number, d = 0): V3 => [r[side][0] + s * d, h, r[side][1]];
       const [u, v] = s === 1 ? [a, r] : [r, a];
-      for (const [lo, hi, paint] of [
-        [-0.08, 0.36, 'hullBlack'],
-        [3.36, 5.16, 'hallCeramic'],
-        [5.16, 6.96, 'hallCeramic'],
-        [6.96, 8, 'hullBlack'],
-      ] as const) {
+      const floor = (r: Rib) => r.y + 0.36,
+        sill = (r: Rib) => r.y - 0.08,
+        bulge = (r: Rib) => datum(r) + 5.16,
+        crest = (r: Rib) => datum(r) + 6.96,
+        ceil = (r: Rib) => datum(r) + 8;
+      for (const [lo, hi, paint, shade] of [
+        [sill, floor, 'hullBlack', 0.45],
+        [fine, bulge, 'hallCeramic', [0.81, 0.35, 0.35, 0.81]],
+        [bulge, crest, 'hallCeramic', [0.35, 0.12, 0.12, 0.35]],
+        [crest, ceil, 'hullBlack', 0.45],
+      ] as [(r: Rib) => number, (r: Rib) => number, 'hullBlack' | 'hallCeramic', number | [number, number, number, number]][]) {
         const f = new Faces(),
           x = u[side][1] * 2,
           w = v[side][1] * 2;
         f.flat(
-          at(u, lo),
-          at(u, hi),
-          at(v, hi),
-          at(v, lo),
+          at(u, lo(u)),
+          at(u, hi(u)),
+          at(v, hi(v)),
+          at(v, lo(v)),
           [
-            [x, 0],
-            [x, 2 * (hi - lo)],
-            [w, 2 * (hi - lo)],
-            [w, 0],
+            [x, 2 * lo(u)],
+            [x, 2 * hi(u)],
+            [w, 2 * hi(v)],
+            [w, 2 * lo(v)],
           ],
-          lo === 3.36 ? [0.81, 0.35, 0.35, 0.81] : lo === 5.16 ? [0.35, 0.12, 0.12, 0.35] : 0.45,
+          shade,
         );
         shell.add(paint, f.build());
       }
-      for (const h of [0.36, 6.94, 7.27]) shell.add('railSteel', tube([at(a, h, 0.055), at(r, h, 0.055)], h === 0.36 ? 0.068 : 0.087, 8));
+      for (const [h, k] of [[floor, 0.068], [(r: Rib) => datum(r) + 6.94, 0.087], [(r: Rib) => datum(r) + 7.27, 0.087]] as const) shell.add('railSteel', tube([at(a, h(a), 0.055), at(r, h(r), 0.055)], k, 8));
       const dx = r[side][0] - a[side][0],
         dz = z - a[side][1],
         yaw = Math.atan2(s * dz, -s * dx);
-      if (y === a.y)
+      if (Math.max(y, a.y) < 0)
         shell.decal(
           { kind: 'leak', w: Math.hypot(dx, dz), h: 1.5, seed: i % 4, strength: 0.73 },
           (a[side][0] + r[side][0]) / 2 + s * 0.018,
-          y + 1.03,
+          WATERLINE - 0.72,
           z - dz / 2,
           yaw,
         );
     }
   }
   // Service joints and recessed drains at both changes of grade.
-  for (const i of [2, 4, 6, 12, 18, 24, 30, 36]) {
+  for (const i of [4, 6, 12, 18, 24, 30, 36]) {
     const r = channel[i],
       z = r.left[1],
       w = width(r);
@@ -126,6 +137,7 @@ export function quenchChannel(b: LevelBuilder) {
       r = channel[i + 1];
     if (r.y !== a.y) continue;
     for (let x = Math.ceil(Math.max(a.left[0], r.left[0]) / 2) * 2; x < Math.min(a.right[0], r.right[0]); x += 2) {
+      if (i < MOUTH_SPANS && Math.abs(x - MOUTH.x) < 1.9) continue;
       shell.add('rubber', box(0.024, 0.012, r.left[1] - a.left[1], 0).translate(x, a.y, (r.left[1] + a.left[1]) / 2));
       for (const s of [-1, 1]) shell.add('railSteel', box(0.054, 0.016, 0.054, 0.006).translate(x + 0.063 * s, a.y + 0.004, a.left[1] + 0.2));
     }
@@ -136,19 +148,20 @@ export function quenchChannel(b: LevelBuilder) {
   }
   shell.add('steel', box(4.09, 0.18, 0.17).translate(1, 5.72, -9.76));
   b.geo(floor, quads(top));
+  deck(b, floor, mouthFloor, MOUTH.y, 0.04, [mouthHole(1.74)]);
   for (const [i, h] of [
-    [0, 8],
+    [0, 8 - MOUTH.y],
     [channel.length - 1, 4.4],
   ]) {
     const r = channel[i];
-    shell.add('hullBlack', box(width(r) + 0.04, h, 0.14).translate(centre(r), r.y + 8 - h / 2, r.left[1] + (i ? 0.07 : -0.07)));
+    shell.add('hullBlack', box(width(r) + 0.04, h, 0.14).translate(centre(r), datum(r) + 8 - h / 2, r.left[1] + (i ? 0.07 : -0.07)));
   }
   // Close the blind end with the same sprung ceramic lining as the channel.
   for (let i = -2; i <= 2; i++) {
     const x = 3 + i * 2.2;
-    shell.add('hallCeramic', box(2.18, 6, 0.11, 0).translate(x, 3.72, -73.94), { shade: 0.57 + hash(i) * 0.08 });
-    shell.add('steel', box(2.18, 0.73, 0.17).translate(x, 0.365, -73.9));
-    shell.add('hullBlack', box(0.14, 7.4, 0.31).translate(x - 1.09, 3.7, -73.84));
+    tide(shell, under, { at: [x + 1.09, -73.885], floor: MOUTH.y + 0.37, top: 6.72 }, { at: [x - 1.09, -73.885], floor: MOUTH.y + 0.37, top: 6.72 });
+    shell.add('steel', box(2.18, 0.73, 0.17).translate(x, MOUTH.y + 0.365, -73.9));
+    shell.add('hullBlack', box(0.14, 10.4, 0.31).translate(x - 1.09, 2.2, -73.84));
     if (Math.abs(i) === 1) {
       shell.add('steel', box(1.91, 0.28, 0.28).translate(x, 4.26, -73.77));
       shell.lens(box(1.67, 0.086, 0.05).translate(x, 4.22, -73.62), 0xe2efff, 1.45);
@@ -171,7 +184,7 @@ export function quenchChannel(b: LevelBuilder) {
   ]) {
     const r = channel[i],
       x = centre(r) + sign * (width(r) / 2 - 0.52),
-      y = r.y + (i === 32 ? 6.1 : sign ? 4.97 : 7.32),
+      y = datum(r) + (i === 32 ? 6.1 : sign ? 4.97 : 7.32),
       z = r.left[1];
     const head = new Part();
     if (i === 32) {
@@ -203,10 +216,12 @@ export function quenchChannel(b: LevelBuilder) {
   shell.merge(bracket, 7.58, 4.4, -17.775);
   b.lamp([7.19, 4.18, -17.59], 0xe2edff, 310, 12, { spot: { dir: [-0.81, -0.45, 0.37], angle: 0.49, len: 12, beam: 0 } });
   shell.place(b, [0, 0, 0], 0, { shadow: false });
+  // Out of the water for minutes: a skin of clear ice over the tiles, and lime where it stood. Nothing still runs.
+  soaked(b, 'quench-tiles', { wet: 0.62, runs: 0, drops: 0, soak: 0.3, lines: [WATERLINE], crust: 0.55 }, () => under.place(b, [0, 0, 0], 0, { shadow: false }));
   rail.place(b, [0, 0, 0]);
   coldMain(b);
   for (const i of [5, 18, 24, 29, 32, 35]) {
     const r = channel[i];
-    carrier(b, [railX(r) + (i === 5 ? 0.135 : 0), r.y + 6.32, r.left[1] + (i === 5 ? 0.84 : 0)], i === 5, hash(i));
+    carrier(b, [railX(r) + (i === 5 ? 0.135 : 0), datum(r) + 6.32, r.left[1] + (i === 5 ? 0.84 : 0)], i === 5, hash(i));
   }
 }

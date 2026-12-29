@@ -113,15 +113,16 @@ export function strip(b: LevelBuilder, r: Rib[], base: number, role: BlockoutSur
   return { top, ramps, sides };
 }
 
-export function passage(b: LevelBuilder, r: Rib[], height: number, base: number, closeStart = false) {
-  strip(b, r, base);
+/** `height`: how high it stands over a section. `closeStart`: it ends blind there, and the first `cut` spans of floor are left for you to lay. */
+export function passage(b: LevelBuilder, r: Rib[], height: (at: Rib) => number, base: number, closeStart = false, cut = 0) {
+  strip(b, r.slice(cut), base);
   const roof: Quad[] = [],
     wall: Quad[] = [];
   for (let i = 1; i < r.length; i++) {
     const p = r[i - 1],
       q = r[i],
-      u = p.y + height,
-      v = q.y + height;
+      u = height(p),
+      v = height(q);
     const a = feet(p.left, u),
       c = feet(q.left, v),
       d = feet(q.right, v),

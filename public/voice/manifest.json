@@ -1001,6 +1001,12 @@
    "text": "I didn't remember. Not until I saw it.",
    "file": "player-b70245ba.mp3",
    "sig": "fe1b779f"
+  },
+  "e0357e45": {
+   "who": "spark",
+   "text": "This was all underwater until you pulled the plug.",
+   "file": "spark-e0357e45.mp3",
+   "sig": "65874e6a"
   }
  }
 }

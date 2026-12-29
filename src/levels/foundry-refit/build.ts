@@ -6,6 +6,8 @@ import { toolCrib } from './tool-crib';
 import { ingotGallery } from './ingot-gallery';
 import { controlRoom } from './control-room';
 import { quenchChannel } from './quench-channel';
+import { mouthFloor, mouthHole, MOUTH_FOOT, MOUTH_SPANS, quenchMouth } from './quench-mouth';
+import { THROAT } from '../shared/main-bore';
 import { loaderBay } from './casting-ports';
 import { castingSurfaces } from './casting-surfaces';
 import { collidersOnly } from '../kit/paint';
@@ -23,9 +25,10 @@ import * as L from './layout';
 import { ceiling, passage, slab, strip, walls, zone } from './shell';
 
 function approach(b: LevelBuilder) {
-  zone(b, 'channel', 'QUENCH CHANNEL', L.plan(L.channel), -2, 10, L.start, Math.PI + 0.25, ['control', 'cast', 'gallery', 'tunnel'], () => {
+  zone(b, 'channel', 'QUENCH CHANNEL', L.plan(L.channel), MOUTH_FOOT, 10, L.start, Math.PI + 0.25, ['control', 'cast', 'gallery', 'tunnel'], () => {
     collidersOnly(b, () => {
-      passage(b, L.channel, 8, -2.3, true);
+      passage(b, L.channel, (r) => L.datum(r) + 8, -3.3, true, MOUTH_SPANS);
+      slab(b, mouthFloor, L.MOUTH.y, 'floor', 0.3, [mouthHole(THROAT)]);
       blockBox(b, 'wall', [-1, 5.6, -9.69], [3, 10, -9.6]);
       for (let z = -38; z < -33.6; z += 0.4) blockBox(b, 'cover', [-2.5, 2, z], [9.5, 2.08, z + 0.1]);
       const [x, y, z] = L.pipeCollar;
@@ -33,6 +36,7 @@ function approach(b: LevelBuilder) {
       blockMesh(b, 'interactive', between([x - 0.5, y, z], [x + 0.5, y, z], 0.75), false);
     });
     quenchChannel(b);
+    quenchMouth(b);
   });
   zone(
     b,
@@ -277,7 +281,7 @@ function repair(b: LevelBuilder) {
     -2,
     ['last', 'cast', 'loader', 'lift', 'repair', 'crib', 'gallery', 'channel', 'control'],
     () => {
-      collidersOnly(b, () => passage(b, L.tunnel, 4, -6.25));
+      collidersOnly(b, () => passage(b, L.tunnel, (r) => r.y + 4, -6.25));
       dispatchTunnel(b);
     },
   );

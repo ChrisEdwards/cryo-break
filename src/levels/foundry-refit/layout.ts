@@ -77,7 +77,10 @@ export const views: [V3, V3][] = [
     [-71, 0, -112],
   ],
 ];
-export const start: V3 = [3.8, 0, -71];
+/** The pipe up from Hydroponics: the middle of its mouth, flush with the floor at the channel's lowest point. */
+export const MOUTH = { x: 4, y: -3, z: -71.25 } as const;
+/** Clear of the grate over it, facing the way on. */
+export const start: V3 = [4.5, -3, -68.9];
 export const intake: Outline = [
   [-1, -9.6],
   [3, -9.6],
@@ -170,8 +173,8 @@ function bend(path: V3[], width: (t: number) => number, alongZ = false): Rib[] {
 }
 export const channel = bend(
   [
-    [3, 0, -74],
-    [6.6, 0, -63],
+    [3, MOUTH.y, -74],
+    [6.6, MOUTH.y, -63],
     [6, -2, -57],
     [1, -2, -46],
     [6, -2, -30],
@@ -182,6 +185,10 @@ export const channel = bend(
   (t) => Math.min(11 + 3 * Math.sin(t * 9), 4 + Math.max(0, 0.9 - t) * 54),
   true,
 );
+/** Where the water stood before you drained it: one level, the whole way along. */
+export const WATERLINE = 1.5;
+/** What the roof, the rail and the lamps are hung from. It dips over the trench, and over the deep start it stays up. */
+export const datum = ({ y }: { y: number }) => (y < -2 ? -2 * y - 6 : y);
 /** The coolant pipe's shootable collar, over the first robots. */
 export const pipeCollar: V3 = [3.1, 2.5, -52];
 channel.splice(-6, 6, { left: intake[0], right: intake[1], y: 2 });
