@@ -590,3 +590,65 @@ Dark steel under eleven years of hoarfrost: feathery white crystals growing in p
 ### LB3 and LB4 · inspection dolly
 
 The [Homing Overlay array](https://upload.wikimedia.org/wikipedia/commons/5/5d/SO4_Hoe_open_Web.jpg), [LEAP](https://www.flickr.com/photos/rocbolt/49331904816/), [EKV](https://www.flickr.com/photos/rocbolt/albums/72157631456203958/) and [Brilliant Pebbles illustrations](https://sdiguy.blog/tag/brilliant-pebbles/) give the hardware a compact centre surrounded by exposed, repeating parts. Their small scale comes through in the brackets and fasteners. Use the seams and creases of [NASA’s Aquarius blanket](https://science.nasa.gov/photojournal/gold-foil-on-aquarius-reflector/) and keep the harnesses tied to the structure. LB3 governs the open side and red cover. LB4 is a rear silhouette study and incorrectly repeats the opening. FG1 gives the steelwork only. Keep the built gate width.
+
+## Second set of room targets
+
+These eight [pictures](../../reference-images/foundry-refit/) have the suffix `-v2.jpeg`. The original views stay in place. For this set use the built-in image generator with two attachments per edit, the matching clean plate first and the **live TL1 plate** second. Capture both with the same settings.
+
+```sh
+npm run -s playtest -- foundry-refit --out playtest-out/targets29 --size 1920x1080 --png -e 'globalThis.ONLY=["tl1","tl2","cr1","cr2","ig1","ig2","rl1","rl2","tn1","tn2"]' --run scripts/playtests/reference.js
+```
+
+Join the common paragraph, the room paragraph and the camera paragraph below with one newline each. These prompts stand alone. The plates govern geometry. In particular, keep the gallery rails flush, preserve the repair ladders and follow RL2 for the order of wash and welding. The raised lane appears on the left in these cameras.
+
+### Common paragraph
+
+Edit image 1 directly as one edge-to-edge 16:9 photographic environment target. Trace its architecture EXACTLY. Keep the identical floor plan, camera, FOV, perspective, wall lines, window outline and view, door openings, ramps and all grade changes. No reframing or moving walls. Replace the emptiness. Image 2 (Tool Crib) sets the minimum richness, wear and lighting only, copy none of its objects or layout. A real working foundry in space that went cold years ago, arrested mid-shift. Bone ceramic cladding, worn dark steel, sparing burnt orange paint. Cold white work light raking across surfaces, a few small warm practical lamps, bounce bright enough to read every corner. Deep focus, crisp real photographs of materials, contact shadows, sharp fasteners and cable terminations, wear precisely where hands, boots and loads touch. No cloned bays, no generic sci-fi filler. No people, blood, company names, HALCYON, years or invented words. Labels only short plain words and numbers or too small to read. No HUD or gun.
+
+### CR room paragraph
+
+CONTROL ROOM. The shift ran the pour watching the hall through the long window. At the glass a sunken-looking horseshoe of low consoles, each different, worn lever grips in slotted quadrants, a paper chart recorder with the ink trace running off the end of curling perforated paper, a row of Bakelite phones with coiled cords, a hooded furnace temperature scope. Torn vinyl chairs. Preserve the view of the frozen silver pour. Where visible, the central box becomes a big illuminated plotting table with a physical scale model casting wheel, miniature orange bridge crane and little numbered blocks standing where loads were. Along back wall a tall black mechanical flip-number pour board, pigeonholes with rolled drawings and a tea corner with dented urn, mismatched mugs and pipe drying rail. Heavy aluminized silver heat coats sag from thick hooks above boots and smoked face shields, photographed cloth, deep gravity folds, buckled stitched seams, scorched cuffs. Low overhead cable trays, ducts and hooded lamps. Worn footpath across deck.
+
+#### CR1-v2
+
+Wide view. Keep open doorway left, plotting table centred under a pool of light, glass on right. Use the full left wall for board, drawings, urn and coats. Preserve the open walk around table. Strictly digits ONLY on board (037, 214, 006) and blocks. No letters anywhere. Vary coat lengths, show drying rail.
+
+#### CR2-v2
+
+Close view. Preserve curved header and open view through glass to crane ladle and frozen silver pour left, wheel and gate. Focus on foreground instrument differences, chart trailing to floor, amber scope trace, battered phones and lever details. Coats on right wall. Table out of frame. Digits only. The entire back wall with board, tea and drawings is out of frame behind camera. NO flip board, no numbers or text anywhere. Protect every detail through the glass especially the big black steel double lift doors in orange frame at image centre. On console from left to right: levers, recorder, three black rotary phones, hooded scope. Natural heavy folds in singed silver coats and smoked visors on hooks right.
+
+### IG room paragraph
+
+INGOT GALLERY. Stockyard where steel arrives by rail, is marked, stored and sent on. Preserve open trench profile exactly. Flush embedded narrow gauge rails emerge from trench, curve along rack fronts. On storage side twin sidings meet through a real turnout with point blades, frog, throw rod and weighted switch lever, two additional low orange flatcars, one half unloaded, one empty draped with slack chains. Differentiate every sagging rack with rust-scaled billets, wire-bound bar, chalk numbered bright saw-cut round ends, offcuts, one cleared bay and one collapsed bundle. Saw bench with silver curls of swarf, floor scale, heavy disc lifting magnet suspended from trolley, checker's hut with lit window. Ladders both sides. Vary walls by bay with hung slings, bolted repair patch, duct, huge painted bay numeral. Only digits for markings. Remove glowing game pickups.
+
+#### IG1-v2
+
+Keep the full height black jamb at 54–71 percent across frame and glimpse of control room consoles and black phones to right. Fit stockyard entirely LEFT of jamb. Show switch in foreground. Keep trench cutout open and far blue light visible. The trench is a deep OPEN VOID from 23% to 43% of frame width at 60% height, curving towards the blue light. Trace both edges. Do not narrow, cover, bridge or fill it. Keep both cars entirely LEFT of trench, tight against the racks even if one is cropped by left edge. Turnout curves hard LEFT across foreground. Right lip of trench is bare walking path. Preserve clean view down trench.
+
+#### IG2-v2
+
+Trench bottom. Prioritize the exact loaded flatcar cropped lower left, uninterrupted rails climbing ramp to lit booth, rich trench walls and both ladders. Sidings and saw are above eye level, show only what this angle permits. Tangled chains, oiled tensioners, welded repairs.
+
+### RL room paragraph
+
+REPAIR LINE. Machines hang from the overhead hooks, stripped, mended, tested, sent back. Vary every overhead carrier with different hardware and suspended machine components. Along low lane edges show successive work stations: a loader's leg dismantled on a strip-down stand, oil wash with greasy mesh basket and drain, welding bay behind scorched parted curtains, hydraulic test rig with distinct pressure, stroke and load instruments, different diameters, needles and scales. Change wall treatment by station. Keep travel lane open. On raised deck only, PATTERN STORE: unmistakable giant wooden casting forms taller than a man, for the loader's hooked claw and splayed industrial foot. Layered pale timber with exposed end grain, red and black varnished edges, registration pins, ropes and chocks on cradles. One finished steel claw beside its exact wooden twin. Remove glowing pickups.
+
+#### RL1-v2
+
+Follow plate orientation absolutely. Here we look in the direction with raised ramp on image LEFT, descending low lane at right. Put pattern store above left ramp crest. Show strip-down first to right with oil wash further round bend. Preserve ladders and curve. Only text PATTERN STORE. Use both walls. On the close right wall mount a dense illuminated tool board of different giant worn spanners, chain pullers, hose reels, parts trays, rag and oily bench lamp; run a patched extraction trunk along this wall. Down the left retaining wall show the leg dismantled on a stand, wash and welding. Keep upper deck tall timber C-shaped claw beside its cast steel twin and splayed timber foot clearly lit, separate and unmistakable, set back to leave ramp open.
+
+#### RL2-v2
+
+Down in low lane. Keep left ladder and long curved LOAD TEST window on right with rig behind glass, control pedestal outside. Strip and wash and welding along left wall between ladders. Only tips of wooden patterns visible over upper left railing. Only text LOAD TEST.
+
+### TN room paragraph
+
+DISPATCH TUNNEL. Where finished work was weighed, crated and sent out. Narrow ribbed tunnel, different activity in each interval between ribs. Preserve the three flanged pipes at left, height and width, route and view ahead exactly. Rubber wheel wear, knocked corners, distinct pipe repairs, service wiring and frozen condensation. Signs ONLY "DISPATCH", "WEIGHBRIDGE", "WEATHER", "SURVEY", "RELAY" and cradle numbers. Keep centre passable.
+
+#### TN1-v2
+
+Show a flush weighbridge loaded with a strapped steel part on one side and large analog dial. Partial pine crate around machinery, loose straw, banding and short roller line along left. Clerk's wire cage with lit pigeonholes and hatch fitted between right ribs. Bend and rising ramp lit from ahead. Limit signs to WEIGHBRIDGE and cradle 07.
+
+#### TN2-v2
+
+Uphill exit ramp looking into hall. Keep ramp clear. Collapsed overhead duct torn open leaking frost, rime and icicles on left pipes. Park compact worn electric tug and coupled low trailers carrying cradles just beyond crest to side, light from ahead. Route signs on right DISPATCH, WEATHER, SURVEY, RELAY with arrows.
