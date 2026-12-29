@@ -55,7 +55,7 @@
 **When the last robot on the casting floor falls.** The marker goes to the freight door.
 - SPARK: *"That's all of them. The repair line's through that big door. Our amber card should be in there."*
 
-**As you reach the door** and its button lies crushed in a footprint. The marker moves to the orange stairs. Skipped once the cab's button is pressed.
+**As you reach the door** and its button lies crushed. The marker moves to the orange stairs. Skipped once the cab's button is pressed.
 - SPARK: *"Something big stepped on the button. There's another one up in the crane cab."*
 
 The amber card is in the pattern loft, off the repair line's high lane. Taking it drops one more crew.

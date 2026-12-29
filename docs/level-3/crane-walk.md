@@ -18,7 +18,7 @@ Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s f
 | # | Where | You | The moment |
 |---|---|---|---|
 | 1 | Casting floor, last robot down | hear SPARK, follow the marker to the freight door | |
-| 2 | Freight door, west wall | find the button post stamped flat in a huge footprint, its lamp flickering | SPARK names the crane cab. A lamp comes on over the orange stairs, across the hall |
+| 2 | Freight door, west wall | find the button post squashed flat, its lamp flickering | SPARK names the crane cab. A lamp comes on over the orange stairs, across the hall |
 | 3 | Orange stairs, south wall, +2 to +18.4 | run up two long flights | Closed in by mesh and plate, so the hall is hidden. Lamps wake one ahead of you, each with a clack |
 | 4 | Stair head | step out onto an open platform | **View 1.** The whole hall at once, 18 m below |
 | 5 | Track walk, east side, about 40 m | run the curve beside the rail | **View 2.** The hall turns under you and the crane grows. You look down into the control room you came through |
@@ -53,7 +53,7 @@ x east, z south, metres. The hall is an oval, half-axes 37 × 33, middle [-52, -
 - **The beam's deck** is open grating you really see through, not a pattern painted on a plate.
 - **The winch** fills the beam from x = -57 to -47. The bay round it stands out over the south side, where the pour is, 1.6 m wide and 10 m long.
 - **The freight door** is the opening the code calls `blue`, 4.6 m wide and 5 m high at [-89, -30]. From the cab it is 18 m away and 47° below you, so the west glass runs down to the floor and some of the floor is glass. The west truck and the brackets must not hide it.
-- **The footprint** is the Titan's own sole, 1.3 × 2.1 m, pressed into the deck. This one matters, because SPARK's line is about it. A fainter trail from the bay to this door is a small extra: a few simple marks, done last, no time spent perfecting them (Chris isn't worried about the footprints).
+- **The crushed button:** the post is squashed flat into the deck, the plate round it buckled, the lamp still flickering. No footprints anywhere: Chris doesn't want them (2026-12-29).
 
 ## The views
 
@@ -75,7 +75,7 @@ Six cameras, `CW1` to `CW6`, in [crane-plates.js](../../scripts/playtests/crane-
 | CW1 | The rail at your hands, the pour as the brightest thing, pools of light with real dark between, brown and grey tile walls | The dark cab: ours glows warm. The two trucks differ in size: ours are the same truck, mirrored |
 | CW2 | **The best of the six.** The polished rail on bolted chairs, the grating, the motor, gearbox and springs on the truck, the pipes and caged lamp on the near wall | The dark cab again |
 | CW3 | Grating you see the floor through, the roof as a deep web of icy steel, the winch in your way | The bay beside the winch bulges like a pond: ours is a straight side platform, 1.6 by 10 m |
-| CW4 | Cracked metal in the ladle, the pour as a frozen rope, hoar on the cable and rails | The boot soles on the floor, if there is a trail at all |
+| CW4 | Cracked metal in the ladle, the pour as a frozen rope, hoar on the cable and rails | The footprints on the floor (in CW1 and CW5 too) |
 | CW5 | White light fanning out across the floor, the crushed post, the drag scars, the button on its box | The plain empty walls: keep the hall's frames, pipes and lamps |
 | CW6 | Slim chipped frames, clear glass with frost only at the edges, the seat, sticks and gauge | The second mouth in the ladle's side, and the stairs hung on a bare wall: they stand in their recess |
 
@@ -85,7 +85,7 @@ Six cameras, `CW1` to `CW6`, in [crane-plates.js](../../scripts/playtests/crane-
 - **Three depths in every frame:** something at arm's length, the thing you look at, and the far wall going pale and cold behind it.
 - **Light the hall for the view from above.** A few hard white pools on the deck with real dark between them, the pour the brightest thing in the room, a rim of light on the wheel. Today's light was set for people on the floor, so check CF1 to CF6 again afterwards.
 - **Air you can see through.** Thin cold haze low over the deck and motes in the lamp beams. Never a veil over the picture (skill `volumetric-mist`).
-- **A floor worth looking down on.** Worn traffic lanes, painted ring marks round the wheel, drag scars to the freight door, frost in the still corners, the Titan's footprints.
+- **A floor worth looking down on.** Worn traffic lanes, painted ring marks round the wheel, drag scars to the freight door, frost in the still corners.
 - **The light follows you.** Work lamps wake ahead of you up the stairs, round the track and out along the beam. They are motion lamps. Caged amber ones mark the way on, as everywhere else in the level.
 - **The payoff is light.** When the door rolls up, white light from the repair line spreads across the dark floor toward the crane. It has to read from the cab without taking the controls away.
 - **Something moves:** frost sifting off the girders as you run, a chain that sways, your own lamp shadows. The pour never does.
@@ -107,7 +107,7 @@ Today: CW1 309 draws and 865,000 triangles, CW2 181 and 522,000, CW3 116 and 342
 | | |
 |---|---|
 | Layout, build | `pads[3]` and `cabPad` go. Stair recess, track walk, beam deck and winch bay get real colliders. The beam's solid block and the cab's old walls go |
-| New files | the ring and trucks, the walk, the crushed post and footprints, and the script for shutter, button, door and lamps |
+| New files | the ring and trucks, the walk, the crushed post, and the script for shutter, button, door and lamps |
 | `script.ts` | the blue door's card rule becomes `freight_open` and `freight_jammed`. Objective and marker: freight door, then orange stairs, then freight door |
 | `entry.ts` | `card_cyan` goes. The gallery's booth gets health or cells instead |
 | `story.ts`, `lines.ts` | the lines in [script.md](script.md), then retakes, then `voices.ts prune` |
