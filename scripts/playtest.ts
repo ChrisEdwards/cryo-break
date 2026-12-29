@@ -23,7 +23,8 @@ const USAGE = `usage: npm run playtest -- <level> [info] [shots[=a,b]] [walk[=a,
   walk[=names]   routes both ways, off-centre and strafing
   vault[=names]  run at a railing and jump it: is there headroom to leave the deck
   profile=names median draws and triangles, average frame time at each spot
-  compare[=codes] each reference camera's frame beside its picture in reference-images/<level>/
+  compare[=codes] each reference camera's frame beside its picture in reference-images/<level>/, one sheet of them all,
+                 and brightness (10th/50th/90th percentile) and red over blue, picture then game
   -e, --run      js in the loaded level: c=__cryo, g=game, p=playtest, V=Vector3, await shot('name')
   --size 480x270   size of each shot      --out playtest-out   where images go
   --sheet          put every shot('name') of a script into one labelled picture
@@ -51,18 +52,20 @@ for (const w of words) {
   if (!['info', 'shots', 'walk', 'vault', 'profile', 'compare'].includes(name!)) { console.error(`unknown command "${w}"\n${USAGE}`); process.exit(1); }
   commands.set(name!, list?.split(',').filter(Boolean) ?? []);
 }
-// With both, -e runs first: it sets up what the script reads.
+// With both, -e runs first, in a scope of its own: it sets up what the script reads through globalThis, and its names can't
+// clash with the script's.
 const compare = commands.get('compare');
 if (compare) opt.run ??= join(import.meta.dirname, 'playtests/reference.js');
-const setup = [compare?.length ? `globalThis.ONLY = ${JSON.stringify(compare)}` : '', opt.eval ?? ''].filter(Boolean).join(';\n');
-const code = setup && opt.run ? `${setup};\n${readFileSync(opt.run, 'utf8')}` : setup || (opt.run ? readFileSync(opt.run, 'utf8') : undefined);
-if (!commands.size && code === undefined) commands.set('info', []);
+const pieces = [compare?.length ? `globalThis.ONLY = ${JSON.stringify(compare)}; return` : '', opt.eval ?? '', opt.run ? readFileSync(opt.run, 'utf8') : ''].filter(Boolean);
+if (opt.run && /^export /m.test(pieces.at(-1)!)) { console.error(`${opt.run} is a module: import it with -e (its first lines say how)`); process.exit(1); }
+if (!commands.size && !pieces.length) commands.set('info', []);
 
 const configFile = join(ROOT, 'src/levels', level, 'playtest.json');
 const config: Config = existsSync(configFile) ? JSON.parse(readFileSync(configFile, 'utf8')) : {};
 const out = resolve(ROOT, opt.out!);
 const one = commands.get('shots')?.length === 1;
-const [width, height] = (opt.size ?? (compare ? '1280x720' : one ? '960x540' : '480x270')).split('x').map(Number) as [number, number];
+const size = Object.fromEntries((opt.size ?? (compare ? '1280x720' : one ? '960x540' : '480x270')).split('x').map((n, i) => [i ? 'height' : 'width', Number(n)])) as { width: number; height: number };
+const { width, height } = size;
 
 // a hung level must not hang the agent
 setTimeout(() => { console.error(`FAIL: gave up after ${opt.timeout}s (a frozen game loop? try a smaller command)`); process.exit(1); }, Number(opt.timeout) * 1000).unref();
@@ -90,11 +93,10 @@ async function save(page: Page, name: string, jpeg: Buffer) {
 const grab = (page: Page) => page.screenshot(opt.png ? { type: 'png' } : { type: 'jpeg', quality: 72 });
 
 /** labelled tiles in one image: one read instead of many */
-async function sheet(tiles: { name: string; jpeg: Buffer }[]) {
-  const cols = Math.min(3, Math.ceil(Math.sqrt(tiles.length)));
+async function sheet(tiles: { name: string; jpeg: Buffer }[], { width, height, cols } = { ...size, cols: Math.min(3, Math.ceil(Math.sqrt(tiles.length))) }) {
   const page = await browser.newPage({ viewport: { width: cols * width, height } });
   await page.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${cols},${width}px);background:#000">${tiles.map((t) =>
-    `<div style="position:relative;height:${height}px"><img src="data:image/jpeg;base64,${t.jpeg.toString('base64')}"><b style="position:absolute;left:0;top:0;padding:2px 6px;background:#000c;color:#0ff;font:14px monospace">${t.name.replace(/</g, '')}</b></div>`).join('')}</body>`);
+    `<div style="position:relative;height:${height}px"><img style="width:${width}px;height:${height}px" src="data:image/jpeg;base64,${t.jpeg.toString('base64')}"><b style="position:absolute;left:0;top:0;padding:2px 6px;background:#000c;color:#0ff;font:14px monospace">${t.name.replace(/</g, '')}</b></div>`).join('')}</body>`);
   const image = await page.screenshot({ type: 'jpeg', quality: 72, fullPage: true });
   await page.close();
   return image;
@@ -107,6 +109,18 @@ async function beside(name: string, jpeg: Buffer) {
   const page = await browser.newPage({ viewport: { width: width * 2 + 8, height } });
   const img = (data: Buffer) => `<img style="width:${width}px;height:${height}px;object-fit:contain" src="data:image/jpeg;base64,${data.toString('base64')}">`;
   await page.setContent(`<body style="margin:0;display:flex;gap:8px;background:#000">${img(readFileSync(picture))}${img(jpeg)}`);
+  // brightness and hue of both, so nobody has to write a histogram script again
+  const [want, have] = await page.evaluate(() => Promise.all([...document.images].map(async (image) => {
+    await image.decode();
+    const w = 320, h = 180, ctx = new OffscreenCanvas(w, h).getContext('2d')!;
+    ctx.drawImage(image, 0, 0, w, h);
+    const { data } = ctx.getImageData(0, 0, w, h), light: number[] = [];
+    let red = 0, blue = 0;
+    for (let i = 0; i < data.length; i += 4) { light.push(0.2126 * data[i]! + 0.7152 * data[i + 1]! + 0.0722 * data[i + 2]!); red += data[i]!; blue += data[i + 2]!; }
+    light.sort((a, b) => a - b);
+    return `${[0.1, 0.5, 0.9].map((q) => Math.round(light[Math.floor(q * light.length)]!)).join('/')} r/b ${(red / Math.max(blue, 1)).toFixed(2)}`;
+  })));
+  console.log(`     ${name}: picture ${want} · game ${have}`);
   const image = await page.screenshot({ type: 'jpeg', quality: 85 });
   await page.close();
   return image;
@@ -157,9 +171,13 @@ try {
     console.log(`purge active at ${state.age.toFixed(1)}s · mist ${state.width}×${state.height}`);
   }
 
-  const strip: { name: string; jpeg: Buffer }[] = [];
+  const strip: { name: string; jpeg: Buffer }[] = [], pairs: { name: string; jpeg: Buffer }[] = [];
   await page.exposeFunction('__shot', async (name: string) => {
-    if (compare) return console.log(`compare: ${await save(page, `${name}-compare`, await beside(name, await grab(page)))}`);
+    if (compare) {
+      const jpeg = await beside(name, await grab(page)), file = await save(page, `${name}-compare`, jpeg);
+      pairs.push({ name, jpeg });
+      return file;
+    }
     if (!opt.sheet) return save(page, name, await grab(page));
     strip.push({ name, jpeg: await grab(page) });
     return name;
@@ -274,18 +292,21 @@ try {
     }
   }
 
-  if (code !== undefined) {
-    const result = await page.evaluate(async (src) => {
+  if (pieces.length) {
+    const result = await page.evaluate(async (sources) => {
       const c = (window as any).__cryo, p = c.playtest, Async = Object.getPrototypeOf(async () => {}).constructor;
       const args = ['c', 'g', 'p', 'V', 'shot'];
       const shot = async (name: string) => { p.render(); return (window as any).__shot(name); };
-      let fn;
-      // a bare expression is returned as is; anything longer says `return` itself
-      try { fn = new Async(...args, `return (${src}\n)`); } catch { fn = new Async(...args, src); }
-      const value = await fn(c, c.game, p, c.game.player.pos.constructor, shot);
+      let value;
+      for (const src of sources) {
+        let fn;
+        // a bare expression is returned as is; anything longer says `return` itself
+        try { fn = new Async(...args, `return (${src}\n)`); } catch { fn = new Async(...args, `{${src}\n}`); } // a block, so its names may match the arguments
+        value = await fn(c, c.game, p, c.game.player.pos.constructor, shot);
+      }
       try { return JSON.stringify(value, (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)); }
       catch { return '(result is not serializable: return plain values)'; }
-    }, code);
+    }, pieces);
     if (result !== undefined && result.length > 1500) {
       mkdirSync(opt.out, { recursive: true });
       writeFileSync(join(opt.out, 'result.json'), result);
@@ -294,6 +315,7 @@ try {
     // a replay that hands back what it had when it failed
     const { error } = (result?.startsWith('{"error"') ? JSON.parse(result) : {}) as { error?: string };
     if (error) fail(error.slice(0, 600));
+    if (pairs.length) console.log(`compare: ${await save(page, `${pairs[0]!.name}-compare`, pairs[0]!.jpeg)}${pairs.length > 1 ? ` and ${pairs.length - 1} more like it\nsheet: ${await save(page, 'compare-sheet', await sheet(pairs, { width: 1288, height: 360, cols: 1 }))} (picture left, game right: ${pairs.map((t) => t.name).join(', ')})` : ''}`);
     if (strip.length) console.log(`sheet: ${await save(page, 'sheet', await sheet(strip))}`);
   }
 } catch (e) {

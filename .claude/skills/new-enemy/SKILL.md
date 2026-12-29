@@ -1,6 +1,6 @@
 ---
 name: new-enemy
-description: Take a Cryo-Break enemy from idea to fighting in a level, covering its brief, model, class, hit parts, frost, shatter, sounds, placement, tests, budget and docs. Use when adding a robot, or replacing a stand-in with the real one. Movement itself is in robot-animation, textures in unique-skin.
+description: Take a Cryo-Break enemy from idea to fighting in a level, covering its brief, model, class, hit parts, frost, shatter, sounds, placement, tests, budget and docs. Use when adding a robot, replacing a stand-in with the real one, or reworking an existing enemy's or boss's fight, armour, attacks or weak points. Movement itself is in robot-animation, textures in unique-skin.
 ---
 
 # Add an enemy

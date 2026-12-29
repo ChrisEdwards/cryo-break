@@ -1,6 +1,6 @@
 ---
 name: robot-animation
-description: Rig, animate, or improve the movement of game robots and mechanical creatures. Use for lifelike locomotion, weight, agility, foot planting, turning, aiming, attack tells, recoil, recovery, and diagnosing stiff, floaty, sliding or wind-up motion.
+description: Rig, animate, or improve the movement of game robots, mechanical creatures and the player's own hands. Use for first-person hands, reloads, levers, buttons and grips, and for lifelike locomotion, weight, agility, foot planting, turning, aiming, attack tells, recoil, recovery, and diagnosing stiff, floaty, sliding or wind-up motion.
 ---
 
 # Animate a machine that feels alive

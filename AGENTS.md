@@ -35,7 +35,7 @@ This is a core tenet, for the lead and for every subagent. Each job leaves the n
 - **Research first.** Before building a kind of thing (a material, a prop family, lighting, ice, foliage), look up how the best current games and three.js work do it. Don't rely on memory; techniques and APIs move.
 - **Write down what you learn, in the same change.** When something works better than what a skill says, or costs you time to discover, update that skill in `.claude/skills/`. Create one if none fits. Replace the old advice instead of adding beside it.
 - **Only proven lessons.** Record what you built and saw work (or fail) here, with the number or picture that showed it, and keep it short: every line is read by every later agent.
-- **Read before you build.** Load the skills that cover the job, and pass this rule on to any subagent you brief.
+- **Read before you build.** Load the skills that cover the job, one file per command (Codex cuts output at 10,000 tokens, and a cut skill looks complete). After a clear or a compaction, load again the ones for the job you're on. Pass this rule on to any subagent you brief.
 - **Finish by comparing, not by feeling.** Judge visual work against its reference picture from the same camera, list the gaps, close them, and look again.
 
 ### Communication Style with You
@@ -45,16 +45,18 @@ This is a core tenet, for the lead and for every subagent. Each job leaves the n
 - **Run at most 2 or 3 subagents at once** (Chris, 2026-12-22). More than that burns through the usage limit, and every agent stops mid-job and has to pick up its context again. Queue the rest, and start one when another finishes.
 - Read `CONTEXT.md` first: vocabulary and code rules.
 - Level 1's refit: `docs/level-1/rooms.md` (rooms, story facts, build plan).
-- Level 2: start at `docs/level-2/README.md`. Level 3: `docs/level-3/README.md`. Each says what to read for each job; don't read the rest.
+- Level 2: start at `docs/level-2/README.md`. Level 3: `docs/level-3/README.md`. Each says what to read for each job; don't read the rest. Level 3's job in hand: `docs/level-3/handoff.md`.
 - `docs/STORY.md` is the story's source of truth; Level 2's script is in `docs/level-2/script.md`. Past decisions and rejected ideas: `docs/DECISIONS.md`. Reusable engine systems: `docs/building-blocks.md`. `docs/STORY-BRAINSTORM.md` is not canon: use nothing from it without telling Chris.
 - Each fact has one home: change it there and link to it from elsewhere. When a decision changes, rewrite the text in place and add one line to `docs/DECISIONS.md` saying why.
 - Work lists: `TODO.md`, `docs/level-1-todo.md`, `docs/level-2/`. Items marked **[proposal]** need Chris's approval.
 - Commands: `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`.
 - Adding an enemy, or replacing a stand-in: skill `new-enemy`. For robot rigging, movement, attack animation and motion review, use the `robot-animation` skill.
-- See or test the running game: `npm run playtest` (skill `playtest`).
+- See or test the running game: `npm run playtest` (skill `playtest`). Prove a commit: `npm run check -- <level>`, once, in the foreground.
+- A worktree of your own: `npm run worktree -- <name>`. Two sessions never build in one checkout.
+- In zsh an unmatched glob stops the command: quote it (`--include='*.ts'`) or use `rg -g '*.ts'`.
 - Ice, frost, water or anything wet: skill `ice-and-water`.
 - A slow view, a stumble, or a change made for speed: skill `gpu-cost`.
-- Voice lines: skill `voice-dialogue`. Sounds waiting for Chris's ears: `npm run listen`.
+- Sound effects: skill `sfx`. Voice lines: skill `voice-dialogue`. Sounds waiting for Chris's ears: `npm run listen`.
 
 ### Done Means
 - Playable in a normal game, not only with `?dev` or `?level=`, unless the level is still a blockout. Say which.

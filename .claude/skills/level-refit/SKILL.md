@@ -1,6 +1,6 @@
 ---
 name: level-refit
-description: Run the refit of a whole level, or several rooms at once, as the lead — design direction, reference pictures, order of work, briefing room agents, reviewing and accepting rooms. Use when asked to bring a level up to the standard of the finished ones, or when coordinating agents that each finish a room. One room on its own is `room-finish`.
+description: Run the refit of a whole level, or several rooms at once, as the lead — design direction, reference pictures, order of work, briefing room agents, reviewing and accepting rooms. Use when asked to bring a level up to the standard of the finished ones, or when leading Codex or other agents through rooms, writing their briefs, or accepting a room they finished. One room on its own is `room-finish`.
 ---
 
 # Refit a level
@@ -40,7 +40,21 @@ Every rule here was paid for on Level 2 (twelve rooms) or in designing Level 1's
 - **Brief with pictures and numbers:** the plate, the reference, today's cost, the limit, and the worst faults in order. Three root causes work better than a list of twelve.
 - **After a stop,** look at each worktree, read what was not yet reviewed, and resume the agents nearest to done.
 
+## Leading Codex
+
+Long sessions cost more than the building: every step sends the whole context again. Two days of December 2026 taught these.
+
+- **One room, one session, one worktree.** Clear Codex between rooms. Its worktree is `npm run worktree -- <name>`; you merge. In a shared checkout your half-finished `sfx.ts` stopped its game booting, and its commit swallowed your edit to `build.ts`.
+- **One handoff file in the repo,** rewritten for each job: for Level 3, [handoff.md](../../../docs/level-3/handoff.md). It starts with *Skills for this job*. Rooms still to come wait in `next-rooms.md`. No history, no chain of briefs, nothing in `/tmp`. The start message is one line: "Read docs/level-3/handoff.md and do the job in it."
+- **A brief covers the work up to the next review and ends with "stop and report".** Give it round 1 and 2, not four rounds: told to report after round 2, Codex ran through all four. Never write "carry on while you wait": it dressed eight rooms in 22 minutes, most scored 3 to 5, and every shared fault had to be mended in all of them. Waiting costs next to nothing.
+- **Mend shared faults after the first room.** When it is accepted, list what is wrong in walls, frames, floors and lamps that other rooms use, and fix those before the second.
+- **Pictures in tens.** Paint two, approve them, then ten at a time with a clear between, and review one sheet per ten. One session of 54 grew to 226k of context, and the lead woke 18 times at 200k each.
+- **`npm run check -- <level>` on the commit** is the builder's proof. Run it yourself on the same commit: what passed is answered at once, and only the rest runs.
+- **Compact before any long wait,** and set the timer first. Waking after hours without it cached 351k tokens again. The timer's message says: read the handoff, load its skills.
+
 ## Review
+
+- **Load `room-finish` and the room's own skills before you look,** and write its six scores, each with a reason. No scores, no acceptance. The Repair Line was accepted with neither loaded.
 
 - **Look yourself, side by side, from the fixed cameras.** Agents score their own rooms about a point or two high: the Heart came in at 8 and was a 6. Say what you see and send it back.
 - **Judge in this order:** big shape and light, colour against the picture, density, the hero, then close-ups. A grey room with fine bolts is still a grey room.

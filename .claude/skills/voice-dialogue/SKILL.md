@@ -1,6 +1,6 @@
 ---
 name: voice-dialogue
-description: Generate, retake, and verify Cryo-Break dialogue using the established voice cast and local speech recognition. Use for added lines, wrong words or pronunciation, and voice or delivery that drifts from the character.
+description: Generate, retake, and verify Cryo-Break dialogue using the established voice cast and local speech recognition. Load before adding, rewording or recording any line, however short, and for wrong words or pronunciation, and voice or delivery that drifts from the character.
 ---
 
 # Cryo-Break dialogue
