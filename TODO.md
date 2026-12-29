@@ -77,15 +77,25 @@
   - [ ] Level 2's side, in the same change that puts the new Foundry in the campaign: most of the last climb looks forge-orange, but this Foundry is cold. Make the top and the upper half the channel's cold white, and keep the small amber lamps.
   - [ ] After that change, play the end of Level 2 into the start of Level 3 and compare both sides of the join.
 - [ ] Check Level 3's end (the freight lift) against Level 4's planned start in `docs/STORY.md`. Level 4 isn't built, so compare with the script.
+- [ ] The Quench channel needs to look more wet, and the upper parts frosting. It does't look like a room that was jsut drained of water. Also, the ice crusted rim sho0uld go across the walkway where it is at the surface lvel, just like it does on the walls.
+- [ ] Have some ice hanging much farther out so it is obvious where the water level was. There should be dripping sounds as well as it should look very wet. you could even have some parts of it where ice at the surface level still goes all the way across. (maybe instead of the bridge the spiderws jump off, its an ice bridge where it didnt' collapse.) There should also be far more ice on the ground where it all collapsed.
+- [ ] The pipe across the channel is in the way of the baskets...they would hit it. I am not sure what to do about it. Maybe have it bend and go up rather than all the way across? So its an L shape? Thoughts? 
 
 ## Room: Control Room
-- [ ] 
+- [ ] After seeing the titan, when you walk to the window, it is nowhere to be seen. I can see the titan's bay, but no titan. Maybe it should dock and hook up its connectors. That would make it very intersting if you happen to be watching. Then maybe its bay doors close...since they are closed when you enter.
+- [ ] This room is too empty. Add more character and story to it with realism. The jackets hangning on the pegs look like cartoons. This is not acceptable. Raise the quality bar!
 
 ## Room: Ingot Gallery
 - [x] Cart in the basin looks too simple and fake. Make it look real.
+- [ ] DISCUSS: The blue card is way to easy to get. We need to put it somehwhere more interesting that we need to get to. It says crane booth, but its just on the ground. 
+- [ ] I also think we need ladders up each side like we did in the other room so there is optionality.
+- [ ] The railcar at the bottom looks great, but the rails stop on each side of it. Have the rails go up and out of the bottom and arround in front of all the racks so it looks functional. Maybe have it go around both sides of the room and have an area where 2 other cars like it are stored. The storage side could have 2 parallel tracks that join into one that goes into the pit and along the front of the racks. Bonus points if they go through the tool crib and out into the casting floor and circle it in a way that the crane could have grabbed stuff off them. Maybe have one out there too if it's out of the way. Would that be believable? We can discuss if you think this needs tweaked a bit.
+- [ ] The raw materials in the racks need to be realistic. They are too clean. The ones on the rail car at the bottom look amazing. Apply similar approches at the same level of visual quality to all the materials on the racks.
+- [ ] The room also looks very empty. Adding the railcars will help, but it still looks too empty and starile. Give it life, purpose, and a story. The walls are all the same...etc. Go all out with 1000x ambition here.
 
 ## Room: Tool Crib
 - [x] The tool chests sink into the wall. The tools are all exactly the same and look too simple. I think this room is not done, so mark this done when its fixed.
+- [x] There needs to be steps and platforms to stand on right in front of the tool chests, No one stands on an angled floor. Keep the middle as a slope, but aound the edges where the tool chests are, use stairs and platforms to make standable place in front of each.
 
 ## Room: Casting Floor (first entry)
 - [x] The walls look too uniform and plain. There are skills saying how to design or finish rooms that should help in how to handle this.
@@ -93,11 +103,15 @@
 
 ## Room: Repair Line
 - [x] There is an iron border around the room with the amber keycard. You can walk through the border. It should be solid.
+- [ ] The walls are too much alike and boring.
+- [ ] Needs more stuff in this room to tell the story of it. Go all out with AAA-level detail to make this a believable room where you can see what happens here just bay looking at everything. it should be very visually interesting. I am not even sure what the elveated area on the right is for? It should be obvious.
+- [ ] There are random guages that all look identical. What are they for? Can they have realistic labels and look like they measure different things? They look generic and fake.
 
 ## Room: The Last Bay
 - [x] I am still not real happy with how the satellite looks. The thruster should have ribs on it like a real thruster, not just smooth and grey. 
 - [x] The room this satellite is in is too plain. Maybe it needs a computer terminal/station, some tool benches, testing equipment.... make it look like a test/repair lab for this thing.
 - [x] I think the dialog should start with Spark saying "What is that?" Then the player saying, "Oh my, I know this...this is one of mine!".. then continue. You can make the wording sound better if you like. But I want the player (person playing the game) to realize that this is a new memory. Engineer hasn't been holding back information...seeing this jogged his memory and its coming back now. Should it be "I know this" or "Now I remember" or what? Do your best!
+- [ ] There are strange shadows (lines the originate at a point and radiate out in 2 directions) that move when I look down and walk in the room. Very odd.
 
 ## Room: Dispatch Tunnel
 - [ ] This room looks like a placeholder, not a real artifact in the game. It is the exact same pattern repeated for the whole hallway. Make it visually interesting. It can't be monotonous. It has no purpose...give it one and model it accordingly. Put some enemies in it perhaps. Too boring.
@@ -105,6 +119,12 @@
 
 ## Room: Casting Floor (Titan fight)
 - [x] There should be a bracket and charging station for the titan back in the titan's bay. Make it look really cool!
+- [ ] DISCUSS: There are some orange stairs in the room that you cannot access. Are they for the crane? Or should tehy be removed?
+- [ ] I think the crane should rotate in the round room. There should be tracks and heavy supports holding each side up and it should be obvious that it can rotate around the room. This would mean it could rotate to the orange stairs for someone to enter it. It won't rotate in the game, but I think making it look that way adds a lot more depth to it. The tracks it rotates on would be different thatn the tracks the materials come in on that I discussed elsewhere. I could see huge wheels on these tracks with steel orange support structures riding on them...same color as the crane...very beefy...one on each side of the crane's long structure against the walls. Can't be too wide so it doesn't obstruct the room. Need to go all out on this and make it AAA-level quality.
+- [ ] The blue doors open...sliding into an open bay on the wall. Then disappears. I like the way the doors work and sound, but the opening in the wall to the right of them makes sliding doors out impractical. We eiter need to shrink the size of the bay so the dooor has a pocke to slide into, or turn it into a door that slides up instead of splitting and sliding out.
+- [ ] The crane cab needs to be more realistic. ITs a box, and you are in the coolest vantage point of the entire level, and. you can't see jack. Make it have windows like a real crane where you can look down and see what you are doing. The view should be a reward for finding the secret space. Make it worth their while! But you should not be able to shoot the titan from up here...windows should block that. That woudl not be fair. Also, but a better reward drop there. Maybe a shield?
+- [ ] Put a label ouside the lift so its obvious what is there.
 
 ## Room: Freight Lift
 - [ ] The arm animation to press the button could be more convincing. It works, but looks weak. The sound is not a slap sound, but a boop, which is not good.
+- [ ] The Freight Lift controls are pathetic. Make them look real!
