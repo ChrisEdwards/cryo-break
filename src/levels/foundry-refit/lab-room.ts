@@ -208,7 +208,7 @@ function lockers() {
   const p = new Part();
   p.add('aluminiumDark',box(1.98,.055,.13).translate(0,2.108,.216));
   p.lens(box(1.85,.013,.055).translate(0,2.077,.247),0xffead1,1.2);
-  p.lamp(.32,1.97,.77,0xffedd7,1.1,2.2);
+  p.lamp(.32,1.97,.77,0xffedd7,1.85,2.2);
   for (let k = 0; k < 5; k++) {
     const x = (k - 2) * 0.42, open = k === 3;
     p.add('castGreen', box(0.4, 1.9, 0.04, 0.004).translate(x, 1.1, -0.22)); for (const e of [-1, 1]) p.add('castGreen', box(0.012, 1.9, 0.44, 0).translate(x + e * 0.2, 1.1, 0)); for (const y of [0.15, 1.78, 2.05]) p.add('castGreen', box(0.4, 0.012, 0.44, 0).translate(x, y, 0));

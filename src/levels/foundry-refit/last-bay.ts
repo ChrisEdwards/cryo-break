@@ -236,7 +236,8 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
     p.lens(segment(4.266, 4.784, 2.764, 0.062, 0.006), 0xf7f8ff, 0.81);
     const point = (a: number, r: number, y: number): V3 => [-64 + Math.cos(a) * r, y, -117 - Math.sin(a) * r];
     glint(p, point(a + 0.01, 4.52, 2.76), point(a + arc - 0.01, 4.52, 2.76), 0xf7f6ff, 38);
-    if (j % 6 === 1) p.lamp(...point(a, 4.51, 1.61), 0xf3f7ff, 19, 14);
+    // Stop the near ring light before the locker doors. Otherwise SPARK casts a disc over the strip-lit bank.
+    if (j % 6 === 1) p.lamp(...point(a, 4.51, 1.61), 0xf3f7ff, 19, j === 19 ? 5.3 : 14);
     if (j === 15 || j === 22) {
       const [x, y, z] = point(a + arc / 2, 4.52, 2.23);
       b.lamp([x, y, z], 0xfffaf3, j === 15 ? 154 : 97, 9, {
