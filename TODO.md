@@ -111,7 +111,7 @@
 - [x] I am still not real happy with how the satellite looks. The thruster should have ribs on it like a real thruster, not just smooth and grey. 
 - [x] The room this satellite is in is too plain. Maybe it needs a computer terminal/station, some tool benches, testing equipment.... make it look like a test/repair lab for this thing.
 - [x] I think the dialog should start with Spark saying "What is that?" Then the player saying, "Oh my, I know this...this is one of mine!".. then continue. You can make the wording sound better if you like. But I want the player (person playing the game) to realize that this is a new memory. Engineer hasn't been holding back information...seeing this jogged his memory and its coming back now. Should it be "I know this" or "Now I remember" or what? Do your best!
-- [ ] There are strange shadows (lines the originate at a point and radiate out in 2 directions) that move when I look down and walk in the room. Very odd.
+- [x] There are strange shadows (lines the originate at a point and radiate out in 2 directions) that move when I look down and walk in the room. Very odd.
 
 ## Room: Dispatch Tunnel
 - [ ] This room looks like a placeholder, not a real artifact in the game. It is the exact same pattern repeated for the whole hallway. Make it visually interesting. It can't be monotonous. It has no purpose...give it one and model it accordingly. Put some enemies in it perhaps. Too boring.
