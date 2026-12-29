@@ -1,5 +1,6 @@
 # General (Not Level or Room Specific):
 - [ ] {taste=HIGH} ON-HOLD: REQUIRES DISCUSSION: Exterior reference for Aegis-9: generate a textured image of the whole station's outside with an image model (start from `docs/img/station-schematic.png` and `docs/STORY.md` Part 3), then turn it into a textured 3D model. Uses: the little model of the station in the player's quarters (Level 4), and modelling the hull levels (6 and 8). Level 6 needs: the reactor boom with its enclosed tram tube; the station's main body much wider than the boom, hiding Earth; Habitation narrower than the Foundry, so the Foundry's rim is a ridge you climb over to see Earth all at once (`docs/STORY.md`, Level 6 script).
+  - Discussed 2026-12-29: the shape is approved and the schematic redrawn, both in `docs/station.md`. That page replaces the shape described above: the cryo vault is now the widest part, and its rim is the ridge you climb over to see Earth. Left to do: the realistic picture, then the textured 3D model.
 - [ ] The Player's arms look a little small when pulling the lever on the crane in the cold storage on level 1. Make sure he looks muscular and the arms look healthy. (Some angles of approach do..some don't). May want to check other scenarios where arms are shown.
 
 # Level: 1

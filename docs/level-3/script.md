@@ -82,6 +82,19 @@ He isn't owning up to something he hid: seeing it brings the memory back (Chris)
 - Player: *"It doesn't just call Earth. It commands them. If we get it running, we can stand them down."*
 - SPARK: *"So we call Earth — and switch off the sky."*
 
+### The papers in the room
+
+Approved by Chris on 2026-12-29. Read by looking; no voice line mentions them. Not built yet. None may hint at the order, the threshold or the key (Level 4).
+
+| Where | Words | What it does |
+|---|---|---|
+| A warning on the repair bench, the easiest to read | *"Cover the sensor before you solder. It tracks the iron."* | Explains the cloth over the sensor, and shows they hunt heat before he says so |
+| Handwritten on a copy of work order 0412 | *"Why does a weather satellite need a motor this big?"* Below, in another hand: *"Don't ask. Chief Briggs."* | The cover story cracks; Briggs knew |
+| The big drawing on the drawing board, a correction in the player's own hand | *"No. Do it again. It has to see them sooner."* | Backs up *"I've had my hands inside one."* It hurts more after Level 4 |
+| Inside the open locker, a child's crayon drawing of the station | *"Come home soon."* | The player's daughter drew it. Unsigned, never explained here: [station.md](../station.md#the-crayon-drawing) |
+
+The player's handwriting must look the same wherever it appears again.
+
 No squad and no wave may start during it. Save a checkpoint when it ends, so dying to the Titan never replays it.
 
 ## 8. The Titan

@@ -1,153 +1,279 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1450" width="1000" height="1450" font-family="Helvetica, Arial, sans-serif">
-  <!-- AEGIS-9, outside, side view. Reference for the hull walk (Level 6) and the jump (Level 8). Not to scale. See docs/STORY.md Part 3. -->
-  <defs>
-    <marker id="a-amber" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffb347"/></marker>
-    <marker id="a-cyan" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5fe3f0"/></marker>
-    <marker id="a-red" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff5a4a"/></marker>
-    <marker id="a-gold" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffcc33"/></marker>
-    <pattern id="rad" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#262c36"/><path d="M5,0 V10" stroke="#3a4352" stroke-width="2"/></pattern>
-    <clipPath id="frame"><rect x="0" y="0" width="1000" height="1450"/></clipPath>
-  </defs>
-
-  <rect width="1000" height="1450" fill="#0a0d13"/>
-  <g fill="#cfd8e3" opacity="0.5">
-    <circle cx="60" cy="140" r="1"/><circle cx="160" cy="320" r="1.2"/><circle cx="90" cy="560" r="1"/><circle cx="210" cy="760" r="1"/><circle cx="130" cy="980" r="1.2"/>
-    <circle cx="880" cy="640" r="1"/><circle cx="940" cy="760" r="1.2"/><circle cx="820" cy="1090" r="1"/><circle cx="700" cy="40" r="1"/><circle cx="260" cy="40" r="1"/>
-  </g>
-
-  <text x="30" y="34" fill="#e8eef5" font-size="20" font-weight="bold">AEGIS-9 · outside, side view</text>
-  <text x="30" y="56" fill="#8a97a8" font-size="13">Reference for the hull walk (Level 6) and the jump (Level 8). Not to scale. The bottom end always faces Earth.</text>
-  <text x="30" y="74" fill="#8a97a8" font-size="13">Level numbers are game chapters in play order, not decks.</text>
-
-  <!-- ===== Earth ===== -->
-  <g clip-path="url(#frame)">
-    <circle cx="430" cy="2010" r="760" fill="#4a463e"/>
-    <path d="M430,1250 A760,760 0 0 1 1190,2010 L430,2010 Z" fill="#06070a"/>
-    <circle cx="430" cy="2010" r="760" fill="none" stroke="#6b7280" stroke-width="1.5" opacity="0.6"/>
-  </g>
-  <text x="70" y="1405" fill="#b8b0a0" font-size="14">EARTH · grey day side</text>
-  <text x="700" y="1405" fill="#7d8594" font-size="14">black night side: no lights</text>
-
-  <!-- satellites below the station -->
-  <g fill="#ff5a4a">
-    <circle cx="200" cy="1195" r="3"/><circle cx="300" cy="1175" r="3"/><circle cx="560" cy="1190" r="3"/><circle cx="650" cy="1170" r="3"/><circle cx="760" cy="1200" r="3"/><circle cx="120" cy="1210" r="3"/><circle cx="860" cy="1185" r="3"/>
-  </g>
-  <text x="30" y="1160" fill="#ff8a7a" font-size="13">AEGIS satellites, in a lower orbit, looking up</text>
-
-  <!-- ===== Reactor, at the top ===== -->
-  <rect x="200" y="105" width="185" height="50" fill="url(#rad)" stroke="#4a5566"/>
-  <rect x="475" y="105" width="185" height="50" fill="url(#rad)" stroke="#4a5566"/>
-  <rect x="390" y="88" width="80" height="84" rx="6" fill="#33261a" stroke="#ffb347" stroke-width="2"/>
-  <text x="430" y="125" fill="#ffd8a0" font-size="12" font-weight="bold" text-anchor="middle">REACTOR</text>
-  <text x="430" y="141" fill="#ffd8a0" font-size="11" text-anchor="middle">Level 5</text>
-  <text x="200" y="98" fill="#8a97a8" font-size="11">radiators (glow on infrared)</text>
-
-  <!-- boom with the tram -->
-  <line x1="423" y1="172" x2="423" y2="380" stroke="#6b7686" stroke-width="2"/>
-  <line x1="437" y1="172" x2="437" y2="380" stroke="#6b7686" stroke-width="2"/>
-  <path d="M423,172 L437,192 L423,212 L437,232 L423,252 L437,272 L423,292 L437,312 L423,332 L437,352 L423,372" fill="none" stroke="#4a5566" stroke-width="1.5"/>
-  <rect x="414" y="262" width="32" height="18" rx="3" fill="#1d2633" stroke="#ffb347"/>
-  <text x="400" y="275" fill="#8a97a8" font-size="11" text-anchor="end">tram along the boom</text>
-
-  <!-- Habitation -->
-  <rect x="340" y="380" width="180" height="120" rx="8" fill="#1a2330" stroke="#7fa6c8" stroke-width="2"/>
-  <text x="430" y="436" fill="#cfe2f3" font-size="13" font-weight="bold" text-anchor="middle">HABITATION</text>
-  <text x="430" y="453" fill="#cfe2f3" font-size="11" text-anchor="middle">Level 4 · your quarters</text>
-
-  <!-- Foundry -->
-  <rect x="330" y="510" width="200" height="140" rx="8" fill="#2a1f16" stroke="#c8823a" stroke-width="2"/>
-  <text x="430" y="575" fill="#ffd2a0" font-size="13" font-weight="bold" text-anchor="middle">FOUNDRY</text>
-  <text x="430" y="592" fill="#ffd2a0" font-size="11" text-anchor="middle">Level 3</text>
-
-  <!-- Hydroponics -->
-  <rect x="330" y="660" width="200" height="115" rx="8" fill="#14222a" stroke="#8fb3c4" stroke-width="2"/>
-  <rect x="345" y="672" width="52" height="48" fill="#4c6a78" stroke="#8fb3c4"/>
-  <rect x="404" y="672" width="52" height="48" fill="#2f7d3a" stroke="#8fe39a"/>
-  <rect x="463" y="672" width="52" height="48" fill="#4c6a78" stroke="#8fb3c4"/>
-  <text x="430" y="742" fill="#bff0c6" font-size="12" font-weight="bold" text-anchor="middle">HYDROPONICS · Level 2</text>
-  <text x="430" y="758" fill="#9fc8d4" font-size="10" text-anchor="middle">one warm green bay, hidden by frozen ones</text>
-
-  <!-- Cryo vault -->
-  <rect x="320" y="785" width="220" height="135" rx="10" fill="#10232a" stroke="#5fe3f0" stroke-width="2.5"/>
-  <g fill="#2a4a56" stroke="#5fe3f0" stroke-width="0.6">
-    <rect x="340" y="800" width="22" height="12"/><rect x="368" y="800" width="22" height="12"/><rect x="396" y="800" width="22" height="12"/><rect x="442" y="800" width="22" height="12"/><rect x="470" y="800" width="22" height="12"/><rect x="498" y="800" width="22" height="12"/>
-    <rect x="340" y="818" width="22" height="12"/><rect x="368" y="818" width="22" height="12"/><rect x="396" y="818" width="22" height="12"/><rect x="442" y="818" width="22" height="12"/><rect x="470" y="818" width="22" height="12"/><rect x="498" y="818" width="22" height="12"/>
-  </g>
-  <text x="430" y="860" fill="#cfeff5" font-size="13" font-weight="bold" text-anchor="middle">CRYO VAULT · Level 1</text>
-  <text x="430" y="877" fill="#9fc8d4" font-size="11" text-anchor="middle">HALCYON's core · 1,472 residents</text>
-  <text x="430" y="900" fill="#5fe3f0" font-size="10" text-anchor="middle">the station survives whole</text>
-
-  <!-- docking / separation ring: the station's bottom edge -->
-  <rect x="360" y="920" width="140" height="12" fill="#3a3210" stroke="#ffcc33" stroke-width="2" stroke-dasharray="6 4"/>
-
-  <!-- the gap -->
-  <line x1="300" y1="934" x2="300" y2="960" stroke="#ffcc33" stroke-width="1.5" marker-start="url(#a-gold)" marker-end="url(#a-gold)"/>
-  <text x="290" y="942" fill="#ffcc33" font-size="12" font-weight="bold" text-anchor="end">THE GAP</text>
-  <text x="290" y="958" fill="#ffcc33" font-size="11" text-anchor="end">widens as the command section pulls away</text>
-
-  <!-- Military command section: docked at the bottom, detaches as the decoy -->
-  <rect x="315" y="962" width="230" height="110" rx="4" fill="#050506" stroke="#9aa3ad" stroke-width="2"/>
-  <text x="430" y="995" fill="#f0f0f0" font-size="12" font-weight="bold" text-anchor="middle">MILITARY COMMAND SECTION</text>
-  <text x="430" y="1012" fill="#c0c6cf" font-size="11" text-anchor="middle">Level 7 · master-key vault</text>
-  <text x="430" y="1030" fill="#ff8a7a" font-size="10" text-anchor="middle">sealed from the station</text>
-  <text x="430" y="1046" fill="#ff8a7a" font-size="10" text-anchor="middle">cuts loose as the hot decoy (Level 8)</text>
-
-  <!-- transmitter dish, aimed down at the satellites -->
-  <line x1="430" y1="1072" x2="430" y2="1100" stroke="#9aa3ad" stroke-width="3"/>
-  <path d="M380,1100 Q430,1150 480,1100 Z" fill="#1d222b" stroke="#e8eef5" stroke-width="2"/>
-  <line x1="430" y1="1100" x2="430" y2="1135" stroke="#e8eef5" stroke-width="1.5"/>
-  <text x="500" y="1100" fill="#e8eef5" font-size="12">TRANSMITTER DISH</text>
-  <text x="500" y="1116" fill="#8a97a8" font-size="11">aimed down at the satellites;</text>
-  <text x="500" y="1131" fill="#8a97a8" font-size="11">SPARK steers it by hand, riding the decoy away</text>
-
-  <!-- ===== The route ===== -->
-  <!-- inside: amber dashed -->
-  <g stroke="#ffb347" stroke-width="2" stroke-dasharray="6 5" fill="none">
-    <line x1="312" y1="880" x2="312" y2="740" marker-end="url(#a-amber)"/>
-    <line x1="312" y1="700" x2="312" y2="618" marker-end="url(#a-amber)"/>
-    <line x1="505" y1="645" x2="505" y2="490" marker-end="url(#a-amber)"/>
-    <line x1="430" y1="390" x2="430" y2="180" marker-end="url(#a-amber)"/>
-  </g>
-  <text x="300" y="800" fill="#8a97a8" font-size="10" text-anchor="end">Spire Lift</text>
-  <text x="300" y="660" fill="#8a97a8" font-size="10" text-anchor="end">water riser</text>
-  <!-- the hull walk: cyan dotted, down the outside -->
-  <path d="M470,92 C520,110 500,170 470,200 C455,230 470,330 528,385 L536,505 L540,655 L548,780 L556,915 L548,956" fill="none" stroke="#5fe3f0" stroke-width="2.5" stroke-dasharray="2 6" stroke-linecap="round" marker-end="url(#a-cyan)"/>
-  <!-- the run and jump: red dotted, out across the command section and back up to the station -->
-  <path d="M545,1025 C575,1015 580,985 566,962" fill="none" stroke="#ff5a4a" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round"/>
-  <path d="M566,962 Q600,930 552,906" fill="none" stroke="#ff5a4a" stroke-width="2.5" stroke-dasharray="2 5" stroke-linecap="round" marker-end="url(#a-red)"/>
-
-  <!-- numbered markers -->
-  <g font-size="12" font-weight="bold" text-anchor="middle">
-    <circle cx="290" cy="880" r="11" fill="#ffb347"/><text x="290" y="884" fill="#1a1205">1</text>
-    <circle cx="290" cy="712" r="11" fill="#ffb347"/><text x="290" y="716" fill="#1a1205">2</text>
-    <circle cx="362" cy="620" r="11" fill="#ffb347"/><text x="362" y="624" fill="#1a1205">3</text>
-    <circle cx="372" cy="470" r="11" fill="#ffb347"/><text x="372" y="474" fill="#1a1205">4</text>
-    <circle cx="430" cy="160" r="11" fill="#ffb347"/><text x="430" y="164" fill="#1a1205">5</text>
-    <circle cx="556" cy="300" r="11" fill="#5fe3f0"/><text x="556" y="304" fill="#04161a">6</text>
-    <circle cx="300" cy="1050" r="11" fill="#e8eef5"/><text x="300" y="1054" fill="#111">7</text>
-    <circle cx="612" cy="950" r="11" fill="#ff5a4a"/><text x="612" y="954" fill="#1a0505">8</text>
-  </g>
-
-  <!-- legend -->
-  <g font-size="12">
-    <text x="700" y="110" fill="#e8eef5" font-size="14" font-weight="bold">THE ROUTE</text>
-    <text x="700" y="136" fill="#ffb347">1 Wake Cycle · cryo vault.</text>
-    <text x="716" y="152" fill="#8a97a8">Spire Lift up; HALCYON kills it.</text>
-    <text x="700" y="176" fill="#ffb347">2 Hydroponics · out of the stranded car,</text>
-    <text x="716" y="192" fill="#8a97a8">up the water riser.</text>
-    <text x="700" y="216" fill="#ffb347">3 Foundry · the freight lift up.</text>
-    <text x="700" y="240" fill="#ffb347">4 Habitation · the tram out along</text>
-    <text x="716" y="256" fill="#8a97a8">the boom.</text>
-    <text x="700" y="280" fill="#ffb347">5 Reactor · roof torn off; climb out.</text>
-    <text x="700" y="304" fill="#5fe3f0">6 Hull · walk down the outside;</text>
-    <text x="716" y="320" fill="#8a97a8">Earth rises beneath you.</text>
-    <text x="700" y="344" fill="#e8eef5">7 Command Core · the scan, the order.</text>
-    <text x="700" y="368" fill="#ff8a7a">8 The Run · the command section</text>
-    <text x="716" y="384" fill="#8a97a8">cuts loose as the hot decoy;</text>
-    <text x="716" y="400" fill="#8a97a8">jump the gap back to the station;</text>
-    <text x="716" y="416" fill="#8a97a8">watch it die from the hull.</text>
-    <line x1="700" y1="440" x2="730" y2="440" stroke="#ffb347" stroke-width="2" stroke-dasharray="6 5"/><text x="738" y="444" fill="#8a97a8">inside the station</text>
-    <line x1="700" y1="460" x2="730" y2="460" stroke="#5fe3f0" stroke-width="2.5" stroke-dasharray="2 6"/><text x="738" y="464" fill="#8a97a8">on the hull</text>
-    <line x1="700" y1="480" x2="730" y2="480" stroke="#ff5a4a" stroke-width="2.5" stroke-dasharray="2 5"/><text x="738" y="484" fill="#8a97a8">the run and the jump</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1500" width="1600" height="1500" font-family="Helvetica, Arial, sans-serif">
+<rect width="1600" height="1500" fill="#0a0e14"/>
+<circle cx="470" cy="3660" r="2350" fill="#4a463e"/><path d="M470 1310 A2350 2350 0 0 1 1500 1548 L1500 1560 L470 1560Z" fill="#06070a"/>
+<text x="40" y="1450" font-size="17" fill="#d8d0c0" font-weight="700" text-anchor="start">EARTH · grey day side</text>
+<text x="700" y="1450" font-size="17" fill="#aab2c0" font-weight="700" text-anchor="start">black night side: no lights</text>
+<circle cx="90" cy="1275" r="3.5" fill="#ff5a4a"/>
+<circle cx="230" cy="1262" r="3.5" fill="#ff5a4a"/>
+<circle cx="330" cy="1285" r="3.5" fill="#ff5a4a"/>
+<circle cx="620" cy="1270" r="3.5" fill="#ff5a4a"/>
+<circle cx="745" cy="1290" r="3.5" fill="#ff5a4a"/>
+<circle cx="880" cy="1272" r="3.5" fill="#ff5a4a"/>
+<text x="40" y="1240" font-size="15" fill="#ff9a8a" font-weight="400" text-anchor="start">AEGIS satellites, in a lower orbit, looking up</text>
+<line x1="449.6" y1="700.1" x2="490.4" y2="672.3" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="700.1" x2="449.6" y2="672.3" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="672.3" x2="490.4" y2="644.6" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="672.3" x2="449.6" y2="644.6" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="644.6" x2="490.4" y2="616.8" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="644.6" x2="449.6" y2="616.8" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="616.8" x2="490.4" y2="589.1" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="616.8" x2="449.6" y2="589.1" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="589.1" x2="490.4" y2="561.3" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="589.1" x2="449.6" y2="561.3" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="561.3" x2="490.4" y2="533.6" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="561.3" x2="449.6" y2="533.6" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="533.6" x2="490.4" y2="505.8" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="533.6" x2="449.6" y2="505.8" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="505.8" x2="490.4" y2="478.1" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="505.8" x2="449.6" y2="478.1" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="478.1" x2="490.4" y2="450.4" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="478.1" x2="449.6" y2="450.4" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="450.4" x2="490.4" y2="422.6" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="450.4" x2="449.6" y2="422.6" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="422.6" x2="490.4" y2="394.9" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="422.6" x2="449.6" y2="394.9" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="394.9" x2="490.4" y2="367.1" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="490.4" y1="394.9" x2="449.6" y2="367.1" stroke="#8b98a5" stroke-width="1.5" />
+<line x1="449.6" y1="700.1" x2="449.6" y2="356.0" stroke="#aab4be" stroke-width="2.5" />
+<line x1="490.4" y1="700.1" x2="490.4" y2="356.0" stroke="#aab4be" stroke-width="2.5" />
+<polygon points="460.8,700.1 479.2,700.1 479.2,359.7 460.8,359.7" fill="#39424c" stroke="#aab4be" stroke-width="1.2" stroke-linejoin="round"/>
+<line x1="414.5" y1="339.4" x2="314.6" y2="339.4" stroke="#aab4be" stroke-width="3.5" />
+<polygon points="391.2,426.3 393.4,426.3 393.4,341.2 391.2,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="382.7,426.3 384.9,426.3 384.9,341.2 382.7,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="374.2,426.3 376.4,426.3 376.4,341.2 374.2,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="365.7,426.3 367.9,426.3 367.9,341.2 365.7,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="357.1,426.3 359.4,426.3 359.4,341.2 357.1,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="348.6,426.3 350.9,426.3 350.9,341.2 348.6,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="340.1,426.3 342.4,426.3 342.4,341.2 340.1,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="331.6,426.3 333.8,426.3 333.8,341.2 331.6,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="323.1,426.3 325.3,426.3 325.3,341.2 323.1,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<line x1="525.5" y1="339.4" x2="625.4" y2="339.4" stroke="#aab4be" stroke-width="3.5" />
+<polygon points="546.6,426.3 548.8,426.3 548.8,341.2 546.6,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="555.1,426.3 557.3,426.3 557.3,341.2 555.1,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="563.6,426.3 565.8,426.3 565.8,341.2 563.6,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="572.1,426.3 574.3,426.3 574.3,341.2 572.1,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="580.6,426.3 582.9,426.3 582.9,341.2 580.6,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="589.1,426.3 591.4,426.3 591.4,341.2 589.1,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="597.6,426.3 599.9,426.3 599.9,341.2 597.6,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="606.2,426.3 608.4,426.3 608.4,341.2 606.2,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="614.7,426.3 616.9,426.3 616.9,341.2 614.7,341.2" fill="#2a313a" stroke="#7d8a97" stroke-width="0.8" stroke-linejoin="round"/>
+<polygon points="510.7,363.4 527.4,348.6 531.0,333.8 531.0,296.8 520.0,274.6 495.9,261.6 444.1,261.6 420.1,274.6 408.9,296.8 408.9,333.8 412.6,348.6 429.3,363.4" fill="#33261a" stroke="#ffb347" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="558.8,787.0 573.6,776.0 575.5,766.7 575.5,722.3 568.0,709.3 532.9,696.4 407.1,696.4 371.9,709.3 364.6,722.3 364.6,766.7 366.4,776.0 381.2,787.0" fill="#1f2a37" stroke="#9fc0e8" stroke-width="2.5" stroke-linejoin="round"/>
+<rect x="377.5" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="392.3" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="407.1" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="421.9" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="436.7" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="451.5" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="466.3" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="481.1" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="495.9" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="510.7" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="525.5" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="540.3" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="555.1" y="762.1" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="377.5" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="392.3" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="407.1" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="421.9" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="436.7" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="451.5" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="466.3" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="481.1" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="495.9" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="510.7" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="525.5" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="540.3" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="555.1" y="747.3" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="377.5" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="392.3" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="407.1" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="421.9" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="436.7" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="451.5" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="466.3" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="481.1" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="495.9" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="510.7" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="525.5" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="540.3" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<rect x="555.1" y="732.5" width="7" height="5" fill="#0b0f14" stroke="#7f9dc0" stroke-width=".7"/>
+<polygon points="299.8,846.2 249.8,846.2 249.8,801.9 299.8,801.9" fill="#241c16" stroke="#f0a04b" stroke-width="2" stroke-linejoin="round"/>
+<line x1="253.5" y1="800.0" x2="190.6" y2="800.0" stroke="#f2cf3f" stroke-width="4" />
+<line x1="205.4" y1="801.9" x2="205.4" y2="816.6" stroke="#aab4be" stroke-width="4" />
+<polygon points="640.2,846.2 690.1,846.2 690.1,801.9 640.2,801.9" fill="#241c16" stroke="#f0a04b" stroke-width="2" stroke-linejoin="round"/>
+<line x1="686.5" y1="800.0" x2="749.4" y2="800.0" stroke="#f2cf3f" stroke-width="4" />
+<line x1="734.5" y1="801.9" x2="734.5" y2="816.6" stroke="#aab4be" stroke-width="4" />
+<polygon points="573.6,861.0 581.0,911.0 584.7,922.1 355.3,922.1 359.0,911.0 366.4,861.0" fill="#1c2b28" stroke="#9ad6b0" stroke-width="1.5" stroke-linejoin="round"/>
+<polygon points="614.3,859.2 636.5,848.1 642.0,837.0 642.0,809.2 632.8,796.3 584.7,787.0 355.3,787.0 307.2,796.3 297.9,809.2 297.9,837.0 303.5,848.1 325.7,859.2" fill="#2a1f16" stroke="#f0a04b" stroke-width="3" stroke-linejoin="round"/>
+<ellipse cx="364.3" cy="901.8" rx="61.1" ry="33.3" fill="#7f9aa6" fill-opacity=".55" stroke="#9ad6b0" stroke-width="2"/>
+<ellipse cx="575.7" cy="901.8" rx="61.1" ry="33.3" fill="#7f9aa6" fill-opacity=".55" stroke="#9ad6b0" stroke-width="2"/>
+<circle cx="470.0" cy="901.8" r="35.1" fill="#7f9aa6" stroke="#9ad6b0" stroke-width="2"/>
+<line x1="434.9" y1="901.8" x2="505.1" y2="901.8" stroke="#24332f" stroke-width="1.3" />
+<line x1="439.6" y1="919.3" x2="500.4" y2="884.2" stroke="#24332f" stroke-width="1.3" />
+<line x1="452.4" y1="932.2" x2="487.6" y2="871.3" stroke="#24332f" stroke-width="1.3" />
+<line x1="470.0" y1="936.9" x2="470.0" y2="866.6" stroke="#24332f" stroke-width="1.3" />
+<line x1="487.6" y1="932.2" x2="452.4" y2="871.3" stroke="#24332f" stroke-width="1.3" />
+<line x1="500.4" y1="919.3" x2="439.6" y2="884.2" stroke="#24332f" stroke-width="1.3" />
+<polygon points="688.3,1007.2 729.0,999.8 753.0,981.3 756.8,970.2 756.8,951.7 749.4,938.8 725.3,929.5 599.5,922.1 340.5,922.1 214.7,929.5 190.6,938.8 183.2,951.7 183.2,970.2 186.9,981.3 211.0,999.8 251.7,1007.2" fill="#12242a" stroke="#5fe3f2" stroke-width="3" stroke-linejoin="round"/>
+<path d="M242.4 927.6 Q277.6 851.8 312.8 927.6Z" fill="#1b353d" stroke="#5fe3f2" stroke-width="2"/><rect x="265.4" y="887.0" width="24.4" height="4" fill="#e6fbff"/>
+<path d="M338.6 927.6 Q373.8 851.8 408.9 927.6Z" fill="#1b353d" stroke="#5fe3f2" stroke-width="2"/><rect x="361.6" y="887.0" width="24.4" height="4" fill="#e6fbff"/>
+<path d="M531.0 927.6 Q566.2 851.8 601.4 927.6Z" fill="#1b353d" stroke="#5fe3f2" stroke-width="2"/><rect x="554.0" y="887.0" width="24.4" height="4" fill="#e6fbff"/>
+<path d="M627.2 927.6 Q662.4 851.8 697.5 927.6Z" fill="#1b353d" stroke="#5fe3f2" stroke-width="2"/><rect x="650.2" y="887.0" width="24.4" height="4" fill="#e6fbff"/>
+<rect x="227.6" y="955.4" width="114.7" height="37.0" fill="#5fe3f2" fill-opacity=".12" stroke="#5fe3f2" stroke-width="1"/>
+<rect x="277.6" y="972.0" width="14.8" height="20.4" fill="#5fe3f2" fill-opacity=".12" stroke="#5fe3f2" stroke-width="1"/>
+<rect x="248.0" y="959.1" width="74.0" height="31.5" fill="#5fe3f2" fill-opacity=".12" stroke="#5fe3f2" stroke-width="1"/>
+<rect x="199.9" y="970.2" width="46.2" height="14.8" fill="#5fe3f2" fill-opacity=".12" stroke="#5fe3f2" stroke-width="1"/>
+<rect x="323.9" y="966.5" width="48.1" height="18.5" fill="#5fe3f2" fill-opacity=".12" stroke="#5fe3f2" stroke-width="1"/>
+<rect x="279.4" y="942.5" width="11.1" height="40.7" fill="#5fe3f2" fill-opacity=".12" stroke="#5fe3f2" stroke-width="1"/>
+<polygon points="415.6,1007.2 424.5,1007.2 424.5,1022.0 415.6,1022.0" fill="#f2cf3f" stroke="#f2cf3f" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="432.3,1007.2 441.1,1007.2 441.1,1022.0 432.3,1022.0" fill="#f2cf3f" stroke="#f2cf3f" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="448.9,1007.2 457.8,1007.2 457.8,1022.0 448.9,1022.0" fill="#f2cf3f" stroke="#f2cf3f" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="465.6,1007.2 474.4,1007.2 474.4,1022.0 465.6,1022.0" fill="#f2cf3f" stroke="#f2cf3f" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="482.2,1007.2 491.1,1007.2 491.1,1022.0 482.2,1022.0" fill="#f2cf3f" stroke="#f2cf3f" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="498.9,1007.2 507.7,1007.2 507.7,1022.0 498.9,1022.0" fill="#f2cf3f" stroke="#f2cf3f" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="515.5,1007.2 524.4,1007.2 524.4,1022.0 515.5,1022.0" fill="#f2cf3f" stroke="#f2cf3f" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="547.7,1022.0 562.5,1033.1 564.4,1044.2 564.4,1077.5 551.4,1099.7 507.0,1114.5 433.0,1114.5 388.6,1099.7 375.6,1077.5 375.6,1044.2 377.5,1033.1 392.3,1022.0" fill="#050608" stroke="#c3ccd6" stroke-width="2.5" stroke-linejoin="round"/>
+<line x1="470.0" y1="1114.5" x2="470.0" y2="1138.5" stroke="#c3ccd6" stroke-width="6" />
+<path d="M399.7 1173.7 Q470.0 1099.7 540.3 1173.7Z" fill="#c3ccd6"/>
+<line x1="470.0" y1="1140.4" x2="470.0" y2="1201.5" stroke="#c3ccd6" stroke-width="2" />
+<text x="470" y="308" font-size="13" fill="#ffd8a0" font-weight="700" text-anchor="middle">REACTOR</text>
+<text x="470" y="325" font-size="12" fill="#ffd8a0" font-weight="400" text-anchor="middle">Level 5</text>
+<text x="470" y="717" font-size="13" fill="#cfe2f3" font-weight="700" text-anchor="middle">HABITATION · Level 4</text>
+<text x="470" y="826" font-size="15" fill="#ffd2a0" font-weight="700" text-anchor="middle">FOUNDRY · Level 3</text>
+<text x="544" y="968" font-size="15" fill="#c9f7fd" font-weight="700" text-anchor="middle">CRYO VAULT · Level 1</text>
+<text x="544" y="987" font-size="12.5" fill="#c9f7fd" font-weight="400" text-anchor="middle">six wings, 1,472 residents</text>
+<text x="470" y="1061" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">COMMAND MODULE</text>
+<text x="470" y="1079" font-size="12" fill="#dfe7ee" font-weight="400" text-anchor="middle">Level 7</text>
+<text x="785" y="350" font-size="16" fill="#fff" font-weight="700" text-anchor="start">Radiators, folded shut</text>
+<text x="785" y="369" font-size="14" fill="#b9c4cf" font-weight="400" text-anchor="start">They open in Level 5 and glow on infrared</text>
+<text x="785" y="532" font-size="16" fill="#fff" font-weight="700" text-anchor="start">Boom</text>
+<text x="785" y="551" font-size="14" fill="#b9c4cf" font-weight="400" text-anchor="start">The reactor tram runs in the tube inside it</text>
+<text x="785" y="741" font-size="16" fill="#fff" font-weight="700" text-anchor="start">Windows</text>
+<text x="785" y="760" font-size="14" fill="#b9c4cf" font-weight="400" text-anchor="start">Rows on Habitation; none shows Earth</text>
+<text x="785" y="815" font-size="16" fill="#fff" font-weight="700" text-anchor="start">Two docks</text>
+<text x="785" y="834" font-size="14" fill="#b9c4cf" font-weight="400" text-anchor="start">Satellites and freight come in here</text>
+<text x="785" y="889" font-size="16" fill="#fff" font-weight="700" text-anchor="start">Hydroponics · Level 2</text>
+<text x="785" y="908" font-size="14" fill="#b9c4cf" font-weight="400" text-anchor="start">Six glasshouses, all frozen.</text>
+<text x="785" y="927" font-size="14" fill="#b9c4cf" font-weight="400" text-anchor="start">The living garden is hidden in the middle</text>
+<text x="785" y="987" font-size="16" fill="#fff" font-weight="700" text-anchor="start">Six domes, one to a wing</text>
+<text x="785" y="1006" font-size="14" fill="#b9c4cf" font-weight="400" text-anchor="start">A round window on top of each. Yours is one</text>
+<text x="785" y="1052" font-size="16" fill="#fff" font-weight="700" text-anchor="start">Seven clamps</text>
+<text x="785" y="1071" font-size="14" fill="#b9c4cf" font-weight="400" text-anchor="start">HALCYON lets go of them one by one;</text>
+<text x="785" y="1090" font-size="14" fill="#b9c4cf" font-weight="400" text-anchor="start">the gap opens here (Level 8)</text>
+<text x="785" y="1161" font-size="16" fill="#fff" font-weight="700" text-anchor="start">Transmitter dish</text>
+<text x="785" y="1180" font-size="14" fill="#b9c4cf" font-weight="400" text-anchor="start">Always faces Earth. SPARK aims it by hand</text>
+<path d="M403.4 296.8 L396.0 356.0 L442.2 430.0 L442.2 679.8 L403.4 689.0 L357.1 714.9 L357.1 777.8 L303.5 788.9 L288.7 807.4 L288.7 840.7 L314.6 866.6 L251.7 907.3 L209.1 922.1 L177.7 936.9 L172.1 970.2 L199.9 1003.5 L251.7 1016.5 L362.7 1020.1 L366.4 1047.9" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="2 8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="177.7" cy="936.9" r="9" fill="#fff"/>
+<text x="40" y="870" font-size="16" fill="#fff" font-weight="700" text-anchor="start">THE RIM</text>
+<text x="40" y="890" font-size="14" fill="#e4eaf0" font-weight="400" text-anchor="start">Climb over it and Earth</text>
+<text x="40" y="908" font-size="14" fill="#e4eaf0" font-weight="400" text-anchor="start">comes into view all at once</text>
+<line x1="118.5" y1="911.0" x2="166.6" y2="931.4" stroke="#fff" stroke-width="1.5" />
+<text x="40" y="513" font-size="16" fill="#fff" font-weight="700" text-anchor="start">Level 6: the hull walk</text>
+<text x="40" y="533" font-size="14" fill="#e4eaf0" font-weight="400" text-anchor="start">down the outside, from the</text>
+<text x="40" y="551" font-size="14" fill="#e4eaf0" font-weight="400" text-anchor="start">reactor to the command module</text>
+<line x1="33.4" y1="985.0" x2="46.3" y2="985.0" stroke="#6b7686" stroke-width="1.5" />
+<text x="52" y="989" font-size="12" fill="#8a97a8" font-weight="400" text-anchor="start">0 m</text>
+<line x1="33.4" y1="800.0" x2="46.3" y2="800.0" stroke="#6b7686" stroke-width="1.5" />
+<text x="52" y="804" font-size="12" fill="#8a97a8" font-weight="400" text-anchor="start">100 m</text>
+<line x1="33.4" y1="615.0" x2="46.3" y2="615.0" stroke="#6b7686" stroke-width="1.5" />
+<text x="52" y="619" font-size="12" fill="#8a97a8" font-weight="400" text-anchor="start">200 m</text>
+<line x1="33.4" y1="430.0" x2="46.3" y2="430.0" stroke="#6b7686" stroke-width="1.5" />
+<text x="52" y="434" font-size="12" fill="#8a97a8" font-weight="400" text-anchor="start">300 m</text>
+<text x="1360" y="112" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">Levels 1 and 2 from above</text>
+<text x="1360" y="134" font-size="13.5" fill="#9aa7b4" font-weight="400" text-anchor="middle">The rooms as built, in the coordinates they share</text>
+<circle cx="1360" cy="350" r="201.5" fill="#12181f" stroke="#5fe3f2" stroke-width="2.5"/>
+<line x1="1414.2" y1="398.6" x2="1510.1" y2="484.5" stroke="#5fe3f2" stroke-width="1" opacity=".5"/>
+<rect x="59.8" y="-26.0" width="76.7" height="52.0" rx="26.0" transform="translate(1360 350) rotate(41.9)" fill="#7f9aa6" fill-opacity=".18" stroke="#9ad6b0" stroke-width="1.2"/>
+<circle cx="1492.3" cy="377.8" r="24.7" fill="none" stroke="#5fe3f2" stroke-width="1.6"/>
+<line x1="1345.0" y1="421.2" x2="1318.6" y2="547.2" stroke="#5fe3f2" stroke-width="1" opacity=".5"/>
+<rect x="59.8" y="-26.0" width="76.7" height="52.0" rx="26.0" transform="translate(1360 350) rotate(101.9)" fill="#7f9aa6" fill-opacity=".18" stroke="#9ad6b0" stroke-width="1.2"/>
+<circle cx="1402.1" cy="478.5" r="24.7" fill="none" stroke="#5fe3f2" stroke-width="1.6"/>
+<line x1="1290.8" y1="372.7" x2="1168.5" y2="412.7" stroke="#5fe3f2" stroke-width="1" opacity=".5"/>
+<rect x="59.8" y="-26.0" width="76.7" height="52.0" rx="26.0" transform="translate(1360 350) rotate(161.9)" fill="#7f9aa6" fill-opacity=".18" stroke="#9ad6b0" stroke-width="1.2"/>
+<circle cx="1269.8" cy="450.7" r="24.7" fill="none" stroke="#5fe3f2" stroke-width="1.6"/>
+<line x1="1305.8" y1="301.4" x2="1209.9" y2="215.5" stroke="#5fe3f2" stroke-width="1" opacity=".5"/>
+<rect x="59.8" y="-26.0" width="76.7" height="52.0" rx="26.0" transform="translate(1360 350) rotate(221.9)" fill="#7f9aa6" fill-opacity=".18" stroke="#9ad6b0" stroke-width="1.2"/>
+<circle cx="1227.7" cy="322.2" r="24.7" fill="none" stroke="#5fe3f2" stroke-width="1.6"/>
+<line x1="1375.0" y1="278.8" x2="1401.4" y2="152.8" stroke="#5fe3f2" stroke-width="1" opacity=".5"/>
+<rect x="59.8" y="-26.0" width="76.7" height="52.0" rx="26.0" transform="translate(1360 350) rotate(281.9)" fill="#7f9aa6" fill-opacity=".18" stroke="#9ad6b0" stroke-width="1.2"/>
+<circle cx="1317.9" cy="221.5" r="24.7" fill="none" stroke="#5fe3f2" stroke-width="1.6"/>
+<line x1="1429.2" y1="327.3" x2="1551.5" y2="287.3" stroke="#5fe3f2" stroke-width="1" opacity=".5"/>
+<rect x="59.8" y="-26.0" width="76.7" height="52.0" rx="26.0" transform="translate(1360 350) rotate(341.9)" fill="#7f9aa6" fill-opacity=".18" stroke="#9ad6b0" stroke-width="1.2"/>
+<circle cx="1450.2" cy="249.3" r="24.7" fill="none" stroke="#5fe3f2" stroke-width="1.6"/>
+<rect x="1224.8" y="286.3" width="13.0" height="10.4" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1237.8" y="291.5" width="5.2" height="3.9" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1226.1" y="291.5" width="26.0" height="20.8" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1252.1" y="300.6" width="14.3" height="11.7" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1266.4" y="308.4" width="6.5" height="3.9" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1267.7" y="273.3" width="37.7" height="45.5" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1357.4" y="320.1" width="10.4" height="9.1" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1357.4" y="352.6" width="5.2" height="5.2" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1357.4" y="352.6" width="5.2" height="5.2" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1336.6" y="331.8" width="46.8" height="46.8" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1367.8" y="324.0" width="10.4" height="9.1" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1313.2" y="320.1" width="93.6" height="70.2" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1302.8" y="311.0" width="23.4" height="71.5" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1270.3" y="331.8" width="32.5" height="32.5" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1298.9" y="296.7" width="9.1" height="20.8" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1308.0" y="229.1" width="110.5" height="92.3" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1418.5" y="281.1" width="36.4" height="16.9" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1419.8" y="298.0" width="66.3" height="85.8" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1336.6" y="364.3" width="83.2" height="53.3" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1284.6" y="382.5" width="52.0" height="55.9" fill="#9ad6b0" fill-opacity=".2" stroke="#9ad6b0" stroke-width="1.1"/>
+<rect x="1189.7" y="396.8" width="80.6" height="32.5" fill="#5fe3f2" fill-opacity=".2" stroke="#5fe3f2" stroke-width="1.1"/>
+<rect x="1224.8" y="350.0" width="10.4" height="45.5" fill="#5fe3f2" fill-opacity=".2" stroke="#5fe3f2" stroke-width="1.1"/>
+<rect x="1204.0" y="296.7" width="52.0" height="52.0" fill="#5fe3f2" fill-opacity=".2" stroke="#5fe3f2" stroke-width="1.1"/>
+<rect x="1170.2" y="307.1" width="32.5" height="31.2" fill="#5fe3f2" fill-opacity=".2" stroke="#5fe3f2" stroke-width="1.1"/>
+<rect x="1257.3" y="305.8" width="33.8" height="33.8" fill="#5fe3f2" fill-opacity=".2" stroke="#5fe3f2" stroke-width="1.1"/>
+<rect x="1226.1" y="287.6" width="7.8" height="7.8" fill="#5fe3f2" fill-opacity=".2" stroke="#5fe3f2" stroke-width="1.1"/>
+<text x="1360" y="643" font-size="18" fill="#fff" font-weight="700" text-anchor="middle">Level 3 from above</text>
+<text x="1360" y="664" font-size="13.5" fill="#9aa7b4" font-weight="400" text-anchor="middle">Turned a quarter and centred</text>
+<circle cx="1360" cy="800" r="120.9" fill="#12181f" stroke="#f0a04b" stroke-width="2.5"/>
+<rect x="1317.1" y="696.0" width="84.5" height="23.4" fill="#f0a04b" fill-opacity=".2" stroke="#f0a04b" stroke-width="1.1"/>
+<rect x="1384.7" y="706.4" width="39.0" height="49.4" fill="#f0a04b" fill-opacity=".2" stroke="#f0a04b" stroke-width="1.1"/>
+<rect x="1423.7" y="719.4" width="26.0" height="98.8" fill="#f0a04b" fill-opacity=".2" stroke="#f0a04b" stroke-width="1.1"/>
+<rect x="1410.7" y="797.4" width="16.9" height="20.8" fill="#f0a04b" fill-opacity=".2" stroke="#f0a04b" stroke-width="1.1"/>
+<rect x="1331.4" y="735.0" width="85.8" height="96.2" fill="#f0a04b" fill-opacity=".2" stroke="#f0a04b" stroke-width="1.1"/>
+<rect x="1313.2" y="779.2" width="20.8" height="18.2" fill="#f0a04b" fill-opacity=".2" stroke="#f0a04b" stroke-width="1.1"/>
+<rect x="1308.0" y="742.8" width="29.9" height="26.0" fill="#f0a04b" fill-opacity=".2" stroke="#f0a04b" stroke-width="1.1"/>
+<rect x="1263.8" y="807.8" width="117.0" height="65.0" fill="#f0a04b" fill-opacity=".2" stroke="#f0a04b" stroke-width="1.1"/>
+<rect x="1249.5" y="784.4" width="28.6" height="28.6" fill="#f0a04b" fill-opacity=".2" stroke="#f0a04b" stroke-width="1.1"/>
+<rect x="1271.6" y="766.2" width="70.2" height="49.4" fill="#f0a04b" fill-opacity=".2" stroke="#f0a04b" stroke-width="1.1"/>
+<text x="1180" y="985" font-size="18" fill="#fff" font-weight="700" text-anchor="start">THE ROUTE</text>
+<circle cx="1192" cy="1013" r="11" fill="#ffb347"/>
+<text x="1192" y="1018" font-size="13" fill="#111" font-weight="700" text-anchor="middle">1</text>
+<text x="1212" y="1018" font-size="15" fill="#fff" font-weight="700" text-anchor="start">Wake Cycle</text>
+<text x="1335" y="1018" font-size="13.5" fill="#b9c4cf" font-weight="400" text-anchor="start">the cryo vault; the Spire Lift up</text>
+<circle cx="1192" cy="1044" r="11" fill="#ffb347"/>
+<text x="1192" y="1049" font-size="13" fill="#111" font-weight="700" text-anchor="middle">2</text>
+<text x="1212" y="1049" font-size="15" fill="#fff" font-weight="700" text-anchor="start">Hydroponics</text>
+<text x="1335" y="1049" font-size="13.5" fill="#b9c4cf" font-weight="400" text-anchor="start">up the water riser</text>
+<circle cx="1192" cy="1075" r="11" fill="#ffb347"/>
+<text x="1192" y="1080" font-size="13" fill="#111" font-weight="700" text-anchor="middle">3</text>
+<text x="1212" y="1080" font-size="15" fill="#fff" font-weight="700" text-anchor="start">Foundry</text>
+<text x="1335" y="1080" font-size="13.5" fill="#b9c4cf" font-weight="400" text-anchor="start">the freight lift up</text>
+<circle cx="1192" cy="1106" r="11" fill="#ffb347"/>
+<text x="1192" y="1111" font-size="13" fill="#111" font-weight="700" text-anchor="middle">4</text>
+<text x="1212" y="1111" font-size="15" fill="#fff" font-weight="700" text-anchor="start">Habitation</text>
+<text x="1335" y="1111" font-size="13.5" fill="#b9c4cf" font-weight="400" text-anchor="start">the tram out along the boom</text>
+<circle cx="1192" cy="1137" r="11" fill="#ffb347"/>
+<text x="1192" y="1142" font-size="13" fill="#111" font-weight="700" text-anchor="middle">5</text>
+<text x="1212" y="1142" font-size="15" fill="#fff" font-weight="700" text-anchor="start">Reactor</text>
+<text x="1335" y="1142" font-size="13.5" fill="#b9c4cf" font-weight="400" text-anchor="start">roof torn off; climb out</text>
+<circle cx="1192" cy="1168" r="11" fill="#ffb347"/>
+<text x="1192" y="1173" font-size="13" fill="#111" font-weight="700" text-anchor="middle">6</text>
+<text x="1212" y="1173" font-size="15" fill="#fff" font-weight="700" text-anchor="start">Hull</text>
+<text x="1335" y="1173" font-size="13.5" fill="#b9c4cf" font-weight="400" text-anchor="start">down the outside; over the vault’s rim</text>
+<circle cx="1192" cy="1199" r="11" fill="#ffb347"/>
+<text x="1192" y="1204" font-size="13" fill="#111" font-weight="700" text-anchor="middle">7</text>
+<text x="1212" y="1204" font-size="15" fill="#fff" font-weight="700" text-anchor="start">Command Core</text>
+<text x="1335" y="1204" font-size="13.5" fill="#b9c4cf" font-weight="400" text-anchor="start">the scan, the order</text>
+<circle cx="1192" cy="1230" r="11" fill="#ffb347"/>
+<text x="1192" y="1235" font-size="13" fill="#111" font-weight="700" text-anchor="middle">8</text>
+<text x="1212" y="1235" font-size="15" fill="#fff" font-weight="700" text-anchor="start">The Run</text>
+<text x="1335" y="1235" font-size="13.5" fill="#b9c4cf" font-weight="400" text-anchor="start">jump the gap back to the station</text>
+<text x="40" y="50" font-size="30" fill="#fff" font-weight="700" text-anchor="start">Aegis-9 from outside</text>
+<text x="40" y="78" font-size="15" fill="#9aa7b4" font-weight="400" text-anchor="start">Reference for Levels 4, 6 and 8, to scale. The bottom end always faces Earth. Facts and sizes: docs/station.md</text>
+<text x="40" y="99" font-size="15" fill="#9aa7b4" font-weight="400" text-anchor="start">Rooms drawn in thin lines are built. Level numbers are chapters in play order, not decks.</text>
 </svg>

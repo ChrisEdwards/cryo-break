@@ -53,10 +53,10 @@ The player learns this in pieces. This is the whole picture, in order.
 - **The only way into the military half is outside, across the hull [locked].** It's sealed from the civilian side, and with every key expired there's no way through from inside. You climb out through the reactor room's torn-off roof, walk down the hull, and re-enter the military side (Levels 6–7).
 
 ### Station layout **[locked]**
-Reference drawing: [`img/station-schematic.svg`](img/station-schematic.svg).
+**Shape, sizes, pictures and what each level needs from the outside: [station.md](station.md).** Schematic, to scale: [`img/station-schematic.svg`](img/station-schematic.svg).
 
-A long stack whose bottom end always faces Earth.
-- **Bottom, facing Earth:** the **military command section**, docked to the station, its transmitter dish pointing down at the satellites, which orbit below the station. The **cryo vault** is right above it.
+A great wheel with a tower on it, the same all the way round. Its bottom end always faces Earth. (Chris, 2026-12-29; before that, a plain stack.)
+- **Bottom, facing Earth:** the **military command section**, docked to the station, its transmitter dish pointing down at the satellites, which orbit below the station. The **cryo vault** is right above it, and is the widest part of the station all the way round: six wings, of which Level 1 is one.
 - **Going up:** Hydroponics, the Foundry, Habitation.
 - **Top, as far from the sleepers as possible:** the **reactor**, out at the end of a long boom with its radiators. Real designs keep a reactor as far from people as they can.
 - **So the campaign climbs, then comes back down the outside:** Levels 1–5 go up from the vault to the reactor. In Level 6 you walk back *down* the outside of the hull, and Earth rises bigger beneath you as you near the Earth-facing end, to the command section below the vault where you woke. In Level 8 you jump from the departing command section back onto the station. The journey is a loop: you end where you woke.
@@ -284,7 +284,7 @@ The goal until the hull is **both**: call Earth, and (from Level 3) stand the sa
 | 5 | Reactor | Off the tram | Charge the transmitter's batteries | **The race, cut short at 52%** | Out through the torn-off roof |
 | 6 | Hull | Through the roof | Walk down the outside to the command section | **Earth is dead** | Into the military half |
 
-Route chain (lift killed → riser → freight lift → tram) **[locked]**; Chris: "yes. makes sense." Where the decks are: Part 3 (proposed).
+Route chain (lift killed → riser → freight lift → tram) **[locked]**; Chris: "yes. makes sense." Where the decks are: Part 3 and [station.md](station.md).
 
 ### Level 2 — Hydroponics: the confession **[locked]**
 **The script is in [`level-2/script.md`](level-2/script.md),** the source of truth for this level's story and every line in it. The rooms, robots and build plan are beside it: start at [`level-2/README.md`](level-2/README.md).
@@ -302,6 +302,7 @@ What later levels build on:
 What later levels build on:
 - **The satellites are his.** They are AEGIS, he built them to stop missiles, and they killed the 712. That it was also his *order* waits for Level 4.
 - **The transmitter commands them,** which is why Chief Briggs wanted him there. From here the goal is both: call Earth, and stand them down.
+- **Four papers in the satellite's room** deepen it for players who look closely (words: [level-3/script.md](level-3/script.md#the-papers-in-the-room)). One is an unsigned crayon drawing by the player's own daughter, which only makes sense in Level 4.
 - **The Foundry serviced the satellites** under the civilian cover, like the real spy satellites flown under a civilian science programme (Part 3).
 - **You fight and beat the Titan here** (decision 225), not in Level 5.
 - **You carry a cold weapon,** the quench gun. Every player has it: the Tool Crib is on the only way through.
@@ -320,7 +321,7 @@ The player's level: the emotional peak, and the one place they say more than a l
 **1. Arrival: HALCYON escalates.** The freight lift rises into Habitation; doors slam shut down the corridors.
 - HALCYON: ***"I have sealed Habitation, Engineer. You may go home. You may not go further."*** (She knows you lived here.)
 
-**2. Your quarters,** reached by fighting through. Objects tell it, not text: a child's bunk with a little model of the station hanging over it (see `TODO.md`: the exterior reference model); suits on hooks by the door, some of them small.
+**2. Your quarters,** reached by fighting through. Objects tell it, not text: a child's bunk with a little model of the station hanging over it (its shape: [station.md](station.md); it matches the unsigned crayon drawing in Level 3's last bay, so the player works out whose locker that was); suits on hooks by the door, some of them small.
 - Player: *"…This is mine. We lived here."*
 - Player: *"Where are they?"*
 - At the child's bunk, the first memory of them: *"…She never stayed in it. Every night she'd climb in with us. Ice-cold feet."* Annoying then, aching now; in a game about cold, the warmth of a child. (Chris: something annoying in everyday life, tenderly remembered.)
@@ -430,7 +431,7 @@ Written 2026-12-09. The furnace hall's built sequence (three locks, then the con
 - **Order of the scene [locked]:** despair, then hope, then the plan. Written out in the Level 6 script below.
 
 #### Level 6 script: the focus scene **[locked unless marked]**
-**The route [locked; Chris's design]:** the fight starts along the boom's tram tube, where the station's much wider body below hides Earth; it continues onto Habitation's hull, where the patch-in and HALCYON's turn happen. The Foundry below is wider than Habitation, so its rim stands up ahead like a ridge. **Climbing over the rim brings Earth into view all at once** and triggers the guided moment. Needs the station's exterior model first (`TODO.md`).
+**The route [locked; Chris's design]:** the fight starts along the boom's tram tube, with Earth kept out of sight (how is **[open]**: [station.md](station.md)); it continues onto Habitation's hull, where the patch-in and HALCYON's turn happen. Below that lie the Foundry, then Hydroponics, then the roof of the cryo vault, the widest part of the station, whose rim stands up ahead like a ridge. **Climbing over the vault's rim brings Earth into view all at once** and triggers the guided moment, so you learn Earth is dead while standing on top of the sleepers (Chris, 2026-12-29; it was the Foundry's rim). Needs the station's exterior model first (`TODO.md`).
 
 **In dialogue the command section is *the command module* [locked]:** a real space-station word for something that docks and undocks. Not *ship*, which suggests it can fly away.
 
