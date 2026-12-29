@@ -2,7 +2,7 @@
 import { Part, hash } from './paint';
 import { bend, box, Faces, plate, rib, turn, type V2 } from './shape';
 import { hexBolt, stud } from './panels';
-import { spans } from './run';
+import { spans, type Run } from './run';
 import type { WallStyle } from './walls';
 import { cableTray } from './pipes';
 
@@ -102,9 +102,18 @@ function lining(p: Part, left: number, right: number, bottom: number, top: numbe
   for (const [name, skin] of Object.entries(skins)) if (!skin.empty) p.add(name as keyof typeof skins, skin.build());
 }
 
+/** Where along a run its hull frames stand. The last one is left to the next run at a corner, and none stands in a doorway. */
+export function frameStations(run: Pick<Run, 'length' | 'turn' | 'gaps'>, pitch = 4) {
+  const n = Math.max(1, Math.round(run.length / pitch)), step = run.length / n;
+  return Array.from({ length: n + 1 }, (_, i) => i * step)
+    .filter((x, i) => (i < n || !run.turn[1]) && !run.gaps.some(g => g.from < x + 0.23 && g.to > x - 0.23));
+}
+/** A frame's upright, as deep as its web and as wide as its flanges, off the wall's face. */
+export const FRAME_POST = { width: 0.3, from: 0.08, to: 0.58 };
+
 export function foundryWall(heat: Heat | ((edge: number, bay: number) => Heat), options: { frames?: boolean; block?: number } = {}): Partial<WallStyle> {
   return { pitch: 4, haunch: 1.5, buildRun(b, run, style, o) {
-    const n = Math.max(1, Math.round(run.length / style.pitch)), step = run.length / n;
+    const n = Math.max(1, Math.round(run.length / style.pitch)), step = run.length / n, posts = frameStations(run, style.pitch);
     const height = (x: number) => {
       const [a,,c] = run.at(x, 0, 0);
       return typeof o.roof === 'number' ? o.roof : o.roof(a,c);
@@ -117,8 +126,8 @@ export function foundryWall(heat: Heat | ((edge: number, bay: number) => Heat), 
         for (const s of spans(step, o.floor, roof, gaps)) lining(p, x + s.x0, x + s.x1, s.y0, s.y1, o.floor, roof,
           typeof heat === 'function' ? heat(run.edge, i) : heat, (o.seed ?? 0) + run.edge * 11, options.block ?? 0.6);
       }
-      if (options.frames !== false && (i < n || !run.turn[1]) && !run.gaps.some(g => g.from < x + 0.23 && g.to > x - 0.23))
-        p.merge(hullFrame(height(x) - o.floor, style.haunch, style.haunch, 1, true), x, o.floor, 0.08);
+      if (options.frames !== false && posts.includes(x))
+        p.merge(hullFrame(height(x) - o.floor, style.haunch, style.haunch, 1, true), x, o.floor, FRAME_POST.from);
       p.place(b, run.matrix);
     }
   } };

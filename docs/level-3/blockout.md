@@ -76,7 +76,7 @@ Facts the next unit needs and can't quickly find in the code. Keep it short, and
 
 - All 31 lines recorded. The three heat lines wait for squads. The two shared HALCYON warnings also complete their entries in the global pool.
 - `story.ts` owns the scenes and `staging.ts` the moving blockout pieces. `loader_seen` settles the window. `bay_clear` opens dispatch and saves the bay checkpoint only on finishing or skipping inspection. On the lift the counterweight descends past the car before the fade to the report.
-- Replay `scripts/playtests/foundry-story.js --hud --sheet` for all three or set `globalThis.skipFoundry=true`. At subtitle reading speed the scenes ran 26, 58 and 15 s. The tunnel shadow follows the last three ramp panels. The Bulwark waits 7.2 m from the nearest point on the loader path. Judge the warning and the whispered line by ear in play.
+- Replay `scripts/playtests/foundry-story.js --hud --sheet` for all three or set `globalThis.skipFoundry=true`. At subtitle reading speed the scenes ran 26, 58 and 15 s. The Bulwark waits 7.2 m from the nearest point on the loader path. Judge the warning and the whispered line by ear in play.
 
 ### Unit 7
 

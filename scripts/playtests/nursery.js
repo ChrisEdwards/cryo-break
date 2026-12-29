@@ -9,7 +9,8 @@ const check = (ok, message) => { if (!ok) throw new Error(`${message} ${JSON.str
 const until = (test, seconds, opts) => { for (let t = 0; t < seconds && !test(); t += 1 / 60) p.step(1 / 60, opts); return test(); };
 // No voices: every line lasts its reading time.
 const { sink } = g.dialogue, { start, end } = sink;
-sink.start = (line) => { start(line); lines.push({ text: line.text, cut: null }); return false; };
+sink.start = (line) => { start(line); lines.push({ text: line.text, cut: null, seen: line.text.startsWith('Pollinators.') ? onScreen() : undefined }); return false; };
+const onScreen = () => g.enemies.some((e) => e.type === 'pollinator' && !e.dead && e.sightPoints().some((at) => { const s = at.clone().project(g.camera); return s.z < 1 && Math.abs(s.x) < 1 && Math.abs(s.y) < 1; }));
 sink.end = (line, cut) => { end(line, cut); const heard = lines.findLast((l) => l.text === line.text); if (heard) heard.cut = cut; };
 const face = (at) => { const e = player.eye(); player.yaw = Math.atan2(e.x - at.x, e.z - at.z); player.pitch = Math.atan2(at.y - e.y, Math.hypot(e.x - at.x, e.z - at.z)); };
 const shoot = (at, done, seconds = 4) => { for (let t = 0; t < seconds && !done(); t += 1 / 60) { face(at()); p.step(1 / 60, { fire: true }); } return done(); };
@@ -55,7 +56,10 @@ check(cleared < entered - 0.15, `Three cold kills should bring the meter well do
 const swarm = g.enemies.find((e) => e.type === 'pollinator' && !e.dead && e.home.distanceTo(new V(...NL.NURSERY_ROOST[4])) < 2);
 check(swarm?.roosting && !g.flags.has(N.NURSERY_CLEAR), 'The pollinators should still be asleep.');
 check(until(() => !swarm.roosting, 9), 'The pollinators never woke.');
-check(lines.at(-1).text.startsWith('Pollinators.'), 'SPARK should name the pollinators before they lift off.');
+const named = () => lines.filter((l) => l.text.startsWith('Pollinators.'));
+check(!named().length || named()[0].seen, 'SPARK named the pollinators before the player had seen them.');
+check(until(() => { face(swarm.chest); return named().length; }, 8), 'SPARK never named the pollinators, with the player looking at them.');
+check(named()[0].seen, 'SPARK named the pollinators out of view.');
 p.step(1.5);
 check(g.objectiveText() === 'Destroy the pollinators.', g.objectiveText());
 check(shoot(() => swarm.chest, () => swarm.dead, 25), 'The pollinators cannot be shot down.');

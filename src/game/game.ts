@@ -41,6 +41,7 @@ import { LevelBuilder, doorZones, insidePoly, zoneFor, type DoorDef, type Openin
 import type { LevelDef, LevelScript, Loadout } from '../levels/types';
 import { Dialogue, type LineOpts, type Speaker } from './dialogue';
 import { Guide, type GuideOpts, type GuideHandle, type GuideLine } from './guided';
+import { doorSound } from './door-sound';
 import { Restraint } from './control';
 import { walkingInto } from './door-intent';
 import { StationHeat } from './heat';
@@ -410,6 +411,8 @@ export class Game {
   sealed = new Set<string>();
   /** doors HALCYON holds open for a squad coming through (heat-director.ts), whoever is near */
   doorHolds = new Set<string>();
+  /** doors a level's script keeps shut behind the player, whatever opened them. A squad's hold wins. */
+  doorShuts = new Set<string>();
   seal(ids: string[]) { for (const id of ids) this.sealed.add(id); }
   unseal(ids: string[] = [...this.sealed]) { for (const id of ids) this.sealed.delete(id); }
   doorAllowed(d: Door) {
@@ -1264,12 +1267,12 @@ export class Game {
     for (const d of this.doors) {
       const near = eye.distanceTo(d.base) < 4.6;
       const allowed = this.doorAllowed(d);
-      const requested = this.doorHolds.has(d.def.id) || (d.def.openOn ? this.flags.has(d.def.openOn) : near);
+      const requested = this.doorHolds.has(d.def.id) || (!this.doorShuts.has(d.def.id) && (d.def.openOn ? this.flags.has(d.def.openOn) : near));
       const want = requested && allowed ? 1 : 0;
       const prev = d.open;
       if (this.sealed.has(d.def.id) && d.open > 0) this.dropBulkhead(d, dt);
       else d.open += Math.sign(want - d.open) * Math.min(Math.abs(want - d.open), dt * (d.def.hatch ? 1 / d.def.hatch.seconds : 2.6));
-      if (prev === 0 && d.open > 0) audio.play('door_open', { pos: d.base });
+      if (!this.sealed.has(d.def.id)) doorSound(prev, d.open, d.base, d.def.hatch ? 'hatch' : 'leaf');
       if (near && !allowed && this.time.now - d.warned > 2.5 && !p.dead
         && walkingInto({ pos: d.base, size: d.def.size, axis: d.def.axis }, { feet: p.pos, eye, wish: p.wish, facing: p.forward() })) {
         const why = this.doorRefusal(d);

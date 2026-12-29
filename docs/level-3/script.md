@@ -60,9 +60,15 @@ The amber card is in the pattern loft, off the repair line's high lane. Taking i
 
 **One skippable guided moment,** in the last bay, behind the amber door. A satellite in a cradle, half taken apart: foil, folded solar panels, a dish, a small rocket motor, and a flat square sensor window under a cloth. No eye (Chris: "creepy"). A clipboard on the cradle and a terminal on a trolley show the same plain work order, 0412: *Weather satellite. Returned for service* (the civilian cover; the dialogue carries the reveal, not the paper). No big sign (Chris: "unrealistic"). The room's sound thins as you get close.
 
+He isn't owning up to something he hid: seeing it brings the memory back (Chris). The sound drops away for a beat after *"Wait,"* as it does for his first memory, in the garden.
+
+- SPARK: *"Engineer… what is that?"*
+- Player: *"I don't… Wait. I know this. I've had my hands inside one."*
 - Player: *"…That's one of mine."*
 - SPARK: *"One of your what?"*
 - Player: *"AEGIS. Satellites, built to stop missiles. They see the heat of a launch, and they ram it. I built them. All of them."*
+- SPARK: *"You never told me."*
+- Player: *"I didn't remember. Not until I saw it."*
 - SPARK: *"The things out there are… yours?"*
 - Player: *"They were Earth's shield."*
 - SPARK: *"But we're not a missile."*
@@ -77,7 +83,7 @@ No squad and no wave may start during it. Save a checkpoint when it ends, so dyi
 
 ## 8. The Titan
 
-**As you come out of the tunnel.** Its footsteps have been overhead, and its shadow is across the mouth. It steps out of its bay, between you and the gate, which stays locked until it falls.
+**As you come out of the tunnel.** Its footsteps have been overhead. It steps out of its bay, between you and the gate, which stays locked until it falls.
 - HALCYON: *"That is far enough, Engineer."* Its pale optics turn amber.
 - SPARK: *"…It noticed us."*
 

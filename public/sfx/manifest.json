@@ -240,15 +240,6 @@
    "gain": 0.6,
    "sig": "5f41d76f"
   },
-  "door_open": {
-   "files": [
-    "door_open-1.mp3",
-    "door_open-2.mp3",
-    "door_open-3.mp3"
-   ],
-   "gain": 0.7,
-   "sig": "2458bcb4"
-  },
   "jump": {
    "files": [
     "jump-1.mp3",
@@ -1043,6 +1034,44 @@
    ],
    "gain": 1,
    "sig": "5c9d429c"
+  },
+  "door_stop": {
+   "files": [
+    "door_stop-1.mp3",
+    "door_stop-2.mp3",
+    "door_stop-3.mp3"
+   ],
+   "gain": 0.85,
+   "sig": "4d0fc8ed"
+  },
+  "door_slide": {
+   "files": [
+    "door_slide-1.mp3",
+    "door_slide-2.mp3",
+    "door_slide-3.mp3"
+   ],
+   "gain": 0.8,
+   "sig": "837f11ca"
+  },
+  "door_unlock": {
+   "files": [
+    "door_unlock-1.mp3",
+    "door_unlock-2.mp3",
+    "door_unlock-3.mp3",
+    "door_unlock-4.mp3"
+   ],
+   "gain": 0.95,
+   "sig": "406716ad"
+  },
+  "door_shut": {
+   "files": [
+    "door_shut-1.mp3",
+    "door_shut-2.mp3",
+    "door_shut-3.mp3",
+    "door_shut-4.mp3"
+   ],
+   "gain": 1,
+   "sig": "d4402179"
   }
  },
  "loops": {

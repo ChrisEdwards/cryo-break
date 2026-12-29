@@ -33,10 +33,15 @@ export const lines = {
   amber: [
     { who: 'spark', text: "That's it. That's the key to the freight lift." },
   ],
+  // He isn't owning up to something he hid: seeing it brings the memory back, and he says so.
   satellite: [
-    { who: 'player', text: "…That's one of mine." },
+    { who: 'spark', text: "Engineer… what is that?" },
+    { who: 'player', text: "I don't… Wait. I know this. I've had my hands inside one.", pause: 0.9 },
+    { who: 'player', text: "…That's one of mine.", pause: 0.4 },
     { who: 'spark', text: "One of your what?" },
     { who: 'player', text: "AEGIS. Satellites, built to stop missiles. They see the heat of a launch, and they ram it. I built them. All of them." },
+    { who: 'spark', text: "You never told me." },
+    { who: 'player', text: "I didn't remember. Not until I saw it.", pause: 0.5 },
     { who: 'spark', text: "The things out there are… yours?" },
     { who: 'player', text: "They were Earth's shield." },
     { who: 'spark', text: "But we're not a missile." },

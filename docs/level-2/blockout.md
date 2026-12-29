@@ -101,7 +101,7 @@ Tower bridge (+5) → coaming (+5.31) → garden hatch → airlock (+5) → the 
 
 - **The return, stronghold (5).** The second valve stages it while the hall is out of sight: the rink, the runoff, the frost and 12 robots. It locks 6.5 m inside either deck door, or on the first shot from the doorstep. The order the robots join in is `RETURN_POSTS` (`tower-layout.ts`) and `T.towerReturn.joins`: a Harvester, two clumps of Pollinators and a Crawler; the same again, with the clumps rising from under the north deck; then four Crawlers from the alcove off the channel.
 - **Start it without the valves:** stand on the tending deck and run `__cryo.emit('tower-hall-return')`. It leaves the same state as a real run, with the pump and coil fights unfought. `scripts/playtests/tower-return.js` enters by each door, dies, restarts and wins.
-- **The garden door.** `GARDEN_OPEN` opens `GARDEN_DOOR`, and it never shuts. `GARDEN_STEP` is the checkpoint outside.
+- **The garden door.** `GARDEN_OPEN` opens `GARDEN_DOOR`. It comes down behind you once you are clear of it (`closeBehind` in `heart-script.ts`) and opens for anyone on the hall's side. `GARDEN_STEP` is the checkpoint outside.
 - **Budget.** In six scripted fights the hall peaked at 280 to 291 draw calls and 1.47 to 1.49 M triangles. The empty hall is 1.36 M of that. The last four Crawlers wait for the room to thin out, which keeps it there. Add nothing to the hall without measuring again.
 - **Robots follow the line of the leg they are on** (`ground-navigation.ts`), on both visits and in every ring room. Add a leg for any pocket a player can reach. `tests/robot-routes.test.ts` checks each leg, then sends crawlers along the routes.
 

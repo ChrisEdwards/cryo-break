@@ -1,6 +1,6 @@
 import { orbital } from './orbital';
 import { station, heading, terminal, screenYaw } from './inspection-layout';
-import { FREIGHT, loaderRoute, tunnel } from './layout';
+import { FREIGHT, loaderRoute } from './layout';
 import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
@@ -183,51 +183,5 @@ export function freight(g: Game) {
   return (height: number) => {
     deck.position.y = height - 0.16;
     weight.position.y = 19 - height;
-  };
-}
-
-// Project a single soft silhouette onto the last three panels of the rising passage.
-// Match the ribbon's actual triangles, including the skewed chord at the mouth.
-export function warning(g: Game) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 768;
-  const ctx = canvas.getContext('2d')!;
-  ctx.filter = 'blur(9px)';
-  ctx.fillStyle = '#030710';
-  ctx.fill(
-    new Path2D(
-      'M205 70 L220 42 H292 L307 70 V120 L415 158 L441 305 L425 321 L460 431 L408 475 L371 393 L355 284 L333 338 L346 434 L381 526 L372 685 L400 742 H289 L276 548 L256 465 L232 531 L214 716 H108 L141 653 L128 522 L174 422 L180 338 L154 273 L133 399 L86 493 L44 434 L81 312 L67 292 L100 152 L205 120 Z',
-    ),
-  );
-  const vertices: number[] = [],
-    uv: number[] = [],
-    indices: number[] = [];
-  const end = tunnel.slice(-4);
-  end.forEach(({ left, right, y }, i) => {
-    for (const [x, z] of [left, right]) vertices.push(x, y + 0.024, z);
-    const v = 1 - i / (end.length - 1);
-    uv.push(0, v, 1, v);
-    const n = 2 * i;
-    if (i) indices.push(n - 2, n, n + 1, n - 2, n + 1, n - 1);
-  });
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(indices);
-  const cast = new THREE.Mesh(
-    geo,
-    new THREE.MeshBasicMaterial({
-      map: new THREE.CanvasTexture(canvas),
-      transparent: true,
-      opacity: 0.74,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    }),
-  );
-  g.scene.add(cast);
-  cast.visible = false;
-  return (show: boolean) => {
-    cast.visible = show;
   };
 }

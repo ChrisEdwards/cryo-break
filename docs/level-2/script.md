@@ -55,7 +55,7 @@ In play order. **Each line's trigger is in bold.**
 - **The nursery,** as crawlers go down *(recorded, live)*. SPARK answers what you did, once for each way (decisions 210, 252):
   - Shattered while frozen: *"Frozen, then shattered. Do them all like that."*
   - Any other way: *"That one ran us hot. Freeze them first, then shatter them."*
-- **The last crawler is down and the seed trays stir** *(recorded, live)*. SPARK: *"Pollinators. They swarm. Keep moving."* They lift off about a second into it, and wait for him if he is still talking.
+- **The first time you see the Pollinators,** asleep on the seed trays or already in the air, and never before (Chris) *(recorded, live)*. SPARK: *"Pollinators. They swarm. Keep moving."* A crawler that is after you comes first. They wake when the last crawler falls; if you are looking at them, they lift off about a second into his line.
 - **The Tower Hall, the Harvester's first swing** *(recorded, live)*. As you walk out from under the deck it swings along the front row of towers toward you. SPARK: *"Harvester. It climbs the towers. Look up."* It notices you about 2.6 s after he starts, or at once if you shoot or run in.
 - **The first time you pass the heat threshold,** wherever that is, but never before the Harvester's entrance. HALCYON: *"You are running hot, Engineer. I am sending help."* Her squad lines rotate after that (below).
 - **The pipe scene, a beat after the Tower Hall's last robot falls,** wherever you are *(recorded, live)*. One skippable guided moment with its own camera (decision 175). The first shot climbs the supply pipe with SPARK; the irrigation main it feeds rises to the Foundry, and it's full of water (decision 147).
@@ -126,7 +126,7 @@ In play order. **Each line's trigger is in bold.**
 - Player: *"You could have killed me."*
 - SPARK: *"HALCYON keeps every pod locked. But if one breaks, it has to wake you. It won't let you die."*
 - SPARK: *"Eleven years I tried everything else. …I'm sorry."*
-- Player: *"Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time."* (the first memory; echoes SPARK's *"It comes back, a piece at a time,"* Level 1)
+- Player: *"Briggs. …Big man. Terrible coffee. …I remember that much."* (the first memory)
 - Player: *"Why me?"* — SPARK: *"He never said. Just that you'd know what to do."* — Player: *"…I don't."*
 - SPARK, after a breath: *"Maybe it'll come to you. …Come on. The pipe's empty."* On *"Come on"* he looks round at the main and the view follows him (decision 213).
 

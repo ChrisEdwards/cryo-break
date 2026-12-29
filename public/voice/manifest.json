@@ -438,12 +438,6 @@
    "file": "spark-65128c5b.mp3",
    "sig": "0a661ddd"
   },
-  "e556795e": {
-   "who": "player",
-   "text": "Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time.",
-   "file": "player-e556795e.mp3",
-   "sig": "4cc72c96"
-  },
   "5f11816d": {
    "who": "player",
    "text": "Why me?",
@@ -977,6 +971,36 @@
    "text": "The gate's open. Get on the freight lift and hit the green button.",
    "file": "spark-94529eec.mp3",
    "sig": "27cfccf9"
+  },
+  "4dc71161": {
+   "who": "player",
+   "text": "Briggs. …Big man. Terrible coffee. …I remember that much.",
+   "file": "player-4dc71161.mp3",
+   "sig": "9a178b09"
+  },
+  "49b5faa7": {
+   "who": "spark",
+   "text": "Engineer… what is that?",
+   "file": "spark-49b5faa7.mp3",
+   "sig": "28f72cfe"
+  },
+  "5980de6e": {
+   "who": "player",
+   "text": "I don't… Wait. I know this. I've had my hands inside one.",
+   "file": "player-5980de6e.mp3",
+   "sig": "46922075"
+  },
+  "3bbe6590": {
+   "who": "spark",
+   "text": "You never told me.",
+   "file": "spark-3bbe6590.mp3",
+   "sig": "ac5c7cd7"
+  },
+  "b70245ba": {
+   "who": "player",
+   "text": "I didn't remember. Not until I saw it.",
+   "file": "player-b70245ba.mp3",
+   "sig": "fe1b779f"
   }
  }
 }

@@ -41,7 +41,7 @@ move(-75.4, -2.4, -63.7);
 pl.yaw = -2.89;
 pl.pitch = -0.16;
 p.step(0.2);
-await shot('shadow');
+await shot('tunnel');
 p.step(1, { keys: ['KeyW'] });
 check(g.script.titan, 'entry');
 p.step(3);

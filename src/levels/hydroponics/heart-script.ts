@@ -15,7 +15,7 @@ import {
 } from './heart-layout';
 import { day as daylit } from './heart-bounce';
 import { LAST_CLIMB, RISER, TANK } from './riser-layout';
-import { GARDEN_OPEN, GARDEN_PORTAL, GARDEN_STEP, TENDING_DECK } from './tower-layout';
+import { GARDEN_AIRLOCK, GARDEN_DOOR, GARDEN_OPEN, GARDEN_PORTAL, GARDEN_STEP, TENDING_DECK } from './tower-layout';
 
 /** Dev only: stands on the arrival terrace with the garden open. */
 export const HEART_VISIT = 'heart';
@@ -32,6 +32,8 @@ const SPARK_GREEN = '#3dffb0', CALL = 'heart-call';
 const FLIGHT_BEND = new Vector3(109.2, GROUND + 9.5, -59);
 /** Past here is the garden's side of the sill. */
 const HATCH_LINE = -83.1;
+/** Past here nothing of the player is under the hatch, where it hangs or on its way down. */
+const CLEAR_OF_HATCH = GARDEN_AIRLOCK.inner + 1.3;
 const MARK = new Vector3(...DOCK_MARK);
 /** Where he looks when he can't look at the player: out over the water. */
 const AWAY = new Vector3(108, GROUND + 0.4, -41);
@@ -56,7 +58,7 @@ export function heartBeats(g: Game) {
   let flight = 0, flightTime: number = K.flight, settle = 0, lowered = 0;
   const from = new Vector3(), bend = new Vector3(), facing = new Vector3(), look = new Vector3(), eye = new Vector3();
   let optic = 1, opticTo = 1, turned = false;
-  let glass = 1, muffled = 0, arrivedFor = 0, sheltering = false;
+  let glass = 1, muffled = 0, arrivedFor = 0, sheltering = false, straggling = 0;
   let welcomedAt = Infinity, invitedAt = Infinity, heardAt = Infinity;
   const marker = new Vector3();
   let marked = false, nearest = Infinity, strayed = 0, atMain = 0, called = false, turnedBack = false, flare = 0;
@@ -104,6 +106,26 @@ export function heartBeats(g: Game) {
       e.warp(new Vector3(GARDEN_PORTAL.x + (out % 3 - 1) * 1.6, y, z - 3 - Math.floor(out / 3) * 1.6));
       out++;
     }
+  }
+
+  /** The hatch comes down behind the player, as SPARK said it would: he opens it once. Run back under it before it lands and it
+   *  lifts again. Once it is down it stays down, and it opens for anyone put back on the hall's side. */
+  function closeBehind(dt: number) {
+    const zone = g.zone?.id, door = g.doors.find(({ def }) => def.id === GARDEN_DOOR);
+    if (!door) return;
+    const past = inGarden() || zone === RISER || zone === TANK || zone === LAST_CLIMB;
+    // The hall's zone starts a little inside the leaf, so once it is down the leaf itself says which side you are on.
+    const { x, y, z } = g.player.pos, behindIt = z > door.base.z && z <= CLEAR_OF_HATCH && Math.abs(x - GARDEN_PORTAL.x) < GARDEN_PORTAL.w / 2 && Math.abs(y - TENDING_DECK) < 3;
+    const clear = past || (zone === AIRLOCK_ZONE && z > CLEAR_OF_HATCH);
+    const down = g.doorShuts.has(GARDEN_DOOR); // or on its way: SPARK drifting back over the line doesn't lift it again
+    straggling = clear && !down && g.spark.position.z < CLEAR_OF_HATCH ? straggling + dt : 0;
+    const shut = g.flags.has(GARDEN_OPEN) && ((clear && (down || straggling === 0 || straggling > K.hatchWaits)) || (behindIt && down && door.open === 0));
+    if (shut === down) return;
+    if (!shut) { g.doorShuts.delete(GARDEN_DOOR); return; }
+    g.doorShuts.add(GARDEN_DOOR);
+    // Nothing of HALCYON's is left standing under it.
+    for (const e of g.enemies) if (!e.dead && e.pos.z > GARDEN_STEP[2] && e.pos.z < CLEAR_OF_HATCH && Math.abs(e.pos.x - GARDEN_PORTAL.x) < GARDEN_PORTAL.w / 2 + 0.5 && Math.abs(e.pos.y - TENDING_DECK) < 3)
+      e.warp(new Vector3(e.pos.x, GARDEN_STEP[1], GARDEN_STEP[2] - 3));
   }
 
   /** Rides on SPARK from the moment he leaves until the player is standing with him. */
@@ -187,8 +209,8 @@ export function heartBeats(g: Game) {
     { who: 'spark', text: "HALCYON keeps every pod locked. But if one breaks, it has to wake you. It won't let you die.", pause: 0.6 },
     { who: 'spark', text: "Eleven years I tried everything else. …I'm sorry.", pause: 0.8, onStart: () =>
       cues.during("Eleven years I tried everything else. …I'm sorry.", K.cues.sorry, K.cues.sorryLength, () => { opticTo = 1; turned = false; }) },
-    { who: 'player', text: "Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time.", pause: 1.8, onStart: () =>
-      cues.during("Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time.", K.cues.coffee, K.cues.coffeeLength, () => audio.duck(K.memoryDuck, K.memoryFor)) },
+    { who: 'player', text: "Briggs. …Big man. Terrible coffee. …I remember that much.", pause: 1.8, onStart: () =>
+      cues.during("Briggs. …Big man. Terrible coffee. …I remember that much.", K.cues.coffee, K.cues.coffeeLength, () => audio.duck(K.memoryDuck, K.memoryFor)) },
     { who: 'player', text: 'Why me?', pause: 1.2 },
     { who: 'spark', text: "He never said. Just that you'd know what to do.", pause: 0.6 },
     { who: 'player', text: "…I don't.", pause: 1.5 },
@@ -291,6 +313,7 @@ export function heartBeats(g: Game) {
     sheltered,
     update(dt: number) {
       shelter();
+      closeBehind(dt);
       thaw(dt);
       arrivedFor = g.zone?.id === HEART ? arrivedFor + dt : 0;
       cues.update();

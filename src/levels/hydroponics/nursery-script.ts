@@ -35,7 +35,17 @@ export function nurseryBeats(g: Game) {
   const swarm = g.spawnEnemy('pollinator', roost[4], false, undefined, false) as Pollinators;
   swarm.roost(roost);
   const told = new Set<Crawler>();
-  let wakeAt = Infinity;
+  let wakeAt = Infinity, watched = 0;
+  /** Can the player make them out: near enough, well inside the view, with nothing in the way? */
+  const swarmInView = () => {
+    if (swarm.dead || g.guide.busy) return false;
+    const eye = g.player.eye(), edge = T.nursery.swarmEdge;
+    return swarm.sightPoints().some((at) => {
+      if (at.distanceTo(eye) > T.nursery.swarmSight) return false;
+      const on = at.clone().project(g.camera);
+      return on.z < 1 && Math.abs(on.x) < edge && Math.abs(on.y) < edge && g.physics.los(eye, at.setY(at.y + 0.12));
+    });
+  };
   const answered = { cold: false, hot: false };
   const hostile = () => [...robots, swarm].filter((e) => !e.dead);
 
@@ -56,7 +66,7 @@ export function nurseryBeats(g: Game) {
     ['TOWER BAYS', 93, INK], ['FREIGHT LANE', 46, TEAL],
   ]);
 
-  let cycle = -1, prompted = false, named = false, reachedTransfer = false;
+  let cycle = -1, prompted = false, named = false, naming = false, reachedTransfer = false;
   const validLesson = () => !g.player.dead && g.player.pos.x > NURSERY_X - 5 && !g.flags.has(NURSERY_CLEAR)
     && robots.some((e) => !e.dead && e.frozen <= 0) && coolant.some((c) => !c.dead && c.vent < 0);
   return {
@@ -99,14 +109,19 @@ export function nurseryBeats(g: Game) {
       }
       if (wakeAt === Infinity && robots.every((e) => e.dead)) {
         wakeAt = g.time.now + T.nursery.swarmDelay;
-        if (!named) {
-          wakeAt += T.nursery.swarmPatience;
-          g.say('spark', 'Pollinators. They swarm. Keep moving.', {
-            priority: 'story', after: T.nursery.swarmDelay, finish: true, valid: () => here() && !swarm.dead,
-            onStart: () => { named = true; if (swarm.roosting) wakeAt = Math.min(wakeAt, g.time.now + T.nursery.swarmNamed); },
-          });
-        }
+        if (!named && swarmInView()) wakeAt += T.nursery.swarmPatience;
       }
+      // Named when you first see them, asleep or in the air, and never before. A crawler that is after you comes first.
+      watched = !named && swarmInView() ? watched + dt : 0;
+      if (watched > T.nursery.swarmGlance && !naming && !robots.some((e) => !e.dead && !e.stowed && e.frozen <= 0)) {
+        naming = true;
+        g.say('spark', 'Pollinators. They swarm. Keep moving.', {
+          priority: 'story', group: 'pollinators', finish: true, valid: () => here() && swarmInView(),
+          onStart: () => { named = true; if (swarm.roosting && wakeAt < Infinity) wakeAt = g.time.now + T.nursery.swarmNamed; },
+        });
+      }
+      // Looked away before he got to it: he waits until they are in view again.
+      if (naming && !named && !g.dialogue.pending('pollinators')) naming = false;
       if (swarm.roosting && g.time.now >= wakeAt) swarm.wake();
       if (hostile().length === 0) {
         g.emit(NURSERY_CLEAR);

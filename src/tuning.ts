@@ -157,9 +157,11 @@ export const T = {
     navRefresh: 0.15, // s between route queries for each crawler
     wakeFirst: 4.6, // m: room to line up the first canister from the ramp
     wakePair: 6, // their canister can be shot from the mouth of their bay before they stir
-    swarmDelay: 1.1, // s of quiet after the last crawler before SPARK names what is stirring on the seed trays
+    swarmDelay: 1.1, // s of quiet after the last crawler before the seed trays stir
+    swarmSight: 17, swarmEdge: 0.72, // m, and how far out from the middle of the view (1 is its edge), at which you can make them out
+    swarmGlance: 0.3, // s they have to stay in view: a turn past them isn't seeing them
     swarmNamed: 1.3, // s from the start of that line to the first of them lifting off
-    swarmPatience: 6, // s the swarm waits for him to get a word in
+    swarmPatience: 6, // s the swarm waits for him to get a word in, if you are looking at it
   },
   pumpHall: {
     supplyFlow: 0.53,
@@ -397,7 +399,8 @@ export const T = {
     maxHold: 125, // the scene at RELAXED pace with no voices, pauses and all
     opticDim: 0.12,
     // seconds into each recording where the words fall, and the recording's length
-    cues: { broke: 4.99, brokeLength: 5.84, sorry: 3.51, sorryLength: 4.32, coffee: 2.87, coffeeLength: 7.68, onward: 1.95, onwardLength: 3.92 },
+    cues: { broke: 4.99, brokeLength: 5.84, sorry: 3.51, sorryLength: 4.32, coffee: 2.76, coffeeLength: 5.68, onward: 1.95, onwardLength: 3.92 },
+    hatchWaits: 1.5, // s the garden hatch gives SPARK to follow you in before it comes down
     memoryDuck: 26, memoryFor: 2.2, // dB off the room, and for how long, as the first memory surfaces
     mainBefore: 0.25, mainRise: 1.8, mainBeam: 0.85, // the light at the main's foot before the confession, and how slowly it comes up after
     followAfter: 5.5, // metres from the dock before SPARK follows

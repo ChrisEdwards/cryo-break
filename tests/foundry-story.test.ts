@@ -2,15 +2,18 @@ import { expect, it, vi } from 'vitest';
 import { Vector3 } from 'three';
 import type { Game } from '../src/game/game';
 import type { GuideOpts } from '../src/game/guided';
-import { story } from '../src/levels/foundry-refit/story';
+import { SATELLITE_CUES, story } from '../src/levels/foundry-refit/story';
 import { lines } from '../src/levels/foundry-refit/lines';
 
 vi.mock('../src/levels/foundry-refit/staging', () => ({
   crossing: () => ({ tick: vi.fn() }),
   inspection: () => vi.fn(),
   freight: () => vi.fn(),
-  warning: () => vi.fn(),
 }));
+it('hangs every cue of the satellite scene on a line it really has', () => {
+  for (const text of Object.keys(SATELLITE_CUES)) expect(lines.satellite.map((line) => line.text)).toContain(text);
+});
+
 vi.mock('../src/audio', () => ({ audio: { setVacuum: vi.fn() } }));
 
 it.each(['done', 'skipped'] as const)('waits until nothing is after you in the bay, and resolves amber once on satellite %s', (reason) => {

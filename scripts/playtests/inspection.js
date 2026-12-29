@@ -22,5 +22,5 @@ for (let t = 0; t < 140 && !g.flags.has('bay_clear'); t += 0.25) {
   frames.push([line.text, ...g.camera.position.toArray().map((n) => +n.toFixed(2))]);
   await shot('guide-' + String(frames.length).padStart(2, '0'));
 }
-if (!g.flags.has('bay_clear') || frames.length !== 12) throw Error(JSON.stringify([frames, g.zone?.id, g.guide.active?.id]));
+if (!g.flags.has('bay_clear') || frames.length !== 16) throw Error(JSON.stringify([frames, g.zone?.id, g.guide.active?.id]));
 return frames;

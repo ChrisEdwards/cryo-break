@@ -33,7 +33,7 @@ Heights are metres above the casting floor; x east, z south.
 | 5 | **Casting floor, first visit** | arena | 4 | An oval, 74 × 66 m, very high. *The casting floor*, below | The first big fight. The blue door stays locked until the room is clear. A second threat and a refill on the east side draw you all the way round |
 | 6 | **Repair line** | gauntlet | 4 | A 90 m curve that splits round a hung chassis. In at 0; low lane −3, high lane +3; they rejoin at −3 | Blue card. Robots drop off the overhead hooks into the low lane. The high lane is the **pattern store**: giant wooden forms for the Titan's own grabs, supplies, no extra fight. A window across the bend shows the last bay's light |
 | 7 | **The last bay** | quiet, story | 0 | Round, −3, flat, under an inspection hood | Behind the amber door. The satellite in the middle, half taken apart |
-| | **Tunnel** | quiet | 1 | −3 down to −6 under the Titan's bay, up to 0 over the last 17 m | Its footsteps overhead. Its shadow falls across the mouth before you come out |
+| | **Tunnel** | quiet | 1 | −3 down to −6 under the Titan's bay, up to 0 over the last 17 m | Its footsteps overhead |
 | 8 | **Casting floor, second visit** | boss | 5 | As room 5 | The Titan, between you and the gate |
 | 9 | **Freight lift** | ride | 1 | A round shaft with a flat-faced cage | Amber card. Up, looking back down onto the frozen pour |
 

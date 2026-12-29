@@ -165,11 +165,29 @@
    2,
    0.65
   ],
-  "door_open": [
-   "Heavy sci-fi bulkhead door sliding open: pneumatic hiss, motor servo, metal slide and thump",
-   1.6,
+  "door_unlock": [
+   "Deep bass-heavy double thud of two massive iron lock bars slamming back into a vault door, one right after the other: huge low clunk-CLUNK you feel in the chest, then a short puff of air. No beep, no whine, no ringing, no musical tone",
+   0.7,
+   4,
+   0.95
+  ],
+  "door_slide": [
+   "Heavy steel door slab running fast along a greased metal track: low rolling rumble, gritty steel-on-steel slide, quick and forceful, steady from the first instant. No impact at the end, no whine, no beep, no musical tone",
+   0.9,
    3,
-   0.7
+   0.8
+  ],
+  "door_stop": [
+   "Heavy steel door slab hitting its rubber-backed end stop: one short deep dull thud with a small rattle of the track. No ringing, no beep, no musical tone",
+   0.5,
+   3,
+   0.85
+  ],
+  "door_shut": [
+   "Two heavy steel door slabs slamming together: huge deep metal boom, then at once a thick lock bar thrown home, clunk. Solid like a bank vault. No long ringing, no beep, no musical tone",
+   1.1,
+   4,
+   1.0
   ],
   "door_locked": [
    "Access denied buzzer: loud harsh electronic error buzz, BZZZT BZZZT, two short buzzes",

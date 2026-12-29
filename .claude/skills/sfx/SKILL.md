@@ -13,6 +13,13 @@ You can't hear. Get the brief right, check what can be measured, and say plainly
 - **"Bling"** (being hit): the prompt asked for a "suit alarm blip", and the shield rang at 500 Hz. Being hit is a blow, not a chime: dull, heavy, from the side it came from, and a big one knocks your head and the music back (decision 265).
 - **Weak and disconnected** (a lever that opens a door): the act and its result each need a sound, overlapping, loud enough to tell you the door opened.
 - **One sound for every state** (a pipe that only dripped): a pipe, valve or machine sounds like what it is doing now, and changes when you change it (decision 181).
+- **A door that "doesn't make much noise"**: one 1.6 s recording over a door that moves for 0.4 to 0.7 s, so its thump came after the door had stopped, and closing had no sound or slammed at the start.
+
+## Doors and anything else that travels
+
+- **Record the parts, not the event:** lock, slide, stop, slam. `src/game/door-sound.ts` plays each when that part moves, so doors of any speed land on their own thump. Give a new door a `DoorKind` there.
+- **The weight is in the low end, and in the landing.** Put `impact_sub` under the slam of a big one.
+- **Check what the player hears from where they stand.** The panner halves a sound at about 4.5 m; a door that opens at 6 m needs `volume` over 1.
 
 ## Write the brief
 
@@ -30,6 +37,10 @@ You can't hear. Get the brief right, check what can be measured, and say plainly
 2. `node scripts/sfx.ts record <name>`. Certificate errors: skill `corporate-tls-proxy`.
 3. Throw out bad takes and `keep <name> <n…>`; the next `record` tops it up. Retake only what fails, never the whole bank.
 4. Play it from the event itself, at the thing's position. A new name also goes in `src/audio/types.ts`.
+
+## Measure what you can't hear
+
+Share of energy under 200 Hz, and when the peak comes. "Hard deep clunk" gave lock bars with 1 to 4% down there: clicks. "Deep bass-heavy double thud… you feel in the chest" gave 38 to 77%. A part that marks a moment should peak within 0.06 s.
 
 ## Before you report
 

@@ -2,6 +2,7 @@ import { freightDrive, travel } from './freight-drive';
 import { Mesh, Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
+import { doorSound } from '../../game/door-sound';
 import { KEYS } from '../../game/keys';
 import type { Card } from '../../game/level';
 import { RING } from '../../render/materials/ring';
@@ -56,14 +57,13 @@ export class Shutter {
     if (want === this.want && !now) return;
     this.want = want;
     if (now) { this.at = want; this.lay(); return; }
-    if (this.drive && !closed) return; // its parts sound as they move
-    audio.play(closed ? 'bulkhead_slam' : 'door_open', { pos: this.middle.clone().setY(this.base + 1.6), volume: closed ? 0.5 : 1 });
   }
   get shut() { return this.at > 0.98; }
 
   tick(dt: number) {
     if (this.at === this.want) return;
     const from = (1 - this.at) * this.seconds;
+    const was = this.at;
     this.at += Math.sign(this.want - this.at) * Math.min(Math.abs(this.want - this.at), dt / this.seconds);
     if (this.drive && this.want === 0) for (const [t, sound, y, floor] of GATE)
       if (t > from && t <= (1 - this.at) * this.seconds) {
@@ -71,6 +71,8 @@ export class Shutter {
         audio.play(sound, { pos });
         if (floor) audio.play('impact_sub', { pos, volume: floor });
       }
+    if (!this.drive) doorSound(1 - was, 1 - this.at, this.middle.clone().setY(this.base + 1.6), 'heavy');
+    else if (this.at === 1) audio.play('bulkhead_slam', { pos: this.middle.clone().setY(this.base + 1.6) });
     this.lay();
   }
   private lay() {

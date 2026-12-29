@@ -40,6 +40,18 @@ player.teleport(new V(100, y, -100), Math.PI); p.step(1); await shot('on the bri
 for (let i = 0; i < 400 && c.game.zone.id === W.TOWER_HALL; i++) p.step(1 / 60, { keys: ['KeyW'] });
 check(c.game.zone.id === W.GARDEN_AIRLOCK.zone, `Could not run in: ${c.game.zone.id} at ${player.pos.toArray()}`);
 check(marker() === null, 'The marker outlived the door');
+// It comes down behind the player, and stays down when they turn back to it. Back in the hall it opens again.
+{
+  const door = c.game.doors.find(({ def }) => def.id === W.GARDEN_DOOR), inside = (z) => player.teleport(new V(100, y, z), 0);
+  inside(-79.5);
+  for (let i = 0; i < 150 && door.open === 1; i++) p.step(1 / 60); // it gives SPARK a moment to follow
+  check(door.open < 1, 'The hatch did not start down behind the player'); p.step(0.3);
+  inside(-82.2); p.step(0.5); check(door.open > 0.5, 'It came down on a player who ran back under it');
+  inside(-79.5); p.step(4); check(door.open === 0, `The hatch is still ${door.open} open`);
+  await shot('shut behind you');
+  p.step(1.5, { keys: ['KeyW'] }); check(door.open === 0 && player.pos.z > W.GARDEN_AIRLOCK.inner - 1.6, `It opened to a player walking back, or let them through: ${player.pos.z}`);
+  player.teleport(new V(...W.GARDEN_STEP), Math.PI); p.step(3); check(door.open === 1, 'It stayed shut to a player in the hall');
+}
 await won('stairs', [71, y - 2.4, -109.7], 2, async () => {});
 await won('skipped', [122, W.HALL_FLOOR, -104], 1, async ({ until, game }) => { p.step(0.2); until(() => !game.guide.busy, 2, 'would not skip', { keys: ['Space'] }); });
 await won('died in', [105, y, -135], 3, async ({ game, until }) => { p.step(1); game.player.god = false; game.player.shield = 0; game.playerDied(); p.step(1); until(() => !game.player.dead, 8, 'never came back'); until(() => game.guide.busy, 4, 'it did not play again'); });

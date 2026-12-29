@@ -14,7 +14,7 @@ import {
 } from '../src/levels/hydroponics/heart-layout';
 import { heartBeats } from '../src/levels/hydroponics/heart-script';
 import { JACKET_LANE, LANE_ROUTE } from '../src/levels/hydroponics/jacket-layout';
-import { GARDEN_PORTAL, TENDING_DECK, TOWER_HALL } from '../src/levels/hydroponics/tower-layout';
+import { GARDEN_DOOR, GARDEN_OPEN, GARDEN_PORTAL, TENDING_DECK, TOWER_HALL } from '../src/levels/hydroponics/tower-layout';
 import { T } from '../src/tuning';
 
 const length = (line: V3[]) => line.slice(1).reduce((sum, [x, , z], i) => sum + Math.hypot(x - line[i][0], z - line[i][2]), 0);
@@ -161,13 +161,14 @@ describe('the scene in the Heart', () => {
     const flags = new Set<string>(), lines: { text: string; opts: { group: string; onStart?: () => void } }[] = [];
     let moment: { target: () => Vector3; lines: GuideLine[]; opts: { valid(): boolean; onStart(): void; onEnd(reason: string): void }; handle: { state: string; cancel: () => void } } | undefined;
     let talking: string | undefined;
-    const told = vi.fn();
+    const told = vi.fn(), door = { def: { id: GARDEN_DOOR }, open: 1, base: new Vector3(100, TENDING_DECK + 2.11, -83.95) };
     const g = {
       flags, enemies: [] as unknown[], fx: { sparkBurst: vi.fn() }, zone: { id: HEART } as { id: string }, time: { now: 0 },
       projectiles: { clearEnemy: vi.fn() },
       player: { pos: new Vector3(...HEART_ARRIVAL), dead: false, grounded: true, shove: new Vector3(), teleport: vi.fn() },
       spark: { position: new Vector3(...HEART_ARRIVAL), lookAt: vi.fn(), rotateY: vi.fn() }, sparkEye: { emissiveIntensity: 3 },
       hud: { visorFog: vi.fn(), objective: vi.fn() }, guide: { busy: false }, checkpoint: { pos: new Vector3(), yaw: 0 },
+      doors: [door], doorShuts: new Set<string>(),
       scene: { add: vi.fn() }, tagZone: vi.fn(), lamps: [], addLamp: () => ({ gain: 1 }),
       emit: (id: string) => flags.add(id),
       say: (_who: string, text: string, opts: { group: string; onStart?: () => void }) => {
@@ -189,7 +190,7 @@ describe('the scene in the Heart', () => {
     const beats = heartBeats(g as unknown as Game);
     const wait = (seconds: number) => { for (let t = 0; t < seconds; t += 0.05) { g.time.now += 0.05; beats.update(0.05); beats.placeSpark(0.05); } };
     const stand = ([x, y, z]: V3) => g.player.pos.set(x, y, z);
-    return { g, beats, lines, told, wait, stand, end, hush: () => { talking = undefined; }, moment: () => moment, confessing: () => moment !== undefined };
+    return { g, door, beats, lines, told, wait, stand, end, hush: () => { talking = undefined; }, moment: () => moment, confessing: () => moment !== undefined };
   }
 
   it('waits for every line and a beat, even for a player who is already on the dock', () => {
@@ -344,6 +345,25 @@ describe('the scene in the Heart', () => {
     for (const e of [inside, outside]) { expect(e.standDown).toHaveBeenCalledOnce(); expect(e.alerted).toBe(false); }
     expect(inside.warp.mock.calls[0][0].z).toBeLessThan(-86);
     expect(outside.warp).not.toHaveBeenCalled();
+  });
+
+  it('shuts the garden hatch behind the player and never on them, and never locks them out', () => {
+    const s = scene(), shut = () => s.g.doorShuts.has(GARDEN_DOOR);
+    const at = (zone: string, z: number, spark = z) => { s.g.zone = { id: zone }; s.stand([100, TENDING_DECK, z]); s.g.spark.position.set(100, TENDING_DECK + 2, spark); s.beats.update(0.05); };
+    s.g.flags.add(GARDEN_OPEN);
+    at(TOWER_HALL, -90); expect(shut()).toBe(false);
+    at(AIRLOCK_ZONE, -82.3); expect(shut(), 'under the hatch').toBe(false);
+    at(AIRLOCK_ZONE, -80, -84); expect(shut(), 'with SPARK still outside').toBe(false);
+    s.wait(T.heart.hatchWaits + 0.2); expect(shut(), 'it waits for him, but not for ever').toBe(true);
+    at(AIRLOCK_ZONE, -80); expect(shut()).toBe(true);
+    at(AIRLOCK_ZONE, -80, -83); expect(shut(), 'SPARK floating back over the line').toBe(true);
+    s.door.open = 0.4;
+    at(AIRLOCK_ZONE, -82.3); expect(shut(), 'back under it on its way down').toBe(false);
+    at(AIRLOCK_ZONE, -80); s.door.open = 0;
+    at(AIRLOCK_ZONE, -82.3); expect(shut(), 'walking up to it once it is down').toBe(true);
+    at(TOWER_HALL, -83.4); expect(shut(), 'right up against it, where the zone is already the hall').toBe(true);
+    for (const zone of [HEART_PASSAGE, HEART]) { at(zone, -70); expect(shut(), zone).toBe(true); }
+    at(TOWER_HALL, -90); expect(shut(), 'put back in the hall').toBe(false);
   });
 
   it('holds fire only past the hatch', () => {

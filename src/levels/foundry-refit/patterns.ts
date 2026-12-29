@@ -2,8 +2,9 @@ import { Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, rod, plate, tube, turn, type G, type V2, type V3 } from '../kit/shape';
-import { runs } from '../kit/run';
+import { runs, WALL_FACE } from '../kit/run';
 import { fringe } from '../kit/ice';
+import { FRAME_POST, frameStations } from '../kit/foundry';
 import { stations } from './chassis';
 import * as L from './layout';
 
@@ -367,7 +368,17 @@ function bench(p: Part, wood: Wood) {
   p.lamp(0, 4.92, 0.98, 0xff9c32, 14, 3.9);
 }
 
+/** The hull frames that border the loft, its doorway's two jambs included. The lining draws them; here they stop you. */
+export function loftPosts() {
+  const inLoft = (i: number) => L.loft.some(([x, z]) => { const [u, v] = L.repairOutline[i % L.repairOutline.length]; return Math.hypot(x - u, z - v) < 0.001; });
+  return runs(L.repairOutline).filter((r) => inLoft(r.edge) || inLoft(r.edge + 1)).flatMap((r) =>
+    frameStations(r).filter((x) => L.loft.some(([u, v]) => { const [px, , pz] = r.at(x, 0, -WALL_FACE); return Math.hypot(px - u, pz - v) < 0.02; }) || (inLoft(r.edge) && inLoft(r.edge + 1)))
+      .map((x) => ({ at: r.at(x, 0, (FRAME_POST.from + FRAME_POST.to) / 2), run: r })));
+}
+
 export function patterns(b: LevelBuilder) {
+  for (const { at: [x, , z], run } of loftPosts())
+    b.physics.addStaticBox(new Vector3(x, 6, z), new Vector3(FRAME_POST.width / 2, 3, (FRAME_POST.to - FRAME_POST.from) / 2), new Quaternion().setFromRotationMatrix(run.matrix));
   const mat = b.derive('pattern-maple', 'steel', maple);
   const blank =
     (m: Matrix4): Wood =>

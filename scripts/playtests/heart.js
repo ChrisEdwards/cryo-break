@@ -13,7 +13,7 @@ const CONFESSION = [
   "All those people died because of my idea. I'm not lying to you on top of that.",
   "Chief Briggs gave me one last order: 'Wake the Systems Engineer. Get them to the transmitter.' Then HALCYON put him under.",
   'You could have killed me.', "HALCYON keeps every pod locked. But if one breaks, it has to wake you. It won't let you die.",
-  "Eleven years I tried everything else. …I'm sorry.", "Briggs. …Big man. Terrible coffee. …It's coming back. A piece at a time.",
+  "Eleven years I tried everything else. …I'm sorry.", "Briggs. …Big man. Terrible coffee. …I remember that much.",
   'Why me?', "He never said. Just that you'd know what to do.", "…I don't.", "Maybe it'll come to you. …Come on. The pipe's empty.",
 ];
 const results = {};

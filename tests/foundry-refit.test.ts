@@ -3,7 +3,8 @@ import { it, expect } from 'vitest';
 import { CatmullRomCurve3, Vector3 } from 'three';
 import { walk, type Point } from '../src/dev/playtest';
 import { LevelBuilder, insidePoly, JUMP_HEADROOM } from '../src/game/level';
-import { Physics, Q_WORLD } from '../src/game/physics';
+import { Physics, Q_MOVE_PLAYER, Q_WORLD } from '../src/game/physics';
+import { loftPosts } from '../src/levels/foundry-refit/patterns';
 import { foundryRefit } from '../src/levels/foundry-refit';
 import * as L from '../src/levels/foundry-refit/layout';
 import config from '../src/levels/foundry-refit/playtest.json';
@@ -43,6 +44,14 @@ it('keeps the views, overhead clearance and continuous routes from the riser to 
       const eye = new Vector3(...from);
       eye.y += T.player.eye;
       expect(physics.los(eye, new Vector3(...to)), String(from)).toBe(true);
+    }
+    // The iron frames that border the pattern loft stop you, the two at its doorway included.
+    const posts = loftPosts();
+    expect(posts).toHaveLength(9);
+    for (const { at: [x, , z], run } of posts) {
+      const out = new Vector3().setFromMatrixColumn(run.matrix, 2), from = new Vector3(x, 4, z).addScaledVector(out, 1);
+      const hit = physics.ray(from, out.clone().negate(), 0.8, Q_MOVE_PLAYER);
+      expect(hit && from.distanceTo(hit.point), `${x}, ${z}`).toBeCloseTo(0.75, 1);
     }
     for (const { left, right, y } of [...L.tunnel, ...L.channel]) {
       for (const offset of [0.18, 0.5, 0.82]) {

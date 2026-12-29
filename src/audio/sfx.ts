@@ -447,22 +447,33 @@ export const SFX: Record<SfxName, SfxDef> = {
       click(v, 0.07, 0.4, 3600);
     },
   },
-  door_open: {
-    gain: 0.95,
+  // A door in its parts (src/game/door-sound.ts): the lock bars drawn, the leaf on its track, the stop, and home with the bars thrown.
+  door_unlock: {
+    gain: 0.9, minGap: 0.04, slap: 0.4,
     run: (v) => {
-      // latch clunk
-      thump(v, 0, 105, 45, 0.25, 0.8);
-      v.noise({ dur: 0.08, g: 0.6, filter: bp(700, 1.2) });
-      // hydraulic hiss + servo
-      v.noise({ t: 0.05, dur: 1.0, a: 0.04, g: 0.34, filter: [hp(2200), bp([5200, 2400], 0.6)], wet: 0.3 });
-      v.noise({ t: 0.05, dur: 0.7, a: 0.05, g: 0.3, kind: 'pink', filter: bp([900, 550], 1.5) });
-      v.tone({ t: 0.06, f: [120, 230], dur: 1.1, g: 0.1, type: 'sawtooth', filter: lp(900), a: 0.1, wet: 0.2 });
-      v.tone({ t: 0.06, f: [240, 460], dur: 1.1, g: 0.04, a: 0.1 });
-      for (let i = 0; i < 5; i++) click(v, 0.2 + i * 0.17, 0.12, rand(1200, 2500));
-      // end stop
-      thump(v, 1.15, 75, 32, 0.34, 1.0, 0.2);
-      v.noise({ t: 1.15, dur: 0.22, g: 0.55, kind: 'pink', filter: lp([1400, 200]), wet: 0.5 });
-      ring(v, 1.15, 150, 0.7, 0.18, 0.7);
+      thump(v, 0, 130, 50, 0.16, 0.8); click(v, 0, 0.6, 1500);
+      thump(v, 0.11, 105, 42, 0.22, 0.9); click(v, 0.11, 0.45, 1150);
+      v.noise({ t: 0.13, dur: 0.32, a: 0.01, g: 0.22, filter: [hp(1800), lp(5200)], wet: 0.3 });
+    },
+  },
+  door_slide: {
+    gain: 0.8, minGap: 0.04,
+    run: (v) => {
+      v.noise({ dur: 0.75, a: 0.05, g: 0.5, kind: 'brown', filter: lp(520), wet: 0.3 });
+      v.noise({ dur: 0.7, a: 0.06, g: 0.24, kind: 'pink', filter: bp([700, 480], 1) });
+      for (let i = 0; i < 6; i++) click(v, 0.06 + i * 0.11, 0.12, rand(1100, 1900));
+    },
+  },
+  door_stop: {
+    gain: 0.9, minGap: 0.04, slap: 0.5,
+    run: (v) => { thump(v, 0, 95, 38, 0.26, 0.9, 0.2); click(v, 0, 0.4, 1300); click(v, 0.06, 0.2, 1700); },
+  },
+  door_shut: {
+    gain: 1, minGap: 0.04, slap: 0.7,
+    run: (v) => {
+      thump(v, 0, 100, 32, 0.42, 1.1, 0.3); click(v, 0, 0.6, 1200);
+      v.noise({ dur: 0.18, g: 0.5, kind: 'pink', filter: lp([1500, 220]), wet: 0.5 });
+      thump(v, 0.17, 125, 48, 0.16, 0.7); click(v, 0.17, 0.5, 1500);
     },
   },
   door_locked: {

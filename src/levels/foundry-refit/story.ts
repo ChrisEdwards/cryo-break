@@ -4,16 +4,25 @@ import type { Game } from '../../game/game';
 import type { GuideHandle, GuideLine } from '../../game/guided';
 import { T } from '../../tuning';
 import type { Titan } from '../../game/titan';
+import { lineCues } from '../shared/line-cues';
 import { FREIGHT, bench } from './layout';
 import { lines } from './lines';
-import { crossing, freight, inspection, warning } from './staging';
+import { crossing, freight, inspection } from './staging';
+
+/** What the scene does as a line starts: how far the view leans in, and how many seconds into which recording the memory surfaces. */
+export const SATELLITE_CUES: Record<string, { framing?: number; memory?: [clip: number, length: number] }> = {
+  "I don't… Wait. I know this. I've had my hands inside one.": { memory: [1.65, 5.28] }, // after "Wait."
+  'AEGIS. Satellites, built to stop missiles. They see the heat of a launch, and they ram it. I built them. All of them.': { framing: 0.64 },
+  "But we're not a missile.": { framing: 1 },
+  "…Why are they still running? It's been eleven years.": { framing: 0 },
+};
 
 export function story(g: Game) {
   inspection(g);
   const loader = crossing(g),
-    hoist = freight(g),
-    shadow = warning(g);
+    hoist = freight(g);
   const lens = new Vector3(-64.23, -1.32, -116.56);
+  const cues = lineCues(g);
   let guide: GuideHandle | undefined,
     nextStep = 0,
     hushed = false;
@@ -33,6 +42,7 @@ export function story(g: Game) {
   };
   function reset() {
     guide?.cancel();
+    cues.clear();
     g.dialogue.cut('notice');
     if (hushed) audio.setVacuum(0);
     hushed = false;
@@ -63,10 +73,10 @@ export function story(g: Game) {
       if (id === 'titan_dead') g.after(1, () => talk('fallen', lines.fallen));
     },
     notice() {
-      shadow(false);
       talk('notice', lines.notice);
     },
     tick(dt: number, titan?: Titan) {
+      cues.update();
       const p = g.player.pos,
         zone = g.zone?.id;
       const idle = !guide || guide.state === 'ended';
@@ -122,12 +132,13 @@ export function story(g: Game) {
         inspectionDistance = framing = 0;
         const from = g.player.eye();
         const close = lens.clone().add(from.clone().sub(lens).setLength(3.3));
-        const script = lines.satellite.map((line, i) => ({
+        const script = lines.satellite.map((line) => ({
           ...line,
           onStart() {
-            if (i === 2) framing = 0.64;
-            if (i === 5) framing = 1;
-            if (i === 8) framing = 0;
+            const cue = SATELLITE_CUES[line.text];
+            if (cue?.framing !== undefined) framing = cue.framing;
+            // The room drops away as it comes back to him, as it did for his first memory in the garden.
+            if (cue?.memory) cues.during(line.text, ...cue.memory, () => audio.duck(T.heart.memoryDuck, T.heart.memoryFor));
           },
         }));
         guide = g.guided(lens, script, {
@@ -146,7 +157,6 @@ export function story(g: Game) {
       const speed = framing === 1 ? 0.85 : 0.21;
       inspectionDistance += (framing - inspectionDistance) * (1 - Math.exp(-speed * dt));
       const below = !titan && zone === 'tunnel' && g.cards.has('amber') && !g.flags.has('titan_dead');
-      shadow(below);
       if (below && g.time.now >= nextStep) {
         nextStep = g.time.now + 0.85;
         audio.play('titan_step', { pos: new Vector3(p.x, 0, p.z + 2) });
