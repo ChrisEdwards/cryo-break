@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { LevelBuilder, type V3 } from '../src/game/level';
 import { Physics, Q_FOOTING } from '../src/game/physics';
-import { LEVELS } from '../src/levels';
+import { EVERY_LEVEL } from '../src/dev/every-level';
 import { T } from '../src/tuning';
 
 interface Way { id: string; pos: V3; size: V3; axis: 'x' | 'z' }
@@ -12,7 +12,7 @@ const down = new Vector3(0, -1, 0), REACH = 1.5, STEP = 0.05;
 
 // Rooms are built one by one, each with its own floor. Chris fell out of the station between two of them, on the
 // atrium's side doors, and a bench stood across one: neither shows in a picture, so ask the physics about every doorway.
-for (const def of LEVELS) describe(`Level ${def.number} (${def.id}): doorways`, () => {
+for (const def of EVERY_LEVEL) describe(`Level ${def.number} (${def.id}): doorways`, () => {
   let physics: Physics, doors: Way[], broken: Way[];
   beforeAll(async () => {
     physics = new Physics(); await physics.init();

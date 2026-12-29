@@ -4,7 +4,7 @@ import { edges, findStuck, seedsOf } from '../src/dev/stuck';
 import { type Point } from '../src/dev/playtest';
 import { LevelBuilder } from '../src/game/level';
 import { Physics } from '../src/game/physics';
-import { LEVELS } from '../src/levels';
+import { EVERY_LEVEL } from '../src/dev/every-level';
 
 const CONFIGS = import.meta.glob<{ routes?: Record<string, Point[]> }>('../src/levels/*/playtest.json', { eager: true, import: 'default' });
 /** One place in EVERY, starting at FROM. The whole of it, in four parts at once:
@@ -14,7 +14,7 @@ const EVERY = Number(import.meta.env.VITE_EVERY ?? 61), FROM = Number(import.met
 // Chris's son was held for good beside a chair by the crane console: no walking, jumping or boosting out. Every room is
 // built of the same boxes, so look at every place in every level where a body can meet one.
 describe('nothing holds the player for good', () => {
-  for (const def of LEVELS) it(`Level ${def.number} (${def.id})`, async () => {
+  for (const def of EVERY_LEVEL) it(`Level ${def.number} (${def.id})`, async () => {
     const physics = new Physics(); await physics.init();
     const method = () => {};
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }) });

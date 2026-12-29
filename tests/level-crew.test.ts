@@ -10,12 +10,18 @@ import type { Piece } from '../src/game/coplanar';
 import { cellsOf, whole, type Load } from '../src/game/static-lots';
 import { CREWED } from '../src/levels/crewed';
 import { CREW_LEVELS, FIRST_LEVEL } from '../src/game/crew-staff';
+import { EVERY_LEVEL } from '../src/dev/every-level';
 import { LEVELS } from '../src/levels';
 import { box, join, tube } from '../src/levels/kit/shape';
 import { makeAtOnce, unmade } from '../src/render/later';
 
 it('is hired by name before the levels are read: the names are right', () => {
   expect([...CREW_LEVELS].sort()).toEqual(Object.keys(CREWED).sort()); expect(FIRST_LEVEL).toBe(LEVELS[0]!.id);
+});
+
+// Without a crew the page makes every mesh by itself: Level 3's refit took 5.5 s to load where 2.9 would do, for weeks.
+it('builds every level there is, but for the old Foundry, which the refit replaces', () => {
+  expect(EVERY_LEVEL.map((l) => l.id).filter((id) => id !== 'foundry').sort(), 'add a new level to CREWED (src/levels/crewed.ts) and CREW_LEVELS (src/game/crew-staff.ts)').toEqual([...CREW_LEVELS].sort());
 });
 
 describe('a shape made later', () => {
