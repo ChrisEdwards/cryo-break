@@ -68,14 +68,18 @@ High quality, 1280 × 720, active profiles including shadows. Separate headless 
 
 ## Control room · dispatch
 
-The shift left heat 214 on the 4.8 m plotting table. Two desks face the window. Ladle tallies, mould drawings and the open index relay cabinet occupy the wall beyond the urn. The channel walk passes on the glass side of the table. The direct walk between doors and the aisle to dispatch are checked separately.
+The operators matched ladle tallies to mould drawings and sent orders to the crane from the curved instrument bank. Heat 214 is still on the plotting table. The shift clerk left the key register open with two returns outstanding. The counter sits 3.88 m from CR1, between the plotting table and the walk to the glass. Its chair faces the entrance. The clerk's furniture is dressing and has no collision. The direct door line, dispatch aisle and window approach keep the original walks.
 
-Round 4 at 1280 × 720, with shadows included in the active frame. Both active views exceed 300 draws.
+Five ceiling lights pick out the aisles. The hooded console lamps have shaded reflectors and a separate bulb. Warm light on the instrument panels remains visible beyond the point light pool. The deck carries boot transfers, crossing caster marks and traffic polish. The chair coat and striped towel use the open cloth patterns from `heat-coat.ts`. The tea tray, tins and spoon crock sit beside the urn, with the upper drawer left open.
+
+Round five at 1280 × 720. Active figures are 24-frame profiles with shadows. Times compare the start and end of this round in separate boots.
 
 | View | Still draws | Still triangles | Active draws | Active triangles | Before → after |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| CR1 · entrance | 263 | 793,907 | 327 | 906,162 | 7.2 → 6.4 ms |
-| CR2 · glass | 351 | 1,230,465 | 453 | 1,379,866 | 8.7 → 8.7 ms |
+| CR1 · entrance | 249 | 800,013 | 321 | 939,138 | 7.6 → 7.1 ms |
+| CR2 · glass | 344 | 1,256,182 | 441 | 1,392,266 | 10.8 → 11.2 ms |
+
+Both exceed the active targets of 214 and 287. The lining and furniture share the kit batch. In a separate 24-frame draw trace, the control zone accounted for nine main draws per camera and 11 / 9 shadow draws. Casting and repair together averaged 108 / 145 draws including shadows. Draws without a zone averaged 115 / 189. Merging the remaining control materials alone cannot close the gap.
 
 ## Ingot gallery · first pass
 

@@ -53,11 +53,15 @@ export function paddedRoof(b: LevelBuilder, outline: Outline, y: number) {
         w = (hi - lo) / n;
       for (let j = 0; j < n; j++) {
         const x = lo + (j + 0.5) * w;
-        p.add('rubberGrey', box(w - 0.022, 0.104, 1.22, 0.045).translate(x, y - 0.072, z), { shade: 0.48 + 0.06 * (j % 3) });
+        p.add('dispatchSteel', box(w - 0.022, 0.104, 1.22, 0.045).translate(x, y - 0.072, z), {
+          shade: 0.42 + 0.016 * (j % 3),
+          wear: 0,
+          slide: true,
+        });
         if (j % 12 === 2) {
           p.add('steel', rod(0.135, 0.05, 16).translate(x, y - 0.162, z));
           p.add('black', rod(0.108, 0.02, 16).translate(x, y - 0.18, z));
-          p.lens(rod(0.083, 0.013, 14).translate(x, y - 0.187, z), 0xffe0b2, 0.16);
+          p.add('dispatchSteel', rod(0.094, 0.013, 16).translate(x, y - 0.187, z), { wear: 0 });
         }
       }
     }

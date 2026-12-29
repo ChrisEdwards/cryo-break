@@ -177,11 +177,11 @@ export const RING_PAINTS = p({
   patternTimber: { layer: 'patternWood', tint: 0xb06f34, metal: 0, wear: 'chalk' },
   // a tool board's punched sheet. Lay its uv at 2 to the metre: 17 mm holes on a 26 mm pitch
   pegSteel: { layer: 'steel', tint: 0x35363a, metal: 0.16, rough: 0.12, relief: 0.15, wear: 'slots' },
-  dispatchSteel: { layer: 'steel', tint: 0x747575, metal: 0.32, rough: 0.08, relief: 0.09, wear: 'chipped', tile: 0.38 },
+  dispatchSteel: { layer: 'steel', clean: true, tint: 0x414648, metal: 0.46, rough: 0.05, relief: 0.09, wear: 'polish', tile: 0.38 },
   visorSmoke: { layer: 'plastic', tint: 0x151914, metal: 0.4, rough: -0.21, relief: 0.05, clean: true },
   lockerBlue: { layer: 'enamel', tint: 0x8497ab, metal: 0, rough: 0.32, relief: 0.04, clean: true, wear:'chalk' },
   dispatchLino: { layer: 'rubber', clean:true, tint: 0x393b39, metal: 0.02, rough: 0.17, relief: 0.08, wear: 'polish', tile: 0.42 },
-  dispatchHide: { layer: 'rubber', tint: 0x372f28, wear:'chalk', metal: 0, rough: 0.16, relief: 0.16, tile: 0.32 },
+  dispatchHide: { layer: 'rubber', clean: true, tint: 0x372f28, wear:'chalk', metal: 0, rough: 0.16, relief: 0.16, tile: 0.32 },
   dispatchCream: { layer: 'enamel', tint: 0x94897a, metal: 0.11, rough: 0.09, relief: 0.19, wear: 'chipped' },
 });
 export type RingPaintName = keyof typeof RING_PAINTS;

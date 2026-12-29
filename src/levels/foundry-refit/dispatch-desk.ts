@@ -1,3 +1,5 @@
+import { towel } from './heat-coat';
+import { reflector } from './dispatch-shift';
 import { Part, hash } from '../kit/paint';
 import { Faces, type Vert, box, rod, tube, turn, type V3 } from '../kit/shape';
 import { mug } from '../hydroponics/archive-props';
@@ -83,7 +85,7 @@ function recorder() {
   const p = new Part();
   p.add('steelDark', box(0.61, 0.29, 0.31, 0.036).translate(0, 0.15, 0));
   for (const s of [-1, 1]) {
-    p.add('warmGrey', box(0.067, 0.364, 0.39, 0.023).translate(s * 0.293, 0.183, 0.03), { wear: 1 });
+    p.add('dispatchSteel', box(0.067, 0.364, 0.39, 0.023).translate(s * 0.293, 0.183, 0.03), { wear: 1 });
     p.add('brass', face(0.025, 0.038).translate(s * 0.292, 0.26, 0.22));
     for (const y of [0.04, 0.32]) p.add('steel', face(0.011, 0.013, 6).translate(s * 0.296, y, 0.22));
   }
@@ -213,7 +215,7 @@ export function readingLamp() {
       .rotateZ(0.24)
       .translate(0.32, 0.36, 0.05),
   );
-  p.lens(rod(0.135, 0.009, 22).rotateZ(0.24).translate(0.32, 0.359, 0.05), 0xffca83, 2.3);
+  p.merge(reflector(0.145, 0.11), 0.32, 0.36, 0.05, 0, 0, 0.24);
   p.add(
     'black',
     tube(
@@ -231,53 +233,11 @@ export function readingLamp() {
   return p;
 }
 
-// A continuous strip folded over an edge. Both faces follow the same scalloped hem.
-export function drape(width: number, drop: number, workCoat = false) {
-  const f = new Faces(),
-    p = new Part();
-  function at(i: number, j: number): Vert {
-    const u = i / 24,
-      t = j / 24,
-      a = PI * 0.5 * Math.max(0, Math.min(1, (t - 0.24) / 0.16)),
-      fold = 0.017 * sin(u * 19 + sin(t * 5) + t * u * 3) + 0.011 * cos(u * 41 + t);
-    return {
-      p: [
-        width * (u - 0.5) * (1 + 0.18 * t),
-        0.047 * cos(a) + fold * cos(a) - drop * Math.max(0, (t - 0.4) / 0.6) * (1 + 0.09 * sin(8 * u)),
-        Math.min(0, t - 0.24) + (0.047 + fold) * sin(a) + 0.025 * t,
-      ],
-      n: [0.3 * cos(19 * u), cos(a), sin(a)],
-      uv: [u * width, t * drop],
-      shade: 0.73 + fold * 7,
-    };
-  }
-  for (let i = 0; i < 24; i++)
-    for (let j = 0; j < 24; j++) {
-      const a = at(i, j),
-        b = at(i, j + 1),
-        c = at(i + 1, j + 1),
-        d = at(i + 1, j);
-      f.quad(a, b, c, d);
-      f.quad(d, c, b, a);
-    }
-  p.add(workCoat ? 'jacketGrey' : 'jacket', f.build());
-  if (!workCoat)
-    for (const j of [20, 21])
-      p.add(
-        'lanyard',
-        tube(
-          Array.from({ length: 25 }, (_, i) => at(i, j).p as V3),
-          0.003,
-          5,
-        ),
-      );
-  return p;
-}
 function quadrant(p: Part) {
   p.merge(readingLamp(), -0.285, 0.922, 0.693);
   p.add('hullBlack', box(0.384, 0.031, 0.253, 0.013).translate(-0.138, 0.938, 0.897));
   for (const s of [-1, 1]) p.add('dispatchSteel', box(0.013, 0.058, 0.252).translate(-0.138 + s * 0.187, 0.962, 0.897));
-  p.merge(drape(0.237, 0.374), -0.097, 0.971, 1.047);
+  p.merge(towel(), -0.132, 0.946, 1.078);
   for (let j = 0; j < 3; j++) {
     const x = 0.303 + j * 0.162,
       a = -0.37 + j * 0.29;
@@ -293,7 +253,7 @@ function quadrant(p: Part) {
         .rotateZ(PI / 2)
         .translate(x + 0.018, 0.914, 0.791),
     );
-    p.add('brass', rod(0.013, 0.331, 8).rotateX(a).translate(x, 0.95, 0.791));
+    p.add('railSteel', rod(0.013, 0.331, 8).rotateX(a).translate(x, 0.95, 0.791));
     p.add(
       'black',
       turn(
@@ -321,7 +281,12 @@ function buckledFront(w: number) {
     const a = (x - 0.137) * 6,
       b = (y + 0.074 + x * 0.21) * 19;
     const dent = Math.exp(-a * a - b * b);
-    return { p: [x, y, 0.0205 - 0.027 * dent], n: [-0.054 * (6 * a + 4 * b) * dent, -1.026 * b * dent, 1], uv: [x, y], shade: 1 - 0.2 * dent };
+    return {
+      p: [x, y, 0.0205 - 0.027 * dent],
+      n: [-0.054 * (6 * a + 4 * b) * dent, -1.026 * b * dent, 1],
+      uv: [x, y],
+      shade: 1 - 0.2 * dent,
+    };
   }
   for (let i = 0; i < 24; i++) for (let j = 0; j < 16; j++) f.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
   return f.build();
@@ -368,7 +333,12 @@ export function station(w: number, i: number) {
   }
   if (i === 3) {
     for (let k = 0; k < 3; k++)
-      q.decal({ kind: 'plate', title: ['FREIGHT', 'CRANE', 'FLOOR'][k], lines: ['DIRECT'], w: 0.216, h: 0.094 }, -0.5 + k * 0.46, 0.058, 0.064);
+      q.decal(
+        { kind: 'plate', title: ['FREIGHT', 'CRANE', 'FLOOR'][k], lines: ['DIRECT'], w: 0.216, h: 0.094 },
+        -0.5 + k * 0.46,
+        0.058,
+        0.064,
+      );
     const pad = new Part();
     pad.add('leather', box(0.295, 0.019, 0.287, 0.005));
     pad.add('cream', box(0.267, 0.006, 0.265, 0).translate(0, 0.013, 0));
@@ -415,6 +385,16 @@ export function station(w: number, i: number) {
     q.decal({ kind: 'stencil', text: 'BRAKE', size: 0.041 }, 0.183, -0.06, 0.066);
     quadrant(p);
   }
+  // The pooled lamps cover the near bank. The light on the panels survives the pool handover.
+  const pilot = i === 5 ? -0.65 : i === 4 ? 0.36 : i === 10 ? 0.87 : -0.91;
+  for (let k = 0; k < 1 + (i % 3); k++) {
+    const x = pilot + k * 0.093;
+    q.add('dispatchSteel', face(0.041, 0.034).translate(x, 0.056, 0.057));
+    q.lens(face(0.031, 0.017).translate(x, 0.056, 0.092), k === 1 ? 0xff6018 : 0xffae3b, 2.7);
+  }
+  for (const side of [-1, 1]) p.wash(0xffb450, 0.081, w * 0.46, 0.59, side * w * 0.245, 0.45, 0.934);
+  q.wash(0xffb256, 0.48, 1.87, 0.36, 0.04, 0.012, 0.065);
+  p.wash(0xffb764, 0.4, 1.94, 0.57, 0.04, 0.921, 0.764, 0, -PI / 2);
   p.merge(q, 0, 1.092, 0.38, 0, -0.53);
   if (i === 3) for (let j = 0; j < 3; j++) p.merge(phone(j), -0.5 + j * 0.46, 0.921, 0.67, 0.08 - j * 0.09);
   else if (i === 4) {
@@ -511,7 +491,7 @@ export function station(w: number, i: number) {
         20,
       ).translate(0.633, 1.337, 0.753),
     );
-    p.lens(rod(0.078, 0.012, 14).translate(0.633, 1.333, 0.753), 0xffcd94, 2.1);
+    p.merge(reflector(0.101, 0.081), 0.633, 1.337, 0.753);
     p.lamp(0.58, 1.286, 0.852, 0xffdfb9, 0.46, 1.8);
   }
   return p;

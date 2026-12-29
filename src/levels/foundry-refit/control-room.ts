@@ -1,4 +1,6 @@
-import { coat } from './heat-coat';
+import { inCells } from '../kit/cells';
+import { clerk } from './dispatch-clerk';
+import { coat, chairCoat } from './heat-coat';
 import { bounceVolume } from '../../render/materials/bounce-volume';
 import { steelDeck } from './deck-steel';
 import { dispatchWall, writingDesk, services } from './dispatch-office';
@@ -9,7 +11,7 @@ import { box, rod, tube, turn } from '../kit/shape';
 import { deck } from '../kit/floor';
 import { runs, type Opening } from '../kit/run';
 import { foundryLamp } from '../kit/foundry-fittings';
-import { station, drape } from './dispatch-desk';
+import { station } from './dispatch-desk';
 import { shade, model, shift, kitBench, visor } from './dispatch-shift';
 import { control, windowEdge } from './layout';
 import { lining, paddedRoof } from './lining';
@@ -31,16 +33,26 @@ float bootTrail(vec2 world, vec2 start, vec2 end, float grit) {
   float bar=smoothstep(-.6,.36,sin(uv.y*191.+abs(uv.x)*69.));
   return step(0.,d)*step(d,length(end-start))*sole*(.19+.81*bar)*(.14+.86*seed);
 }
+float smear(vec2 q,vec2 axis,float span,float width){
+  vec2 uv=vec2(dot(q,axis),dot(q,vec2(-axis.y,axis.x)));
+  float g=glintNoise(uv*vec2(17.,91.));
+  return (1.-smoothstep(.36,1.,length(uv/vec2(span,width))))*smoothstep(.28,.69,g);
+}
 float caster(vec2 q) {
-  float r=length(q);
-  return (1.-smoothstep(.004,.022,min(abs(r-.394),abs(r-.512))))*smoothstep(-.24,.29,q.x+q.y);
+  return smear(q+vec2(.17,.29),vec2(.91,.41),.35,.038)
+        +.63*smear(q+vec2(.07,.24),vec2(.58,-.815),.22,.024)
+        +.42*smear(q-vec2(.27,.15),vec2(.74,.67),.42,.061);
+}
+float sheen(vec2 w,vec2 light){
+  vec2 d=(w-light)*vec2(.61,.88);
+  return exp2(-dot(d,d));
 }
 `;
 function seat(id: number) {
   const p = new Part();
   for (let i = 0; i < 5; i++) {
     const a = (2 * i * PI) / 5;
-    p.add('cutSteel', box(0.065, 0.047, 0.37).translate(0, 0.092, 0.16).rotateY(a));
+    p.add('dispatchSteel', box(0.065, 0.047, 0.37).translate(0, 0.092, 0.16).rotateY(a));
     p.add(
       'rubber',
       rod(0.05, 0.07, 10)
@@ -49,12 +61,40 @@ function seat(id: number) {
         .rotateY(a),
     );
   }
-  p.add('steel', rod(0.057, 0.35).translate(0, 0.094, 0));
-  p.add('hullBlack', box(0.54, 0.085, 0.51, 0.036).translate(0, 0.43, 0));
+  p.add('dispatchSteel', rod(0.057, 0.35).translate(0, 0.094, 0));
+  p.add('dispatchSteel', box(0.54, 0.085, 0.51, 0.036).translate(0, 0.43, 0));
   p.add('dispatchHide', box(0.545, 0.106, 0.518, 0.042).translate(0, 0.519, 0));
+  if (id === 9) {
+    p.add('steelDark', rod(0.082, 0.183).translate(0, 0.113, 0));
+    p.add('railSteel', rod(0.062, 0.035).translate(0, 0.281, 0));
+    p.add(
+      'black',
+      tube(
+        [
+          [0, 0.39, 0],
+          [-0.26, 0.362, 0],
+          [-0.302, 0.34, -0.069],
+        ],
+        0.011,
+        8,
+      ),
+    );
+    p.add('rubber', box(0.098, 0.036, 0.045, 0.016).translate(-0.317, 0.34, -0.069));
+    for (const side of [-1, 1]) {
+      p.decal({ kind: 'scuff', w: 0.19, h: 0.066, seed: side + 3, strength: 0.86, color: 0xb09869 }, 0.14 * side, 0.52, -0.26, PI);
+      p.decal(
+        { kind: 'scuff', w: 0.046, h: 0.21, seed: side + 4, strength: 0.9, color: 0xb49967 },
+        0.287 * side,
+        0.788,
+        -0.044,
+        0,
+        -PI / 2,
+      );
+    }
+  }
   const back = new Part();
   back.add(
-    'hullBlack',
+    'dispatchSteel',
     turn(
       [
         [1.48, -0.303],
@@ -88,6 +128,56 @@ function seat(id: number) {
       seam.push([(k === 0 || k === 3 ? 0.214 : -0.214) + 0.042 * Math.cos(a), (k < 2 ? 0.263 : -0.263) + 0.041 * Math.sin(a), 0.007]);
     }
   back.add('leatherDark', tube([...seam, seam[0]], 0.005, 6));
+  if (id === 9) {
+    // Piping rubbed through at the left hip, with the split pulled together by hand.
+    const edge = [...seam, seam[0]];
+    p.add(
+      'leather',
+      tube(
+        edge.map(([x, y]) => [x * 1.056, 0.527, y * 0.844]),
+        0.006,
+        7,
+      ),
+    );
+    back.add(
+      'leather',
+      tube(
+        edge.map(([x, y]) => [x * 0.922, y * 0.92, -0.039]),
+        0.004,
+        6,
+      ),
+    );
+    for (const side of [-1, 1]) {
+      back.decal({ kind: 'scuff', w: 0.133, h: 0.231, color: 0xa88051, seed: side + 4, strength: 0.81 }, side * 0.151, 0.102, -0.042, PI);
+      p.decal(
+        { kind: 'scuff', w: 0.177, h: 0.224, color: 0x91673d, seed: side + 2, strength: 0.88 },
+        side * 0.131,
+        0.572,
+        -0.088,
+        0,
+        -PI / 2,
+      );
+    }
+    const split: [number, number, number][] = [];
+    for (let i = 0; i <= 10; i++) {
+      const x = -0.211 + i * 0.012,
+        y = 0.516 + 0.006 * Math.sin(i * 1.3);
+      split.push([x, y, -0.261]);
+      if (i % 3 !== 1)
+        p.add(
+          'quiltTan',
+          tube(
+            [
+              [x - 0.005, y - 0.011, -0.264],
+              [x + 0.003, y + 0.012, -0.264],
+            ],
+            0.0017,
+            5,
+          ),
+        );
+    }
+    p.add('quiltTanDark', tube(split, 0.004, 6));
+  }
   for (let j = 0; j < 7; j++)
     back.add(
       'quiltTan',
@@ -111,42 +201,11 @@ function seat(id: number) {
       ),
     );
   }
-  if (id === 5) {
-    back.merge(drape(0.472, 0.632, true), 0, 0.313, 0.071);
-    for (const side of [-1, 1])
-      back.add(
-        'jacketGrey',
-        tube(
-          [
-            [side * 0.163, 0.328, 0.045],
-            [side * 0.256, 0.277, 0.093],
-            [side * 0.285, 0.028, 0.147],
-            [side * 0.207, -0.221 + 0.082 * side, 0.182],
-          ],
-          (t) => 0.071 - 0.019 * t,
-          12,
-        ),
-      );
-    back.add(
-      'jacketGrey',
-      turn(
-        [
-          [0.092, 0],
-          [0.106, 0.029],
-          [0.084, 0.083],
-          [0.079, 0.072],
-          [0.09, 0.014],
-        ],
-        18,
-      )
-        .scale(1, 1, 0.71)
-        .translate(0.036, 0.336, 0.025),
-    );
-  }
+  if (id === 5) back.merge(chairCoat());
   p.merge(back, 0, 0.895, 0.256, 0, 0.154);
   for (const s of [-0.287, 0.287]) {
     p.add(
-      'steel',
+      'dispatchSteel',
       tube(
         [
           [s, 0.44, -0.15],
@@ -193,7 +252,17 @@ function planningTable(b: LevelBuilder) {
   b.physics.addStaticBox(new Vector3(-7.6, 2.5, -4.8), new Vector3(2.4, 0.5, 2.4));
 }
 export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
-  lining(b, 'control', control, 2, 5.6, gaps, 'clean', 0.79);
+  // Keep the shadow shell separate. Furniture and lining can share one receiver batch.
+  inCells(
+    b,
+    () => 'kit',
+    [],
+    () => dispatch(b, gaps),
+  );
+}
+
+function dispatch(b: LevelBuilder, gaps: Opening[]) {
+  lining(b, 'control', control, 2, 5.6, gaps, 'clean', 0.86);
 
   services().place(b, [0, 0, 0], 0, { shadow: false });
   for (const [i, x, z] of [
@@ -207,11 +276,19 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
     b.physics.addStaticBox(new Vector3(x + (i ? 0.28 : -0.37), 2.575, z + (i ? 1.24 : 1.07)), new Vector3(0.39, 0.575, 0.4));
   }
   paddedRoof(b, control, 5.6);
+  const bank = runs(control, { openings: gaps });
+  const pools = bank
+    .filter((r) => r.edge < windowEdge.length - 1)
+    .map((r) => {
+      const [x, , z] = r.at(r.length / 2, 0, 1.18);
+      return `sheen(w,vec2(${x.toFixed(3)},${z.toFixed(3)}))`;
+    })
+    .join('+');
   deck(
     b,
     steelDeck(b, {
       name: 'dispatch-floor',
-      wet: { film: 0.21, rough: 0.56, reach: 10, even: 0.06 },
+      wet: { film: 0.39, rough: 0.37, reach: 10, even: 0.06 },
       finish(m) {
         // Cool return from the sill, strongest beside the desks.
         bounceVolume({
@@ -241,28 +318,40 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
                +bootTrail(w,vec2(-7.55,4.23),vec2(-14.,6.24),grit)
                +bootTrail(w,vec2(.32,-8.05),vec2(-18.,-9.21),grit)
                +bootTrail(w,vec2(-10.94,-3.5),vec2(-17.93,-11.),grit);
-             float arcs=caster(w+vec2(18.89,12.03))+caster(w+vec2(17.63,14.05))
+             float scuffs=caster(w+vec2(2.52,7.36))+caster(w+vec2(18.89,12.03))+caster(w+vec2(17.63,14.05))
                +caster(w+vec2(25.34,4.85))+caster(w+vec2(15.57,18.29))
                +caster(w+vec2(9.57,-2.72))+caster(w+vec2(11.67,-2.24));
              vec2 sweep=w+vec2(4.4,8.29);
              float wipe=(1.-smoothstep(.52,1.24,length(sweep*vec2(.44,1.))+.22*grit))
                          *(.6+.4*glintNoise(vec2(sweep.x*.62,(sweep.y+.12*sweep.x*sweep.x)*38.)));
              float printFade=1.-smoothstep(.018,.082,length(fwidth(w)));
-             diffuseColor.rgb*=.74+.18*wipe;
-             diffuseColor.rgb+=vec3(.29,.254,.214)*printFade*(dust+.24*arcs)*smoothstep(.24,.75,grit);
+             float lane=1.-smoothstep(.22,1.67,min(abs(w.y+8.9),abs(w.x+.6*w.y+4.73))+.52*glintNoise(w*.86));
+             float polish=clamp(.48*lane+.61*wipe+.41*glintNoise(w*1.3),0.,1.);
+             diffuseColor.rgb*=.58+.19*polish;
+             diffuseColor.rgb+=vec3(.29,.254,.214)*printFade*(dust+.39*scuffs)*smoothstep(.24,.75,grit);
              metalnessFactor*=.08;
-             roughnessFactor=clamp(.59+.13*(grit-.5)-.18*wipe+.1*glintNoise(w*1.48),.38,.88);
+             roughnessFactor=clamp(.52+.12*(grit-.5)-.3*polish,.23,.63);
            }
            #include <lights_physical_fragment>`,
             )
             .replace(
               '#include <opaque_fragment>',
               `
+            vec2 w=vDeckW.xz;
+            float pools=${pools}+sheen(w,vec2(-3.85,-7.32))+sheen(w,vec2(-7.6,-4.8))
+                +sheen(w,vec2(-11.9,2.9))+sheen(w,vec2(-26.,1.))+sheen(w,vec2(-7.,-10.))
+                +sheen(w,vec2(-18.,5.))+sheen(w,vec2(.8,-3.));
+            outgoingLight+=vec3(.117,.079,.042)*pools*(.34+.66*glintNoise(w*vec2(3.,8.)));
             vec2 edgeTable=max(abs(vDeckW.xz+vec2(7.6,4.8))-vec2(2.38),vec2(0.));
             float belowDesk=length((vDeckW.xz+vec2(52.,30.))*vec2(1.,37./33.))-37.;
             float contactTable=exp(-5.*length(edgeTable));
             float contactDesk=1.-smoothstep(.82,1.74,belowDesk);
             float desks=min(length(max(abs(vDeckW.xz+vec2(9.2,-1.65))-vec2(1.08,.46),0.)),length(max(abs(vDeckW.xz+vec2(11.95,-1.0))-vec2(1.08,.46),0.)));
+            vec2 clerk=w+vec2(3.87,7.32);
+            vec2 local=vec2(dot(clerk,vec2(.39,-.92)),dot(clerk,vec2(.92,.39)));
+            desks=min(desks,length(max(abs(local)-vec2(.8,.31),0.)));
+            outgoingLight*=1.-.69*exp(-3.7*length(w+vec2(2.52,7.36)));
+            outgoingLight*=1.-.62*exp(-5.*length(w+vec2(4.12,6.125)));
             outgoingLight*=1.-.76*max(exp(-4.*desks),max(contactTable,contactDesk));
             #include <opaque_fragment>`,
             );
@@ -289,7 +378,12 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
     2,
   );
   planningTable(b);
+  clerk().place(b, [-3.87, 2, -7.32], 1.17, { shadow: false });
+  seat(9).place(b, [-2.52, 2, -7.36], -2.27, { shadow: false });
   const tracks = new Part();
+  for (const x of [-18.4, -10.7, -3.1])
+    tracks.decal({ kind: 'scuff', w: 1.37, h: 0.72, seed: Math.round(-x), color: 0x161311, strength: 0.42 }, x, 5.473, -8.2, 0, PI / 2);
+
   for (const [i, x, z, a] of [
     [0, -8.5, -4.32, 0.12],
     [1, -9, -2, 0.46],
@@ -300,7 +394,7 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
   ])
     tracks.decal({ kind: 'scuff', w: 2.34, h: 1.07, seed: i, strength: 0.83, color: 0xd8c9b1 }, x, 2.004, z, a, -PI / 2);
   tracks.place(b, [0, 0, 0]);
-  for (const r of runs(control, { openings: gaps })) {
+  for (const r of bank) {
     const p = new Part(),
       w = r.length;
     if (r.edge < windowEdge.length - 1) {
@@ -310,7 +404,7 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
         const rotation = new Quaternion().setFromRotationMatrix(r.matrix);
         const solid = (y: number, z: number, h: number, d: number) =>
           b.physics.addStaticBox(new Vector3(...r.at(w / 2, y, z)), new Vector3(w / 2 - 0.025, h / 2, d / 2), rotation);
-        if ([1, 3, 7, 10].includes(r.edge)) p.merge(shade(), w / 2, 4.712, 1.31);
+        p.merge(shade(true), w / 2, 4.712, 1.18);
         for (const z of [0.31, 0.36, 0.418, 0.47, 0.52])
           p.add(
             'black',
@@ -419,17 +513,17 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
 
   for (const [x, z] of [
     [-11.9, 2.9],
-    [-17, -11],
     [-26, 1],
     [-7, -10],
     [-18, 5],
     [0.8, -3],
   ]) {
     const p = new Part();
+    p.decal({ kind: 'scuff', w: 0.96, h: 0.78, seed: Math.round(-x), strength: 0.52, color: 0x100e0c }, 0, 0.135, 0, 0, PI / 2);
     p.add('steel', rod(0.26, 0.19, 24));
-    p.lens(rod(0.194, 0.017, 20).translate(0, -0.011, 0), 0xffedcf, 1.65);
-    p.place(b, [x, 5.338, z]);
-    b.lamp([x, 4.91, z], 0xffe8d1, 11, 10);
+    p.lens(rod(0.194, 0.017, 20).translate(0, -0.011, 0), 0xffedcf, 0.48);
+    p.place(b, [x, 5.338, z], 0, { shadow: false });
+    b.lamp([x, 4.91, z], 0xffe8d1, 16, 10);
   }
   b.lamp([-21.75, 4.68, -12.7], 0xe2edff, 11, 12);
 }

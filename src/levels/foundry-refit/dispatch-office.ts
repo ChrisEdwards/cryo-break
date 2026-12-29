@@ -1,3 +1,4 @@
+import { reflector } from './dispatch-shift';
 import { Part, hash } from '../kit/paint';
 import { box, rod, tube, turn, type V3 } from '../kit/shape';
 import { phone, readingLamp } from './dispatch-desk';
@@ -70,23 +71,20 @@ export function services() {
       48,
     ),
   );
+  hood.merge(reflector(0.743, 0.327));
+  hood.add('dispatchSteel', rod(0.19, 0.053, 28).translate(0, 0.451, 0));
   hood.add(
-    'dispatchCream',
+    'dispatchSteel',
     turn(
       [
-        [0.154, 0.35],
-        [0.39, 0.294],
-        [0.718, 0.027],
-        [0.753, 0.022],
-        [0.753, -0.006],
-        [0.716, -0.006],
-        [0.716, 0.022],
+        [0.72, 0],
+        [0.75, -0.008],
+        [0.76, 0.014],
+        [0.738, 0.018],
       ],
       48,
     ),
   );
-  hood.add('dispatchSteel', rod(0.19, 0.053, 28).translate(0, 0.451, 0));
-  hood.lens(rod(0.611, 0.022, 40).translate(0, 0.043, 0), 0xffe1af, 0.67);
   for (const x of [-0.34, 0.34]) {
     hood.add('steelDark', box(0.045, 0.42, 0.054).translate(x, 0.566, 0));
     hood.add('railSteel', face(0.036, 0.069).translate(x, 0.397, -0.03));
@@ -104,7 +102,7 @@ export function services() {
       0.034,
     ),
   );
-  hood.lamp(0, -0.21, 0, 0xffdaac, 12, 5.3);
+  hood.lamp(0, -0.54, 0, 0xffdaac, 7, 5.3);
   p.merge(hood, -7.6, 4.339, -4.8);
   return p;
 }
@@ -118,7 +116,8 @@ function documents(n: number) {
         .rotateY(0.44 * hash(n, j) - 0.2)
         .translate(0.052 * hash(j), 0.003 + j * 0.005, 0),
     );
-  for (let j = 0; j < 9; j++) p.add('ink', box(0.09 + 0.153 * hash(j), 0.001, 0.003, 0).translate(-0.03, 0.002 + n * 0.005, j * 0.024 - 0.105));
+  for (let j = 0; j < 9; j++)
+    p.add('ink', box(0.09 + 0.153 * hash(j), 0.001, 0.003, 0).translate(-0.03, 0.002 + n * 0.005, j * 0.024 - 0.105));
   p.add(
     'red',
     rod(0.006, 0.18, 6)
@@ -212,7 +211,10 @@ function schedule(p: Part) {
         );
         if (hash(id, j) < 0.23 || (j === 2 && id > 7)) continue;
         const q = new Part();
-        q.add(j === 0 ? 'foundryAmber' : id % 4 ? 'dispatchCream' : 'coldSage', box(0.28, 0.271, 0.019, 0.009), { slide: true, wear: 0.72 });
+        q.add(j === 0 ? 'foundryAmber' : id % 4 ? 'dispatchCream' : 'coldSage', box(0.28, 0.271, 0.019, 0.009), {
+          slide: true,
+          wear: 0.72,
+        });
         q.add('brass', face(0.022, 0.009).translate(0, 0.109, 0.01));
         q.decal(
           { kind: 'stencil', text: String(j ? 1 + ((id + 5 * j) % 12) : 214 + id).padStart(j ? 2 : 3, '0'), size: 0.127, color: 0x141514 },

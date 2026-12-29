@@ -18,7 +18,44 @@ function cup() {
   mug(p);
   return p;
 }
-export function shade() {
+// Inward profile, porcelain socket, pear-shaped bulb. Only the glass emits.
+export function reflector(radius: number, depth: number) {
+  const p = new Part();
+  p.add(
+    'whiteCool',
+    turn(
+      [
+        [0.14, 0.94],
+        [0.36, 0.84],
+        [0.64, 0.65],
+        [0.89, 0.22],
+        [0.98, 0.01],
+        [1, 0],
+      ],
+      32,
+    ).scale(radius, depth, radius),
+    { wear: 0, shade: 0.69 },
+  );
+  p.add('dispatchSteel', rod(radius * 0.18, depth * 0.57, 16).translate(0, depth * 0.44, 0));
+  p.lens(
+    turn(
+      [
+        [0, -0.09],
+        [0.1, -0.07],
+        [0.16, 0.04],
+        [0.17, 0.21],
+        [0.105, 0.42],
+        [0.1, 0.5],
+        [0, 0.5],
+      ],
+      20,
+    ).scale(radius, depth, radius),
+    0xffce87,
+    1.34,
+  );
+  return p;
+}
+export function shade(consoleBank = false) {
   const p = new Part();
   p.add(
     'steelDark',
@@ -40,8 +77,8 @@ export function shade() {
   p.add('aluminium', ring(0.355, 0.018, 0.045).translate(0, -0.006, 0));
   p.add('railSteel', rod(0.036, 0.62).translate(0, 0.305, 0));
   p.add('steel', rod(0.119, 0.077).translate(0, 0.816, 0));
-  p.lens(rod(0.31, 0.017, 26).translate(0, -0.011, 0), 0xffe9ce, 0.39);
-  p.lamp(0, -0.27, 0, 0xffe0bd, 7, 8);
+  p.merge(reflector(0.334, 0.195));
+  p.lamp(0, -0.77, 0, 0xffd19b, consoleBank ? 3.4 : 5.2, consoleBank ? 3.6 : 6);
   return p;
 }
 
@@ -140,8 +177,12 @@ export function shift() {
     p.add('charcoal', box(0.925, 0.862, 0.56).translate(x, 0.446, 0.418));
     for (let j = 0; j < (i < 2 ? 3 : 1); j++) {
       const y = i < 2 ? 0.204 + j * 0.257 : 0.461;
-      p.add(i === 3 ? 'coldSage' : 'dispatchCream', box(0.89, i < 2 ? 0.242 : 0.752, 0.044).translate(x, y, 0.726), { slide: true, wear: 1 });
-      p.add(
+      const drawer = new Part();
+      drawer.add(i === 3 ? 'coldSage' : 'dispatchCream', box(0.89, i < 2 ? 0.242 : 0.752, 0.044).translate(x, y, 0.726), {
+        slide: true,
+        wear: 1,
+      });
+      drawer.add(
         'railSteel',
         tube(
           [
@@ -154,6 +195,13 @@ export function shift() {
           8,
         ),
       );
+      const open = i === 1 && j === 2;
+      if (open) {
+        drawer.add('steelDark', box(0.842, 0.022, 0.38).translate(x, y - 0.094, 0.509));
+        for (const side of [-1, 1]) drawer.add('dispatchSteel', box(0.018, 0.186, 0.38).translate(x + side * 0.412, y, 0.509));
+        drawer.add('black', box(0.79, 0.012, 0.334).translate(x, y - 0.072, 0.524));
+      }
+      p.merge(drawer, 0, 0, open ? 0.187 : 0);
     }
   }
   p.add('railSteel', box(5.59, 0.058, 0.73).translate(6.22, 0.906, 0.463));
@@ -324,7 +372,69 @@ export function shift() {
     p.add('black', box(0.4, 0.071, 0.027).translate(x + 0.31, 1.091, 0.682));
     p.decal({ kind: 'stencil', text: x < 5 ? 'DIES' : x < 6 ? 'CRANE' : 'INDEX', size: 0.05 }, x + 0.31, 1.091, 0.7);
   }
-  p.merge(cup(), 8.62, 0.94, 0.583);
+  // Lipped tray, lidded tins and a squat spoon crock beside the boiler.
+  p.add('dispatchSteel', box(0.884, 0.022, 0.503, 0.01).translate(8.486, 0.947, 0.516));
+  for (const side of [-1, 1]) {
+    p.add('railSteel', box(0.874, 0.032, 0.012, 0.005).translate(8.486, 0.968, 0.516 + side * 0.243));
+    p.add('railSteel', box(0.012, 0.036, 0.497, 0.005).translate(8.922 + (side - 1) * 0.436, 0.97, 0.516));
+  }
+  for (const [i, label] of ['TEA', 'SUGAR'].entries()) {
+    const x = 8.165 + i * 0.218,
+      h = 0.244 - i * 0.054;
+    p.add(
+      i ? 'cream' : 'coldSage',
+      turn(
+        [
+          [0, 0],
+          [0.091, 0],
+          [0.099, 0.012],
+          [0.099, h - 0.018],
+          [0.089, h],
+          [0, h],
+        ],
+        24,
+      ).translate(x, 0.958, 0.437),
+    );
+    p.add('dispatchSteel', rod(0.102, 0.028, 24).translate(x, 0.95 + h, 0.437));
+    p.add('brass', rod(0.023, 0.024).translate(x, 0.978 + h, 0.437));
+    p.decal({ kind: 'plate', title: label, lines: ['DISPATCH'], w: 0.137, h: 0.068 }, x, 0.951 + h * 0.55, 0.536);
+  }
+  p.add(
+    'cream',
+    turn(
+      [
+        [0, 0],
+        [0.07, 0],
+        [0.082, 0.13],
+        [0.087, 0.15],
+        [0.075, 0.158],
+        [0.069, 0.05],
+        [0, 0.05],
+      ],
+      22,
+    ).translate(8.78, 0.958, 0.458),
+  );
+  for (let k = 0; k < 4; k++) {
+    const spoon = new Part();
+    spoon.add('railSteel', rod(0.004, 0.198, 7));
+    spoon.add(
+      'stainless',
+      rod(0.017, 0.006, 12)
+        .scale(1, 1, 1.65)
+        .rotateX(PI / 2)
+        .translate(0, 0.214, 0),
+    );
+    p.merge(spoon, 8.78, 1.016, 0.458, k * 1.74, 0, 0.36 + 0.07 * k);
+  }
+  for (let j = 0; j < 4; j++)
+    p.add(
+      'jacket',
+      box(0.318, 0.024, 0.209, 0.011)
+        .rotateY(0.021 * j)
+        .translate(6.915, 0.948 + 0.023 * j, 0.646 - 0.007 * j),
+    );
+  for (const x of [6.816, 6.83]) p.add('red', box(0.006, 0.003, 0.193, 0).translate(x, 1.03, 0.629));
+  p.merge(cup(), 8.604, 0.958, 0.608);
   p.merge(cup(), 5.184, 0.94, 0.697);
   return p;
 }
