@@ -88,7 +88,7 @@ Two or three at most (`AGENTS.md`). Finish shared parts before starting the room
 - Work in your own worktree and branch, made by `npm run worktree -- <name>`. Give each playtest its own `--out`. Only run what answers the question; three playtests at a time is the machine's limit.
 - Stay in your room's files. Shared code (materials, kit, foliage, level builder) may gain things, but don't change how another room looks.
 - **Commit to your branch every time something works.** A usage limit can stop you mid-task.
-- **Land small and often:** commit, `git rebase main`, typecheck and tests, then `git -C <main checkout> merge --ff-only <branch>` and push. If main moved, rebase again. Never touch or commit `TODO.md`: Chris edits it.
+- **Land small and often:** commit, `git rebase main`, typecheck and tests, then `git -C <main checkout> merge --ff-only <branch>` and push. If main moved, rebase again. Tick the `TODO.md` items you finished (rule in `AGENTS.md`).
 
 ## Finish
 

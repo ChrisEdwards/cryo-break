@@ -32,7 +32,7 @@ Sheets: LB1 to LB4 from matching cameras, the machine at 1 m from four sides, an
 
 ## Rules
 
-- `TODO.md` has Chris's own words. Read it first; it outranks this file. Never edit, commit or revert it.
+- `TODO.md` has Chris's own words. Read it first; it outranks this file. Tick what you finish (rule in `AGENTS.md`); never reword or revert it.
 - The blockout wins on every position and size. Read *The same in every picture* and *Where the pictures are wrong* in [the prompts](../prompts/foundry-images.md).
 - **The lead's files:** script.ts, story.ts (except `lens`), lines.ts, staging.ts, `src/audio`, `src/tuning.ts`, `src/game/weapons.ts`, `src/game/player.ts`, `src/ui`, `public/voice`.
 - Work in your own worktree, commit there, don't push. Finish with `npm run check -- foundry-refit --cull=bay` on your last commit. At most two browsers, none beside the full tests.

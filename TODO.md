@@ -36,7 +36,7 @@
 - [ ] 
   
 ## Room: Nursery
-- [ ] Spark should mention the pollinators when you first see them. Right now he does it before you see them.
+- [x] Spark should mention the pollinators when you first see them. Right now he does it before you see them.
 
 ## Room: Tower Hall
 - [ ] Need to finish skinning the Harvester in the Tower Hall. It's not done and needs improvement.
@@ -54,8 +54,8 @@
 - [ ] 
 
 ## Room: The Heart
-- [ ] When you enter the garden door, it shoudl close behind you.
-- [ ] I think we can replace "Its coming back to me, a piece at a time" with "I remember that much.."
+- [x] When you enter the garden door, it shoudl close behind you.
+- [x] I think we can replace "Its coming back to me, a piece at a time" with "I remember that much.."
 
 ## Room: Water Tank
 - [ ] 
@@ -84,19 +84,19 @@
 
 ## Room: Casting Floor (first entry)
 - [ ] The walls look too uniform and plain. There are skills saying how to design or finish rooms that should help in how to handle this.
-- [ ] The blue door doesn't make much noise when you open or close it. I think it should have a really cool and satisfying sound. All doors should. Research the best type of sounds to use. Update the relevant skill with what you learned after implementing.
+- [x] The blue door doesn't make much noise when you open or close it. I think it should have a really cool and satisfying sound. All doors should. Research the best type of sounds to use. Update the relevant skill with what you learned after implementing.
 
 ## Room: Repair Line
-- [ ] There is an iron border around the room with the amber keycard. You can walk through the border. It should be solid.
+- [x] There is an iron border around the room with the amber keycard. You can walk through the border. It should be solid.
 
 ## Room: The Last Bay
 - [ ] I am still not real happy with how the satellite looks. The thruster should have ribs on it like a real thruster, not just smooth and grey. 
 - [ ] The room this satellite is in is too plain. Maybe it needs a computer terminal/station, some tool benches, testing equipment.... make it look like a test/repair lab for this thing.
-- [ ] I think the dialog should start with Spark saying "What is that?" Then the player saying, "Oh my, I know this...this is one of mine!".. then continue. You can make the wording sound better if you like. But I want the player (person playing the game) to realize that this is a new memory. Engineer hasn't been holding back information...seeing this jogged his memory and its coming back now. Should it be "I know this" or "Now I remember" or what? Do your best!
+- [x] I think the dialog should start with Spark saying "What is that?" Then the player saying, "Oh my, I know this...this is one of mine!".. then continue. You can make the wording sound better if you like. But I want the player (person playing the game) to realize that this is a new memory. Engineer hasn't been holding back information...seeing this jogged his memory and its coming back now. Should it be "I know this" or "Now I remember" or what? Do your best!
 
 ## Room: Dispatch Tunnel
 - [ ] This room looks like a placeholder, not a real artifact in the game. It is the exact same pattern repeated for the whole hallway. Make it visually interesting. It can't be monotonous. It has no purpose...give it one and model it accordingly. Put some enemies in it perhaps. Too boring.
-- [ ] When I come down the dispatch tunnel and get to the end, I see what looks like a blue shadow of a person on the ground. If I pass it, and come back, its gone. Its just at the end of the tunnel before it comes out into the Casting Floor.
+- [x] When I come down the dispatch tunnel and get to the end, I see what looks like a blue shadow of a person on the ground. If I pass it, and come back, its gone. Its just at the end of the tunnel before it comes out into the Casting Floor.
 
 ## Room: Casting Floor (Titan fight)
 - [ ] There should be a bracket and charging station for the titan back in the titan's bay. Make it look really cool!
