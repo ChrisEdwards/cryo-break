@@ -1,3 +1,4 @@
+import { wetStreaks, type Streak } from '../../render/materials/wet-streaks';
 import { fallenLid } from './quench-lid';
 import { steelDeck } from './deck-steel';
 import { Vector3 } from 'three';
@@ -38,6 +39,14 @@ export function quenchChannel(b: LevelBuilder) {
         shader.fragmentShader = shader.fragmentShader.replace(
           'diffuseColor.rgb = albedo;',
           `diffuseColor.rgb = albedo;
+        // Depressions fill first. Keep their rough, bright meniscus above
+        // a darker bed and break the reflection up between cleats.
+        float basin = deckNoise(P*.69)*.61 + deckNoise(P*2.3)*.28 + grain*.11;
+        float pool = smoothstep(.505,.545,basin)*(1.-smoothstep(1.37,1.52,vDeckW.y));
+        diffuseColor.rgb *= 1.-.37*pool;
+        diffuseColor.rgb += vec3(.037,.053,.065)*pool*(1.-smoothstep(.54,.57,basin));
+        rough = mix(rough,.09,pool);
+        n.xy *= 1.-.85*pool;
         float phase = vDeckW.z * 3.45;
         float footprint = max(.001, fwidth(phase));
         float ridge = 1. - smoothstep(.074, .074+footprint, abs(fract(phase)-.5));
@@ -53,6 +62,7 @@ export function quenchChannel(b: LevelBuilder) {
     shell = new Part(),
     under = new Part(),
     rail = new Part();
+  const lamps: Streak[] = [];
   let last = -80;
   for (const [i, r] of channel.entries()) {
     const z = r.left[1],
@@ -62,6 +72,10 @@ export function quenchChannel(b: LevelBuilder) {
       a = channel[i - 1];
     if (z - last > 3.65 && i < channel.length - 1) {
       last = z;
+      if (i === 12 || i === 24) {
+        const x = centre(r) - width(r) / 2 + 0.24;
+        b.waterFlow({ kind: 'drip', from: [x, WATERLINE, z], to: [x, y + 0.38, z], period: 3.8 + hash(i), phase: 2.1, width: 0.024 });
+      }
       for (const s of [-1, 1]) {
         shell.add('hullBlack', box(0.21, tall - 0.96, 0.29, 0).translate(centre(r) - s * (width(r) / 2 - 0.12), y + (tall - 1.16) / 2, z), { shade: 0.62 });
         shell.merge(hullFrame(tall, Math.min(1.35, width(r) * 0.32), width(r) / 2, 0.76, true), centre(r) - (s * width(r)) / 2, y, z, (s * PI) / 2);
@@ -174,9 +188,6 @@ export function quenchChannel(b: LevelBuilder) {
     }
   }
   crown(shell, rail);
-  for (let j = 0; j < 11; j++) shell.add('railSteel', box(12, 0.08, 0.1, 0).translate(3.5, 2.04, -37.95 + j * 0.4));
-  for (let x = -2.4; x < 9.5; x += 0.43) shell.add('steel', box(0.036, 0.074, 4.1, 0).translate(x, 2.033, -35.95));
-  for (const z of [-38.05, -33.85]) shell.add('hullBlack', box(12, 0.16, 0.09).translate(3.5, 1.96, z));
   for (const [i, sign, power] of [
     [5, 1, 27],
     [9, -1, 67],
@@ -193,6 +204,7 @@ export function quenchChannel(b: LevelBuilder) {
       x = centre(r) + sign * (width(r) / 2 - 0.52),
       y = datum(r) + (i === 32 ? 6.1 : sign ? 4.97 : 7.32),
       z = r.left[1];
+    lamps.push({ pos: { x, y, z }, color: 0xd6ebff, strength: 1.85, width: 0.21 });
     const head = new Part();
     if (i === 32) {
       head.merge(foundryFlood(0.25));
@@ -233,10 +245,27 @@ export function quenchChannel(b: LevelBuilder) {
   // The draining film ends at the old mineral line, even on the climbs. Nothing still runs.
   b.geo(b.derive('quench-tiles', 'steel', glazedTiles), under.bake(), { nativeUV: true, castShadow: false });
   rail.place(b, [0, 0, 0]);
+  // The two level beds catch the strip lights. Keep the feed opening and
+  // the inclines out of the reflection planes.
+  for (const [a, end] of [[MOUTH_SPANS, 6], [12, 30]]) {
+    const bed = channel[a], floor = bed.y;
+    const plan = quads(top.slice(a - MOUTH_SPANS, end - MOUTH_SPANS)).translate(0, 0.032, 0);
+    const streaks = wetStreaks(plan, {
+      lamps: lamps.filter(l => l.pos.z > bed.left[1] - 9 && l.pos.z < channel[end].left[1] + 9),
+      block: { x: MOUTH.x, z: MOUTH.z, r: 0 }, floor, fray: 0.68,
+    });
+    b.live(streaks.mesh, [centre(bed), floor + 0.1, bed.left[1]], dt => streaks.update(dt * 0.24));
+  }
   coldMain(b);
   fallenLid(b);
   for (const i of [6, 18, 24, 29, 32, 35]) {
     const r = channel[i];
+    if (i === 18 || i === 29) {
+      // Outer end of the sling, just beyond the basket rim.
+      const x = railX(r) - 0.96, z = r.left[1];
+      b.waterFlow({ kind: 'drip', from: [x, datum(r) + 5 - 0.12 * hash(i), z], to: [x, r.y + 0.018, z],
+        period: 5.2 + hash(i), width: 0.025, phase: i === 18 ? 0.3 : 3.1 });
+    }
     carrier(b, [railX(r) + (i === 6 ? 0.035 : 0), datum(r) + 6.32, r.left[1] + (i === 6 ? 0.5 : 0)], i === 6, hash(i));
   }
 }

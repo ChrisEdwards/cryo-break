@@ -56,14 +56,15 @@ Veteran Titan shortcut, cold trial 1, one sample per simulated second. Both pair
 
 [The drained tank](README.md#the-quench-channel) starts at the feed grate. The tipped basket hangs dry on unequal chains. Frost follows the slings and rims. The coolant collar has a raised needle and a local 12-step vapour volume. Its burst owns the ice it leaves on the deck.
 
-High quality, 1280 × 720, round 7. The four-camera sheet excludes shadow passes and the profiles include them. Culling changed none of 568 views along the grate and control routes. On the 10 × 6 brightness grid, QC3 row 5 columns 6–8 rose from 32/31/21 to 107/96/74 against 118/95/85. The outer edge of the ramp remains darker than the picture.
+The old lid crosses the trench twice. The thicker span carries the crawlers at +2.08 on the original colliders. The sides meet the final ramp at +1.5 with a break through the middle. Eighteen piles sit outside the running line. The coolant return turns up at x 4.45 beside the rail.
 
-| View | Sheet draws | Sheet triangles | Profile draws | Profile triangles |
+High quality, 480 × 270, active profiles including shadows. Times are separate headless runs.
+
+| View | Before ms | After ms | Draws after | Triangles after |
 | --- | ---: | ---: | ---: | ---: |
-| QC1 · hanging load | 107 | 401,569 | 239 | 540,948 |
-| QC2 · collar | 157 | 462,717 | 260 | 586,767 |
-| QC3 · climb | 98 | 265,539 | 210 | 387,105 |
-| feed-end · main and drain | 55 | 151,934 | 131 | 287,191 |
+| QC1 · hanging load | 6.4 | 6.5 | 286 | 658,582 |
+| QC2 · collar | 7.0 | 6.9 | 296 | 709,568 |
+| QC3 · climb | 5.1 | 5.4 | 233 | 455,903 |
 
 ## Control room · first pass
 

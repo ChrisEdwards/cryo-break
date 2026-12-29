@@ -35,6 +35,13 @@ function elbow(p: Part) {
 
 export function coldMain(b: LevelBuilder) {
   const p = new Part();
+  // Packing sleeve runs into the sloping wall. The gland sits proud of the rib.
+  for (const [x, radius, length] of [[-5.88, 0.61, 1.29], [-4.75, 0.78, 0.16], [-4.575, 0.69, 0.056]])
+    p.add('castDark', rod(radius, length, 32).rotateZ(-PI / 2).translate(x, 0, 0), { frost: 0.21 });
+  for (let j = 0; j < 12; j++) {
+    const [u, , v] = circle(j, 12, 0.714, 0);
+    p.add('cutSteel', rod(0.046, 0.093, 6).rotateZ(-PI / 2).translate(-4.61, u, v));
+  }
   for (const s of [-1, 1]) {
     const along = (x: number) => -s * x;
     if (s > 0) elbow(p);

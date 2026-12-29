@@ -26,7 +26,7 @@ Heights are metres above the casting floor; x east, z south.
 
 | | Room | Type | Intensity | Shape and heights | What happens |
 |---|---|---|---|---|---|
-| 1 | **Quench channel** | passage fight | 2 | An S-bend, uphill all the way: in at −3, the frozen trench at −2, up to +2. *The quench channel*, below | Out of the riser. The first robots stand under a coolant pipe you can shoot. After them, crawlers' feet cross a grating overhead |
+| 1 | **Quench channel** | passage fight | 2 | An S-bend, uphill all the way: in at −3, the frozen trench at −2, up to +2. *The quench channel*, below | Out of the riser. The first robots stand under a coolant pipe you can shoot. After them, crawlers' feet cross a surviving ice span overhead |
 | 2 | **Control room** | quiet, overlook | 1 | +2, low ceiling (3.6 m), one long window following the hall's curve | The Titan walks past, chest at your eye level, then the lift's gate behind it |
 | 3 | **Ingot gallery** | gallery fight | 3 | A wide fan. In at +2, then the trench at −3 or the rack aisle at +2; both reach the booth at +2 | The blue card's booth is in plain sight from the door. You walk through it to leave |
 | 4 | **Tool Crib** | quiet | 0 | A fan-shaped vault at +2, low, then a ramp down to the hall | The only way on. The quench gun fills the entrance |
@@ -51,7 +51,7 @@ Heights are metres above the casting floor; x east, z south.
 - **Why it wasn't frozen solid:** it was frozen over, like a lake (276). The lid of ice kept the water under it liquid, and fell in when the water ran out. A broken shelf of it still grips the walls at the old waterline, and tilted slabs lie along the sides, clear of the lane.
 - **Heights:** start −3, trench −2, door +2. The water stood at +1.5: 4.5 m deep at the start, 3.5 m in the trench, 0.5 m below the door. The roof over the start stays at +8.
 - **The opening:** you fade in on the ladder inside the pipe and climb out facing the channel, about 3 s, automatic and skippable. SPARK drops the grate shut behind you, so nobody backs into a hole in a fight.
-- **It emptied minutes ago and is freezing:** a clear glaze on the walls below the waterline, old heavy frost above it, ice in the low spots, nothing that looks like running water. The baskets are parked above the waterline and stay dry (262).
+- **It emptied minutes ago and is freezing:** beads run down the dark tile into shallow pools. Frost thickens above the line. Ribs, chains and the fractured lid drip slowly. The tipped basket stays dry and frosted (262).
 - **Where the pictures are wrong:** QC1 slopes down from the start, and none of the three shows the pipe's mouth.
 
 ## The casting floor

@@ -6,7 +6,10 @@ import { channel, datum, WATERLINE, type Point, type Rib } from './layout';
 
 export const width = (r: Rib) => r.right[0] - r.left[0];
 export const centre = (r: Rib) => (r.left[0] + r.right[0]) / 2;
-export const railX = (r: Rib) => centre(r) + Math.min(4, width(r) * 0.29);
+// Ease the inside bend away from the riser. The nearest point of the
+// diagonal track is downstream of the elbow, not directly beside it.
+export const railX = (r: Rib) => centre(r) + Math.min(4, width(r) * 0.29)
+  + 1.02 * Math.max(0, 1 - ((r.left[1] + 51) / 4.95) ** 2) ** 2;
 
 export function crown(p: Part, rail: Part) {
   const line = (k: number, h: number, d = 0): V3[] => channel.map((r) => [r.left[0] + width(r) * k + d, datum(r) + h, r.left[1]]);
