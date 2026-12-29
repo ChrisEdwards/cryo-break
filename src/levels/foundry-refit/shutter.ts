@@ -9,6 +9,11 @@ import { T } from '../../tuning';
 import { foundryLeaves, type FoundryDoor } from '../kit/foundry-door';
 import type { Point } from './layout';
 
+/** What the freight gate sounds like, by seconds into its opening (freight-drive.ts moves it): four lock bars top to bottom, the teeth, the stop. `floor` is how much of it comes up through your feet. */
+const GATE: readonly [at: number, sound: 'gate_bolt' | 'gate_run' | 'gate_stop', y: number, floor: number][] = [
+  [0.02, 'gate_bolt', 9.9, 0], [0.24, 'gate_bolt', 7.3, 0], [0.46, 'gate_bolt', 4.8, 0], [0.68, 'gate_bolt', 2.2, 0], [0.9, 'gate_run', 2, 0.35], [3.32, 'gate_stop', 1, 0.5],
+];
+
 /** A door across a chord of the plan. Its leaves run into their pockets, and the way is clear once they are half gone. */
 export class Shutter {
   readonly middle: Vector3;
@@ -51,13 +56,21 @@ export class Shutter {
     if (want === this.want && !now) return;
     this.want = want;
     if (now) { this.at = want; this.lay(); return; }
+    if (this.drive && !closed) return; // its parts sound as they move
     audio.play(closed ? 'bulkhead_slam' : 'door_open', { pos: this.middle.clone().setY(this.base + 1.6), volume: closed ? 0.5 : 1 });
   }
   get shut() { return this.at > 0.98; }
 
   tick(dt: number) {
     if (this.at === this.want) return;
+    const from = (1 - this.at) * this.seconds;
     this.at += Math.sign(this.want - this.at) * Math.min(Math.abs(this.want - this.at), dt / this.seconds);
+    if (this.drive && this.want === 0) for (const [t, sound, y, floor] of GATE)
+      if (t > from && t <= (1 - this.at) * this.seconds) {
+        const pos = this.middle.clone().setY(this.base + y);
+        audio.play(sound, { pos });
+        if (floor) audio.play('impact_sub', { pos, volume: floor });
+      }
     this.lay();
   }
   private lay() {

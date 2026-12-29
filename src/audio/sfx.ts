@@ -1281,6 +1281,29 @@ export const SFX: Record<SfxName, SfxDef> = {
       click(v, 0.15, 0.24, 2700);
     },
   },
+  // The freight gate: a lock bar drawn to its stop, the leaves breaking free and rolling, the brake and the end stop.
+  gate_bolt: {
+    gain: 1, minGap: 0.05,
+    run: (v) => {
+      v.noise({ dur: 0.2, a: 0.02, g: 0.4, kind: 'pink', filter: [bp(900, 0.9), lp(2400)] });
+      thump(v, 0.19, 120, 44, 0.3, 1, 0.25); click(v, 0.19, 0.5, 1500);
+    },
+  },
+  gate_run: {
+    gain: 1,
+    run: (v) => {
+      click(v, 0, 0.7, 1400); thump(v, 0, 90, 36, 0.4, 0.9, 0.3);
+      v.noise({ t: 0.15, dur: 2.3, a: 0.3, rel: 0.5, g: 0.6, kind: 'brown', filter: lp(420), wet: 0.4 });
+      for (let i = 0; i < 14; i++) click(v, 0.25 + i * 0.155, 0.2, 1500 + (i % 3) * 260);
+    },
+  },
+  gate_stop: {
+    gain: 1,
+    run: (v) => {
+      thump(v, 0, 78, 26, 0.9, 1.2, 0.5); thump(v, 0.17, 70, 30, 0.35, 0.4, 0.4);
+      for (let i = 0; i < 4; i++) click(v, 0.06 + i * 0.07, 0.24, 1800);
+    },
+  },
   lever_pull: {
     gain: 0.95,
     run: (v) => {

@@ -225,6 +225,24 @@
    4,
    0.65
   ],
+  "gate_bolt": [
+   "Deep bass-heavy thud of a massive iron locking bar slamming back into its housing on a giant vault gate: short low scrape, then a huge low-frequency boom-clunk you feel in the chest. No ringing, no musical tone",
+   0.7,
+   4,
+   1.0
+  ],
+  "gate_run": [
+   "Giant steel hangar gate starting with a deep boom, then rolling open for three seconds: strong continuous sub-bass rumble shaking the floor, slow heavy chain clank, low iron grinding. No musical tone, no alarm",
+   2.9,
+   2,
+   1.0
+  ],
+  "gate_stop": [
+   "Giant steel hangar gate slamming into its end stop: one enormous low-frequency boom with sub-bass, then a second softer low thud and a little chain rattle. No ringing, no music",
+   1.2,
+   2,
+   1.0
+  ],
   "button_slap": [
    "Gloved open palm slapping down hard on a big steel industrial push button: loud flat leather smack, heavy spring plunger slamming to its stop, solid metal clunk. No beep, no ringing, no musical tone",
    0.6,

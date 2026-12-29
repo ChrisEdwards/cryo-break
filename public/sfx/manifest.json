@@ -1017,6 +1017,32 @@
    ],
    "gain": 0.95,
    "sig": "3c5bc9c9"
+  },
+  "gate_stop": {
+   "files": [
+    "gate_stop-1.mp3",
+    "gate_stop-2.mp3"
+   ],
+   "gain": 1,
+   "sig": "11d9fbda"
+  },
+  "gate_run": {
+   "files": [
+    "gate_run-1.mp3",
+    "gate_run-2.mp3"
+   ],
+   "gain": 1,
+   "sig": "939b2deb"
+  },
+  "gate_bolt": {
+   "files": [
+    "gate_bolt-1.mp3",
+    "gate_bolt-2.mp3",
+    "gate_bolt-3.mp3",
+    "gate_bolt-4.mp3"
+   ],
+   "gain": 1,
+   "sig": "5c9d429c"
   }
  },
  "loops": {
