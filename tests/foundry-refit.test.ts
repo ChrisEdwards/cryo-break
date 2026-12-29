@@ -1,6 +1,6 @@
 import { ring } from '../src/levels/foundry-refit/pursuit';
 import { it, expect } from 'vitest';
-import { CatmullRomCurve3, Vector3 } from 'three';
+import { CatmullRomCurve3, Mesh, Vector3 } from 'three';
 import { walk, type Point } from '../src/dev/playtest';
 import { LevelBuilder, insidePoly, JUMP_HEADROOM } from '../src/game/level';
 import { Physics, Q_MOVE_PLAYER, Q_WORLD } from '../src/game/physics';
@@ -195,6 +195,22 @@ it('stages the channel ambush, covers both branches and puts blue within reach o
     foundryRefit.build(b);
     const wave = (id: string) => b.data.waves.find(w => w.id === id)!.waves.flat();
     expect(wave('channel').filter(s => s.hang)).toHaveLength(2);
+    // The broken plates are dressing. Test the drawn geometry, which a collision walk misses.
+    const lid = b.data.live.find(item => item.object.name === 'Broken quench ice')!.object as Mesh;
+    const vertices = lid.geometry.getAttribute('position');
+    let lane = Infinity, spawn = Infinity;
+    const crewSpots = wave('channel');
+    for (let i = 0; i < vertices.count; i++) {
+      const x = vertices.getX(i), z = vertices.getZ(i);
+      const j = L.channel.findIndex(r => r.left[1] >= z);
+      const a = L.channel[j - 1], c = L.channel[j];
+      const t = (z - a.left[1]) / (c.left[1] - a.left[1]);
+      const centre = (r: L.Rib) => (r.left[0] + r.right[0]) / 2;
+      lane = Math.min(lane, Math.abs(x - (centre(a) + t * (centre(c) - centre(a)))));
+      for (const { pos } of crewSpots) spawn = Math.min(spawn, Math.hypot(x - pos[0], z - pos[2]));
+    }
+    expect(lane).toBeGreaterThan(1.8);
+    expect(spawn).toBeGreaterThan(1.2);
     // The robots under the coolant pipe are the first you meet: nothing may stand between you and them.
     const [crew, ...later] = b.data.waves.find(w => w.id === 'channel')!.waves;
     for (const e of crew) expect(Math.hypot(e.pos[0] - L.pipeCollar[0], e.pos[2] - L.pipeCollar[2])).toBeLessThan(2);

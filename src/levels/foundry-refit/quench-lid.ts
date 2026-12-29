@@ -77,14 +77,19 @@ export function fallenLid(b: LevelBuilder) {
       const yaw = Math.atan(slope);
       const fragment = (k: number, w: number, length: number, tilt: number, offset: number, along: number, thick: number) => {
         const rand = (j: number) => hash(z, k, j);
-        const outline: Loop = [[0, -0.2], [0.18 + rand(1) * 0.3, -0.5], [0.88, -0.37], [1, 0.16], [0.59 + rand(2) * 0.23, 0.5], [0.09, 0.23 + rand(3) * 0.21]];
+        const outline: Loop = rand(6) < 0.5
+          ? [[0, -0.2], [0.18 + rand(1) * 0.3, -0.5], [0.88, -0.37], [1, 0.16], [0.59 + rand(2) * 0.23, 0.5], [0.09, 0.23 + rand(3) * 0.21]]
+          : [[0, 0.24], [0.48 + rand(1) * 0.31, -0.5], [1, -0.28], [0.9, 0.35], [0.32, 0.5]];
         const g = plate(outline.map(([u, v]) => [sign * u * w, v * length]), 0, thick);
         g.rotateZ(-sign * tilt).translate(sign * offset, 0, along).rotateY(yaw);
         g.computeBoundingBox();
         g.translate(wall(z), floor - g.boundingBox!.min.y - Math.min(0.03, thick * 0.22), z);
+        // The lake shader projects steep faces vertically. Give it the settled plane
+        // so the cracks still have two dimensions after the plate tips upright.
+        g.setAttribute('aRest', g.getAttribute('position').clone());
         pieces.push(g);
       };
-      fragment(0, size * 1.37, size * 1.94, 0.84 + hash(z) * 0.36, 0.11, 0, 0.13 + size * 0.07);
+      fragment(0, size * 1.37, size * 1.94, 0.85 + hash(z) * 0.27, 0.11, 0, 0.13 + size * 0.07);
       fragment(1, size * 0.87, size * 1.25, 0.23 + 0.34 * hash(z, 1), size * 0.4, size * 0.6, 0.15);
       fragment(2, size * 0.77, size * 1.13, 0.08, size * 0.42, -size * 0.54, 0.11);
       for (let k = 3; k < 36; k++) {
@@ -100,6 +105,14 @@ export function fallenLid(b: LevelBuilder) {
   }
   frost.place(b, [0, 0, 0], 0, { shadow: false });
   const ice = lakeIce({ absorb: { x: 1.65, y: 1.3, z: 0.95 }, deep: 0x09141e, pale: 0x738491, milk: 0.22, glow: 0.45 });
+  const prepare = ice.onBeforeCompile, key = ice.customProgramCacheKey();
+  ice.onBeforeCompile = function (shader, renderer) {
+    prepare.call(this, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace('vec2 heave =', `
+      roughnessFactor = max(roughnessFactor, .235);
+      vec2 heave =`);
+  };
+  ice.customProgramCacheKey = () => key + '-quench-lid';
   const lid = refracts(new Mesh(mergeIce(pieces), ice));
   lid.name = 'Broken quench ice';
   lid.receiveShadow = true;

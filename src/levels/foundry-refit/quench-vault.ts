@@ -106,10 +106,10 @@ export function tide(dry: Part, wet: Part, u: Foot, v: Foot) {
     };
     const l = level(i), h = level(i + 1), a0 = rough(i), a1 = rough(i + 1);
     // Darkest at the bottom, where the silt lay. It pales over the last metre to the line.
-    const silt = (y: number) => 0.13 + 0.3 * Math.max(0, 1 - (WATERLINE - y) / 1.5) ** 2;
+    const silt = (y: number) => 0.27 + 0.26 * Math.max(0, 1 - (WATERLINE - y) / 1.5) ** 2;
     const mid = (k: number, w: number) => Math.max(foot(k), w - 0.85);
     strip(under, foot(i), mid(i, l), mid(i + 1, h), foot(i + 1), [silt(foot(i)), silt(mid(i, l)), silt(mid(i + 1, h)), silt(foot(i + 1))]);
-    strip(under, mid(i, l), l, h, mid(i + 1, h), [silt(mid(i, l)), 0.34 + a0 * 0.26, 0.34 + a1 * 0.26, silt(mid(i + 1, h))]);
+    strip(under, mid(i, l), l, h, mid(i + 1, h), [silt(mid(i, l)), 0.49 + a0 * 0.26, 0.49 + a1 * 0.26, silt(mid(i + 1, h))]);
     strip(upper, l, mix(i, 'top'), mix(i + 1, 'top'), h, [0.62, 0.81, 0.81, 0.62]);
     if (WATERLINE - foot(i) > 0.2 && hash(i, seed) > 0.37) strip(frost, l - 0.018 - 0.21 * a0 ** 5, l, h, h - 0.022 - 0.22 * a1 ** 6, [0.54, 0.92, 0.84, 0.4], 0.014);
   }

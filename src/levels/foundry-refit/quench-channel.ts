@@ -12,7 +12,7 @@ import { foundryLamp, foundryFlood } from '../kit/foundry-fittings';
 import { quads, type Quad } from '../shared/blockout-round';
 import { mouthFloor, mouthHole, MOUTH_SPANS } from './quench-mouth';
 import { channel, datum, feet, MOUTH, plan, WATERLINE, type Rib } from './layout';
-import { soaked } from '../kit/round';
+import { feedKerb, glazedTiles } from './quench-feed-wall';
 import { deck } from '../kit/floor';
 import { coldMain, carrier } from './quench-plant';
 
@@ -161,12 +161,13 @@ export function quenchChannel(b: LevelBuilder) {
   for (let i = -2; i <= 2; i++) {
     const x = 3 + i * 2.2;
     tide(shell, under, { at: [x + 1.09, -73.885], floor: MOUTH.y + 0.37, top: 6.72 }, { at: [x - 1.09, -73.885], floor: MOUTH.y + 0.37, top: 6.72 });
-    shell.add('steel', box(2.18, 0.73, 0.17).translate(x, MOUTH.y + 0.365, -73.9));
+    feedKerb(shell, x, i);
     shell.add('hullBlack', box(0.14, 10.4, 0.31).translate(x - 1.09, 2.2, -73.84));
     if (Math.abs(i) === 1) {
       shell.add('steel', box(1.91, 0.28, 0.28).translate(x, 4.26, -73.77));
-      shell.lens(box(1.67, 0.086, 0.05).translate(x, 4.22, -73.62), 0xe2efff, 1.45);
-      b.lamp([x, 3.92, -72.25], 0xd4e6ff, 21, 7);
+      shell.lens(box(1.67, 0.086, 0.05).translate(x, 4.22, -73.62), 0xe2efff, 2.1);
+      b.lamp([x, 3.75, -72.18], 0xe4eeff, 26, 10);
+      b.lamp([x, 3.81, -72.83], 0xe4eeff, 172, 11, { spot: { dir: [0, -1, -0.05], angle: 0.56, len: 9, beam: 0 } });
     }
   }
   crown(shell, rail);
@@ -180,8 +181,10 @@ export function quenchChannel(b: LevelBuilder) {
     [16, 1, 44],
     [18, -1, 68],
     [22, 0, 132],
-    [26, 1, 75],
-    [32, -1, 550],
+    [26, 1, 22],
+    [28, -1, 56],
+    [34, -1, 12],
+    [32, -1, 145],
   ]) {
     const r = channel[i],
       x = centre(r) + sign * (width(r) / 2 - 0.52),
@@ -190,7 +193,7 @@ export function quenchChannel(b: LevelBuilder) {
     const head = new Part();
     if (i === 32) {
       head.merge(foundryFlood(0.25));
-      const beam = buildBeam(new Vector3(x + 0.18, y, z), new Vector3(1, -0.25, 0), 0.24, 7.3, 0xd2e5ff, 0.19);
+      const beam = buildBeam(new Vector3(x + 0.18, y, z), new Vector3(1, -0.25, 0), 0.24, 7.3, 0xd2e5ff, 0.065);
       head.add('steel', box(0.33, 0.12, 0.97).translate(0, -0.52, -0.35));
       b.lamp([x + 0.38, y, z], 0xe9f3ff, power, 16, { spot: { dir: [1, -0.25, 0], angle: 0.48, len: 15, beam: 0 } });
       beam.userData.noShadow = true;
@@ -205,20 +208,27 @@ export function quenchChannel(b: LevelBuilder) {
     shell.merge(head, x, y, z, (-sign * PI) / 2, i === 32 ? 0 : sign ? 0.45 : PI / 2);
     if (i !== 32) b.lamp([x - sign * 1.57, y - 0.67, z], 0xe1edff, power * 0.85, 13);
   }
+  // A pair of downward work lights on the carrier crossbar pick up the worn treads.
+  const cross = channel[30];
+  shell.add('hullBlack', box(width(cross), 0.15, 0.18).translate(centre(cross), 5.64, cross.left[1]));
+  for (const x of [1.55, 5.3]) {
+    shell.merge(foundryFlood(-1.2), x, 5.19, -24, 0, 0, PI);
+    b.lamp([x, 4.72, -24], 0xf4f3ee, x < 4 ? 238 : 69, 12, { spot: { dir: [0, -1, x < 4 ? 0.24 : 0.39], angle: 0.6, len: 10, beam: 0 } });
+  }
   shell.add('hullBlack', box(1.28, 0.59, 0.16, 0.06).translate(1, 6.17, -9.72));
   for (const dx of [-0.37, 0, 0.37]) shell.merge(foundryLamp(), 1 + dx, 6.17, -9.81, PI);
-  shell.lens(box(0.94, 0.13, 0.04).translate(1, 6.17, -10.018), 0xff9717, 4.8);
-  b.lamp([1, 5.62, -12.3], 0xffba71, 14, 5);
+  shell.lens(box(0.94, 0.13, 0.04).translate(1, 6.17, -10.018), 0xff9717, 6.5);
+  b.lamp([1, 5.62, -12.3], 0xffac4b, 26, 6);
   // Bolt the return light to the tiled wall between carriers, outside their sweep.
   const bracket = new Part();
   bracket.add('steel', box(0.86, 0.14, 0.68).translate(0.29, -0.54, 0));
   bracket.add('hullBlack', box(0.55, 1.02, 0.82).translate(0.73, -0.22, 0));
   bracket.merge(foundryFlood(0.47), 0, 0, 0, -1.14);
   shell.merge(bracket, 7.58, 4.4, -17.775);
-  b.lamp([7.19, 4.18, -17.59], 0xe2edff, 310, 12, { spot: { dir: [-0.81, -0.45, 0.37], angle: 0.49, len: 12, beam: 0 } });
+  b.lamp([7.19, 4.18, -17.59], 0xe2edff, 118, 12, { spot: { dir: [-0.81, -0.45, 0.37], angle: 0.49, len: 12, beam: 0 } });
   shell.place(b, [0, 0, 0], 0, { shadow: false });
   // Out of the water for minutes: a skin of clear ice over the tiles, and lime where it stood. Nothing still runs.
-  soaked(b, 'quench-tiles', { wet: 0.62, runs: 0, drops: 0, soak: 0.3, lines: [WATERLINE], crust: 0.55 }, () => under.place(b, [0, 0, 0], 0, { shadow: false }));
+  b.geo(b.derive('quench-tiles', 'steel', glazedTiles), under.bake(), { nativeUV: true, castShadow: false });
   rail.place(b, [0, 0, 0]);
   coldMain(b);
   fallenLid(b);
