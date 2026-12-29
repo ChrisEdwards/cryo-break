@@ -153,9 +153,22 @@ LB1 luma p10 / p50 / p90 reached 105 / 167 / 204 against 117 / 168 / 199. LB2 re
 
 `trench-cart.ts`: two sprung four-wheel bogies on their own siding, riveted channel sills, stakes, buffers, drawhook and brake hose, two sawn ingots strapped into saddles. Its collider (`CART.half`) keeps the old footprint and now covers the load. The running rails sit in dark slots, the wall stiffeners are dark, and both walls carry conduits and a sagging hose. IG2 went from 214,806 to 242,642 triangles at 116 draws. Still short of the picture: arched roof frames, raking light through the frames on the right wall, floor plates, frost along the lip, a hoist over the trench.
 
-## Tool crib · the tool walls
+## Tool Crib · terraces and tool walls
 
-`tool-board.ts`: twelve kinds of tool in five sets, socket shelves, bench tops with a vice, tins or dies, dark drawers in mixed depths, one empty peg with a tag on every other board. Each chest stands level on a plinth that follows the sloping floor, 36 cm out so the lining's ribs stay behind it; colliders match. TL2 went from 159,027 to about 167,500 triangles at 60 draws. The room isn't finished: TL1 and TL2 still want the arched ribbed roof, cleated ramp, boards along the bare wall by the ramp, a darker lining and a slimmer cradle without its big coil.
+**Nobody works on a slope** (Chris). The ramp keeps the middle; down each side runs a terrace: two level platforms at 1.33 and 0.67 m joined by short flights (`terraces` in `layout.ts`, `crib-terrace.ts`). Each platform crosses the ramp's own height about half-way along, so you can step on or off anywhere: 0.4 m at most, and the player walks up 0.45.
+
+**Ten stations, a trade each** (`STATIONS` in `tool-board.ts`, tools in `tools.ts`): spanners, dies, hammers, tongs, pipework, gauging, the gun's own issue board with its outline empty, lifting gear, fitting, ladles. Each is a chest, a timber top with a job on it, a punched board with a painted pocket round every tool, and a hood with a strip light. Where the floor in front can't be level there is no chest, only what you take in passing: racks and extinguishers beside the flights, the air panel, bar stock beside the ramp's toe, the tally of tools signed out. `tests/tool-crib.test.ts` checks every station for level floor 1.1 m out, clearance from the wall, and tools of its own.
+
+The ribbed vault is `crib-vault.ts`, the arch and the gun's jaws `crib-arch.ts`. The dark slab that stood left of the exit was the end wall of the casting floor's pipe bay, 3 m inside the Crib; that bay now starts one wall length later (`shops` in `casting-bays.ts`).
+
+| View | Before: draws, triangles | Now | Brightness 10/50/90 %, picture | Game |
+| --- | ---: | ---: | ---: | ---: |
+| TL1 · issue arch | 218, 641,457 | 221, 756,382 | 19/40/92 | 8/34/89 |
+| TL2 · up the ramp | 60, 167,117 | 63, 307,757 | 12/42/104 | 10/41/99 |
+
+The level loads in 5.4 s against 5.0 before (the build's bake is refused for this level, and was before this work).
+
+Still short of the pictures: TL2 is a little warm (red over blue 1.12 against 0.98), the vault's ribs are plainer, and the ramp's cleats still break up slightly at mid distance.
 
 ## Last bay · a working test lab
 

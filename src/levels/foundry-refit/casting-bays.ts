@@ -482,7 +482,7 @@ function firebrick(p: Part, w: number) {
 // occupies the sixth bay between the refractory patch and the hood.
 const shops = [
   [12, 19, stair, 11.4],
-  [26, 32, mains, 10.5],
+  [27, 32, mains, 10.5], // one length clear of the Crib's doorway: from 26 its end wall stood in the Crib
   [41, 44, store, 8.96],
   [59, 63, firebrick, 12.88],
   [69, 73, hood, 28],

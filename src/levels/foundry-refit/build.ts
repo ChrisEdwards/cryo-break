@@ -3,6 +3,7 @@ import { dispatchTunnel } from './dispatch-tunnel';
 import { lastBay } from './last-bay';
 import { repairLine } from './repair-line';
 import { toolCrib } from './tool-crib';
+import { terraceColliders } from './crib-terrace';
 import { ingotGallery } from './ingot-gallery';
 import { controlRoom } from './control-room';
 import { quenchChannel } from './quench-channel';
@@ -84,15 +85,14 @@ function approach(b: LevelBuilder) {
   zone(b, 'crib', 'TOOL CRIB', L.crib, 0, 6, [-69, 2, 9], 0, ['gallery', 'cast', 'control', 'repair', 'lift', 'loader', 'tunnel'], () => {
     let gaps: Opening[] = [], surface!: ReturnType<typeof strip>;
     collidersOnly(b, () => {
-      // Cross sections span the full width to the fan wall.
-      slab(b, L.cribRim, 2, 'floor', 2.3);
+      terraceColliders(b);
       gaps = walls(b, L.crib, 0, 6, [
         [L.booth, 2, 5.8],
         [L.issue, 0, 4],
       ]);
       ceiling(b, L.crib, 6);
       surface = strip(b, L.cribSlope, -0.3);
-      for (const x of [-71, -67]) blockBox(b, 'interactive', [x - 0.15, 2, 8.3], [x + 0.15, 5.5, 8.6]);
+      for (const x of [-71, -67]) blockBox(b, 'interactive', [x - 0.15, 2, 8.3], [x + 0.15, 5.2, 8.6]);
     });
     toolCrib(b, gaps, surface);
   });

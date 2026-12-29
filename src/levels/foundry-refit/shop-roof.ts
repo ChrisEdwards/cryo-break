@@ -3,7 +3,6 @@ import type { Outline } from '../shared/blockout';
 import { crossings } from '../kit/ceiling';
 import { Part } from '../kit/paint';
 import { box, tube } from '../kit/shape';
-import { hullFrame } from '../kit/foundry';
 import { line, type Point } from './layout';
 
 type Span = [Point, Point];
@@ -15,7 +14,7 @@ function spans(id: string, outline: Outline): Span[] {
   const alongZ = id === 'gallery';
   const axis = alongZ ? 0 : 1;
   const ends = outline.map((v) => v[axis]);
-  const start = id === 'crib' ? 1.6 : Math.min(...ends) + 2;
+  const start = Math.min(...ends) + 2;
   const result: Span[] = [];
   for (let s = start; s < Math.max(...ends); s += 4) {
     for (const [a, b] of crossings(outline, alongZ ? 'z' : 'x', s)) {
@@ -37,10 +36,9 @@ function spans(id: string, outline: Outline): Span[] {
 }
 
 export function shopRoof(b: LevelBuilder, id: string, outline: Outline, y: number) {
-  const p = new Part(),
-    low = id === 'crib';
+  const p = new Part();
   const ribs = spans(id, outline);
-  const depth = low ? 0.28 : 0.46;
+  const depth = 0.46;
   const path = (t: number, drop: number): V3[] => ribs.map(([[x, z], [u, v]]) => [x + t * (u - x), y - drop, z + t * (v - z)]);
   for (const [[x, z], [u, v]] of ribs) {
     const w = Math.hypot(u - x, v - z),
@@ -64,14 +62,6 @@ export function shopRoof(b: LevelBuilder, id: string, outline: Outline, y: numbe
         q.add('charcoal', box(0.57, 0.41, 0.21, 0.023).translate(j * span, -1.63, 0));
       }
     }
-    if (low) {
-      // The short facets round the booth aren't separate structural bays.
-      for (const side of [0, w]) {
-        const at = x + side;
-        if (z > 9 && at > -71.3 && at < -66.7) continue;
-        q.merge(hullFrame(y, 1, 1, 1, true), side, -y, 0, side ? -Math.PI / 2 : Math.PI / 2);
-      }
-    }
     for (let s = 1; s < w - 0.5; s += 2) q.add('steel', box(0.085, depth - 0.06, 0.32, 0).translate(s, -depth / 2, 0));
     p.merge(q, x, y, z, yaw);
   }
@@ -90,7 +80,7 @@ export function shopRoof(b: LevelBuilder, id: string, outline: Outline, y: numbe
       );
     }
   }
-  const r = low ? 0.19 : 0.34;
+  const r = 0.34;
   const duct = path(0.82, depth + r + 0.06);
   p.add('steel', tube(duct, r, 14), { shade: 0.64 });
   for (let i = 0; i < duct.length; i++) {

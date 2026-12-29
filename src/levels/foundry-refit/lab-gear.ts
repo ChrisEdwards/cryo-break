@@ -1,7 +1,7 @@
 // The Last Bay's test racks and repair benches, at arm's length: every unit has its own job, and somebody was in the middle of one.
 import { hash, Part } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
-import { hangingTool } from './tool-board';
+import { hangingTool } from './tools';
 
 type P3 = [number, number, number];
 type Paint = Parameters<Part['add']>[0];

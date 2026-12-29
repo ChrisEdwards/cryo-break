@@ -42,6 +42,7 @@ From `src/tuning.ts` and `src/game/player.ts`; check there if they matter to the
 - You run at 11 m/s, dash 6 m (two charges) and jump 1.35 m. You are 1.8 m tall and 0.8 m wide, eyes at 1.62 m.
 - Steps up to 0.45 m are walked over; slopes up to 50° are climbable.
 - Routes need at least 1.8 m clear, or the off-centre passes of `walk` snag.
+- **Anything worked at needs level floor in front of it.** Beside a ramp, terrace the edges: set each platform where it crosses the ramp's own height half-way along, and its open edge stays a step (0.4 m in the Tool Crib, under the 0.45 the player walks up). Test the floor by rays 1.1 m out: three of eleven chests that looked right in pictures stood partly on the slope.
 - For a diagonal ramp, fit the landing to both top corners and bend each guard around its corner. In Pump Hall, aligning only the centre left one edge of a 4.5 m ramp 0.94 m short. Check both sides with separate walks near the rails.
 - Check Grav-Lifts with `npx vitest run tests/grav-lift.test.ts`. A clear apex alone misses the rising arc. Aiming the dais pads 45 cm nearer cleared the rail and reduced the miss from 2.07 m to 5 cm.
 - Low cover is 1.2 m or less (jumpable). Full cover is 1.75 m or more.

@@ -124,12 +124,71 @@ export const cribRim: Outline = [
   ...angles(73, 58).map((t) => polar(-69, -0.7, 10.6, t)),
   [-64, 7],
 ];
-export const cribSlope: Rib[] = [
-  { left: cribRim[0], right: cribRim.at(-1)!, y: 2 },
-  { left: [-79, 1.6], right: [-66, 1], y: 0 },
-  { left: issue[1], right: issue[0], y: 0 },
+/** Down each side of the Crib the floor is a terrace: level platforms a chest wide, joined by short flights, with the ramp
+ * between the two. `depth` is how far they stand out from the wall. Each platform crosses the ramp's own height about half-way along,
+ * so its edge is never a step you have to jump: 0.4 m at most, up or down (`tests/tool-crib.test.ts`). */
+export const TERRACE = { depth: 2.35, flight: 0.6, tread: 0.3, platform: 1.8, levels: [2, 4 / 3, 2 / 3, 0] } as const;
+export interface Terrace {
+  /** a place `s` metres down the wall from its top corner and `d` out from it */
+  at(s: number, d: number): Point;
+  /** how far out the wall itself stands at `s`: the walls turn at both ends */
+  wall(s: number): number;
+  /** level places to stand, top to bottom */
+  platforms: { from: number; to: number; y: number }[];
+  /** flights: `from` the upper level's edge, `to` the last riser */
+  flights: { from: number; to: number; high: number; low: number }[];
+  /** the wall's direction down, and the way out from it into the room */
+  down: Point;
+  out: Point;
+  end: number;
+}
+function terrace(before: Point, top: Point, foot: Point, after: Point, start: number, side: 1 | -1): Terrace {
+  const length = Math.hypot(foot[0] - top[0], foot[1] - top[1]);
+  const down: Point = [(foot[0] - top[0]) / length, (foot[1] - top[1]) / length], out: Point = [side * down[1], -side * down[0]];
+  const local = ([x, z]: Point): Point => [(x - top[0]) * down[0] + (z - top[1]) * down[1], (x - top[0]) * out[0] + (z - top[1]) * out[1]];
+  const [s0, d0] = local(before), [s1, d1] = local(after), { flight, platform, levels } = TERRACE, pitch = flight + platform;
+  return {
+    at: (s, d) => [top[0] + s * down[0] + d * out[0], top[1] + s * down[1] + d * out[1]],
+    wall: (s) => (s < 0 ? (d0 * s) / s0 : s > length ? (d1 * (s - length)) / (s1 - length) : 0),
+    platforms: [0, 1].map((i) => ({ from: start + flight + i * pitch, to: start + flight + i * pitch + platform, y: levels[i + 1] })),
+    flights: [0, 1, 2].map((i) => ({ from: start + i * pitch, to: start + i * pitch + flight, high: levels[i], low: levels[i + 1] })),
+    down, out, end: start + 2 * pitch + flight,
+  };
+}
+const cribFoot: [Point, Point] = [[-79, 1.6], [-66, 1]];
+/** The west one's first step starts where the rim's curve does; the east one leaves room for a chest on the rim. */
+export const terraces: [Terrace, Terrace] = [
+  terrace(cribRim[1], cribRim[0], cribFoot[0], issue[1], (cribRim[1][0] - cribRim[0][0]) * -0.4061 + (cribRim[1][1] - cribRim[0][1]) * -0.9138, -1),
+  terrace(cribRim.at(-2)!, cribRim.at(-1)!, cribFoot[1], issue[0], 1, 1),
 ];
-export const crib: Outline = [...issue, cribSlope[1].left, ...cribRim, cribSlope[1].right];
+/** where a terrace's inner edge meets a line of constant z */
+const inner = (t: Terrace, z: number): Point => t.at((z - t.at(0, TERRACE.depth)[1]) / t.down[1], TERRACE.depth);
+export const cribSlope: Rib[] = [
+  { left: inner(terraces[0], 7), right: inner(terraces[1], 7), y: 2 },
+  { left: inner(terraces[0], 1.3), right: inner(terraces[1], 1.15), y: 0 },
+];
+/** the upper level, from the gallery's door to the ramp and the two top steps */
+export const cribDeck: Outline = [
+  ...cribRim.slice(1),
+  terraces[1].at(terraces[1].flights[0].from, 0),
+  terraces[1].at(terraces[1].flights[0].from, TERRACE.depth),
+  cribSlope[0].right,
+  cribSlope[0].left,
+  terraces[0].at(terraces[0].flights[0].from, TERRACE.depth),
+];
+/** the lower one, level with the casting floor */
+export const cribFloor: Outline = [
+  issue[0],
+  issue[1],
+  cribFoot[0],
+  terraces[0].at(terraces[0].end, 0),
+  terraces[0].at(terraces[0].end, TERRACE.depth),
+  cribSlope[1].left,
+  cribSlope[1].right,
+  terraces[1].at(terraces[1].end, TERRACE.depth),
+  terraces[1].at(terraces[1].end, terraces[1].wall(terraces[1].end)),
+];
+export const crib: Outline = [...issue, cribFoot[0], ...cribRim, cribFoot[1]];
 export const bay: Outline = [...loader, [-50, -77], [-64, -77]];
 /** The Titan's dock on its bay's back wall. Towers stand `half` off the middle and `depth` out; `pins` are the charging jaws. */
 export const DOCK = { at: [-57, 0, -77], half: 4.3, depth: 1.5, clamp: 5.6, open: 0.75, head: 4.55, pins: [[-0.48, 0.24], [0.48, 0.24], [0, -0.36]] } as const;

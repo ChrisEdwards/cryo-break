@@ -29,7 +29,7 @@ export function lining(
   shadowShell(b, shell);
   casting(b, false, () => {
     backing(b, shell);
-    if (id !== 'control') shopRoof(b, id, outline, roof);
+    if (id !== 'control' && id !== 'crib') shopRoof(b, id, outline, roof);
     const style = foundryWall(heat, { frames: roof - floor > 5 && id !== 'lift' && id !== 'crib' });
     if (id === 'repair') {
       const regular = style.buildRun!,
