@@ -1,7 +1,7 @@
 import { wetStreaks, type Streak } from '../../render/materials/wet-streaks';
 import { fallenLid } from './quench-lid';
 import { steelDeck } from './deck-steel';
-import { Vector3 } from 'three';
+import { Float32BufferAttribute, Vector3 } from 'three';
 import { buildBeam } from '../../render/lighting';
 import { width, centre, railX, crown, fine, side as wall, tide } from './quench-vault';
 import type { LevelBuilder, V3 } from '../../game/level';
@@ -51,8 +51,11 @@ export function quenchChannel(b: LevelBuilder) {
         float footprint = max(.001, fwidth(phase));
         float ridge = 1. - smoothstep(.074, .074+footprint, abs(fract(phase)-.5));
         float cleat = ridge * (1.-smoothstep(.18,.59,footprint)) * (1.-step(.99,vDeckN.y));
-        diffuseColor.rgb += vec3(.19,.188,.18)*cleat;
-        rough = mix(rough,.27,cleat);`,
+        float filmRamp = smoothstep(-26.9,-24.,vDeckW.z)*(1.-smoothstep(1.42,1.57,vDeckW.y));
+        diffuseColor.rgb *= 1.-.52*filmRamp;
+        diffuseColor.rgb += vec3(.19,.188,.18)*cleat*mix(1.,.03+.24*basin*basin,filmRamp);
+        rough = mix(mix(rough,.27,cleat),.122,filmRamp);
+        n.xy *= 1.-.74*filmRamp;`,
         );
       };
       m.customProgramCacheKey = () => key + '-cleat';
@@ -130,12 +133,12 @@ export function quenchChannel(b: LevelBuilder) {
       const dx = r[side][0] - a[side][0],
         dz = z - a[side][1],
         yaw = Math.atan2(s * dz, -s * dx);
-      if (Math.max(y, a.y) < 0)
+      if (Math.max(y, a.y) < 0 && last === z)
         shell.decal(
-          { kind: 'leak', w: Math.hypot(dx, dz), h: 1.5, seed: i % 4, strength: 0.73 },
-          (a[side][0] + r[side][0]) / 2 + s * 0.018,
+          { kind: 'leak', w: .49, h: 1.5, seed: i % 4, strength: 0.73 },
+          r[side][0] - dx*.24/dz + s * 0.018,
           WATERLINE - 0.72,
-          z - dz / 2,
+          z - .24,
           yaw,
         );
     }
@@ -227,6 +230,7 @@ export function quenchChannel(b: LevelBuilder) {
   const cross = channel[30];
   shell.add('hullBlack', box(width(cross), 0.15, 0.18).translate(centre(cross), 5.64, cross.left[1]));
   for (const x of [1.55, 5.3]) {
+    lamps.push({ pos: { x, y: 5.19, z: -24 }, color: 0xf4f3ee, width: 0.34, strength: 3 });
     shell.merge(foundryFlood(-1.2), x, 5.19, -24, 0, 0, PI);
     b.lamp([x, 4.72, -24], 0xf4f3ee, x < 4 ? 238 : 69, 12, { spot: { dir: [0, -1, x < 4 ? 0.24 : 0.39], angle: 0.6, len: 10, beam: 0 } });
   }
@@ -242,18 +246,20 @@ export function quenchChannel(b: LevelBuilder) {
   shell.merge(bracket, 7.58, 4.4, -17.775);
   b.lamp([7.19, 4.18, -17.59], 0xe2edff, 118, 12, { spot: { dir: [-0.81, -0.45, 0.37], angle: 0.49, len: 12, beam: 0 } });
   shell.place(b, [0, 0, 0], 0, { shadow: false });
-  // The draining film ends at the old mineral line, even on the climbs. Nothing still runs.
+  // The draining film ends at the old mineral line, even on the climbs.
   b.geo(b.derive('quench-tiles', 'steel', glazedTiles), under.bake(), { nativeUV: true, castShadow: false });
   rail.place(b, [0, 0, 0]);
   // The two level beds catch the strip lights. Keep the feed opening and
-  // the inclines out of the reflection planes.
+  // first incline out of the reflection planes.
   for (const [a, end] of [[MOUTH_SPANS, 6], [12, 30]]) {
     const bed = channel[a], floor = bed.y;
-    const plan = quads(top.slice(a - MOUTH_SPANS, end - MOUTH_SPANS)).translate(0, 0.032, 0);
+    const plan = quads(top.slice(a - MOUTH_SPANS, (end === 30 ? 36 : end) - MOUTH_SPANS)).translate(0, 0.032, 0);
+
     const streaks = wetStreaks(plan, {
       lamps: lamps.filter(l => l.pos.z > bed.left[1] - 9 && l.pos.z < channel[end].left[1] + 9),
       block: { x: MOUTH.x, z: MOUTH.z, r: 0 }, floor, fray: 0.68,
     });
+    runoff(streaks.mesh);
     b.live(streaks.mesh, [centre(bed), floor + 0.1, bed.left[1]], dt => streaks.update(dt * 0.24));
   }
   coldMain(b);
@@ -268,4 +274,50 @@ export function quenchChannel(b: LevelBuilder) {
     }
     carrier(b, [railX(r) + (i === 6 ? 0.035 : 0), datum(r) + 6.32, r.left[1] + (i === 6 ? 0.5 : 0)], i === 6, hash(i));
   }
+}
+
+function runoff({geometry: plan, material: mat}: ReturnType<typeof wetStreaks>['mesh']) {
+  // Interpolate distance from each kerb on the actual ramp triangles.
+  const pos = plan.getAttribute('position'), edges: number[] = [];
+  for (let i=0;i<pos.count;i++) {
+    const rib = channel.find(r=>Math.abs(r.left[1]-pos.getZ(i))<.001)!;
+    edges.push(pos.getX(i)-rib.left[0],rib.right[0]-pos.getX(i));
+  }
+  plan.setAttribute('kerb',new Float32BufferAttribute(edges,2));
+  mat.vertexShader = 'attribute vec2 kerb; varying vec2 gutter; '+mat.vertexShader.replace('vW = w.xyz;', 'vW = w.xyz; gutter = kerb;');
+  mat.fragmentShader = 'varying vec2 gutter; '+mat.fragmentShader.replace('gl_FragColor =', `
+    // Granular wash thrown beyond the heavy plates, thinning into
+    // isolated flecks at the running line. The feed grate stays clear.
+    float wallDist = min(gutter.x,gutter.y);
+    float centreDist = .5*abs(gutter.x-gutter.y);
+    float apron = (1.-smoothstep(1.4,3.9,wallDist))*smoothstep(1.1,2.45,centreDist);
+    float powder = texture2D(uNoise,vW.xz/.19).a;
+    float melt = smoothstep(.59,.73,.56*texture2D(uNoise,vW.xz/1.35).a+.37*powder+.23*apron);
+    vec3 slush = vec3(.21,.32,.38)*melt*apron*(1.-smoothstep(-23.,-16.,vW.z));
+    float slope = smoothstep(-25.6,-23.86,vW.z);
+    float bank = wallDist;
+    float lane = vW.x + .23*vW.z + .06*(a.r-.5);
+    float edge = abs(bank-1.34+.07*(a.r-.5));
+    float wash = 1.-smoothstep(.07,.25,edge);
+    float wet = 1.-smoothstep(1.48,1.59,vW.y);
+    vec4 current = texture2D(uNoise,vec2(mix(lane,bank,wash)*2.7,vW.z*.46+uTime*1.42));
+    float rivulet = abs(fract(lane*1.53+.18*a.r+.055*b.a)-.5);
+    float thread = (.22+.78*smoothstep(.29,.67,current.r))*(1.-smoothstep(.008,.035+fwidth(lane),rivulet))*smoothstep(.31,.62,a.a);
+    float tread = abs(fract(vW.z*3.45)-.39);
+    float lip = (1.-smoothstep(.015,.092,tread))*smoothstep(.44,.68,b.a);
+    float light = smoothstep(.31,.83,current.a+.22*(b.r-.5));
+    vec3 runoff = vec3(.65,.86,1.)*(.014+.19*light)*(wash+.63*thread+.32*lip);
+    float foot = smoothstep(-27.85,-26.6,vW.z)*(1.-slope);
+    // The crossbar lamps and the amber sill spread out between crests.
+    vec2 ripple = vec2(bend*(.3+current.a),0.);
+    float lampL = dot(vec2(1.55,-24.)-eye+ripple,side);
+    float lampR = dot(vec2(5.3,-24.)-eye+ripple,side);
+    float amber = dot(vec2(1.,-10.)-eye+ripple*3.,side);
+    float shards = .1+.9*smoothstep(.38,.73,b.a*.45+a.a*.55+.13*lip);
+    float gleam = exp(-7.*lampL*lampL)+exp(-12.*lampR*lampR);
+    sum *= 1.+foot*1.6;
+    sum += foot*gleam*shards*vec3(.54,.6,.67);
+    runoff += vec3(.32,.173,.062)*exp(-amber*amber*3.1)*step(0.,dir.y)*shards*smoothstep(-23.,-14.,vW.z);
+    runoff += vec3(.115,.14,.18)*shards*(.065+wash+.48*lip);
+    gl_FragColor =`).replace(' + rill * vec3', ' + slush + runoff*slope*wet + rill * vec3');
 }

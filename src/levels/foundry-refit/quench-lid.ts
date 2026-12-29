@@ -4,7 +4,9 @@ import { iceSheet, lineDistance, mergeIce, type Loop } from '../../render/ice-sh
 import { lakeIce } from '../../render/materials/lake-ice';
 import { refracts } from '../../render/scene-snapshot';
 import { hash, Part } from '../kit/paint';
-import { fringe, rime, skirt } from '../kit/ice';
+import { fringe, rime } from '../kit/ice';
+import { Faces } from '../kit/shape';
+import { bank } from './quench-banks';
 import { channel, feet, WATERLINE as y, type Point } from './layout';
 
 // The two faces of a plate stay parallel. The fresh fracture between them is rough
@@ -74,10 +76,13 @@ export function fallenLid(b: LevelBuilder) {
   const t = (y - low.y) / (high.y - low.y);
   const crossing = low.left[1] + t * (high.left[1] - low.left[1]);
   const midX = (low.left[0] + low.right[0]) * (1 - t) / 2 + (high.left[0] + high.right[0]) * t / 2;
+  // A low, boot-worn remnant across the breach.
+  const step: Loop = Array.from({length:21},(_,i)=>[midX-1.55+i*.155,crossing-.035-.16*hash(i)]);
+  overhead.push(plate([...step,[midX+1.55,crossing+.16],[midX-1.55,crossing+.16]],y+.026,.135));
   for (const side of ['left', 'right'] as const) {
     const sign = side === 'left' ? 1 : -1;
     const wall = (z: number) => {
-      const i = channel.findIndex(r => r[side][1] >= z);
+      const i = Math.max(1, channel.findIndex(r => r[side][1] >= z));
       const [x0, z0] = channel[i - 1][side], [x1, z1] = channel[i][side];
       return x0 + (x1 - x0) * (z - z0) / (z1 - z0);
     };
@@ -86,12 +91,24 @@ export function fallenLid(b: LevelBuilder) {
     const rim: Loop = [[wall(crossing) - sign * 0.08, crossing + 0.22], lip(1.04, 0.18), lip(1.13, -0.34),
       lip(1.48, -0.61), lip(1.31, -0.9), lip(2.27, -1.44), lip(2.45, -2.18),
       [wall(crossing - 2.7) - sign * 0.08, crossing - 2.7]];
-    overhead.push(plate(rim, y + 0.084, 0.26, true));
+    const broken: Loop = [];
+    for (let i=0;i<rim.length;i++) {
+      const [x,z] = rim[i];
+      broken.push([x,z]);
+      if (i===0 || i===rim.length-1) continue;
+      const [u,v] = rim[i+1];
+      for (let k=1;k<5;k++)
+        broken.push([x+(u-x)*k/5+sign*.105*hash(i,k,sign),z+(v-z)*k/5-.13*hash(k,i,sign)]);
+    }
+    overhead.push(plate(broken, y + 0.19, 0.39, true));
+    // A second broken course is stranded on the uphill shoulder.
+    overhead.push(plate([lip(1.31,.45),lip(1.22,.09),lip(1.62,-.21),lip(1.74,-.15),
+      lip(2.02,-.37),lip(2.24,-.31),lip(2.6,-.65),lip(3.38,-.48),lip(3.4,.48)],y+.32,.17,true));
     for (let i = 1; i < 7; i++)
-      rime(frost, feet(rim[i], y + 0.067), feet(rim[i + 1], y + 0.067), { r: 0.069, seed: i * sign });
+      rime(frost, feet(rim[i], y + 0.18), feet(rim[i + 1], y + 0.18), { r: 0.069, seed: i * sign });
     for (const [i, [start, end]] of shelves[side].entries()) {
       const seed = sign * (i + 9), n = Math.ceil((end - start) / 0.52);
-      const thick = 0.21 + 0.2 * hash(seed, 18);
+      const thick = 0.14 + 0.13 * hash(seed, 18);
       const edge: Loop = [], back: Loop = [];
       for (let j = 0; j <= n; j++) {
         const z = start + (end - start) * (j + (j && j < n ? hash(seed, j) * 0.56 - 0.28 : 0)) / n;
@@ -103,7 +120,7 @@ export function fallenLid(b: LevelBuilder) {
         if (j && hash(seed, j, 4) > 0.51)
           rime(frost, feet(edge[j - 1], y - 0.018), feet(edge[j], y - 0.018),
             { r: 0.044 + 0.032 * hash(j, seed), seed: seed - j, cover: 0.82, step: 0.13, needles: 2 });
-        if (j && reach > 0.41 && hash(seed, j, 3) > 0.69)
+        if (j && reach > 0.41 && hash(seed, j, 3) > 0.48)
           fringe(frost, feet(edge[j - 1], y - thick), feet(edge[j], y - thick), { max: 0.48, seed: seed + j, density: 19, cover: 0.87 });
       }
       if ((side === 'right' && start === -68.6) || (side === 'left' && start === -52.8)) {
@@ -111,46 +128,50 @@ export function fallenLid(b: LevelBuilder) {
         b.waterFlow({ kind: 'drip', from: [x, y - thick, z], to: [x, start < -63 ? -2.98 : -1.98, z],
           period: start < -63 ? 3.6 : 4.1, width: 0.028, phase: hash(seed) });
       }
-      overhead.push(plate([...edge, ...back.reverse()], y, thick, true));
+      const root = [...back];
+      const slab = plate([...edge, ...back.reverse()], y, thick, true);
+      const p = slab.getAttribute('position');
+      for (let k=0;k<p.count;k++) {
+        const weld = Math.max(0,1-lineDistance(root,p.getX(k),p.getZ(k),false)/1.12);
+        p.setY(k,p.getY(k)+(p.getY(k)<y-.01?-.24:.06)*weld);
+      }
+      slab.computeVertexNormals();
+      overhead.push(slab);
     }
 
-    // A tall plate against the wall, a second propped on its foot, then the
-    // splinters thrown out along the deck. Stay inside the outer two metres.
-    const piles = side === 'right' ? [[-69.3, 1.45], [-65.5, 1.05], [-55.25, 1.7], [-47.1, 0.88], [-42, 1.32], [-36.82, 0.86], [-34.4, 1.18], [-31.4, 1.02], [-26.2, 0.79]]
-      : [[-70, 0.89], [-66.5, 1.62], [-54.4, 1.39], [-50, 0.92], [-44, 1.47], [-39.8, 1.12], [-35.2, 1.56], [-32, 0.97], [-29.65, 0.82]];
-    for (const [z, size] of piles) {
-      const floor = z < -63 ? -3 : -2;
-      const slope = (wall(z + 0.8) - wall(z - 0.8)) / 1.6;
-      const yaw = Math.atan(slope);
-      const drift = new Part();
-      skirt(drift, -size, 1.32 * size, 0.008, 0, { height: 0.13 + 0.12 * hash(z), reach: 0.75 + size * 0.45, seed: z });
-      frost.merge(drift, wall(z) + sign * 0.18, floor, z, yaw + sign * Math.PI / 2);
-      const fragment = (k: number, w: number, length: number, tilt: number, offset: number, along: number, thick: number) => {
-        const rand = (j: number) => hash(z, k, j);
-        const outline: Loop = rand(6) < 0.5
-          ? [[0, -0.2], [0.18 + rand(1) * 0.3, -0.5], [0.88, -0.37], [1, 0.16], [0.59 + rand(2) * 0.23, 0.5], [0.09, 0.23 + rand(3) * 0.21]]
-          : [[0, 0.24], [0.48 + rand(1) * 0.31, -0.5], [1, -0.28], [0.9, 0.35], [0.32, 0.5]];
-        const g = plate(outline.map(([u, v]) => [sign * u * w, v * length]), 0, thick);
-        g.rotateZ(-sign * tilt).translate(sign * offset, 0, along).rotateY(yaw);
-        g.computeBoundingBox();
-        g.translate(wall(z), floor - g.boundingBox!.min.y - Math.min(0.03, thick * 0.22), z);
-        // The lake shader projects steep faces vertically. Give it the settled plane
-        // so the cracks still have two dimensions after the plate tips upright.
-        g.setAttribute('aRest', g.getAttribute('position').clone());
-        pieces.push(g);
-      };
-      fragment(0, size * 1.37, size * 1.94, 0.85 + hash(z) * 0.27, 0.11, 0, 0.13 + size * 0.07);
-      fragment(1, size * 0.87, size * 1.25, 0.23 + 0.34 * hash(z, 1), size * 0.4, size * 0.6, 0.15);
-      fragment(2, size * 0.77, size * 1.13, 0.08, size * 0.42, -size * 0.54, 0.11);
-      for (let k = 3; k < 30; k++) {
-        const span = 0.043 + 0.54 * hash(z, k, 4) ** 3;
-        fragment(k, span, span * 1.3, hash(z, k, 5) * 0.49, 0.22 + hash(z, k, 6) * (side === 'right' && z > -39 && z < -36 ? 0.76 : 1.37), (hash(z, k, 7) - 0.5) * 3.6, span * 0.42);
+    pieces.push(bank(sign, wall));
+    // A continuous frozen fillet follows the tile, including behind the gaps.
+    const crust = new Faces();
+    const section = (i:number) => {
+      const z = -73.92+(crossing+73.92)*i/390;
+      const r = (j:number)=>.36*hash(i,sign,j)+.64*hash(Math.floor(i/4),sign,j);
+      const mass = .5+.32*Math.sin(z*2.3)+.18*Math.sin(z*4.7);
+      const point = (d:number,h:number): [number,number,number] => [wall(z)+sign*d,y+h,z];
+      return [point(-.06,.08+.13*r(1)),point(.15+.21*mass,.04+.07*r(2)),
+        point(.22+.32*mass+.17*r(3),-.08-.07*r(4)),point(.16+.19*mass,-.19-.19*r(5)),
+        point(-.05,-.19-.27*mass-.17*r(6))];
+    };
+    let prev = section(0);
+    for(let i=1;i<=390;i++) {
+      const next = section(i), [a,c] = sign>0 ? [prev,next] : [next,prev];
+      for(let j=0;j<4;j++) {
+        const u = i*.16, v = u+sign*.16, h = j*.14;
+        crust.flat(a[j],c[j],c[j+1],a[j+1],[[u,h],[v,h],[v,h+.14],[u,h+.14]], [1,.94,.68,.78][j]);
       }
-      for (let j = 0; j < 9; j++) {
-        const d = 0.17 + hash(z, j) * 1.31, t = z + hash(z, j, 9) * 2.8 - 1.4;
-        const at = (v: number): Point => [wall(v) + sign * d, v];
-        rime(frost, feet(at(t), floor + 0.009), feet(at(t + 0.65), floor + 0.009), { r: 0.037, seed: j + z, cover: 0.97, needles: 4 });
-      }
+      if(hash(i,sign)>.82) fringe(frost,prev[3],next[3],{max:.34,density:16,seed:i,cover:.84,far:true});
+      prev=next;
+    }
+    frost.add('frost',crust.build(),{frost:.5});
+    let last = -80;
+    for(const rib of channel) {
+      const z = rib.left[1];
+      if(z-last<=3.65 || z>=crossing) continue;
+      last=z;
+      const post = (dz:number): [number,number,number] =>
+        [wall(z)+sign*(.095+.5*Math.cos(dz*2.3)),y-.12+.05*Math.sin(z+dz*6),z+dz];
+      rime(frost,post(-.68),post(0),{r:.23,cover:1,seed:z,needles:2});
+      rime(frost,post(0),post(.68),{r:.25,cover:1,seed:-z,needles:2});
+      fringe(frost,post(-.34),post(.34),{max:.64,density:14,seed:z,cover:.94});
     }
   }
   frost.place(b, [0, 0, 0], 0, { shadow: false });
@@ -158,12 +179,30 @@ export function fallenLid(b: LevelBuilder) {
   const prepare = ice.onBeforeCompile, key = ice.customProgramCacheKey();
   ice.onBeforeCompile = function (shader, renderer) {
     prepare.call(this, shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace('vec2 heave =', `
+    shader.fragmentShader = shader.fragmentShader.replace('float strain = vIce.z', `
+      bool fallen = vIce.z > 1.;
+      if (fallen) {
+        float hit = vIce.z - 1.;
+        iceWhite = clamp(iceWhite*.68 + hit*(photo0+photo1+pow(iceB.r,9.))*1.25 + strings*.95,0.,1.);
+        iceMilk = max(iceMilk,.29 + .33*iceC.b);
+        frost = (1.-iceRim)*(.09+.72*smoothstep(.46,1.04,vIce.x+.72*(rimeH-.5)));
+      }
+      float strain = (fallen ? vIce.z-1. : vIce.z)`).replace('vec2 heave =', `
       // Let real feet and their shadows read even without a scene copy on low.
       if (iceUnder > .5 && vIceW.y > 1.4 && vIceW.z > -40. && vIceW.z < -33.)
         diffuseColor.a = .38 + .46 * max(iceWhite, frost);
       roughnessFactor = max(roughnessFactor, .235);
-      vec2 heave =`);
+      if (fallen) {
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.046,.235,.246)*(fibre+.47),iceRim*(1.-frost)*(1.-iceWhite));
+        diffuseColor.rgb *= .68 + .27*iceWhite;
+        roughnessFactor = max(roughnessFactor,.26);
+      }
+      vec2 heave =`).replace('totalEmissiveRadiance += iceSeen * iceClear;',`
+      if (fallen) {
+        totalEmissiveRadiance *= .32;
+        iceClear *= .54;
+      }
+      totalEmissiveRadiance += iceSeen * iceClear;`);
   };
   ice.customProgramCacheKey = () => key + '-quench-lid';
   const shelf = refracts(new Mesh(mergeIce(overhead), ice));

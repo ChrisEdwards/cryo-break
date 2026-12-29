@@ -38,11 +38,8 @@ export function glazedTiles() {
   m.onBeforeCompile = function (shader, renderer) {
     prepare.call(this, shader, renderer);
     shader.fragmentShader = shader.fragmentShader.replace('crusty *= uWetSkin[0];', `
-      float depthBelow = max(0., uWetSkin[2] + wander - skinP.y);
-      float plume = smoothstep(.32, .69, sweep * .55 + drip * .29 + grit * .16);
-      float tideBand = exp(-depthBelow / (.22 + 1.31 * plume + .5 * thick));
-      float oxide = clamp((.33 + .78 * plume + .38 * thick) * tideBand + .18 * sweep, 0., 1.);
-      diffuseColor.rgb *= mix(vec3(1.05), vec3(1.68,.74,.32), oxide);
+      float ceramic = dot(diffuseColor.rgb,vec3(.25,.62,.13));
+      diffuseColor.rgb = ceramic*vec3(.89,1.06,.93)*(1.12-.19*sweep);
       crusty *= uWetSkin[0];`);
   };
   m.customProgramCacheKey = () => 'quench-glaze';
