@@ -1,4 +1,3 @@
-import { CylinderGeometry } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { fringe, rime } from '../kit/ice';
 import { boltCircle, Part, pol, rect, ringBar, shell, soaked } from '../kit/round';
@@ -17,7 +16,7 @@ export function quenchMouth(b: LevelBuilder) {
   soaked(b, 'feed-lining', { round: { x, z, r: 0 }, wet: 0.66, runs: 0.5, drops: 0.5, lines: [joint], crust: 0.7 }, () => {
     const p = new Part();
     shell(p, BORE, { side: 'in', courses: [base, joint, lip], plates: 3, start: 71, paint: 'boreLining', weld: 'tank', step: 2.5, seed: 33 });
-    p.add('hullBlack', new CylinderGeometry(BORE, BORE, 0.08, 64).translate(0, base, 0), { shade: 0.04 });
+    p.add('hullBlack', ringBar(rect(0, BORE, base - 0.08, base), 0, 360, { step: 5 }), { shade: 0.04 });
     innerRing(p, joint, { lamps: [0], glow: { color: white, strength: 2.2 } });
     lines(p, 166, base, lip, [joint]);
     stains(p, joint, 31);
