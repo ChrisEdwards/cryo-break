@@ -4,9 +4,9 @@ Paused 2026-12-28 at Chris's request, to free up credits. Delete this file when 
 
 - **Where:** branch `quench-join`, worktree `.claude/worktrees/quench-join`, from `main` at `ead1f6e`. Not merged, not pushed.
 - **What to build:** `docs/level-3/README.md`, *The quench channel*; steps in `TODO.md`, *Room: Quench Channel*; decisions 271-276.
-- **State: it does not compile.** `build.ts` and `quench-channel.ts` import `./quench-mouth`, which isn't written. Those were the only two type errors. No tests, walks or pictures have been run on any of this.
+- **State:** The mouth now compiles. See progress below for checks and remaining work.
 
-## Done in code, unseen
+## Starting point
 
 - `layout.ts`: start floor -3, `MOUTH` (pipe axis x 4, z -71.25), `start` [4.5, -3, -68.9], `WATERLINE` 1.5, `datum(r)` (the old floor profile: hang roof, rail and lamps from it; use `r.y` for things on the floor).
 - `shell.ts`: `passage` takes a height function and `cut`, the number of floor spans it leaves out. `build.ts` lays that floor itself, with a hole.
@@ -16,7 +16,7 @@ Paused 2026-12-28 at Chris's request, to free up credits. Delete this file when 
 - `shared/main-bore.ts`: joint rings, ladder ties, instrument lines, stains and `boreMouth` moved out of Level 2's `riser-bore.ts`, so both ends use the same parts. Meant to leave Level 2 looking the same: check `last-climb-up`.
 - SPARK's *"This was all underwater until you pulled the plug."* is recorded (2.96 s, words verified) and is `lines.arrival`. Nothing plays it yet.
 
-## Next, in order
+## Work order
 
 1. **Write `quench-mouth.ts`.** It must export:
    - `MOUTH_SPANS` = 3, and `mouthFloor`, the outline of channel ribs 0-3 (left side, then right side reversed).
@@ -41,3 +41,7 @@ Why the water wasn't frozen: `README.md`, *The quench channel*. Chris agreed on 
 - Nothing in either level's script contradicts it, and the Pump Hall already has a frozen-over pool.
 - Build: a new `quench-lid.ts` using `iceSheet` for the shelf, `crackBox` and `iceSlab` for the slabs, and `lakeIce`. Don't use `iceRim`: it finds "inwards" from the loop's centre, which is wrong on an S-bend.
 - Fade the shelf out where the floor is less than about 2.3 m below it. Keep slabs off the lane and the robots' places (`entry.ts`), and run `tests/stuck.test.ts`.
+
+## Progress
+
+- Step 1 — Typecheck passed. Next work — Step 2 routes and pictures, then 3–8.
