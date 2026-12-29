@@ -21,12 +21,24 @@ Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s f
 | 2 | Freight door, west wall | find the button post squashed flat, its lamp flickering | SPARK names the crane cab. A lamp comes on over the orange stairs, across the hall |
 | 3 | Orange stairs, south wall, +2 to +18.4 | run up two long flights | Closed in by mesh and plate, so the hall is hidden. Lamps wake one ahead of you, each with a clack |
 | 4 | Stair head | step out onto an open platform | **View 1.** The whole hall at once, 18 m below |
-| 5 | Track walk, east side, about 35 m | run the curve beside the rail | **View 2.** The hall turns under you and the crane grows. You look down into the control room you came through |
+| 5 | Track walk, east side, about 35 m | run a hanging strip of grating beside the rail, then the top of the track where the grating is gone | **View 2.** The hall turns under you and the crane grows. You look down into the control room you came through |
 | 6 | The crane's east end | go under the beam and up a flight between its girders | The crane's end resting on its wheels on the rail, close enough to touch |
 | 7 | The beam, +23.1, about 50 m | run it | **View 3.** Dead straight to the lit cab, with the floor showing through the grating |
 | 8 | The winch | go round it on a bay that hangs out over the south side | **View 4.** Straight down into the ladle and along the frozen pour |
 | 9 | Roof hatch, ladder, cab at +16 | take the shield (`overcharge`), slap the button | **View 5.** The freight door rolls up below, and light spreads across the floor toward you |
 | 10 | The cab's west side door | jump from a small platform, or walk back | Clear floor, straight at the open door |
+
+## How it must feel
+
+**Dangerous, and off the normal path** (Chris, 2026-12-29: "a scary, adventurous walk", "not a stroll down a normal walkpath"). This is where the crane's grease man went once a month, clipped to a line. Nobody ever ran here.
+
+- **Thin, and you see through it.** A strip of open steel grating 0.95 m wide hangs from light brackets off the side of the track's girder. The floor is 18 m down, sharp and lit, between your feet. Nothing solid, no concrete, no smooth plate.
+- **Almost nothing to hold.** On the drop side one thin slack cable runs through bent posts. On the other side is only the crane's own rail, greasy, at your knee.
+- **A stretch of the grating is gone.** For about 4 m its panels have fallen, and torn clips hang from the brackets. You cross on the top of the track's girder itself, 0.7 m wide, beside the rail, with no cable at all. You see the gap from the stair head.
+- **One panel lets go.** Near the crane, a panel drops at one corner with a bang as you step off it, swings, tears loose and falls. The clang comes up from the deck a long second later. Once only. It leaves a hole you can hop, with the girder beside it.
+- **The crane is no wider.** Between the girders the deck is a 0.9 m strip of the same grating down the middle, with open air on both sides of it and one cable each side. The steps up through its end are as narrow, and so is the way round the winch, which hangs right out over the ladle.
+- **It answers you.** Grating rings and gives a centimetre underfoot, posts tick, frost shakes loose and sifts down past the lamps, wind gets louder where the cable stops. Don't sway the camera.
+- **Scary, but fair.** You can still run it. A low toe strip on both edges steers a small mistake back, the way ahead is always lit, joints never snag, and a fall costs only the climb.
 
 ## Rules
 
@@ -52,21 +64,22 @@ x east, z south, metres. The hall is an oval, half-axes 37 × 33, middle [-52, -
 - **What moves with it:** the ladle hangs plumb under the bridge with its middle at [-58.15, -30], spout to the south as now, so the pour comes down at [-58.15, -27.6]. Turn the wheel of moulds about 21° so that one mould is under it. The cab's middle goes to [-72, 16, -30], 6 × 5. The two floodlights by the ladle, the lamp rods, and every collider for the beam, ladle, pour and cab go along.
 - **Clear the roof hub.** The hood in the middle hangs down to 24.45, only 1.35 m over the new deck, and two ducts at 25.2 cross it. Raise them so that everything over the deck is 2.6 m clear.
 - **The stairs** stand on the +2 walk between 64° and 91° in a recess 17.2 m wide. Today's model has short flights to +8 and is dressing only. Rebuild it as two flights of about 13.7 m, 31° steep, at least 1.5 m clear, up at the east end. The recess can go about 1 m deeper before it meets the gallery.
-- **The track walk** is inside the rail, 1.8 m wide, deck at +18.4, from the stair head to about -4°, just past the bridge. That puts the beam 2.6 m over your head where you pass under it. There is no walk the short way round to the west end, or you'd miss the beam.
+- **The track walk** is inside the rail, 0.95 m wide, hung from the track's girder, deck at +18.4, from the stair head to about -4°, just past the bridge. That puts the beam 2.6 m over your head where you pass under it. There is no walk the short way round to the west end, or you'd miss the beam.
 - **Up through the crane:** a 4.7 m flight between the girders, which are 2.66 m apart inside. Take out the cross ties there.
-- **The beam's deck** is open grating you really see through, not a pattern painted on a plate.
-- **The winch** fills the beam from x = -63 to -53, over the ladle. The bay round it stands out over the south side, where the pour is, 1.6 m wide and 10 m long.
+- **The beam's deck** is a 0.9 m strip of open grating you really see through, with open air between it and each girder. Full width only over the cab's hatch.
+- **The winch** fills the beam from x = -63 to -53, over the ladle. The bay round it stands out over the south side, where the pour is, 0.9 m wide and 10 m long.
 - **The freight door** is the opening the code calls `blue`, 4.6 m wide and 5 m high at [-89, -30]. From the cab it is dead ahead, 17 m away and about 45° below you, so the west glass runs down to the floor and some of the floor is glass. The bridge's west end and the brackets must not hide it.
 - **The crushed button:** the post is squashed flat into the deck, the plate round it buckled, the lamp still flickering. No footprints anywhere: Chris doesn't want them (2026-12-29).
 
 ## The views
 
-Six cameras, `CW1` to `CW6`, in [crane-plates.js](../../scripts/playtests/crane-plates.js). Photographed on 2026-12-29 before any work:
+Seven cameras, `CW1` to `CW7`, in [crane-plates.js](../../scripts/playtests/crane-plates.js). Photographed on 2026-12-29 before any work:
 
 | View | What it must do | What is wrong today |
 |---|---|---|
 | **CW1** stair head | One look takes in the wheel, the pour, the crane, the freight door, the bay and the lift gate. Dark rail close by, bright pour in the middle, the far wall fading into cold air | Good shape already. The floor is one even grey, and nothing in the air gives it depth |
 | **CW2** track walk | The curve of the track leads the eye to the crane's end | A lamp's hanging cable glows like a white sword through the middle. The wall beside you was never meant to be seen from 2 m |
+| **CW7** the gap | On the bare girder beside the rail, looking along it and down: torn clips, no cable, the lit deck 18 m under your feet. The most frightening picture of the seven | New, no picture yet |
 | **CW3** along the beam | One line, 45 m long, to a warm lit cab. Black drop on both sides | The roof is plain and close overhead. Lamp rods pierce the deck. The cab is dark |
 | **CW4** over the ladle | You look down into the ladle at solid metal with a skin of frost, and follow the pour nine metres to the mould | The ladle is a black hole with a grey blob at its lip. The winch drum is a smooth grey ball |
 | **CW5** cab, west | The freight door opening, and its light coming at you across the floor | The deck hides the door. The orange paint looks like varnished wood |
@@ -78,7 +91,7 @@ Six cameras, `CW1` to `CW6`, in [crane-plates.js](../../scripts/playtests/crane-
 |---|---|---|
 | CW1 | The rail at your hands, the pour as the brightest thing, pools of light with real dark between, brown and grey tile walls | The track, the bridge's place and both its ends. The dark cab: ours glows warm |
 | CW2 | The polished rail, the grating, chipped orange paint, the pipes and caged lamp on the near wall | The climbing track, and the engine on wheels at the crane's end. The dark cab |
-| CW3 | Grating you see the floor through, the roof as a deep web of icy steel, the winch in your way | The bay beside the winch bulges like a pond: ours is a straight side platform, 1.6 by 10 m |
+| CW3 | Grating you see the floor through, the roof as a deep web of icy steel, the winch in your way | The bay beside the winch bulges like a pond: ours is a straight strip, 0.9 by 10 m |
 | CW4 | Cracked metal in the ladle, the pour as a frozen rope, hoar on the cable and rails | The footprints on the floor (in CW1 and CW5 too) |
 | CW5 | White light fanning out across the floor, the crushed post, the drag scars, the button on its box | The plain empty walls: keep the hall's frames, pipes and lamps |
 | CW6 | Slim chipped frames, clear glass with frost only at the edges, the seat, sticks and gauge | The second mouth in the ladle's side, and the stairs hung on a bare wall: they stand in their recess |
@@ -126,5 +139,5 @@ Today: CW1 309 draws and 865,000 triangles, CW2 181 and 522,000, CW3 116 and 342
 - A script plays it with real input: fight, crushed button, climb, button, door, jam. It also tries the shutter in both fights, the button before the hall is clear, going up without visiting the door, walking back through the jam, and dying at every stage.
 - Jumps from 40 places along the route never leave the player stuck.
 - Both full runs pass, and culling shows no difference.
-- CW1 to CW6 score 8 or more against their pictures, by the lead's eye at full size, and CF1 to CF6 haven't lost anything.
+- CW1 to CW7 score 8 or more against their pictures, by the lead's eye at full size, and CF1 to CF6 haven't lost anything.
 - Chris has played it.

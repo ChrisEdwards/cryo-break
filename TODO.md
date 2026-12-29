@@ -121,6 +121,7 @@
 ## Room: Dispatch Tunnel
 - [ ] This room looks like a placeholder, not a real artifact in the game. It is the exact same pattern repeated for the whole hallway. Make it visually interesting. It can't be monotonous. It has no purpose...give it one and model it accordingly. Put some enemies in it perhaps. Too boring.
 - [x] When I come down the dispatch tunnel and get to the end, I see what looks like a blue shadow of a person on the ground. If I pass it, and come back, its gone. Its just at the end of the tunnel before it comes out into the Casting Floor.
+- [ ] LOW PRIORITY: Remove the Titan's footprints pressed into the tunnel's ceiling.
 
 ## Room: Casting Floor (Titan fight)
 - [x] There should be a bracket and charging station for the titan back in the titan's bay. Make it look really cool!
