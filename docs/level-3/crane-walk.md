@@ -68,6 +68,17 @@ Six cameras, `CW1` to `CW6`, in [crane-plates.js](../../scripts/playtests/crane-
 | **CW5** cab, west | The freight door opening, and its light coming at you across the floor | The deck hides the door. The orange paint looks like varnished wood |
 | **CW6** cab, east | The ladle fills one side, the whole hall the other, through clean glass | Milky blue glass, a thick timber-looking sill, a black box for a desk |
 
+**The target pictures** are `reference-images/foundry-refit/CW1.jpeg` to `CW6.jpeg` (accepted 2026-12-29). Take from them the light, the round track, the worn steel and the depth. Where they disagree with this page, this page wins:
+
+| Picture | Follow it for | Don't copy |
+|---|---|---|
+| CW1 | The rail at your hands, the pour as the brightest thing, pools of light with real dark between, brown and grey tile walls | The dark cab: ours glows warm. The two trucks differ in size: ours are the same truck, mirrored |
+| CW2 | **The best of the six.** The polished rail on bolted chairs, the grating, the motor, gearbox and springs on the truck, the pipes and caged lamp on the near wall | The dark cab again |
+| CW3 | Grating you see the floor through, the roof as a deep web of icy steel, the winch in your way | The bay beside the winch bulges like a pond: ours is a straight side platform, 1.6 by 10 m |
+| CW4 | Cracked metal in the ladle, the pour as a frozen rope, hoar on the cable and rails | Boot soles on the floor. They are the Titan's prints, 1.3 by 2.1 m, the same print everywhere |
+| CW5 | White light fanning out across the floor, the crushed post, the drag scars, the button on its box | The plain empty walls: keep the hall's frames, pipes and lamps |
+| CW6 | Slim chipped frames, clear glass with frost only at the edges, the seat, sticks and gauge | The second mouth in the ladle's side, and the stairs hung on a bare wall: they stand in their recess |
+
 **How to make them breathtaking**
 
 - **Hide it, then give it all at once.** The stairs are tight and the platform is open. Don't let the hall show through the mesh on the way up.
