@@ -58,6 +58,8 @@ if (level) {
   const file = join(ROOT, 'src/levels', level, 'playtest.json');
   const routes: Record<string, unknown> = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).routes ?? {} : stop(`no ${file}`);
   const pick = (list: string) => list.split(',').map((n) => (routes[n] ? n : stop(`no route "${n}" (have: ${Object.keys(routes).join(', ')})`)));
+  // (reads the build's answer from dist/, so it goes with the build)
+  if (only.includes('build')) browsers.push(playtest('bake taken by Chrome', ['--run', 'scripts/playtests/bake.js'], (o, dir) => ({ ok: /bake taken/.test(answer(o, dir)), note: last(o, /\d+ pieces, \d+ moves/) ?? '' })));
   if (only.includes('walk')) {
     const names = opt.walk ? pick(opt.walk) : Object.keys(routes);
     browsers.push(playtest(opt.walk ? `walk ${names.join(',')}` : 'every walk', [`walk=${names.join(',')}`], (o) => {

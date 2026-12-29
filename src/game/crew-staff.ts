@@ -3,7 +3,7 @@ import { hire, type Hired } from '../staff';
 
 export interface Orders { id: string; bake: string; hand: number; hands: number }
 /** The levels a crew can build (levels/crewed.ts), and the one behind the title. */
-export const CREW_LEVELS = ['wake-cycle', 'hydroponics'], FIRST_LEVEL = 'wake-cycle';
+export const CREW_LEVELS = ['wake-cycle', 'hydroponics', 'foundry-refit'], FIRST_LEVEL = 'wake-cycle';
 /** What the build worked out about the level (scripts/level-bake.ts). Without it the level loads all the same, slower. */
 export const bakedAt = (id: string) => new URL(`${import.meta.env.BASE_URL}baked/${id}.json`, location.href).href;
 

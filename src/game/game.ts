@@ -1,7 +1,7 @@
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as THREE from 'three';
 import { CellMesh, reaches } from '../render/tiers';
-import { CREWED } from '../levels/crewed';
+import { CREW_LEVELS } from './crew-staff';
 import { fits } from './level-bake';
 import type { LevelCrew } from './level-crew';
 import { doorLeaf, doorPlace } from '../render/door-leaf';
@@ -232,7 +232,7 @@ export class Game {
     this.enemyCC.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
     this.flightCC = this.physics.world.createCharacterController(0.045);
     // level
-    const b = new LevelBuilder(this.physics); b.level = this.def.id; b.bake = this.bake; b.crewed = this.def.id in CREWED;
+    const b = new LevelBuilder(this.physics); b.level = this.def.id; b.bake = this.bake; b.crewed = CREW_LEVELS.includes(this.def.id);
     let clock = performance.now(); const took = (what: string) => { performance.measure(`load: · ${what}`, { start: clock }); clock = performance.now(); };
     const bySections = this.def.buildBySections;
     if (bySections) for (const _ of bySections.run(b)) await this.pace(); else this.def.build(b);

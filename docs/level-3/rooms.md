@@ -166,7 +166,7 @@ The ribbed vault is `crib-vault.ts`, the arch and the gun's jaws `crib-arch.ts`.
 | TL1 · issue arch | 218, 641,457 | 221, 756,382 | 19/40/92 | 8/34/89 |
 | TL2 · up the ramp | 60, 167,117 | 63, 307,757 | 12/42/104 | 10/41/99 |
 
-The level loads in 5.4 s against 5.0 before (the build's bake is refused for this level, and was before this work).
+The level loads in 2.9 s, 5.5 before it had a bake and a crew ([how](../building-blocks.md)).
 
 Still short of the pictures: TL2 is a little warm (red over blue 1.12 against 0.98), the vault's ribs are plainer, and the ramp's cleats still break up slightly at mid distance.
 

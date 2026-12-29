@@ -61,7 +61,7 @@ Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips
 - **Look through every door from both sides, open.** Cryo-Bay 2's end wall was one padded sheet from corner to corner, so the game's first door opened on a wall. It had no collider: every walk, `leaks.js` and `culling.js` passed. `tests/zfight.test.ts` now fails when anything is drawn across a doorway.
 - **Two sheets less than 5 mm apart are a z-fight waiting for a neighbour.** The pass that parts them depends on everything else in that plane, so the test fails in someone else's room. Leave 2 cm.
 - **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`, `tests/atrium.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed. In a dark room run `leaks.js` too: a band 1.2 m high stood open over the atrium's entrance and only looked black.
-- **Run `npm run load-time` before you land.** "planes searched for" in its output means the bake was refused: Level 1 went from 1.5 s to 6 s that way and nothing on screen showed it.
+- **Run `npm run load-time` before you land.** "planes searched for" in its output means the bake was refused or was never made (`npm run check -- <level>` says which, and names the pieces): Level 1 went from 1.5 s to 6 s that way and nothing on screen showed it.
 ## Rules
 
 - **Collision is the blockout's.** Dressing never narrows a route, adds a snag or blocks a shot the blockout allowed. New cover needs its own route check.

@@ -346,7 +346,8 @@ export function plate(corners: V2[], d: number, o: PlateOptions = {}): G {
   const across = (h: V2[]) => { const x = h.map((p) => p[0]), y = h.map((p) => p[1]); return Math.min(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y)); };
   return later(() => tiered(stamp(corners, d, o), Math.max(COARSE, Math.min(o.c ?? 0.006, d * 0.45)), () =>
     stamp(thinLoop(corners, COARSE * 0.7), d, { ...o, c: 0, holes: o.holes?.filter((h) => across(h) > 0.022).map((h) => thinLoop(h, COARSE * 0.7)) })),
-  () => { const [lo, hi] = span(corners), e = 4 * (o.c ?? 0.006); return [lo - e, hi + d + e]; });
+  // Its first triangle may start at any corner, and from the worst of them the farthest is only half the span away.
+  () => { const [lo, hi] = span(corners), e = 4 * (o.c ?? 0.006); return [lo / 2 - e, hi + d + e]; });
 }
 interface PlateOptions { holes?: V2[][]; c?: number; back?: boolean }
 function stamp(corners: V2[], d: number, o: PlateOptions): G {

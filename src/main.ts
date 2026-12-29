@@ -32,7 +32,7 @@ import { YOUR_POD } from './game/sleepers';
 import type { Bake } from './game/level-bake';
 import { LevelCrew, Refused } from './game/level-crew';
 import { bakedAt } from './game/crew-staff';
-import { CREWED } from './levels/crewed';
+import { CREW_LEVELS } from './game/crew-staff';
 import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
 import type { LevelDef, Loadout } from './levels/types';
 import { newRun, advance, saveRun, loadRun, heatReadoutOnEntry, type RunState, type LevelResult } from './game/campaign';
@@ -76,7 +76,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
 
   /** the crew's work can start before anyone asks for the level: at page open, behind the title, on the report screen */
   let early: { id: string; crew: LevelCrew | null } | null = null;
-  function startAhead(def: LevelDef) { early?.crew?.dismiss(); early = def.id in CREWED ? { id: def.id, crew: LevelCrew.hire(def.id) } : null; }
+  function startAhead(def: LevelDef) { early?.crew?.dismiss(); early = CREW_LEVELS.includes(def.id) ? { id: def.id, crew: LevelCrew.hire(def.id) } : null; }
   openStudio(); startAhead(first);
 
   graphics.canvas.style.display = 'block';

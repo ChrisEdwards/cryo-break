@@ -47,7 +47,8 @@ export function shopRoof(b: LevelBuilder, id: string, outline: Outline, y: numbe
     q.add('hullBlack', box(w, depth, 0.15, 0).translate(w / 2, -depth / 2, 0));
     q.add('railSteel', box(w, 0.074, 0.37, 0.012).translate(w / 2, -depth, 0), { shade: id === 'repair' ? 0.26 : 0.68 });
     if (id === 'repair') {
-      const bays = Math.ceil(w / 3.5),
+      // One rib is 14 m to the last bit of a sine, and Node and Chrome differ in that bit: without the hair off, four bays or five.
+      const bays = Math.ceil(w / 3.5 - 1e-6),
         span = w / bays;
       q.add('hullBlack', box(w, 0.45, 0.22, 0).translate(w / 2, -1.68, 0), { shade: 0.58 });
       for (const h of [-1.5, -1.86]) q.add('railSteel', box(w, 0.095, 0.46, 0).translate(w / 2, h, 0), { shade: 0.27 });
