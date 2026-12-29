@@ -26,6 +26,7 @@ export class Casting {
   onEmit(id: string) {
     if (id === L.FREIGHT.signal && !this.g.flags.has('titan_dead')) return false;
     this.scenes?.event(id);
+    if (id === 'bridge') this.bridge();
     // Whoever you left behind on the line stays behind the door. Nobody is waiting there when the loader comes for you.
     if (id === 'bay_clear') for (const w of this.g.waves) if (/^(hooks|cache)/.test(w.def.id)) for (const e of w.stages.flat()) this.g.removeEnemy(e);
   }
@@ -56,6 +57,8 @@ export class Casting {
   private crawlers: Enemy[] = [];
   private guards = new Map<Enemy[], Enemy[]>();
   private waiting: Enemy[][] = [];
+  /** In the cradles: they sit tight, even with you beside them, until the plate drops or you hit one. */
+  private lurking?: Enemy[];
   private tried = 0;
   private unfolding = 0;
   private firstIce = false;
@@ -90,7 +93,8 @@ export class Casting {
       if (def.id === 'gallery' || def.id === 'channel') this.guards.set(stages[1], stages[0]);
       if (def.id === 'channel') this.guards.set(stages[2], stages[1]);
     }
-    this.waiting = this.g.waves.flatMap(w => w.def.id === 'casting' ? w.stages : w.stages.slice(1));
+    this.waiting = this.g.waves.flatMap(w => /^(casting|ambush)$/.test(w.def.id) ? w.stages : w.stages.slice(1));
+    this.lurking = this.g.waves.find(w => w.def.id === 'ambush')!.stages[0];
     this.crawlers = L.firstFreeze.map((at, i) => {
       const crawler = this.g.spawnEnemy('crawler', new Vector3(...at), false, undefined, false);
       crawler.stowed = true;
@@ -177,6 +181,19 @@ export class Casting {
       e.alert();
     }
   }
+  /** The plate drops on its cells, then the crates bang on both sides: that is the warning. They come out one after another. */
+  private bridge() {
+    const g = this.g, crew = this.lurking!;
+    this.waiting = this.waiting.filter(c => c !== crew); // one waking would wake the rest
+    audio.play('gate_stop', { pos: g.player.pos, volume: 0.6, pitch: 1.25 });
+    g.fx.addTrauma(0.18);
+    crew.forEach((e, i) => g.after(0.4 + i * 0.16, () => {
+      if (!e.dead) audio.play('gate_bolt', { pos: e.chest, volume: 0.9, pitch: 1.1 - i * 0.12 });
+    }));
+    // One at a time, then the wave itself: it would let all three go at once.
+    crew.forEach((e, i) => g.after(T.foundry.bridgeTell + i * T.foundry.bridgeGap, () => { if (e.stowed) this.wake([e]); }));
+    g.after(T.foundry.bridgeTell + crew.length * T.foundry.bridgeGap, () => g.emit('bridge_live'));
+  }
   /** The first crew works on under the pipe until SPARK has had time to point at it, or you start something. */
   private pipeCrew(dt: number) {
     const g = this.g;
@@ -192,7 +209,7 @@ export class Casting {
     for (let i = this.waiting.length - 1; i >= 0; i--) {
       const crew = this.waiting[i];
       if (crew.some(e => e.dead || !e.stowed || e.hp < e.maxHp || e.frozen > 0 || e.frost > 0 ||
-        (!this.guards.get(crew)?.some(member => !member.dead) && e.pos.distanceTo(g.player.pos) < 8 && e.canSee()))) {
+        (crew !== this.lurking && !this.guards.get(crew)?.some(member => !member.dead) && e.pos.distanceTo(g.player.pos) < 8 && e.canSee()))) {
         this.wake(crew);
         this.waiting.splice(i, 1);
       }
@@ -329,7 +346,11 @@ export class Casting {
       lamp.def.intensity = t.mode.endsWith('Wind') ? 480 : 130;
       lamp.on = t.frozen <= 0;
     });
-    if (!this.inside && g.zone?.id === 'cast' && (p.x + 74.21) * 0.56 + (p.z + 56.3) * 0.83 > 0.72) this.lock(true);
+    if (!this.inside && g.zone?.id === 'cast' && (p.x + 74.21) * 0.56 + (p.z + 56.3) * 0.83 > 0.72) {
+      this.lock(true);
+      // The door is down behind you. Whoever is still in the tunnel stays there.
+      for (const e of this.lurking ?? []) if (!e.dead && e.pos.z < -57 && e.pos.y < 0) g.removeEnemy(e);
+    }
   }
   onRespawn() {
     this.feed?.skip();

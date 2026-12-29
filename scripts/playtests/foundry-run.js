@@ -339,7 +339,10 @@ for (let i = 0; i < 150 && !g.flags.has('bay_clear'); i++) step(globalThis.skipF
 check(g.flags.has('bay_clear'), 'satellite');
 go(r.tunnel.slice(0, 2));
 report.push(['bay', Math.round(elapsed), pl.health, storeRack?.taken]);
-go(r.tunnel.slice(2));
+go(r.tunnel.slice(2, 4));
+go([[-47.5, -6, -90]]);
+fight('ambush', [[-47.5, -6, -91], [-44.2, -6, -87.5], [-47.5, -6, -84], [-50.8, -6, -87.5]]);
+go(r.tunnel.slice(6));
 check(g.script.titan, 'boss');
 if (globalThis.full) {
   globalThis.human = true;

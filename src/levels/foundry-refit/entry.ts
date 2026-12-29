@@ -1,6 +1,6 @@
 import { Strider } from '../../game/enemies';
 import { T } from '../../tuning';
-import { galleryPaths, pipeCollar } from './layout';
+import { ambush, bayPaths, galleryPaths, loading, pipeCollar } from './layout';
 import type { Crawler } from '../../game/crawler';
 import { groundNavigation } from '../hydroponics/ground-navigation';
 import { Vector3 } from 'three';
@@ -33,8 +33,13 @@ export function entry(b: LevelBuilder) {
       { type: 'wasp', pos: [-59, 5, 20] },
       { type: 'wasp', pos: [-54, 5, 20] },
     ]] },
+    // Three left behind among the cradles. The plate drops under you first: `script.ts`, `bridge`.
+    { id: 'ambush', trigger: 'bridge_live', onDone: 'bridge_clear', waves: [
+      (['crawler', 'torch', 'crawler'] as const).map((type, i) => ({ type, pos: ambush.hides[i] })),
+    ] },
   );
   b.data.triggers.push(
+    { id: 'bridge', min: [loading.x - 4.6, loading.y - 0.2, loading.z - 3.2], max: [loading.x + 4.6, loading.y + 3.5, loading.z + 3.2], once: true },
     { id: 'pipe_seen', min: [-6, -4, -68], max: [11, 5, -46], once: true },
     { id: 'in_gallery', min: [-65, -4, 9], max: [-5, 8, 26], once: true },
   );
@@ -45,6 +50,9 @@ export function entry(b: LevelBuilder) {
     { kind: 'cells', pos: [1, 2.8, -11], amount: 60 },
     { kind: 'health', pos: [-18, 2.8, 16], amount: 30 },
     { kind: 'cells', pos: [-37, 2.8, 23], amount: 45 },
+    // Past the weighbridge, so the Titan never finds you with what the bay left you.
+    { kind: 'health', pos: [-50.6, -5.2, -80.9], amount: 30 },
+    { kind: 'cells', pos: [-44.4, -5.2, -80.9], amount: 60 },
   );
 }
 
@@ -71,14 +79,14 @@ export function fitPipe(g: Game) {
 }
 
 export function readyCrews(g: Game) {
-  const gallery = groundNavigation(g.physics, galleryPaths);
+  const gallery = groundNavigation(g.physics, galleryPaths), bay = groundNavigation(g.physics, bayPaths);
   for (const wave of g.waves) {
     const floor = wave.def.id === 'casting';
     // A stray shot can wake all three shifts. Stagger their tells even when they wake together.
     const recovery = wave.def.id === 'gallery' ? T.foundry.galleryRecovery : T.foundry.attackInterval;
     const gap = floor ? T.foundry.floorGap : T.foundry.crewGap;
     const close = floor ? T.foundry.floorClose : T.foundry.closeGap;
-    const cadence = floor || wave.def.id === 'gallery' || wave.def.id === 'channel'
+    const cadence = floor || wave.def.id === 'gallery' || wave.def.id === 'channel' || wave.def.id === 'ambush'
       ? { next: 0 } : undefined;
     for (const e of wave.stages.flat()) {
       e.cadence = cadence;
@@ -96,12 +104,13 @@ export function readyCrews(g: Game) {
       }
       if (wave.def.id === 'channel' && e.suspended) (e as Crawler).grate = { end: -33, start: -44, speed: 6.8 };
       // Quench splashes alert everything within 20 m, including the pit below the lesson.
-      if (wave.def.id === 'casting' || !wave.stages[0].includes(e)) e.stowed = true;
-      if (wave.def.id !== 'gallery' || e.type !== 'crawler') continue;
+      if (wave.def.id === 'casting' || wave.def.id === 'ambush' || !wave.stages[0].includes(e)) e.stowed = true;
+      if (e.type !== 'crawler' || (wave.def.id !== 'gallery' && wave.def.id !== 'ambush')) continue;
+      const route = wave.def.id === 'gallery' ? gallery : bay;
       let next = -1, goal: Vector3 | null = null;
       (e as Crawler).chasePoint = from => {
         if (g.time.now >= next) {
-          goal = gallery(from, g.player.pos, true);
+          goal = route(from, g.player.pos, true);
           next = g.time.now + 0.25;
         }
         return goal;

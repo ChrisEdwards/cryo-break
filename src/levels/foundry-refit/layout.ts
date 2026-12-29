@@ -230,6 +230,11 @@ export const cradles = [
   ...[-2.4, 2.4].map(z => onDeck(-6.58, z)),
 ];
 export const cradleHalf: V3 = [1.92, 1.3, 1.38];
+/** How crawlers cross the bay: out of each gap to the middle, then along the road both ways. */
+export const bayPaths: V3[][] = [
+  [onDeck(0, -9), onDeck(0, -5.4), ...ambush.hides.map(h => h[2]).sort((a, b) => a - b).map((z): V3 => [loading.x, loading.y, z]), onDeck(0, 5.4), onDeck(0, 8.4)],
+  ...ambush.hides.map((h): V3[] => [h, [loading.x + Math.sign(h[0] - loading.x) * 3.7, h[1], h[2]], [loading.x, h[1], h[2]]]),
+];
 
 export const pit = [...angles(-26, 20), ...angles(20, 160).slice(1), ...angles(160, 206).slice(1)].map((t) => ({
   left: wheel(t, 9.3),

@@ -273,6 +273,6 @@ it('keeps supplies finite and sends the loader crews around the ring and off the
     expect(amber.distanceTo(new Vector3(...L.feet(L.bayEntry[0], -2)))).toBeGreaterThan(25);
     expect(waves.find(w => w.id === 'cache')!.trigger).toBe('cache_open');
     expect(pickups.filter(p=>p.kind==='overcharge')).toHaveLength(2);
-    expect(pickups.filter(p=>p.kind==='health')).toHaveLength(4);
+    expect(pickups.filter(p=>p.kind==='health')).toHaveLength(5);
   } finally { physics.world.free(); }
 });
