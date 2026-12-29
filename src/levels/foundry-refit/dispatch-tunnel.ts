@@ -1,3 +1,4 @@
+import { loadingBay } from './loading-bay';
 import { steelDeck } from './deck-steel';
 import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import type { Lamp } from '../../game/game';
@@ -7,7 +8,7 @@ import { box, rod, tube, Faces } from '../kit/shape';
 
 import { quads, type Quad } from '../shared/blockout-round';
 import { rime } from '../kit/ice';
-import { tunnel, feet, plan, type Rib } from './layout';
+import { loading, tunnel, feet, plan, type Rib } from './layout';
 const { PI } = Math;
 const point = (r: Rib, t: number, h: number): V3 => [
   r.left[0] + (r.right[0] - r.left[0]) * t,
@@ -69,7 +70,8 @@ export function dispatchTunnel(b: LevelBuilder) {
       }
       if (i % 3) rime(p, point(a, 0.975, 0.036), point(r, 0.975, 0.036), { r: 0.058, seed: i, needles: 1 });
     }
-    if (i === 0 || i === tunnel.length - 1) continue;
+    const inBay = i >= loading.first && i <= loading.last;
+    if (i === 0 || i === tunnel.length - 1 || (inBay && i % 2 === 1 && i !== loading.last)) continue;
     const q = new Part(),
       d = w / 2;
     const path: V3[] = [
@@ -103,7 +105,7 @@ export function dispatchTunnel(b: LevelBuilder) {
         ),
       );
     }
-    if (i % 3 === 1) {
+    if (!inBay && i % 3 === 1) {
       q.add('charcoal', box(1.12, 0.11, 0.26, 0.025).translate(0.53, 3.71, 0));
       const at = point(r, 0.5 + 0.53 / w, 3.64);
       const id = b.data.lamps.length;
@@ -153,6 +155,7 @@ export function dispatchTunnel(b: LevelBuilder) {
   );
   b.lamp(point(mouth, 0.5, 3.18), 0xe3eaff, 1100, 20, { spot: { dir: [0.27, -0.12, 0.96], angle: 0.52, len: 18, beam: 0 } });
 
+  loadingBay(b);
   b.geo(floor, quads(top));
   p.place(b, [0, 0, 0], 0, { shadow: false });
 }

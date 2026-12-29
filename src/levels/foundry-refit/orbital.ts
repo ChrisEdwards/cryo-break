@@ -38,7 +38,7 @@ function titanium() {
 
 // Flat fields of film with a pinched lip on one side of each crease.
 // Keep the outer edge down against the frame, including the hatch's six sides.
-function folded(w: number, h: number, seed: number, bevel = 0, back = false) {
+export function folded(w: number, h: number, seed: number, bevel = 0, back = false) {
   const nx = Math.max(back ? 6 : 2, Math.round(w / 0.16)),
     ny = Math.max(2, 2 * Math.round(h / 0.31));
   const xyz: number[] = [];
@@ -112,7 +112,7 @@ function tape(seed: number) {
   return folded(0.15, 0.049, seed, 0.009, true).scale(1, 1, 0.16);
 }
 
-function film() {
+export function film() {
   const m = metal(0x8a5a12, 0.97, 0.18);
   if (typeof document !== 'undefined') {
     const scan = new T.TextureLoader().load(`${import.meta.env.BASE_URL}textures/inspection-film.avif`);

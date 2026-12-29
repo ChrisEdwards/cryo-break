@@ -284,7 +284,7 @@ function repair(b: LevelBuilder) {
       collidersOnly(b, () => passage(b, L.tunnel, (r) => r.y + 4, -6.25));
       const [dx, dy, dz] = L.cradleHalf;
       for (const [x, y, z] of L.cradles)
-        b.box([x - dx, y, z - dz], [x + dx, y + 2 * dy, z + dz], 'steel');
+        b.physics_box([x, y + dy, z], [dx, dy, dz]);
       dispatchTunnel(b);
     },
   );
