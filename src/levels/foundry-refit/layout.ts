@@ -210,6 +210,27 @@ tunnel.splice(1, 1);
 tunnel[0] = { left: exit[1], right: exit[0], y: -3 };
 tunnel[tunnel.length - 1] = { left: returning[0], right: returning[1], y: 0 };
 
+// Keep the rib indices downstream stable: the loader's footfalls and blackout use them.
+export const loading = { x: -47.5, y: -6, z: -87.5, halfWidth: 8.5, halfLength: 7.5, first: 8, last: 15 };
+for (let i = loading.first - 1; i <= loading.last + 1; i++) {
+  const throat = i === loading.first - 1 || i === loading.last + 1;
+  const w = throat ? 2.3 : loading.halfWidth;
+  const z = throat ? (i < loading.first ? -96.5 : -78.9)
+    : loading.z + loading.halfLength * (2 * (i - loading.first) / (loading.last - loading.first) - 1);
+  tunnel[i] = { left: [loading.x - w, z], right: [loading.x + w, z], y: loading.y };
+}
+
+const onDeck = (dx: number, dz: number): V3 => [loading.x + dx, loading.y, loading.z + dz];
+export const ambush = {
+  clear: { min: onDeck(-4.5, -4.5), max: onDeck(4.5, 4.5) },
+  hides: [onDeck(7.55, -2.4), onDeck(-7.55, 0), onDeck(7.55, 2.4)],
+};
+export const cradles = [
+  ...[-4.8, 0, 4.8].map(z => onDeck(6.58, z)),
+  ...[-2.4, 2.4].map(z => onDeck(-6.58, z)),
+];
+export const cradleHalf: V3 = [1.92, 1.3, 1.38];
+
 export const pit = [...angles(-26, 20), ...angles(20, 160).slice(1), ...angles(160, 206).slice(1)].map((t) => ({
   left: wheel(t, 9.3),
   right: wheel(t, 13.5),

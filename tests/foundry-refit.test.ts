@@ -53,9 +53,23 @@ it('keeps the views, overhead clearance and continuous routes from the riser to 
       const hit = physics.ray(from, out.clone().negate(), 0.8, Q_MOVE_PLAYER);
       expect(hit && from.distanceTo(hit.point), `${x}, ${z}`).toBeCloseTo(0.75, 1);
     }
-    for (const { left, right, y } of [...L.tunnel, ...L.channel]) {
+    // Probe the full clear width in dispatch. The usual 18% samples there are inside freight.
+    const { min, max } = L.ambush.clear;
+    expect(Math.min(max[0] - min[0], max[2] - min[2])).toBeGreaterThanOrEqual(9);
+    for (const i of [L.loading.first - 1, L.loading.last + 1]) {
+      const { left, right, y } = L.tunnel[i];
+      for (const t of [0.1, 0.5, 0.9]) {
+        const eye = new Vector3(...L.feet(left, y + T.player.eye)).lerp(new Vector3(...L.feet(right, y + T.player.eye)), t);
+        for (const [x, floor, z] of L.ambush.hides) {
+          for (const dx of [-0.45, 0.45]) for (const dz of [-0.45, 0.45]) for (const h of [0.3, 2])
+            expect(physics.los(eye, new Vector3(x + dx, floor + h, z + dz)), [i,t,x,z,dx,dz].join()).toBe(false);
+        }
+      }
+    }
+    for (const [i, { left, right, y }] of [...L.tunnel, ...L.channel].entries()) {
       for (const offset of [0.18, 0.5, 0.82]) {
         const point = new Vector3(...L.feet(left, y + 0.05)).lerp(new Vector3(...L.feet(right, y + 0.05)), offset);
+        if (i >= L.loading.first && i <= L.loading.last) point.x = offset === 0.5 ? L.loading.x : offset < 0.5 ? min[0] : max[0];
         expect(physics.ray(point, new Vector3(0, 1, 0), JUMP_HEADROOM - 0.05, Q_WORLD), point.toArray().join()).toBeNull();
       }
     }
