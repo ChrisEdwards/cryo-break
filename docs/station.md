@@ -66,5 +66,5 @@ Taped inside the open locker in Level 3's last bay. The words of the other paper
 
 ## What is still to do
 
-1. A realistic picture of the whole station, painted from the three views above, for Chris to approve ([prompts](prompts/station-images.md)).
+1. The other two realistic pictures, ST2 and ST3 ([prompts](prompts/station-images.md)), matching [ST1](../reference-images/station/ST1.jpeg), which Chris approved on 2026-12-29.
 2. A textured 3D model from it, for Level 4's bunk and the hull in Levels 6 and 8 (`TODO.md`).
