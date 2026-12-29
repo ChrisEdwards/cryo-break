@@ -2,7 +2,7 @@ import { cushion } from './dispatch-cushion';
 import { safety } from './dispatch-safety';
 import { inCells } from '../kit/cells';
 import { clerk } from './dispatch-clerk';
-import { coat, chairCoat } from './heat-coat';
+import { coat } from './heat-coat';
 import { bounceVolume } from '../../render/materials/bounce-volume';
 import { steelDeck } from './deck-steel';
 import { dispatchWall, writingDesk, services } from './dispatch-office';
@@ -159,7 +159,6 @@ function seat(id: number) {
         .rotateZ(j * 0.62)
         .translate(-0.218 + j * 0.009, 0.304 - 0.002 * j, -0.017),
     );
-  if (id === 5) back.merge(chairCoat());
   p.merge(back, 0, 0.895, 0.256, 0, 0.154);
   for (const s of [-0.287, 0.287]) {
     p.add(
@@ -235,6 +234,12 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
   }
   paddedRoof(b, control, 5.6);
   const bank = runs(control, { openings: gaps });
+  const southKey = [1.35, 4.42, 1.97] as const;
+  const northKey = [1.95, 4.46, 2.08] as const;
+  const rackKeys = [
+    new Vector3(...bank.find(r => r.edge === 13)!.at(...southKey)),
+    new Vector3(...bank.find(r => r.edge === 21)!.at(...northKey)),
+  ];
   const pools = bank
     .filter((r) => r.edge < windowEdge.length - 1)
     .map((r) => {
@@ -440,11 +445,10 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
             0.018,
           ),
         );
-        p.merge(coat(id), x, 4.06, 0.37, id === 1 ? -0.27 : 0.08);
+        p.merge(coat(id, false, rackKeys), x, 4.06, 0.37, id === 1 ? -0.27 : 0.08);
       }
-      p.lamp(2.8, 4.57, 1.55, 0xffefd9, 10, 6);
-      p.merge(foundryLamp(), 0.56, 4.49, 0.2);
-      p.lamp(0.72, 4.19, 1.54, 0xffc28a, 11, 8);
+      p.merge(foundryLamp(0xffdfb6), 1.16, 4.59, 0.2);
+      p.lamp(...southKey, 0xffe5c6, 15, 5);
     } else if (!r.gaps.length) {
       if (r.edge === 12 || r.edge === 11) {
         p.merge(dispatchWall(r.edge === 12), 0.35, 2, 0);
@@ -482,12 +486,12 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
             ),
           );
           if (i === 0 || i === 2) p.merge(visor(), x, 3.95, 0.452, i * 0.26 - 0.22);
-          else p.merge(coat(i + 3), x, 4.146, 0.387, 0.28 - i * 0.09);
+          else p.merge(coat(i + 3, false, rackKeys), x, 4.146, 0.387, 0.28 - i * 0.09);
         }
         furniture(1.79, 0.44, 2.84, 0.56, 0.49);
         p.merge(kitBench(2.84), 0.37, 2, 0);
-        p.merge(foundryLamp(), 1.14, 4.87, 0.17);
-        p.lamp(1.14, 4.5, 1.476, 0xffdfad, 13, 6);
+        p.merge(foundryLamp(0xffdfb6), 1.83, 4.75, 0.17);
+        p.lamp(...northKey, 0xffead4, 19, 5);
       }
       for (let i = 0; i < w; i += 3.6) p.add('hullBlack', box(0.155, 3.53, 0.18).translate(i, 3.76, 0.083));
     }
@@ -504,7 +508,7 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
     const p = new Part();
     p.decal({ kind: 'scuff', w: 0.96, h: 0.78, seed: Math.round(-x), strength: 0.52, color: 0x100e0c }, 0, 0.135, 0, 0, PI / 2);
     p.add('steel', rod(0.26, 0.19, 24));
-    p.lens(rod(0.194, 0.017, 20).translate(0, -0.011, 0), 0xffedcf, 0.48);
+    p.lens(rod(0.157, 0.017, 20).translate(0, -0.098, 0), 0xffedcf, 1.69);
     p.place(b, [x, 5.338, z], 0, { shadow: false });
     b.lamp([x, 4.91, z], 0xffe8d1, 16, 10);
   }

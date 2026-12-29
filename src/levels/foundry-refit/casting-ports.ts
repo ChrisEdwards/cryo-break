@@ -34,16 +34,17 @@ export function castingPorts(b: LevelBuilder) {
     p.place(b, [(a[0] + c[0]) / 2, 0, (a[1] + c[1]) / 2], -Math.atan2(dz, dx));
   }
   // One unbroken sheet across the control room, with its sill and head following the arc.
+  // Broad specular reflections here turn each desk pendant into a false flood on the far wall.
   const glass = b.derive(
     'casting-window',
     'glass',
     () =>
       new MeshStandardMaterial({
         color: 0x152231,
-        roughness: 0.23,
-        metalness: 0.28,
+        roughness: 0.085,
+        metalness: 0.72,
         transparent: true,
-        opacity: 0.41,
+        opacity: 0.18,
         side: DoubleSide,
         depthWrite: false,
       }),

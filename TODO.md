@@ -87,7 +87,7 @@
 
 ## Room: Control Room
 - [x] After seeing the titan, when you walk to the window, it is nowhere to be seen. I can see the titan's bay, but no titan. Maybe it should dock and hook up its connectors. That would make it very intersting if you happen to be watching. Then maybe its bay doors close...since they are closed when you enter.
-- [ ] This room is too empty. Add more character and story to it with realism. The jackets hangning on the pegs look like cartoons. This is not acceptable. Raise the quality bar!
+- [x] This room is too empty. Add more character and story to it with realism. The jackets hangning on the pegs look like cartoons. This is not acceptable. Raise the quality bar!
 
 ## Room: Ingot Gallery
 - [x] Cart in the basin looks too simple and fake. Make it look real.

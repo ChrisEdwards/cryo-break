@@ -61,7 +61,7 @@ export function paddedRoof(b: LevelBuilder, outline: Outline, y: number) {
         if (j % 12 === 2) {
           p.add('steel', rod(0.135, 0.05, 16).translate(x, y - 0.162, z));
           p.add('black', rod(0.108, 0.02, 16).translate(x, y - 0.18, z));
-          p.add('dispatchSteel', rod(0.094, 0.013, 16).translate(x, y - 0.187, z), { wear: 0 });
+          p.lens(rod(0.091, 0.013, 16).translate(x, y - 0.192, z), 0xffebce, 1.83);
         }
       }
     }

@@ -273,45 +273,54 @@ function quadrant(p: Part) {
     );
   }
 }
-// Depression in the hoist cupboard below the handle, stamped into the face.
-function buckledFront(w: number) {
+// Rolled returns, boot grime and rubbed paint around the recessed pull.
+function cupboard(w: number, buckled: boolean) {
   const f = new Faces();
+  const half = w / 2;
+  const xs = [-half, -half + 0.012, -half + 0.061, -0.16, -0.1, 0, 0.1, 0.16, half - 0.061, half - 0.012, half];
+  const ys = [-0.3435, -0.3315, -0.23, 0.11, 0.191, 0.23, 0.263, 0.296, 0.3315, 0.3435];
+  if (buckled) {
+    for (let i = 0; i < 19; i++) xs.push(-0.092 + i * 0.025);
+    for (let i = 0; i < 14; i++) ys.push(-0.213 + i * 0.021);
+    for (const axis of [xs, ys]) axis.sort((a, b) => a - b);
+  }
   function at(i: number, j: number): Vert {
-    const x = (i / 24 - 0.5) * w,
-      y = (j / 16 - 0.5) * 0.687;
+    const x = xs[i], y = ys[j];
+    const edge = Math.min(half - Math.abs(x), 0.3435 - Math.abs(y));
+    const grip = Math.abs(x) <= 0.1 && Math.abs(y - 0.263) < 0.034;
     const a = (x - 0.137) * 6,
       b = (y + 0.074 + x * 0.21) * 19;
-    const dent = Math.exp(-a * a - b * b);
+    const dent = buckled ? Math.exp(-a * a - b * b) : 0;
     return {
-      p: [x, y, 0.0205 - 0.027 * dent],
+      p: [x, y, (edge < 0.001 ? 0.01 : 0.0205) - 0.027 * dent],
       n: [-0.054 * (6 * a + 4 * b) * dent, -1.026 * b * dent, 1],
       uv: [x, y],
-      shade: 1 - 0.2 * dent,
+      shade: (0.34 + 0.98 * (y + 0.3435)) * (edge < 0.02 ? 0.72 : 1) * (1 - 0.2 * dent),
+      wear: edge < 0.015 ? 0.87 : grip ? 0.73 : 0,
     };
   }
-  for (let i = 0; i < 24; i++) for (let j = 0; j < 16; j++) f.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+  for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) f.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
   return f.build();
 }
 export function station(w: number, i: number) {
   const p = new Part();
   p.add('charcoal', box(w, 0.85, 0.66, 0.04).translate(0, 0.45, 0.56));
-  p.add('warmGrey', box(w, 0.085, 0.88, 0.018).translate(0, 0.875, 0.62), { wear: 1, shade: 0.64 });
-  p.add('dispatchSteel', box(w, 0.046, 0.05, 0.013).translate(0, 0.893, 1.052));
+  p.add('dispatchTop', box(w, 0.085, 0.88, 0.018).translate(0, 0.875, 0.62), { slide: true });
+  p.add('dispatchTop', box(w, 0.046, 0.05, 0.013).translate(0, 0.893, 1.052), { slide: true, shade: 1.17 });
   for (const s of [-1, 1]) {
     const x = s * w * 0.245;
-    p.add(
-      i === 4 && s === 1 ? 'coldSage' : (i + s) % 4 ? 'dispatchCream' : 'foundryOrange',
-      (i === 5 && s === 1 ? buckledFront(w * 0.476) : box(w * 0.476, 0.687, 0.041, 0.012)).translate(x, 0.45, 0.909),
-      {
-        wear: 1,
-        shade: 0.48 + hash(i, s) * 0.36,
-        slide: true,
-      },
-    );
+    const paint = (i + s) % 4 ? 'dispatchSage' : 'foundryOrange';
+    p.add(paint, box(w * 0.476, 0.687, 0.031, 0.006, { open: ['+z'] }).translate(x, 0.45, 0.9035));
+    p.add(paint, cupboard(w * 0.476, i === 5 && s === 1).translate(x, 0.45, 0.909), {
+      shade: 0.94 + hash(i, s) * 0.32,
+      slide: true,
+    });
     p.decal({ kind: 'scuff', seed: i + 2, w: 0.36, h: 0.17, color: 0x3b241b, strength: 0.92 }, x, 0.688, 0.934);
     p.decal({ kind: 'scuff', seed: i + 4, w: 0.62, h: 0.132, color: 0x211916, strength: 0.85 }, x + 0.16 * s, 0.17, 0.934);
     const elbow = x + 0.12 * s;
     p.decal({ kind: 'scuff', w: 0.38, h: 0.126, seed: i, strength: 0.68, color: 0xe2c598 }, elbow, 0.921, 0.967, 0, -PI / 2);
+    p.decal({ kind: 'scuff', w: 0.49 + 0.34 * hash(s, i), h: 0.032, seed: i + s + 3, strength: 0.93, color: 0xaba59c },
+      elbow, 0.899, 1.078);
     if ((i + s) % 3 === 0) {
       const points = Array.from({ length: 19 }, (_, j): V3 => [x + 0.054 * cos(j * 0.31), 0.92, 0.871 + 0.054 * sin(j * 0.31)]);
       p.add('leatherDark', tube(points, 0.0025, 4));
@@ -323,11 +332,11 @@ export function station(w: number, i: number) {
       );
     }
     p.add('black', box(0.19, 0.046, 0.018).translate(x, 0.712, 0.938));
-    p.add('railSteel', box(0.198, 0.017, 0.043).translate(x, 0.734, 0.954));
+    p.add('dispatchTop', box(0.198, 0.017, 0.043, 0.004).translate(x, 0.734, 0.954), { shade: 1.26 });
     for (const y of [0.22, 0.64]) p.add('steel', rod(0.014, 0.08, 8).translate(x + s * w * 0.224, y, 0.934));
   }
   const q = new Part();
-  q.add('dispatchCream', box(w - 0.025, 0.39, 0.121, 0.021), { wear: 1, shade: 0.92, slide: true });
+  q.add('dispatchSage', box(w - 0.025, 0.39, 0.121, 0.021, { border: 0.25 }), { wear: 1, shade: 0.92, slide: true });
   for (const s of [-1, 1]) {
     for (const y of [-0.158, 0.138]) q.add('stainless', face(0.012, 0.013, 6).translate(s * (w / 2 - 0.066), y, 0.058));
     p.decal({ kind: 'drip', w: 0.22, h: 0.512, seed: (i + s + 3) % 3, strength: 0.53 }, s * w * 0.266, 0.383, 0.933);
@@ -394,9 +403,8 @@ export function station(w: number, i: number) {
     q.add('dispatchSteel', face(0.041, 0.034).translate(x, 0.056, 0.057));
     q.lens(face(0.031, 0.017).translate(x, 0.056, 0.092), k === 1 ? 0xff6018 : 0xffae3b, 2.7);
   }
-  for (const side of [-1, 1]) p.wash(0xffd097, 0.133, w * 0.46, 0.59, side * w * 0.245, 0.45, 0.934);
-  q.wash(0xffdbac, 0.88, w * 0.97, 0.36, 0.04, 0.012, 0.065);
-  p.wash(0xffdda9, 0.53, w * 0.97, 0.57, 0.04, 0.921, 0.764, 0, -PI / 2);
+  q.wash(0xffefd8, 0.054, w * 0.97, 0.36, 0.04, 0.012, 0.065);
+  p.wash(0xffefde, 0.018, w * 0.97, 0.57, 0.04, 0.921, 0.764, 0, -PI / 2);
   p.merge(q, 0, 1.092, 0.38, 0, -0.53);
   if (i === 3) for (let j = 0; j < 3; j++) p.merge(phone(j), -0.5 + j * 0.46, 0.921, 0.67, 0.08 - j * 0.09);
   else if (i === 4) {

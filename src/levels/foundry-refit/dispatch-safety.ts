@@ -125,8 +125,11 @@ function lockers(p: Part) {
 
 function firePoint(p: Part) {
   p.add('steelDark', box(1.56, 1.85, 0.18, 0.025).translate(0, 1.234, 0.075));
-  p.add('red', box(1.49, 1.798, 0.046, 0.019).translate(0, 1.234, 0.173), { wear: 1 });
+  p.add('fireOxide', box(1.49, 1.798, 0.046, 0.018, { border: 0.3 }).translate(0, 1.234, 0.173), { wear: 1 });
   p.decal({ kind: 'stencil', text: 'FIRE  /  03', size: 0.115, color: 0xffeacc }, 0, 1.99, 0.199);
+  p.decal({ kind: 'scuff', w: 1.48, h: 0.154, seed: 3, strength: 0.84, color: 0xb5a590 }, 0, 2.16, 0.076, 0, -PI / 2);
+  p.decal({ kind: 'drip', w: 0.33, h: 0.86, seed: 2, strength: 0.71 }, -0.56, 1.59, 0.198);
+  p.decal({ kind: 'scuff', w: 0.84, h: 0.19, seed: 5, strength: 0.86, color: 0x241916 }, 0.26, 0.44, 0.198);
   // Supply riser, stop valve and swivel behind the drum.
   p.add(
     'pipeRed',
@@ -145,23 +148,23 @@ function firePoint(p: Part) {
   for (const y of [0.025, 0.53, 0.796, 1.1]) p.add('railSteel', rod(0.062, 0.052, 10).translate(-0.59, y, 0.29));
   p.add('brass', rod(0.077, 0.167, 8).translate(-0.59, 0.606, 0.29));
   p.add('brass', disc(0.021, 0.19).translate(-0.59, 0.69, 0.29));
-  p.add('red', tube(loop(0.131, 0.48), 0.018, 7).translate(-0.59, 0.69, 0));
+  p.add('fireOxide', tube(loop(0.131, 0.48), 0.018, 7).translate(-0.59, 0.69, 0));
   for (let j = 0; j < 3; j++)
     p.add(
-      'red',
+      'fireOxide',
       box(0.014, 0.132, 0.022)
         .translate(0, 0.066, 0)
         .rotateZ((j * 2 * PI) / 3)
         .translate(-0.59, 0.69, 0.48),
     );
   const reel = new Part();
-  reel.add('red', disc(0.39, 0.06, 32).translate(0, 0, 0.306));
+  reel.add('fireOxide', disc(0.39, 0.06, 32).translate(0, 0, 0.306));
   for (let i = 0; i < 5; i++) reel.add('rubber', tube(loop(0.345, 0.38 + i * 0.044), 0.026, 6));
-  reel.add('red', disc(0.19, 0.065).translate(0, 0, 0.562));
-  reel.add('red', tube(loop(0.376, 0.596), 0.026, 8));
+  reel.add('fireOxide', disc(0.19, 0.065).translate(0, 0, 0.562));
+  reel.add('fireOxide', tube(loop(0.376, 0.596), 0.026, 8));
   for (let i = 0; i < 6; i++) {
     const a = (i * PI) / 3;
-    reel.add('red', box(0.082, 0.23, 0.028, 0.009).translate(0, 0.26, 0.591).rotateZ(a));
+    reel.add('fireOxide', box(0.082, 0.23, 0.028, 0.009).translate(0, 0.26, 0.591).rotateZ(a));
     reel.add('stainless', disc(0.014, 0.017, 6).translate(0, 0.141, 0.619).rotateZ(a));
   }
   reel.add('railSteel', disc(0.087, 0.047).translate(0, 0, 0.611));
@@ -170,14 +173,14 @@ function firePoint(p: Part) {
   p.add(
     'rubber',
     tube(
-      [
-        [0.233, 1.374, 0.51],
-        [0.284, 1.016, 0.49],
-        [0.346, 0.753, 0.469],
-        [0.435, 0.682, 0.446],
-        [0.546, 0.74, 0.399],
-        [0.574, 0.99, 0.36],
-      ],
+      Array.from({ length: 29 }, (_, j): V3 => {
+        const t = j / 28, u = 1 - t;
+        return [
+          0.233 + 0.341 * t * t * (3 - 2 * t),
+          1.374 * u ** 3 + 3 * u * t * (0.47 * u + 0.59 * t) + 0.99 * t ** 3,
+          0.51 - 0.15 * t,
+        ];
+      }),
       0.024,
       9,
     ),

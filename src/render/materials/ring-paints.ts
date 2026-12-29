@@ -182,6 +182,9 @@ export const RING_PAINTS = p({
   lockerBlue: { layer: 'enamel', tint: 0x8497ab, metal: 0, rough: 0.32, relief: 0.04, clean: true, wear:'chalk' },
   dispatchLino: { layer: 'rubber', clean:true, tint: 0x393b39, metal: 0.02, rough: 0.17, relief: 0.08, wear: 'polish', tile: 0.42 },
   dispatchHide: { layer: 'rubber', clean: true, tint: 0x372f28, wear:'chalk', metal: 0, rough: 0.16, relief: 0.16, tile: 0.32 },
+  dispatchSage: { layer: 'enamel', tint: 0x536264, metal: 0.17, rough: 0.14, relief: 0.39, wear: 'chipped' },
+  dispatchTop: { layer: 'steel', clean: true, tint: 0x303539, metal: 0.26, rough: 0.31, relief: 0.38, tile: 0.52, wear: 'chipped' },
+  fireOxide: { layer: 'enamel', tint: 0x72291e, metal: 0.14, rough: 0.15, relief: 0.47, wear: 'chipped' },
   dispatchCream: { layer: 'enamel', tint: 0x94897a, metal: 0.11, rough: 0.09, relief: 0.19, wear: 'chipped' },
 });
 export type RingPaintName = keyof typeof RING_PAINTS;
