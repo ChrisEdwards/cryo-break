@@ -285,6 +285,8 @@ function repair(b: LevelBuilder) {
       const [dx, dy, dz] = L.cradleHalf;
       for (const [x, y, z] of L.cradles)
         b.physics_box([x, y + dy, z], [dx, dy, dz]);
+      for (const { at: [x, y, z] } of L.cases) b.physics_box([x, y + L.casesHalf[1], z], L.casesHalf);
+      b.physics_box([L.tugAt[0], L.tugAt[1] + L.tugHalf[1], L.tugAt[2]], L.tugHalf);
       dispatchTunnel(b);
     },
   );

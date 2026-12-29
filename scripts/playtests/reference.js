@@ -64,7 +64,7 @@ const after = {
     lb1: async () => { for (const f of ['clear_hooks0', 'clear_hooks1', 'clear_cache']) game.flags.add(f); game.cards.add('amber'); game.flags.add('bay_clear'); },
     fl1: async () => { game.flags.add('titan_dead'); game.script.gate(false); },
     fl2: async () => { game.flags.add('titan_dead'); game.script.gate(false); },
-    tn2: async () => { game.flags.add('titan_dead').add('opened').add('loader_seen'); game.script.mouth(false); game.script.gate(false); }, // the way out is open
+    tn2: async () => { game.flags.add('titan_dead').add('opened').add('loader_seen'); game.script.mouth.set(false, true); game.script.gate.set(false, true); }, // the way out is open
   },
 };
 for (const code of codes) {

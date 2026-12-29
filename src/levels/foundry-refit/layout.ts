@@ -230,6 +230,12 @@ export const cradles = [
   ...[-2.4, 2.4].map(z => onDeck(-6.58, z)),
 ];
 export const cradleHalf: V3 = [1.92, 1.3, 1.38];
+/** Transit cases on pallets, in a corner the cradles leave free. */
+export const cases = [{ at: onDeck(-7.15, -5.5), yaw: 1.42 }];
+/** The battery tug on charge, nose to the way out. */
+export const tugAt = onDeck(-7.0, 5.62);
+export const tugHalf: V3 = [0.72, 0.62, 1.62];
+export const casesHalf: V3 = [0.72, 0.65, 1.12];
 /** How crawlers cross the bay: out of each gap to the middle, then along the road both ways. */
 export const bayPaths: V3[][] = [
   [onDeck(0, -9), onDeck(0, -5.4), ...ambush.hides.map(h => h[2]).sort((a, b) => a - b).map((z): V3 => [loading.x, loading.y, z]), onDeck(0, 5.4), onDeck(0, 8.4)],

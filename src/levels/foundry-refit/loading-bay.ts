@@ -2,7 +2,8 @@ import { Matrix4 } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
-import { cradles, loading } from './layout';
+import { rime } from '../kit/ice';
+import { cases, cradles, loading, tugAt } from './layout';
 import { film, folded } from './orbital';
 
 const { PI } = Math;
@@ -64,10 +65,12 @@ function payload(p: Part) {
 
 function cradle(id: number) {
   const p = new Part();
-  const loaded = id === 34;
+  const loaded = id === 34 || id === 37 || id === 40;
   // Solid end cheeks screen the space between the stacks from both tunnel mouths.
   for (const s of [-1, 1]) {
-    p.add('castGrey', box(0.09, 1.26, 3.72, 0.028).translate(s * 1.29, 0.65, 0), { slide: true });
+    p.add('hullBlack', box(0.09, 1.26, 3.72, 0.028).translate(s * 1.27, 0.65, 0), { slide: true });
+    // Pressed sheet: swages between the frames, so a side is never one flat slab.
+    for (let k = -11; k <= 11; k++) if (k % 6) p.add('charcoal', box(0.046, 0.93, 0.085, 0.018).translate(s * 1.318, 0.65, k * 0.153), { shade: 0.8 + ((k * 7 + id) % 5) * 0.07 });
     for (const z of [-1.8, 0, 1.8]) {
       p.add('railSteel', box(0.15, 1.27, 0.16, 0.022).translate(s * 1.301, 0.65, z));
       for (const y of [0.17, 1.12])
@@ -95,7 +98,7 @@ function cradle(id: number) {
               .translate(s * 1.376, y, z + offset),
           );
       }
-      p.add('hullBlack', box(0.052, 0.92, 0.14).translate(s * 1.35, 0.65, z));
+      
     }
     p.add('castGrey', box(0.063, 0.32, 0.49, 0.023).translate(s * 1.38, 0.65, 0));
     p.decal({ kind: 'stencil', text: String(id), size: 0.174, color: ink }, s * 1.413, 0.65, 0, (s * PI) / 2);
@@ -294,8 +297,137 @@ function jib(p: Part) {
   p.merge(q, 5.12, 0, -4.08);
 }
 
+/** A transit case: ribbed lid, latches, corner castings. Local origin on its base, front to +z. */
+function transitCase(p: Part, w: number, h: number, d: number, x: number, y: number, z: number, yaw: number, id: number) {
+  const q = new Part(), lid = h * 0.68;
+  q.add('sageDark', box(w, h, d, 0.03).translate(0, h / 2, 0), { wear: 0.8, shade: 0.72 });
+  q.add('hullBlack', box(w + 0.024, 0.035, d + 0.024, 0.008).translate(0, lid, 0));
+  for (let k = 0; k < 4; k++) q.add('sageDark', box(0.07, h * 0.94, d + 0.035, 0.014).translate((k - 1.5) * w * 0.27, h / 2, 0), { shade: 0.6 });
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) for (const sy of [0.06, h - 0.06]) q.add('castGrey', box(0.13, 0.12, 0.13, 0.02).translate(sx * (w / 2 - 0.04), sy, sz * (d / 2 - 0.04)));
+    q.add('steel', box(0.09, 0.17, 0.045, 0.01).translate(sx * w * 0.135, lid, d / 2 + 0.028));
+    q.add('rubber', tube([[sx * (w / 2 + 0.01), h * 0.5, -0.13], [sx * (w / 2 + 0.06), h * 0.45, -0.1], [sx * (w / 2 + 0.06), h * 0.45, 0.1], [sx * (w / 2 + 0.01), h * 0.5, 0.13]], 0.016));
+  }
+  q.decal({ kind: 'stencil', text: String(id), size: 0.11, color: ink, worn: 0.3 }, -w * 0.3, h * 0.38, d / 2 + 0.021);
+  p.merge(q, x, y, z, yaw);
+}
+function pallet(p: Part, x: number, z: number, yaw: number) {
+  const q = new Part();
+  for (let k = -4; k <= 4; k++) q.add('brass', box(0.21, 0.028, 1.22, 0.006).translate(k * 0.24, 0.146, 0), { shade: 0.42 + ((k * 5) % 3) * 0.05 });
+  for (const dz of [-0.52, 0, 0.52]) q.add('hullBlack', box(2.1, 0.12, 0.12, 0.008).translate(0, 0.07, dz));
+  p.merge(q, x, 0, z, yaw);
+}
+const across = (r: number, w: number, seg = 20) => rod(r, w, seg).translate(0, -w / 2, 0).rotateZ(PI / 2);
+/** A battery tug with a flat bed, left on charge with cases still strapped on. Front to +z, 3.1 by 1.35 m. */
+function tug(p: Part) {
+  // Chassis: a channel each side, cross members you can see under, bed, bumpers.
+  for (const s of [-1, 1]) {
+    p.add('hullBlack', box(0.09, 0.17, 2.9, 0.012).translate(s * 0.45, 0.37, 0));
+    for (const z of [-0.98, 0.92]) {
+      p.add('rubber', across(0.262, 0.2, 28).translate(s * 0.55, 0.262, z));
+      p.add('castGrey', across(0.15, 0.022, 18).translate(s * 0.657, 0.262, z), { shade: 0.8 });
+      p.add('steel', across(0.055, 0.05, 10).translate(s * 0.672, 0.262, z));
+      for (let k = 0; k < 5; k++) p.add('stainless', across(0.013, 0.02, 6).translate(s * 0.673, 0.262 + 0.1 * Math.sin(k * 1.2566), z + 0.1 * Math.cos(k * 1.2566)));
+      // Arched guards
+      p.add('foundryOrange', tube(Array.from({ length: 11 }, (_, k): [number, number, number] => [s * 0.55, 0.27 + 0.33 * Math.sin(k * PI / 10), z + 0.33 * Math.cos(k * PI / 10)]), 0.022, 6), { wear: 1 });
+    }
+    p.add('foundryOrange', box(0.05, 0.13, 1.18, 0.012).translate(s * 0.655, 0.52, -0.03), { wear: 1 });
+  }
+  for (const z of [-1.3, -0.55, 0.35, 1.3]) p.add('steel', box(0.86, 0.09, 0.07).translate(0, 0.37, z), { shade: 0.6 });
+  for (const z of [-0.98, 0.92]) p.add('steel', across(0.045, 1.1, 10).translate(0, 0.262, z));
+  p.add('hullBlack', box(1.3, 0.05, 1.86, 0.01).translate(0, 0.62, -0.58));
+  for (let k = 0; k < 6; k++) p.add('brass', box(0.198, 0.026, 1.8, 0.005).translate((k - 2.5) * 0.206, 0.657, -0.58), { shade: 0.36 + (k * 3 % 4) * 0.035 });
+  for (const z of [-1.5, 1.5]) {
+    p.add('rubber', box(1.28, 0.2, 0.09, 0.03).translate(0, 0.41, z));
+    p.decal({ kind: 'hazard', w: 1.1, h: 0.1 }, 0, 0.555, z * 1.012, z > 0 ? 0 : PI);
+  }
+  // Battery box and cowl, dash, seat.
+  p.add('foundryOrange', box(1.2, 0.46, 0.58, 0.05).translate(0, 0.72, 1.16), { wear: 1 });
+  p.add('hullBlack', box(0.74, 0.22, 0.03, 0.01).translate(0, 0.72, 1.455));
+  for (let k = -3; k <= 3; k++) p.add('steel', box(0.72, 0.014, 0.022).rotateX(0.5).translate(0, 0.72 + k * 0.029, 1.472));
+  for (const s of [-1, 1]) {
+    p.add('castGrey', rod(0.088, 0.06, 18).rotateX(PI / 2).translate(s * 0.47, 0.77, 1.43));
+    p.add('stainless', rod(0.066, 0.012, 18).rotateX(PI / 2).translate(s * 0.47, 0.77, 1.487), { shade: 0.5 });
+    p.add('steel', box(0.035, 0.03, 0.17, 0.008).translate(s * 0.33, 0.96, 1.16));
+  }
+  p.add('hullBlack', box(1.16, 0.4, 0.05, 0.014).rotateX(-0.28).translate(0, 1.04, 0.86));
+  p.decal({ kind: 'dial', unit: 'V', w: 0.15, max: 48, at: 0 }, -0.27, 1.07, 0.822, PI, -0.28);
+  p.add('steel', rod(0.022, 0.52, 10).rotateX(-0.5).translate(0.24, 0.86, 0.86));
+  p.add('rubber', tube(Array.from({ length: 21 }, (_, k): [number, number, number] => [0.24 + 0.165 * Math.cos(k * PI / 10), 1.32 + 0.08 * Math.sin(k * PI / 10), 0.605 + 0.145 * Math.sin(k * PI / 10)]), 0.016, 7));
+  p.add('steel', box(0.31, 0.014, 0.03).translate(0.24, 1.32, 0.605));
+  p.add('hullBlack', box(0.52, 0.16, 0.42, 0.03).translate(0.24, 0.73, 0.32));
+  p.add('charcoal', box(0.48, 0.09, 0.42, 0.04).translate(0.24, 0.85, 0.32));
+  p.add('charcoal', box(0.48, 0.4, 0.08, 0.035).rotateX(-0.12).translate(0.24, 1.1, 0.11));
+  // Load: two cases under ratchet straps, and a beacon that no longer turns.
+  transitCase(p, 1.14, 0.62, 0.74, 0, 0.67, -0.5, 0.03, 47);
+  transitCase(p, 0.92, 0.46, 0.52, -0.05, 0.67, -1.18, -0.05, 48);
+  for (const [z, h, w] of [[-0.66, 1.31, 0.6], [-0.32, 1.31, 0.6], [-1.2, 1.15, 0.52]] as const)
+    p.add('brass', tube([[-0.66, 0.6, z], [-w, h - 0.03, z], [-w + 0.05, h, z], [w - 0.05, h, z], [w, h - 0.03, z], [0.66, 0.6, z]], 0.016, 5), { shade: 0.8 });
+  p.add('steel', rod(0.018, 0.5, 8).translate(-0.52, 0.95, 0.98));
+  p.lens(rod(0.055, 0.09, 14).translate(-0.52, 1.45, 0.98), 0xff8a1e, 0.35);
+  p.add('hullBlack', rod(0.062, 0.02, 14).translate(-0.52, 1.54, 0.98));
+  // Tow pin
+  p.add('steel', box(0.15, 0.05, 0.24, 0.01).translate(0, 0.33, -1.62));
+  p.add('castGrey', rod(0.03, 0.17, 10).translate(0, 0.28, -1.68));
+}
+
+/** Portal beams under a pressed deck. The bay's own ribs leave 4 m of bare plate between them. */
+function overhead(p: Part) {
+  for (let k = -3; k <= 3; k++) {
+    const z = k * 2.14 + 0.1;
+    p.add('hullBlack', box(16.6, 0.2, 0.06).translate(0, 3.87, z));
+    p.add('steel', box(16.6, 0.03, 0.24, 0.006).translate(0, 3.765, z), { shade: 0.6 });
+    for (const x of [-6, -2.2, 2.2, 6]) p.add('steel', box(0.03, 0.18, 0.2).translate(x, 3.86, z), { shade: 0.7 });
+  }
+  for (const [x, r, paint] of [[-6.9, 0.13, 'steel'], [-6.5, 0.075, 'railSteel'], [6.7, 0.16, 'hullBlack'], [-1.95, 0.055, 'red']] as const) {
+    p.add(paint, rod(r, 15.4, 12).translate(0, -7.7, 0).rotateX(PI / 2).translate(x, 3.6 - r * 0.2, 0), { shade: 0.8 });
+    for (let k = -3; k <= 3; k++) p.add('railSteel', rod(r + 0.028, 0.09, 12).translate(0, -0.045, 0).rotateX(PI / 2).translate(x, 3.6 - r * 0.2, k * 2.14 + 0.45));
+  }
+}
+/** Slotted drains across the road, before the plate and after it. */
+function drains(p: Part) {
+  for (const z of [-5.35, 5.35]) {
+    p.add('black', box(9.2, 0.012, 0.3, 0).translate(0, 0.002, z));
+    for (const dz of [-0.17, 0.17]) p.add('railSteel', box(9.3, 0.026, 0.045, 0.006).translate(0, 0.004, z + dz));
+    for (let k = -57; k <= 57; k++) p.add('steel', box(0.045, 0.02, 0.29, 0).translate(k * 0.08, 0.005, z), { shade: 0.7 });
+  }
+}
+
 export function loadingBay(b: LevelBuilder) {
   const p = new Part();
+  overhead(p);
+  drains(p);
+  for (const [i, { at: [x, , z], yaw }] of cases.entries()) {
+    const dx = x - loading.x, dz = z - loading.z, turn = (u: number, v: number): [number, number] => [dx + u * Math.cos(yaw) + v * Math.sin(yaw), dz - u * Math.sin(yaw) + v * Math.cos(yaw)];
+    pallet(p, dx, dz, yaw);
+    const [ax, az] = turn(-0.43, 0), [bx, bz] = turn(0.62, 0.05), [cx, cz] = turn(-0.36, -0.06);
+    transitCase(p, 1.12, 0.72, 0.92, ax, 0.16, az, yaw + 0.02, 41 + i * 3);
+    transitCase(p, 0.76, 0.56, 0.8, bx, 0.16, bz, yaw - 0.06, 42 + i * 3);
+    transitCase(p, 0.94, 0.42, 0.66, cx, 0.88, cz, yaw + 0.1, 43 + i * 3);
+  }
+  {
+    const q = new Part(), x = tugAt[0] - loading.x, z = tugAt[2] - loading.z;
+    tug(q);
+    p.merge(q, x, 0, z, 0);
+    // Its charger on the wall, one lamp still trying.
+    p.add('charcoal', box(0.2, 0.62, 0.46, 0.03).translate(-8.3, 1.46, z + 0.72));
+    p.lens(box(0.02, 0.04, 0.1).translate(-8.19, 1.63, z + 0.72), 0xffa030, 1.6);
+    p.decal({ kind: 'stencil', text: '48 V', size: 0.09, color: ink }, -8.19, 1.4, z + 0.72, PI / 2);
+    p.add('rubber', tube([[-8.24, 1.17, z + 0.72], [-8.22, 0.5, z + 0.74], [-8.12, 0.05, z + 0.85], [-7.9, 0.03, z + 1.25], [-7.78, 0.05, z + 1.5], [-7.72, 0.4, z + 1.45], [x - 0.6, 0.72, z + 1.2]], 0.026, 8));
+  }
+  // A caged bulkhead over the tug and one over the cases: neither corner gets anything from the road's own lamps.
+  for (const [z, power] of [[4.55, 9], [-5.4, 7]] as const) {
+    p.add('castGrey', box(0.1, 0.24, 0.6, 0.03).translate(-8.4, 3.05, z));
+    p.lens(box(0.05, 0.13, 0.48, 0.02).translate(-8.33, 3.05, z), 0xffe2bd, 1.7);
+    for (let k = -2; k <= 2; k++) p.add('steel', box(0.03, 0.17, 0.014).translate(-8.29, 3.05, z + k * 0.1));
+    p.lamp(-6.7, 2.75, z, 0xffdfb8, power, 5);
+  }
+  // Frost where the cold floor meets steel nobody has moved for years.
+  for (const [i, [x, , z]] of cradles.entries()) {
+    const side = Math.sign(x - loading.x), cx = x - loading.x - side * 1.9, cz = z - loading.z;
+    if (i) rime(p, [cx, 0.012, cz - 1.25], [cx, 0.012, cz + (i % 2 ? 0.2 : 1.25)], { r: 0.028, seed: 60 + i, needles: 0, cover: 0.7 });
+  }
+  p.decal({ kind: 'stencil', text: 'DISPATCH', size: 0.92, color: 0x23262a, worn: 0.35 }, -8.36, 2.55, 5.55, PI / 2);
   for (const [i, [x, , z]] of cradles.entries()) {
     const side = Math.sign(x - loading.x);
     for (let row = 0; row < 2; row++) {
@@ -329,13 +461,14 @@ export function loadingBay(b: LevelBuilder) {
     p.add(
       'rubber',
       rod(0.071, 15)
+        .translate(0, -7.5, 0)
         .rotateX(PI / 2)
         .translate(x, 3.76, 0),
     );
   // The amber guide lamp belongs to the outgoing jamb, above the low guard.
   p.add('castGrey', box(0.32, 0.58, 0.31, 0.04).translate(-2.64, 2.14, 8.61));
   p.lens(box(0.154, 0.39, 0.125, 0.032).translate(-2.64, 2.14, 8.42), 0xff931e, 2.8);
-  p.lamp(-2.31, 1.99, 7.96, 0xffad54, 4, 4);
+  p.lamp(-2.31, 1.99, 7.5, 0xff9c3c, 13, 6.5);
   // Splice plates and horizontal kick guards on the flared end walls.
   for (const end of [-1, 1])
     for (const side of [-1, 1]) {
