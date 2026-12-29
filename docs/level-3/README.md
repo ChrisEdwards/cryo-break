@@ -26,7 +26,7 @@ Heights are metres above the casting floor; x east, z south.
 
 | | Room | Type | Intensity | Shape and heights | What happens |
 |---|---|---|---|---|---|
-| 1 | **Quench channel** | passage fight | 2 | An S-bend. In at 0, down 2 into the frozen trench, up to +2 | Out of the riser. The first robots stand under a coolant pipe you can shoot. After them, crawlers' feet cross a grating overhead |
+| 1 | **Quench channel** | passage fight | 2 | An S-bend, uphill all the way: in at −3, the frozen trench at −2, up to +2. *The quench channel*, below | Out of the riser. The first robots stand under a coolant pipe you can shoot. After them, crawlers' feet cross a grating overhead |
 | 2 | **Control room** | quiet, overlook | 1 | +2, low ceiling (3.6 m), one long window following the hall's curve | The Titan walks past, chest at your eye level, then the lift's gate behind it |
 | 3 | **Ingot gallery** | gallery fight | 3 | A wide fan. In at +2, then the trench at −3 or the rack aisle at +2; both reach the booth at +2 | The blue card's booth is in plain sight from the door. You walk through it to leave |
 | 4 | **Tool Crib** | quiet | 0 | A fan-shaped vault at +2, low, then a ramp down to the hall | The only way on. The quench gun fills the entrance |
@@ -38,9 +38,20 @@ Heights are metres above the casting floor; x east, z south.
 | 9 | **Freight lift** | ride | 1 | A round shaft with a flat-faced cage | Amber card. Up, looking back down onto the frozen pour |
 
 **Allowances for the blockout** (Codex worked these out from the map, for 11 m/s and well under the 50° climb limit):
-- **Quench:** 6 m of ramp down 2, 12 m up 4. **Gallery trench:** 15 m down, 12 flat, 15 up. **Crib:** 6 m down, level again before the gate. **Repair:** 9 m for each first 3 m of change, 18 m from the store down to −3. **Tunnel:** down 3, level under the bay, then up 6 around a bend over about 19 m. The mouth flares after the turn.
+- **Quench:** 6 m of ramp up 1, 12 m up 4. **Gallery trench:** 15 m down, 12 flat, 15 up. **Crib:** 6 m down, level again before the gate. **Repair:** 9 m for each first 3 m of change, 18 m from the store down to −3. **Tunnel:** down 3, level under the bay, then up 6 around a bend over about 19 m. The mouth flares after the turn.
 - **The two views must stay clear:** window to lift gate (gate lamp at +4 or higher, no walkway rail in the way), and control room door to blue booth (first jamb splayed 2 m, booth lit above +4).
 - **Overhead:** a ramp never rises under a ceiling that a jump would hit. Hooks stay above +0.55 over the low lane.
+
+## The quench channel
+
+**A drained tank, and you climb out of its lowest point.** Agreed with Chris on 2026-12-28 (decisions 271–275). **Not built yet:** the room still starts at 0, goes down to the trench and has no pipe. The steps are in `TODO.md`, *Room: Quench Channel*.
+
+- **What it was for:** red-hot steel castings were lowered into water to harden them. The baskets ride the overhead rail, and a chain hoist on each carrier let them down. The coolant pipe kept the water cold. People walked here only when it was drained.
+- **Where the water went:** Level 2's main fed the tank from below. Draining the main emptied it back down the pipe, so the pipe's mouth is the lowest point.
+- **Heights:** start −3, trench −2, door +2. The water stood at +1.5: 4.5 m deep at the start, 3.5 m in the trench, 0.5 m below the door. The roof over the start stays at +8.
+- **The opening:** you fade in on the ladder inside the pipe and climb out facing the channel, about 3 s, automatic and skippable. SPARK drops the grate shut behind you, so nobody backs into a hole in a fight.
+- **It emptied minutes ago and is freezing:** a clear glaze on the walls below the waterline, ice in the low spots, nothing that looks like running water. The baskets are parked above the waterline and stay dry (262).
+- **Where the pictures are wrong:** QC1 slopes down from the start, and none of the three shows the pipe's mouth.
 
 ## The casting floor
 

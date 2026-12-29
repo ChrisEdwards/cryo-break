@@ -64,14 +64,18 @@
 - [ ] Build the redesign, checkerboard first: [units](docs/level-3/blockout.md), [design](docs/level-3/README.md), [map](https://chrisedwards.github.io/cryo-break/level-3-map.html).
 
 ## Room: Quench Channel
-- [ ] **Join the start to the end of Level 2.** You climb the drained water main ("QUENCH FEED UP") out of Hydroponics, but the channel has no pipe, only a blank tiled wall behind you. The story: the main fed this channel, and you emptied both when you drained it.
-  - [ ] Pipe mouth: a round flanged opening about 2.4 m wide in the floor just behind the start, matching the top of the Level 2 pipe (collar, bolts, ladder top, QUENCH FEED stencil), with its grate thrown back. Open with a short climb out of it, then turn to the channel.
-  - [ ] Where the water went: the trench is 2 m below the start, so its floor drains visibly join a return pipe to the main.
-  - [ ] One level waterline through the whole room: about 1.5 m up the wall at the start, 3.5 m in the trench, gone by the top of the last ramp. Now it wrongly follows the floor up and down the ramps.
-  - [ ] Signs it just emptied: ice in the low spots, a frozen trickle at the drains. No flowing water, and the basket stays dry and frosted.
-  - [ ] Level 2's side: the top of the last climb glows forge-orange, but this Foundry is cold. Make it the channel's cold white when the campaign switches to the new Foundry.
-  - [ ] **[proposal]** SPARK, as you climb out: *"This was all underwater until you pulled the plug."* Don't record it until Chris approves.
-  - [ ] Play the end of Level 2 into the start of Level 3 and compare both sides of the join. Then check Level 3's end against Level 4's planned start the same way.
+- [ ] **Join the start to the end of Level 2.** You climb the drained water main ("QUENCH FEED UP") out of Hydroponics, but the channel has no pipe, only a blank tiled wall behind you. The main fed this tank, and you emptied both when you drained it. Design: [the quench channel](docs/level-3/README.md#the-quench-channel), decisions 271 to 275.
+  - [ ] Flip the first ramp, so the pipe is at the lowest point: start at −3, ramp up to the trench at −2, last ramp up to the door at +2 as now. The roof over the start stays at its height. Bring the start, checkpoint, pickup, triggers, lamps, walk route, tests and the published map with it.
+  - [ ] Pipe mouth: a round flanged opening about 2.4 m wide in the floor behind the start, matching the top of the Level 2 pipe (collar, bolts, ladder, wet lining), stencilled QUENCH FEED. It needs about 3.5 m and there is 2.8 m to the wall, so move the start about 2 m forward.
+  - [ ] Opening: fade in on the ladder inside the pipe and climb out facing the channel, about 3 s, automatic, letterboxed and skippable. SPARK holds the grate open and drops it shut behind you. You can walk on it and see down the pipe. A restart puts you beside it.
+  - [ ] SPARK, during the climb: *"This was all underwater until you pulled the plug."* Approved; record it. It must be over before the coolant pipe line can start.
+  - [ ] Move *"There's a control room ahead. We can spot the freight lift from there."* from the fade-in to just after the channel's last robot falls. Skip it if you are already in the control room.
+  - [ ] One level waterline through the whole room, at +1.5: 4.5 m up the wall at the start, 3.5 m in the trench, gone just before the top of the last ramp. Now it wrongly follows the floor up and down the ramps.
+  - [ ] Signs it just emptied: a thin clear glaze on the walls below the waterline, ice in the low spots, a frozen trickle at the pipe's rim. Nothing that looks like running water.
+  - [ ] Baskets: a small chain hoist on every carrier, with the baskets parked just above the waterline. The tipped one has a slipped chain, and stays dry and frosted. It hangs about 0.3 m too low now; check the ones in the trench.
+  - [ ] Level 2's side, in the same change that puts the new Foundry in the campaign: most of the last climb looks forge-orange, but this Foundry is cold. Make the top and the upper half the channel's cold white, and keep the small amber lamps.
+  - [ ] After that change, play the end of Level 2 into the start of Level 3 and compare both sides of the join.
+- [ ] Check Level 3's end (the freight lift) against Level 4's planned start in `docs/STORY.md`. Level 4 isn't built, so compare with the script.
 
 ## Room: Control Room
 - [ ] 

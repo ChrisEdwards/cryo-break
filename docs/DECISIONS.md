@@ -375,3 +375,8 @@ The full set of grilling rounds, with Chris's reasoning.
 268. **SPARK names a new robot when you see it, not before** (Chris, on the Pollinators).
 269. **The Titan's painted shadow at the tunnel mouth is gone.** Chris took it for "a blue shadow of a person". The footsteps overhead stay.
 270. **A door is heard in parts: lock, slide, stop or slam** (`src/game/door-sound.ts`), each as that part of the door moves. One recording outlasted the doors it played over, ordinary doors shut in silence, and the Foundry's slammed as they began to close.
+271. **The quench channel's pipe is at its lowest point.** Chris: "This pipe needs to be low so water drains into it." The start drops from 0 to −3 and the first ramp now climbs to the trench. A separate return drain in the trench floor was dropped: possible, but nobody would notice it.
+272. **Level 3 opens with you climbing out of the pipe** (Chris: "so its obvious"), about 3 s, facing the channel, and SPARK drops the grate shut behind you. This doesn't go against 227: Chris's "no more climbing" meant going back into the Spire Lift's shaft.
+273. **SPARK explains the empty tank:** *"This was all underwater until you pulled the plug."* Chris approved it as long as it can't interfere with the coolant line, so it is letterboxed with the climb.
+274. **"There's a control room ahead" moves to after the channel's fight,** when you are heading for that door. Over the fade-in it would crowd the two lines beside it.
+275. **The quench baskets get chain hoists and hang above the waterline.** Chris asked what they were for: hot castings were lowered into the water to harden. Without a hoist nothing could have lowered them.
