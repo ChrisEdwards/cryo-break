@@ -68,7 +68,7 @@ High quality, 1280 × 720, active profiles including shadows. Separate headless 
 
 ## Control room · dispatch
 
-The operators matched ladle tallies to mould drawings and sent orders to the crane from the curved instrument bank. Heat 214 is still on the plotting table. The shift clerk left the key register open with two returns outstanding. The counter sits 3.88 m from CR1, between the plotting table and the walk to the glass. Its chair faces the entrance. The clerk's furniture is dressing and has no collision. The direct door line, dispatch aisle and window approach keep the original walks.
+The operators matched ladle tallies to mould drawings and sent orders to the crane from the curved instrument bank. Heat 214 is still on the plotting table. The shift clerk left the key register open with two returns outstanding. The counter sits 3.88 m from CR1, between the plotting table and the walk to the glass. Its chair faces the entrance. The counter, chair and stool are solid. The direct door line, dispatch aisle and window approach keep the original walks.
 
 Five ceiling lights pick out the aisles. The hooded console lamps have shaded reflectors and a separate bulb. Warm light on the instrument panels remains visible beyond the point light pool. The deck carries boot transfers, crossing caster marks and traffic polish. The chair coat and striped towel use the open cloth patterns from `heat-coat.ts`. The tea tray, tins and spoon crock sit beside the urn, with the upper drawer left open.
 

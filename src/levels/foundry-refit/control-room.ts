@@ -380,6 +380,10 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
   planningTable(b);
   clerk().place(b, [-3.87, 2, -7.32], 1.17, { shadow: false });
   seat(9).place(b, [-2.52, 2, -7.36], -2.27, { shadow: false });
+  const turned = (a: number) => new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a);
+  b.physics.addStaticBox(new Vector3(-3.87, 2.536, -7.32), new Vector3(0.885, 0.536, 0.369), turned(1.17));
+  b.physics.addStaticBox(new Vector3(-2.52, 2.575, -7.36), new Vector3(0.36, 0.575, 0.36), turned(-2.27));
+  b.physics.addStaticBox(new Vector3(-4.12, 2.37, -6.126), new Vector3(0.2, 0.37, 0.2), turned(1.17));
   const tracks = new Part();
   for (const x of [-18.4, -10.7, -3.1])
     tracks.decal({ kind: 'scuff', w: 1.37, h: 0.72, seed: Math.round(-x), color: 0x161311, strength: 0.42 }, x, 5.473, -8.2, 0, PI / 2);
