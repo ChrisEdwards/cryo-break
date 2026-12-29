@@ -85,7 +85,7 @@
 - [x] Cart in the basin looks too simple and fake. Make it look real.
 
 ## Room: Tool Crib
-- [ ] The tool chests sink into the wall. The tools are all exactly the same and look too simple. I think this room is not done, so mark this done when its fixed.
+- [x] The tool chests sink into the wall. The tools are all exactly the same and look too simple. I think this room is not done, so mark this done when its fixed.
 
 ## Room: Casting Floor (first entry)
 - [x] The walls look too uniform and plain. There are skills saying how to design or finish rooms that should help in how to handle this.
