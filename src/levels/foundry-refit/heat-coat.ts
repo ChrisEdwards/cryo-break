@@ -109,7 +109,9 @@ function cloth(p: Part, id: number, locker: boolean, cotton = false, stripeHem =
           p: point(u, t),
           n: normal.toArray(),
           uv: [u * (sleeve ? 0.5 : collar ? 0.52 : 1.7) + id * 0.28, (collar ? 0.17 : sleeve ? 1 : 1.45) * t + id * 0.33],
-          shade: (j === m ? 0.62 : 1) * (worn ? 0.82 : 0.71 + 0.23 * normal.z + 0.12 * cos(42 * u + id)),
+          shade:
+            (j === m ? 0.62 : 1) *
+            (worn ? 0.82 : cotton && !stripeHem ? 0.69 + 0.17 * normal.z : 0.71 + 0.23 * normal.z + 0.12 * cos(42 * u + id)),
           wear: worn ? 1 : 0,
         };
       }
@@ -138,7 +140,15 @@ function cloth(p: Part, id: number, locker: boolean, cotton = false, stripeHem =
     const shell = tiered(cut(collar ? 28 : sleeve ? 28 : 60, collar ? 6 : 36), 0.009, () => cut(sleeve ? 10 : 24, 14));
     p.then((b, m) =>
       b.geo(
-        b.derive(cotton ? 'dispatch-cotton' : locker ? 'bay-twill' : 'foundry-twill', 'steel', () => {
+        b.derive(cotton ? (stripeHem ? 'dispatch-towel' : 'dispatch-cotton') : locker ? 'bay-twill' : 'foundry-twill', 'steel', () => {
+          if (cotton && !stripeHem)
+            return new MeshStandardMaterial({
+              side: DoubleSide,
+              vertexColors: true,
+              metalness: 0,
+              roughness: 0.95,
+              color: 0xb8bcc1,
+            });
           const m = twill(locker);
           if (cotton) {
             m.metalness = 0;
@@ -161,21 +171,72 @@ function cloth(p: Part, id: number, locker: boolean, cotton = false, stripeHem =
 export function chairCoat() {
   const p = new Part(),
     panel = cloth(p, 0, false, true);
-  panel((u, t) => {
+  const body: Pattern = (u, t) => {
     const x = u - 0.5,
       bend = Math.min(PI, (PI * t) / 0.23);
-    const fold = 0.019 * sin(21 * u + 3 * t) + 0.011 * sin(35 * u - 5 * t) + 0.006 * cos(61 * u + t * 4);
+    const fold = 0.031 * sin(18 * u + 3 * t) + 0.012 * sin(29 * u - 5 * t);
     return [
       0.53 * x + 0.026 * sin(4 * t) * t,
       0.269 + 0.069 * sin(bend) - 0.88 * Math.max(t - 0.23, 0) + 0.03 * t * sin(10 * u + 1),
       0.023 - (0.093 + fold) * cos(bend) + 0.038 * t + 0.043 * t * sin(t * 3 + u),
     ];
-  }, 0);
+  };
+  panel(body, 0);
+  // Cut the pocket on the same folds as the front. The pen clips over its rolled edge.
+  const pocket: Pattern = (u, t) => {
+    const [x, y, z] = body(0.298 + 0.269 * u, 0.431 + 0.179 * t);
+    return [x, y, z + 0.007 + 0.014 * sin(PI * u) * (1 - t)];
+  };
+  panel(pocket, 0, true);
+  p.add(
+    'jacket',
+    tube(
+      Array.from({ length: 21 }, (_, i) => pocket(i / 20, 0)),
+      0.003,
+      5,
+    ),
+    { shade: 0.75 },
+  );
+  const [x, y, z] = pocket(0.74, 0);
+  p.add(
+    'ink',
+    tube(
+      [
+        [x, y - 0.028, z - 0.004],
+        [x, y + 0.061, z + 0.009],
+      ],
+      0.007,
+      8,
+    ),
+  );
+  p.add(
+    'brass',
+    tube(
+      [
+        [x, y + 0.051, z + 0.009],
+        [x, y + 0.052, z + 0.018],
+        [x, y - 0.031, z + 0.012],
+      ],
+      0.0026,
+      5,
+    ),
+  );
+  for (const side of [-1, 1]) {
+    panel(
+      (u, t) => {
+        const [x, y, z] = body(0.5 + side * (0.009 + 0.169 * u + 0.014 * t), 0.126 + t * (0.21 - 0.083 * u));
+        return [x, y + 0.006 * sin(PI * t), z + 0.003 + t * (0.014 + 0.009 * sin(PI * u))];
+      },
+      0,
+      true,
+    );
+  }
+
   for (const side of [-1, 1])
     panel((u, t) => {
       const a = 2 * PI * u,
         bend = sin(PI * t);
-      const r = 0.076 - 0.026 * t + 0.008 * sin(5 * a + 6 * t) + 0.012 * cos(31 * t + 2 * sin(a)) * exp(-35 * (t - 0.57) ** 2);
+      const r = 0.076 - 0.026 * t + 0.009 * sin(4 * a + 6 * t) + 0.014 * cos(26 * t + 2 * sin(a)) * exp(-35 * (t - 0.57) ** 2);
       return [
         side * (0.188 + 0.11 * (1 - exp(-7 * t)) - 0.048 * t * t) + r * sin(a),
         0.305 - (0.587 + 0.044 * side) * t - 0.02 * cos(a + side) - 0.024 * bend * sin(a),
@@ -185,7 +246,7 @@ export function chairCoat() {
   panel(
     (u, t) => {
       const a = (u - 0.5) * 5.67;
-      return [0.017 + (0.081 + 0.039 * t) * sin(a), 0.395 - 0.073 * t - 0.022 * Math.abs(a), 0.025 + (0.057 + 0.034 * t) * cos(a)];
+      return [0.017 + (0.081 + 0.039 * t) * sin(a), 0.411 - 0.087 * t - 0.022 * Math.abs(a), 0.046 + (0.069 + 0.038 * t) * cos(a)];
     },
     0,
     true,

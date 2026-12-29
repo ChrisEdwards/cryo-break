@@ -1,3 +1,4 @@
+import { cushion } from './dispatch-cushion';
 import { safety } from './dispatch-safety';
 import { inCells } from '../kit/cells';
 import { clerk } from './dispatch-clerk';
@@ -64,7 +65,7 @@ function seat(id: number) {
   }
   p.add('dispatchSteel', rod(0.057, 0.35).translate(0, 0.094, 0));
   p.add('dispatchSteel', box(0.54, 0.085, 0.51, 0.036).translate(0, 0.43, 0));
-  p.add('dispatchHide', box(0.545, 0.106, 0.518, 0.042).translate(0, 0.519, 0));
+
   if (id === 9) {
     p.add('steelDark', rod(0.082, 0.183).translate(0, 0.113, 0));
     p.add('railSteel', rod(0.062, 0.035).translate(0, 0.281, 0));
@@ -111,7 +112,7 @@ function seat(id: number) {
     ).translate(0, 0, -1.44),
     { wear: 0.72 },
   );
-  back.add('dispatchHide', box(0.516, 0.613, 0.083, 0.039));
+  cushion(p, back, id);
   for (const s of [-1, 1]) {
     back.add('dispatchSteel', box(0.045, 0.363, 0.037, 0.01).translate(s * 0.164, -0.242, 0.071));
     for (const y of [-0.163, -0.096, 0.247])
@@ -130,38 +131,10 @@ function seat(id: number) {
     }
   back.add('leatherDark', tube([...seam, seam[0]], 0.005, 6));
   if (id === 9) {
-    // Piping rubbed through at the left hip, with the split pulled together by hand.
-    const edge = [...seam, seam[0]];
-    p.add(
-      'leather',
-      tube(
-        edge.map(([x, y]) => [x * 1.056, 0.527, y * 0.844]),
-        0.006,
-        7,
-      ),
-    );
-    back.add(
-      'leather',
-      tube(
-        edge.map(([x, y]) => [x * 0.922, y * 0.92, -0.039]),
-        0.004,
-        6,
-      ),
-    );
-    for (const side of [-1, 1]) {
-      back.decal({ kind: 'scuff', w: 0.133, h: 0.231, color: 0xa88051, seed: side + 4, strength: 0.81 }, side * 0.151, 0.102, -0.042, PI);
-      p.decal(
-        { kind: 'scuff', w: 0.177, h: 0.224, color: 0x91673d, seed: side + 2, strength: 0.88 },
-        side * 0.131,
-        0.572,
-        -0.088,
-        0,
-        -PI / 2,
-      );
-    }
+    // A hand repair beside the torn corner.
     const split: [number, number, number][] = [];
     for (let i = 0; i <= 10; i++) {
-      const x = -0.211 + i * 0.012,
+      const x = -0.141 + i * 0.012,
         y = 0.516 + 0.006 * Math.sin(i * 1.3);
       split.push([x, y, -0.261]);
       if (i % 3 !== 1)
@@ -186,22 +159,6 @@ function seat(id: number) {
         .rotateZ(j * 0.62)
         .translate(-0.218 + j * 0.009, 0.304 - 0.002 * j, -0.017),
     );
-  for (let j = 0; j < 9; j++) {
-    const x = -0.206 + 0.011 * j + 0.024 * Math.sin(id + j);
-    p.add(
-      'quiltTanDark',
-      tube(
-        [
-          [x, 0.498, -0.259],
-          [x + 0.009, 0.514, -0.26],
-          [x + 0.006, 0.519, -0.26],
-          [x + 0.012, 0.536, -0.259],
-        ],
-        0.0013,
-        4,
-      ),
-    );
-  }
   if (id === 5) back.merge(chairCoat());
   p.merge(back, 0, 0.895, 0.256, 0, 0.154);
   for (const s of [-0.287, 0.287]) {
@@ -427,10 +384,20 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
         p.add('steelDark', box(0.053, 0.033, 0.32).translate(0.06, 5.15, 0.414));
         for (const z of [0.27, 0.563]) p.add('dispatchSteel', box(0.051, 0.285, 0.024).translate(0.06, 5.302, z));
         solid(2.47, 0.63, 0.94, 0.89);
-        solid(3.14, 0.5, 0.4, 0.22);
+        solid(3.1, 0.38, 0.37, 0.32);
+        // Tall instruments rise above the continuous sloping hood.
+        if ([0, 2, 4, 6].includes(r.edge)) {
+          const offset = [-0.5, 0, -0.519, 0, 0.26, 0, 0][r.edge];
+          const height = r.edge === 6 ? 0.53 : r.edge === 0 ? 0.51 : 0.36;
+          b.physics.addStaticBox(
+            new Vector3(...r.at(w / 2 + offset, 2.92 + height / 2, 0.725)),
+            new Vector3(r.edge === 0 ? 0.46 : 0.35, height / 2, 0.24),
+            rotation,
+          );
+        }
         p.merge(station(w - 0.05, r.edge), w / 2, 2, 0);
         if ([1, 4, 8].includes(r.edge)) furniture(w / 2, 1.56, 0.635, 0.66, 1.2, r.edge * 0.21 - 0.77);
-        if (r.edge === 3) furniture(w / 2 - 0.32, 1.79, 1.2, 0.67, 0.66, -0.34);
+        if (r.edge === 3) furniture(w / 2 - 0.286, 1.59, 1.2, 0.67, 0.66, -0.34);
         if ([1, 4, 8].includes(r.edge)) p.merge(seat(r.edge), w / 2, 2, 1.56, r.edge * 0.21 - 0.77);
         if (r.edge === 3) p.merge(seat(r.edge), w / 2 + 0.28, 2.34, 1.79, -0.34, 0, PI / 2);
       }

@@ -72,14 +72,16 @@ The operators matched ladle tallies to mould drawings and sent orders to the cra
 
 Five ceiling lights pick out the aisles. The hooded console lamps have shaded reflectors and a separate bulb. Warm light on the instrument panels remains visible beyond the point light pool. The deck carries boot transfers, crossing caster marks and traffic polish. The chair coat and striped towel use the open cloth patterns from `heat-coat.ts`. The tea tray, tins and spoon crock sit beside the urn, with the upper drawer left open.
 
-Round five at 1280 × 720. Active figures are 24-frame profiles with shadows. Times compare the start and end of this round in separate boots.
+The control wall holds lockers 35–39, a hose reel and sand bucket, the escape plan and a clock hung below the entrance pipe. The open door, safety gear, benches and window chairs are solid. The bank carries a PA horn and microphone, breakers, a load scope, direct phones, a strip chart, hoist controls, a circular bridge plot, pyrometers, index levers, patch cords and quench gauges. In the 302 × 67 crop at (1370, 472) of CR1 at 1672 × 941, the median rose from 35 to 43 against 51 in CR1-v2.
+
+Round six at 480 × 270. Active figures are 24-frame profiles with shadows. Times compare the start and end of this round in separate boots.
 
 | View | Still draws | Still triangles | Active draws | Active triangles | Before → after |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| CR1 · entrance | 249 | 800,013 | 321 | 939,138 | 7.6 → 7.1 ms |
-| CR2 · glass | 344 | 1,256,182 | 441 | 1,392,266 | 10.8 → 11.2 ms |
+| CR1 · entrance | 280 | 880,913 | 349 | 970,925 | 6.8 → 7.1 ms |
+| CR2 · glass | 352 | 1,265,812 | 448 | 1,419,339 | 8.7 → 8.2 ms |
 
-Both exceed the active targets of 214 and 287. The lining and furniture share the kit batch. In a separate 24-frame draw trace, the control zone accounted for nine main draws per camera and 11 / 9 shadow draws. Casting and repair together averaged 108 / 145 draws including shadows. Draws without a zone averaged 115 / 189. Merging the remaining control materials alone cannot close the gap.
+Both exceed the active targets of 214 and 287. The lining and furniture share the kit batch. In round five’s 24-frame draw trace, the control zone accounted for nine main draws per camera and 11 / 9 shadow draws. Casting and repair together averaged 108 / 145 draws including shadows. Draws without a zone averaged 115 / 189. Merging the remaining control materials alone cannot close the gap.
 
 ## Ingot gallery · first pass
 

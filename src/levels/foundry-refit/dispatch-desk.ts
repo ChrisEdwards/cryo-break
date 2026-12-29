@@ -1,3 +1,4 @@
+import { instrument } from './dispatch-instruments';
 import { towel } from './heat-coat';
 import { reflector } from './dispatch-shift';
 import { Part, hash } from '../kit/paint';
@@ -173,7 +174,7 @@ function scope() {
   return p;
 }
 
-const trades = ['EXHAUST', 'BUS TIE', 'LOAD CELL', 'DISPATCH', 'CHART', 'HOIST', 'BRIDGE', 'TUNDISH', 'INDEX', 'RETURN', 'QUENCH'];
+const trades = ['FLOOR PA', 'BUS TIE', 'LOAD CELL', 'DISPATCH', 'CHART', 'HOIST', 'BRIDGE XY', 'TUNDISH', 'INDEX', 'PATCH', 'QUENCH'];
 export function readingLamp() {
   const p = new Part();
   p.add(
@@ -294,7 +295,7 @@ function buckledFront(w: number) {
 export function station(w: number, i: number) {
   const p = new Part();
   p.add('charcoal', box(w, 0.85, 0.66, 0.04).translate(0, 0.45, 0.56));
-  p.add('dispatchLino', box(w, 0.085, 0.88, 0.018).translate(0, 0.875, 0.62), { wear: 1 });
+  p.add('warmGrey', box(w, 0.085, 0.88, 0.018).translate(0, 0.875, 0.62), { wear: 1, shade: 0.64 });
   p.add('dispatchSteel', box(w, 0.046, 0.05, 0.013).translate(0, 0.893, 1.052));
   for (const s of [-1, 1]) {
     const x = s * w * 0.245;
@@ -326,7 +327,7 @@ export function station(w: number, i: number) {
     for (const y of [0.22, 0.64]) p.add('steel', rod(0.014, 0.08, 8).translate(x + s * w * 0.224, y, 0.934));
   }
   const q = new Part();
-  q.add('dispatchSteel', box(w - 0.025, 0.39, 0.121, 0.021), { wear: 1, shade: 0.64, slide: true });
+  q.add('dispatchCream', box(w - 0.025, 0.39, 0.121, 0.021), { wear: 1, shade: 0.92, slide: true });
   for (const s of [-1, 1]) {
     for (const y of [-0.158, 0.138]) q.add('stainless', face(0.012, 0.013, 6).translate(s * (w / 2 - 0.066), y, 0.058));
     p.decal({ kind: 'drip', w: 0.22, h: 0.512, seed: (i + s + 3) % 3, strength: 0.53 }, s * w * 0.266, 0.383, 0.933);
@@ -348,7 +349,8 @@ export function station(w: number, i: number) {
   }
   q.add('dispatchSteel', box(w, 0.041, 0.17).translate(0, 0.188, 0));
   q.decal({ kind: 'stencil', text: trades[i], size: 0.044 }, -0.919, -0.134, 0.064);
-  const count = [4, 3, 1, 0, 2, 1, 1, 3, 2, 4, 5][i];
+  const fitted = instrument(p, q, i);
+  const count = fitted ? 0 : [0, 0, 1, 0, 2, 1, 0, 0, 2, 0, 5][i];
   for (let k = 0; k < count; k++) {
     const x = (i === 5 ? 0.921 : i === 4 ? -0.82 : i === 2 || i === 6 ? 0.72 : -(count - 1) * 0.162) + k * 0.324;
     q.add('black', face(0.117, 0.043, 22).translate(x, 0.033, 0.047));
@@ -386,15 +388,15 @@ export function station(w: number, i: number) {
     quadrant(p);
   }
   // The pooled lamps cover the near bank. The light on the panels survives the pool handover.
-  const pilot = i === 5 ? -0.65 : i === 4 ? 0.36 : i === 10 ? 0.87 : -0.91;
-  for (let k = 0; k < 1 + (i % 3); k++) {
+  const pilot = fitted ? -0.957 : i === 5 ? -0.65 : i === 4 ? 0.36 : i === 10 ? 0.87 : -0.91;
+  for (let k = 0; k < (fitted ? 1 : 1 + (i % 3)); k++) {
     const x = pilot + k * 0.093;
     q.add('dispatchSteel', face(0.041, 0.034).translate(x, 0.056, 0.057));
     q.lens(face(0.031, 0.017).translate(x, 0.056, 0.092), k === 1 ? 0xff6018 : 0xffae3b, 2.7);
   }
-  for (const side of [-1, 1]) p.wash(0xffb450, 0.081, w * 0.46, 0.59, side * w * 0.245, 0.45, 0.934);
-  q.wash(0xffb256, 0.48, 1.87, 0.36, 0.04, 0.012, 0.065);
-  p.wash(0xffb764, 0.4, 1.94, 0.57, 0.04, 0.921, 0.764, 0, -PI / 2);
+  for (const side of [-1, 1]) p.wash(0xffd097, 0.133, w * 0.46, 0.59, side * w * 0.245, 0.45, 0.934);
+  q.wash(0xffdbac, 0.88, w * 0.97, 0.36, 0.04, 0.012, 0.065);
+  p.wash(0xffdda9, 0.53, w * 0.97, 0.57, 0.04, 0.921, 0.764, 0, -PI / 2);
   p.merge(q, 0, 1.092, 0.38, 0, -0.53);
   if (i === 3) for (let j = 0; j < 3; j++) p.merge(phone(j), -0.5 + j * 0.46, 0.921, 0.67, 0.08 - j * 0.09);
   else if (i === 4) {
@@ -415,8 +417,8 @@ export function station(w: number, i: number) {
       p.decal({ kind: 'stencil', text: label, size: 0.029 }, x, 1.004, 0.871, 0, -PI / 2);
     }
   } else if (i === 2) p.merge(scope(), -0.519, 0.92, 0.838, -0.52);
-  else if (i === 6 || i === 8) {
-    for (let k = 0; k < (i === 6 ? 3 : 2); k++) {
+  else if (i === 8) {
+    for (let k = 0; k < 2; k++) {
       const x = -0.37 + k * 0.245;
       p.add(
         'steelDark',
@@ -433,7 +435,7 @@ export function station(w: number, i: number) {
       const a = -0.42 + k * 0.34;
       p.add('railSteel', rod(0.018, 0.38, 10).rotateX(a).translate(x, 0.942, 0.756));
       p.add(
-        i === 6 ? 'black' : 'foundryOrange',
+        'foundryOrange',
         turn(
           [
             [0, 0],
@@ -449,7 +451,7 @@ export function station(w: number, i: number) {
           .translate(x, 0.942, 0.756),
       );
     }
-  } else if (i !== 5)
+  } else if (!fitted && i !== 5)
     for (let j = 0; j < (i % 4) + 2; j++) {
       const x = -0.61 + j * 0.277;
       p.add('black', box(0.234, 0.027, 0.24).translate(x, 0.932, 0.736));
@@ -457,6 +459,37 @@ export function station(w: number, i: number) {
         p.add(k === i % 3 ? 'foundryOrange' : 'cream', box(0.049, 0.033, 0.094).translate(x + 0.067 * (k - 1), 0.956, 0.77));
       p.lens(rod(0.016, 0.01, 9).translate(x, 0.948, 0.659), j % 2 ? 0xffae46 : 0xff6022, 1.4);
     }
+  if (fitted && i !== 0) {
+    // Hand controls wired through the top. Keep the working area clear for charts.
+    const x = i === 6 ? 0.713 : i === 7 ? -0.746 : -0.59;
+    const dial = new Part();
+    dial.add('dispatchSteel', box(0.387, 0.052, 0.204, 0.016).translate(0, 0.944, 0.817));
+    for (const side of [-1, 1]) {
+      dial.add('black', rod(0.065, 0.033, 18).translate(side * 0.09, 0.965, 0.817));
+      dial.add('railSteel', rod(0.046, 0.042, 16).translate(side * 0.09, 0.995, 0.817));
+      dial.add(
+        'ink',
+        box(0.009, 0.004, 0.035)
+          .translate(0, 0, -0.021)
+          .rotateY(i * side * 0.74)
+          .translate(side * 0.09, 1.038, 0.817),
+      );
+    }
+    p.merge(dial, x, 0, 0);
+    p.decal(
+      {
+        kind: 'stencil',
+        text: i === 1 ? 'TEST    RESET' : i === 6 ? 'RANGE    ZERO' : i === 7 ? 'LOW    HIGH' : 'SEND    LEVEL',
+        size: 0.029,
+        color: 0x211d1a,
+      },
+      x,
+      0.921,
+      0.965,
+      0,
+      -PI / 2,
+    );
+  }
   if ([0, 3, 7, 10].includes(i)) {
     const cup = new Part();
     mug(cup);

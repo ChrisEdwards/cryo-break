@@ -78,7 +78,7 @@ export function shade(consoleBank = false) {
   p.add('railSteel', rod(0.036, 0.62).translate(0, 0.305, 0));
   p.add('steel', rod(0.119, 0.077).translate(0, 0.816, 0));
   p.merge(reflector(0.334, 0.195));
-  p.lamp(0, -0.77, 0, 0xffd19b, consoleBank ? 3.4 : 5.2, consoleBank ? 3.6 : 6);
+  p.lamp(0, -0.77, 0, 0xffd19b, consoleBank ? 5.3 : 5.2, consoleBank ? 3.6 : 6);
   return p;
 }
 
