@@ -10,6 +10,7 @@ import type { Game } from '../../game/game';
 import type { Enemy } from '../../game/enemies';
 import type { Titan } from '../../game/titan';
 import { blockoutMaterial, checkerUV } from '../shared/blockout';
+import { LoaderDock } from './titan-dock';
 import { Shutter } from './shutter';
 import { fitPipe, readyCrews } from './entry';
 import { KEYS } from '../../game/keys';
@@ -66,8 +67,10 @@ export class Casting {
   private dispatch!: Shutter;
   private blue!: Shutter;
   private amber!: Shutter;
+  private bayLeaf!: Shutter;
+  private dock!: LoaderDock;
   private mouth!: Shutter;
-  private get shutters() { return [this.gate, this.issued, this.dispatch, this.blue, this.amber, this.mouth]; }
+  private get shutters() { return [this.gate, this.issued, this.dispatch, this.blue, this.amber, this.mouth, this.bayLeaf]; }
   constructor(private g: Game) {}
   init() {
     const g = this.g;
@@ -76,6 +79,9 @@ export class Casting {
     this.dispatch = new Shutter(g, L.exit, 4, -3, 'service');
     this.blue = new Shutter(g, L.blue, 5, 0, 'blue');
     this.amber = new Shutter(g, L.bayEntry, 7, -3, 'amber');
+    this.dock = g.level.live.map(l => l.object).find((o): o is LoaderDock => o instanceof LoaderDock)!;
+    this.bayLeaf = new Shutter(g, L.loader, 10, 0, 'service', 2.4);
+    this.bayLeaf.set(false, true);
     this.mouth = new Shutter(g, L.returning, 4, 0, 'service');
     this.issued = new Shutter(g, L.issue, 4, 0, 'service');
     this.cap = new Mesh(checkerUV(new CylinderGeometry(1.34, 1.34, 0.2, 24)), g.mats[blockoutMaterial('interactive')]);
@@ -250,6 +256,10 @@ export class Casting {
     this.amber.set(!this.unlocked && !(cards.has('amber') && this.amber.near(this.g.zone?.id === 'last' ? F.doorBehind : F.doorNear)));
     if (!cards.has('amber') && !this.unlocked) this.amber.refuse(() => '', 'amber');
     this.dispatch.set(!this.unlocked && !flags.has('bay_clear'));
+    const returning = this.inbound || !!this.titan || flags.has('titan_dead');
+    const close = !this.unlocked && !returning && (this.dock.closed || this.g.zone?.id === 'cast' || flags.has('casting_live'));
+    if (returning && this.dock.closed) { this.dock.pose(0, 0); this.dock.closed = false; }
+    this.bayLeaf.set(close, (close && this.g.zone?.id === 'cast') || returning);
     this.mouth.set(!this.unlocked && (this.inside || !(this.inbound || flags.has('titan_dead'))));
   }
   private remaining() {

@@ -1,6 +1,7 @@
 import { orbital } from './orbital';
 import { station, heading, terminal, screenYaw } from './inspection-layout';
-import { FREIGHT, loaderRoute } from './layout';
+import { LoaderDock } from './titan-dock';
+import { DOCK, FREIGHT, loaderRoute } from './layout';
 import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
@@ -48,40 +49,88 @@ export function crossing(g: Game) {
     audio.play('titan_step', { pos });
     g.fx.addTrauma(Math.max(0, 0.15 - 0.003 * pos.distanceTo(g.player.pos)));
   };
-  let t = -1;
-  const gate = new V(-36, 4.4, -59);
-  const at = gate.clone();
+  const dock = g.level.live.map(l => l.object).find((o): o is LoaderDock => o instanceof LoaderDock)!;
+  const gate = new V(-36, 4.4, -59), at = gate.clone();
+  const end = path.getPointAt(1), tangent = path.getTangentAt(1);
+  const yaw = Math.atan2(-tangent.x, -tangent.z);
+  const plug = new V(DOCK.at[0], DOCK.head, DOCK.at[2]+3.18);
+  const ease = THREE.MathUtils.smoothstep;
+  const arrival = T.foundry.crossing + 3;
+  let t = -1, released = false;
+  function begin(){
+    t=0;
+    released=false;
+    dock.closed=false;
+    dock.pose(0,0);
+    root.name='HX-8 off shift';
+    root.position.copy(path.getPointAt(0));
+    const dir=path.getTangentAt(0);
+    root.rotation.y=Math.atan2(-dir.x,-dir.z);
+    eye.emissiveIntensity=4;
+    rig.lensMat.emissiveIntensity=5;
+    motor.settle();
+    g.scene.add(root);
+  }
+  function stow(closed:boolean){
+    root.removeFromParent();
+    t=-1;
+    dock.closed=closed;
+    dock.pose(0,0);
+  }
   return {
-    begin() {
-      t = 0;
-      root.position.copy(path.getPointAt(0));
-      const dir = path.getTangentAt(0);
-      root.rotation.y = Math.atan2(-dir.x, -dir.z);
-      motor.settle();
-      g.scene.add(root);
-    },
+    begin,
     shot: () => ({ eye: new V(-19, 3.6, -9.5), at }),
-    tick(dt: number) {
-      if (t < 0) return;
-      t += dt;
-      const u = Math.min(1, t / T.foundry.crossing);
-      const pos = path.getPointAt(u);
-      const velocity = pos.clone().sub(root.position).divideScalar(Math.max(dt, 0.0001));
-      const dir = path.getTangentAt(u);
-      root.rotation.y = Math.atan2(-dir.x, -dir.z);
-      root.position.copy(pos);
-      const glance = THREE.MathUtils.smoothstep(t, 0.4, 1.65) * (1 - THREE.MathUtils.smoothstep(t, 2.35, 3.65));
-      motor.lookYaw = -1.03 * glance;
-      motor.lookPitch = -0.22 * glance;
-      motor.update(dt, velocity, -0.62 * glance);
-      // It leads the eye across to the gate, then walks on into its bay while the view stays there.
-      at.copy(gate).lerp(pos.clone().setY(4.4 + glance * 2.45), THREE.MathUtils.smoothstep(t, 0, 1.1) * (1 - THREE.MathUtils.smoothstep(t, 8.2, 10)));
-    },
-    end() {
-      root.removeFromParent();
-      t = -1;
+    end(){
+      // The guide calls this on skip too, even before the first line starts.
+      if(t<0)begin();
+      released=true;
       at.copy(gate);
     },
+    tick(dt:number){
+      if(t<0)return;
+      if(released&&!g.flags.has('loader_seen')){stow(false);return;}
+      if(g.zone?.id==='cast'||g.zone?.id==='loader'){stow(true);return;}
+      const previous=t-arrival;
+      t+=dt;
+      if(!released)t=Math.min(t,arrival);
+      const d=t-arrival;
+      if(d>=15.4){stow(true);return;}
+      if(d>=12.9){dock.closed=true;return;}
+      if(previous>=6.9)return;
+
+      // Keep the crossing cue at full pace, then coast down the last six seconds of track.
+      const coast=Math.max(0,t-(arrival-6));
+      const u=d>=0?1:(t-coast*coast/12)/T.foundry.crossing;
+      const pos=path.getPointAt(u);
+      if(d<0){
+        const dir=path.getTangentAt(u);
+        root.rotation.y=Math.atan2(-dir.x,-dir.z);
+      }else{
+        root.rotation.y=yaw+(Math.PI-yaw)*ease(d,0,2.75);
+        pos.z=end.z-4.5*ease(d,2.8,5.04);
+        pos.y=.04*ease(d,4,5);
+      }
+      const velocity=pos.clone().sub(root.position).divideScalar(Math.max(dt,.0001));
+      root.position.copy(pos);
+      const glance=ease(t,.4,1.65)*(1-ease(t,2.35,3.65));
+      const turn=ease(d,-.28,.72)*(1-ease(d,1.7,2.82));
+      motor.lookYaw=-1.03*glance+.47*turn;
+      motor.lookPitch=-.22*glance-.17*ease(d,5.25,6.8);
+      motor.update(dt,velocity,-.62*glance+.19*turn);
+      const grip=ease(d,5.18,5.96),slide=ease(d,6.02,6.62);
+      dock.pose(grip,slide,d>6.48&&d<6.71);
+      if(previous<5.96&&d>=5.96)audio.play('gate_bolt',{pos:plug});
+      if(previous<6.62&&d>=6.62){
+        audio.play('gate_stop',{pos:plug,pitch:.82});
+        g.fx.flash(plug,0x98dfff,480,9,.29);
+        g.fx.sparkBurst(plug,{x:1,y:.3,z:0},32,0xb8e9ff,10);
+      }
+      const glow=1-.97*ease(d,6.62,6.9);
+      eye.emissiveIntensity=4*glow;
+      rig.lensMat.emissiveIntensity=5*glow;
+      for(const l of rig.lights)l.cone.visible=glow>.18;
+      if(!released)at.copy(gate).lerp(pos.clone().setY(4.4+glance*2.45),ease(t,0,1.1)*(1-ease(t,8.2,10)));
+    }
   };
 }
 

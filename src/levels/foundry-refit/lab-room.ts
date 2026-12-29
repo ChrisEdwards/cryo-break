@@ -1,3 +1,4 @@
+import { coat } from './heat-coat';
 // What fills the rest of the Last Bay: the vacuum chamber the satellite was tested in, the case it came in, its gas, spares, steps, and the crew's own corner.
 import { BoxGeometry, BufferAttribute, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, TextureLoader, Quaternion, Vector3 } from 'three';
 import type { LevelBuilder } from '../../game/level';
@@ -205,13 +206,36 @@ export function paper(id: keyof typeof sheets, w: number) {
 /** Five lockers, one left open on a hung coat, and a bench in front. */
 function lockers() {
   const p = new Part();
+  p.add('aluminiumDark',box(1.98,.055,.13).translate(0,2.108,.216));
+  p.lens(box(1.85,.013,.055).translate(0,2.077,.247),0xffead1,1.2);
+  p.lamp(.32,1.97,.77,0xffedd7,1.1,2.2);
   for (let k = 0; k < 5; k++) {
     const x = (k - 2) * 0.42, open = k === 3;
-    p.add('coldSage', box(0.4, 1.9, 0.04, 0.004).translate(x, 1.1, -0.22)); for (const e of [-1, 1]) p.add('coldSage', box(0.012, 1.9, 0.44, 0).translate(x + e * 0.2, 1.1, 0)); for (const y of [0.15, 1.78, 2.05]) p.add('coldSage', box(0.4, 0.012, 0.44, 0).translate(x, y, 0));
-    const door = new Part(); door.add('coldSageLight', box(0.385, 1.86, 0.018, 0.005).translate(0.1925, 0, 0), { shade: 0.8 + 0.08 * (k % 2), wear: 1, slide: true }); for (let j = 0; j < 5; j++) for (const y of [0.72, -0.78]) door.add('black', box(0.2, 0.01, 0.004, 0).translate(0.1925, y + j * 0.028, 0.009)); door.add('railSteel', box(0.022, 0.12, 0.022, 0.004).translate(0.34, 0, 0.018)); door.add('cream', box(0.09, 0.035, 0.002, 0).translate(0.1925, 0.58, 0.0105));
+    p.add('castGreen', box(0.4, 1.9, 0.04, 0.004).translate(x, 1.1, -0.22)); for (const e of [-1, 1]) p.add('castGreen', box(0.012, 1.9, 0.44, 0).translate(x + e * 0.2, 1.1, 0)); for (const y of [0.15, 1.78, 2.05]) p.add('castGreen', box(0.4, 0.012, 0.44, 0).translate(x, y, 0));
+    const door = new Part(); door.add('chalk', box(0.385, 1.86, 0.018, 0.005).translate(0.1925, 0, 0), { shade: 0.6 + 0.07 * (k % 2), wear: 1, slide: true }); for (let j = 0; j < 5; j++) for (const y of [0.72, -0.78]) door.add('black', box(0.2, 0.01, 0.004, 0).translate(0.1925, y + j * 0.028, 0.009)); door.add('railSteel', box(0.022, 0.12, 0.022, 0.004).translate(0.34, 0, 0.018)); door.add('pearlWarm', box(0.09, 0.035, 0.002, 0).translate(0.1925, 0.58, 0.0105));
     if (open) door.merge(paper('home', 0.342), 0.1925, 0.4, -0.01, PI, 0, -0.017);
     p.merge(door, x - 0.1925, 1.1, 0.225, open ? -2.46 : 0);
-    if (open) { p.add('cream', turn([[0.03, 0.62], [0.06, 0.6], [0.135, 0.54], [0.15, 0.44], [0.125, 0.1], [0.14, -0.42], [0.13, -0.43], [0, -0.4]], 18, { flute: (a: number, i: number) => 1 + (i > 3 ? 0.1 : 0.03) * Math.sin(a * 7) }).scale(1, 1, 0.5).translate(x, 1.12, -0.03), { shade: 0.8 }); for (const e of [-1, 1]) p.add('cream', tube([[x + e * 0.12, 1.64, -0.02], [x + e * 0.15, 1.45, 0.02], [x + e * 0.14, 1.2, 0.05], [x + e * 0.12, 1.02, 0.09]], 0.042, 10), { shade: 0.72 }); p.add('red', box(0.05, 0.03, 0.004, 0).translate(x + 0.06, 1.55, 0.055)); p.add('railSteel', tube([[x, 1.72, -0.03], [x, 1.78, -0.03]], 0.004, 5)); p.add('charcoal', box(0.26, 0.1, 0.28, 0.02).translate(x, 0.21, 0.02)); p.add('yellow', turn([[0, 0.13], [0.09, 0.1], [0.125, 0.0], [0.15, -0.005], [0.15, 0.004], [0.125, 0.012]], 20).translate(x, 1.8, 0.02)); }
+    if (open) {
+      p.merge(coat(4,true),x,1.694,.004);
+      p.add('railSteel',tube([[x,1.78,-.04],[x,1.735,0],[x,1.751,.028]],.007,7));
+      p.add('charcoal',box(.26,.1,.28,.02).translate(x,.21,.02));
+      const hat=new Part();
+      hat.add('foundryOrange',turn([[.119,0],[.124,.009],[.119,.059],[.109,.093],[.088,.121],[.049,.137],[0,.142]],36).scale(1,1,1.13),{wear:1});
+      hat.add('foundryOrange',turn([[.112,.004],[.132,-.003],[.135,.004],[.118,.014]],36).scale(1,1,1.31).translate(0,0,.023),{wear:1});
+      for(const u of [-.045,0,.045]){
+        const h=Math.abs(u)*.26;
+        hat.add('foundryOrange',tube([[u,.054,-.119],[u,.115-h,-.085],[u,.142-h,-.038],[u,.143-h,.04],[u,.113-h,.09],[u,.071,.117]],.009,8));
+        hat.add('rubber',tube([[u,.022,-.088],[u,.09,0],[u,.022,.088]],.008,6));
+      }
+      hat.add('leatherDark',turn([[.09,.005],[.093,.033],[.087,.033],[.085,.005]],24).scale(1,1,1.12));
+      for(const s of [-1,1]){
+        hat.add('charcoal',box(.014,.029,.058,.003).translate(.118*s,.029,0));
+        for(let j=0;j<4;j++)hat.add('rubber',box(.009,.013,.019,.002).rotateZ(.36*s).translate(.11*s,.07,j*.024-.043));
+      }
+      hat.add('pearlWarm',box(.056,.024,.005,.002).rotateX(-.37).translate(0,.067,.13));
+      for(let j=0;j<6;j++)hat.add('pearlWarm',tube([[.025+j*.006,.012,.154-j*.003],[.039+j*.004,.011,.147-j*.003]],.001,4),{shade:.62});
+      p.merge(hat,x,1.822,.028,-.32,-.13);
+    }
   }
   p.add('steelDark', box(2.12, 0.14, 0.42).translate(0, 0.07, 0)); p.add('leatherDark', box(1.5, 0.07, 0.32, 0.02).translate(-0.1, 0.45, 0.62)); for (const x of [-0.7, 0.5]) p.add('railSteel', tube([[x, 0.01, 0.5], [x, 0.41, 0.52], [x, 0.41, 0.72], [x, 0.01, 0.74]], 0.018, 8));
   for (const x of [-0.55, -0.4]) { p.add('charcoal', box(0.1, 0.09, 0.27, 0.025).translate(x, 0.05, 0.6)); p.add('charcoal', rod(0.05, 0.17, 12).translate(x, 0.08, 0.52)); }
@@ -225,7 +249,7 @@ function board() {
   p.merge(paper('plot', 0.96), -0.62, 1.76, 0.033);
   p.add('ink', turn([[0.095, 0], [0.1, 0], [0.1, 0.004], [0.095, 0.004], [0.095, 0]], 30).rotateX(PI / 2).translate(-0.62, 1.905, 0.04)); for (const [r, a, k] of [[0.2, 0.3, 0.5], [0.3, -0.5, 0.42], [0.34, 0.78, 0.61]] as const) { p.add(r === 0.3 ? 'red' : 'ink', turn([[r, 0], [r + 0.005, 0], [r + 0.005, 0.004], [r, 0.004], [r, 0]], 48).rotateX(PI / 2).scale(1, k, 1).rotateZ(a).translate(-0.62, 1.905, 0.04)); p.add('red', face(0.013, 0.006, 10).translate(-0.62 + Math.cos(a) * r, 1.905 + Math.sin(a) * r, 0.04)); }
   for (const [k, [x, y, w, h, t]] of ([[0.12, 1.98, 0.42, 0.3, 0.02], [0.6, 2.0, 0.34, 0.42, -0.03], [1.0, 1.96, 0.26, 0.34, 0.04], [0.14, 1.55, 0.36, 0.44, -0.02], [0.62, 1.48, 0.44, 0.32, 0.03], [1.02, 1.5, 0.22, 0.3, -0.05]] as const).entries()) {
-    p.add(k === 4 ? 'chalk' : 'cream', box(w, h, 0.003, 0).rotateZ(t).translate(x, y, 0.043), { shade: 1.05 - 0.06 * (k % 3) }); p.add('red', face(0.008, 0.01, 8).translate(x, y + h * 0.44, 0.044));
+    p.add(k === 4 ? 'linen' : 'pearlWarm', box(w, h, 0.003, 0).rotateZ(t).translate(x, y, 0.043), { shade: 1.05 - 0.06 * (k % 3) }); p.add('red', face(0.008, 0.01, 8).translate(x, y + h * 0.44, 0.044));
     for (let j = 0; j < 7; j++) p.add('ink', box(w * (0.35 + 0.4 * hash(k, j)), 0.004, 0.001, 0).rotateZ(t).translate(x - w * 0.08, y + h * (0.32 - j * 0.1), 0.0452));
   }
   line([-0.62, 1.611, 0.04], [-0.62, 2.2, 0.04], 0.0015); line([-1.08, 1.905, 0.04], [-0.16, 1.905, 0.04], 0.0015);

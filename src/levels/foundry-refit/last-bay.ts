@@ -110,7 +110,7 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
       ]) {
         if (y1 <= y0) continue;
         const wide = width - (r.gaps.length ? 0.018 : 0.066),
-          paint = y1 < -1.9 ? 'whiteCool' : (r.edge + i) % 3 ? 'pearlCool' : 'pearl',
+          paint = y1 < -1.9 ? 'chalk' : (r.edge + i) % 3 ? 'pearlCool' : 'pearl',
           own = 1 + 0.05 * (hash(r.edge, i, y0) - 0.5);
         q.add(paint, box(wide, y1 - y0 - 0.019, 0.112, 0.005, { border: 0.27 }).translate(x, (y0 + y1) / 2, -0.021), { slide: true, shade: 0.8 });
         // The ring lights a band at head height. Above it the wall falls away, and the foot is in the furniture's shade.
