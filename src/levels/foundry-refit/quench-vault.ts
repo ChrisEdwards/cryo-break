@@ -90,7 +90,7 @@ export function tide(dry: Part, wet: Part, u: Foot, v: Foot) {
   const along = Math.abs(dz) > Math.abs(dx) ? 1 : 0; // tiles run on from one stretch to the next
   const point = (i: number, y: number, d = 0): V3 => {
     const t = i / n;
-    return [u.at[0] + dx * t - (dz / long) * d, y, u.at[1] + dz * t + (dx / long) * d];
+    return [u.at[0] + dx * t + (dz / long) * d, y, u.at[1] + dz * t - (dx / long) * d];
   };
   const mix = (i: number, k: 'floor' | 'top') => u[k] + ((v[k] - u[k]) * i) / n;
   const run = (i: number) => { const [x, , z] = point(i, 0); return along ? z : x; };
@@ -117,7 +117,7 @@ export function tide(dry: Part, wet: Part, u: Foot, v: Foot) {
   dry.add('hallCeramic', upper.build());
   if (!frost.empty) dry.add('frost', frost.build());
   // Ice is left where the last of it lay, in the angle of the wall and the floor.
-  if (Math.min(u.floor, v.floor) < WATERLINE) rime(dry, point(0, u.floor + 0.052, 0.086), point(n, v.floor + 0.052, 0.086), { cover: 0.92, r: 0.072, step: 0.136, needles: 0, seed });
+  if (Math.min(u.floor, v.floor) < WATERLINE) rime(dry, point(0, u.floor + 0.052, 0.086), point(n, v.floor + 0.052, 0.086), { cover: 0.71, r: 0.056, step: 0.136, needles: 0, seed });
 }
 /** The left or right wall between two sections, as `tide` wants it. */
 export function side(a: Rib, r: Rib, which: 'left' | 'right'): [Foot, Foot] {

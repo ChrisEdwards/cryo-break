@@ -1,54 +1,107 @@
-import { Mesh, type BufferGeometry } from 'three';
+import { BufferGeometry, Float32BufferAttribute, Mesh } from 'three';
 import type { LevelBuilder } from '../../game/level';
-import { crackBox, iceSheet, iceSlab, mergeIce, type Loop } from '../../render/ice-sheet';
+import { iceSheet, lineDistance, mergeIce, type Loop } from '../../render/ice-sheet';
 import { lakeIce } from '../../render/materials/lake-ice';
 import { refracts } from '../../render/scene-snapshot';
 import { hash, Part } from '../kit/paint';
 import { fringe, rime } from '../kit/ice';
-import { channel, feet, WATERLINE as y } from './layout';
+import { channel, feet, WATERLINE as y, type Point } from './layout';
+
+// The two faces of a plate stay parallel. The fresh fracture between them is rough
+// and white at the upper arris, glassy at the foot, with the same cracks as the top.
+function plate(loop: Loop, h: number, thick: number, shelf = false) {
+  const sheet = iceSheet({ outline: loop, y: h, thickness: thick, depthAt: () => thick * 1.5,
+    detail: Math.max(0.13, thick * 1.6), frost: [{ line: loop, reach: shelf ? 0.32 : 0.18, amount: shelf ? 1.18 : 0.94 }],
+    stressAt: (x, z) => 0.08 + 0.32 * Math.max(0, 1 - lineDistance(loop, x, z) / 0.17) });
+  const pos: number[] = [], ice: number[] = [];
+  const clockwise = loop.reduce((a, [x, z], i) => {
+    const [u, v] = loop[(i + 1) % loop.length];
+    return a + x * v - z * u;
+  }, 0) < 0;
+  const rim = clockwise ? loop.slice().reverse() : loop;
+  rim.forEach((a, i) => {
+    const b = rim[(i + 1) % rim.length];
+    for (const k of [0, 1, 2, 2, 1, 3]) {
+      const [x, z] = k < 2 ? a : b, top = k % 2;
+      pos.push(x, h - (1 - top) * thick, z);
+      ice.push(top ? 1 : 0.16, thick, top ? 0.53 : 0.12, top ? 0.92 : 0.26);
+    }
+  });
+  const face = new BufferGeometry();
+  face.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  face.setAttribute('aRest', new Float32BufferAttribute(pos, 3));
+  face.setAttribute('aIce', new Float32BufferAttribute(ice, 4));
+  face.setAttribute('uv', new Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+  face.computeVertexNormals();
+  return mergeIce([sheet.top, sheet.under, face]);
+}
+
+// Distances along z where the lid is still welded to each wall. The longest
+// tear, facing the player below the first carrier, shed the largest pair.
+const shelves = {
+  right: [[-73.8,-70],[-68.6,-64.2],[-63.3,-60.9],[-54.1,-50],[-48.2,-43],[-40,-37.6],[-34,-29.2],[-27.9,-23]],
+  left: [[-73,-67.5],[-64.7,-61.3],[-59,-55.7],[-52.8,-49.4],[-46.5,-42.8],[-41.4,-36],[-33,-30],[-25.8,-21.4]],
+};
 
 export function fallenLid(b: LevelBuilder) {
   const pieces: BufferGeometry[] = [], frost = new Part();
   for (const side of ['left', 'right'] as const) {
     const sign = side === 'left' ? 1 : -1;
-    const ribs = channel.filter(r => y - r.y > 2.3);
-    for (let i = 1; i < ribs.length; i++) {
-      const a = ribs[i - 1], c = ribs[i], seed = i * 17 + sign;
-      const [x, z] = a[side], dx = c[side][0] - x, dz = c[side][1] - z;
-      const edge: Loop = [];
-      for (let j = 0; j <= 6; j++) {
-        const t = j / 6, w = (0.32 + hash(seed) ** 2 * 0.74 + hash(seed, j) * 0.37)
-          * Math.min(1, (y - a.y - (c.y - a.y) * t - 2.3) * 1.5);
-        edge.push([x + dx * t + sign * w, z + dz * t]);
+    const wall = (z: number) => {
+      const i = channel.findIndex(r => r[side][1] >= z);
+      const [x0, z0] = channel[i - 1][side], [x1, z1] = channel[i][side];
+      return x0 + (x1 - x0) * (z - z0) / (z1 - z0);
+    };
+    for (const [i, [start, end]] of shelves[side].entries()) {
+      const seed = sign * (i + 9), n = Math.ceil((end - start) / 0.52);
+      const thick = 0.08 + 0.17 * hash(seed, 18);
+      const edge: Loop = [], back: Loop = [];
+      for (let j = 0; j <= n; j++) {
+        const z = start + (end - start) * (j + (j && j < n ? hash(seed, j) * 0.56 - 0.28 : 0)) / n;
+        const reach = j === 0 || j === n ? 0.055 : 0.1 + 0.5 * hash(seed, j, 2);
+        edge.push([wall(z) + sign * reach, z]);
+        back.push([wall(z) - sign * 0.055, z]);
+        if (j && reach > 0.41 && hash(seed, j, 3) > 0.47)
+          fringe(frost, feet(edge[j - 1], y - thick), feet(edge[j], y - thick), { max: 0.48, seed: seed + j, density: 19, cover: 0.87 });
       }
-      const outline = [a[side], ...edge, c[side]];
-      const sheet = iceSheet({ outline, y, thickness: 0.16, depthAt: () => 0.24, detail: 0.42,
-        frost: [{ line: outline, reach: 0.32, amount: 0.86 }], stressAt: () => 0.58 });
-      pieces.push(sheet.top, sheet.under);
-      // The crust wraps the torn face. Follow the wall locally even where the bend reverses.
-      for (let j = 1; j < edge.length; j++) {
-        const u = feet(edge[j - 1], y - 0.08), v = feet(edge[j], y - 0.08);
-        rime(frost, u, v, { r: 0.102, seed: seed + j, cover: 1, needles: 0 });
-        if (i < ribs.length - 2 && hash(seed, j) > 0.57)
-          fringe(frost, u, v, { max: 0.48, seed: seed + j, density: 12 });
-      }
-      rime(frost, feet(a[side], y + 0.06), feet(c[side], y + 0.06), { r: 0.15, seed, needles: 2 });
-      if (a.y !== c.y || (i > 5 && hash(seed, 27) < 0.42) || i === 1) continue;
-      const width = Math.min(1.95, (a.right[0] - a.left[0]) * 0.18);
-      const { slabs } = crackBox(0, 0, width, dz, [1, 2], seed + 300);
-      for (const [k, slab] of slabs.entries()) {
-        const g = iceSlab(slab, 0, 0.16, 0.29, seed + k);
-        // Tall edge leans into the wall. Sink the lowest corner into the deck.
-        const tilt = 0.12 + hash(seed, k) ** 2 * 0.77;
-        g.rotateZ(-sign * tilt);
+      pieces.push(plate([...edge, ...back.reverse()], y, thick, true));
+    }
+
+    // A tall plate against the wall, a second propped on its foot, then the
+    // splinters thrown out along the deck. Stay inside the outer two metres.
+    const piles = side === 'right' ? [[-69.3, 0.9], [-55.25, 1.5], [-42, 0.72], [-31.4, 1.02]]
+      : [[-66.5, 1.3], [-54.4, 0.94], [-35.2, 0.82], [-27.7, 1.12]];
+    for (const [z, size] of piles) {
+      const floor = z < -63 ? -3 : -2;
+      const slope = (wall(z + 0.8) - wall(z - 0.8)) / 1.6;
+      const yaw = Math.atan(slope);
+      const fragment = (k: number, w: number, length: number, tilt: number, offset: number, along: number, thick: number) => {
+        const rand = (j: number) => hash(z, k, j);
+        const outline: Loop = [[0, -0.2], [0.18 + rand(1) * 0.3, -0.5], [0.88, -0.37], [1, 0.16], [0.59 + rand(2) * 0.23, 0.5], [0.09, 0.23 + rand(3) * 0.21]];
+        const g = plate(outline.map(([u, v]) => [sign * u * w, v * length]), 0, thick);
+        g.rotateZ(-sign * tilt).translate(sign * offset, 0, along).rotateY(yaw);
         g.computeBoundingBox();
-        g.translate(x + dx * slab.centre[1] / dz + (sign < 0 ? -width * Math.cos(tilt) : 0), a.y - g.boundingBox!.min.y - 0.055, z);
+        g.translate(wall(z), floor - g.boundingBox!.min.y - Math.min(0.03, thick * 0.22), z);
         pieces.push(g);
+      };
+      fragment(0, size * 1.37, size * 1.94, 0.84 + hash(z) * 0.36, 0.11, 0, 0.13 + size * 0.07);
+      fragment(1, size * 0.87, size * 1.25, 0.23 + 0.34 * hash(z, 1), size * 0.4, size * 0.6, 0.15);
+      fragment(2, size * 0.77, size * 1.13, 0.08, size * 0.42, -size * 0.54, 0.11);
+      for (let k = 3; k < 36; k++) {
+        const span = 0.035 + 0.31 * hash(z, k, 4) ** 3;
+        fragment(k, span, span * 1.3, hash(z, k, 5) * 0.49, 0.22 + hash(z, k, 6) * 1.37, (hash(z, k, 7) - 0.5) * 3.6, span * 0.37);
+      }
+      for (let j = 0; j < 9; j++) {
+        const d = 0.17 + hash(z, j) * 1.31, t = z + hash(z, j, 9) * 2.8 - 1.4;
+        const at = (v: number): Point => [wall(v) + sign * d, v];
+        rime(frost, feet(at(t), floor + 0.009), feet(at(t + 0.65), floor + 0.009), { r: 0.037, seed: j + z, cover: 0.97, needles: 4 });
       }
     }
   }
   frost.place(b, [0, 0, 0], 0, { shadow: false });
-  const lid = refracts(new Mesh(mergeIce(pieces), lakeIce({ deep: 0x153345, pale: 0x6996b4, below: 0x213949, milk: 0.34 })));
+  const ice = lakeIce({ absorb: { x: 1.65, y: 1.3, z: 0.95 }, deep: 0x09141e, pale: 0x738491, milk: 0.22, glow: 0.45 });
+  const lid = refracts(new Mesh(mergeIce(pieces), ice));
   lid.name = 'Broken quench ice';
+  lid.receiveShadow = true;
   b.live(lid, [3, y, -46]);
 }

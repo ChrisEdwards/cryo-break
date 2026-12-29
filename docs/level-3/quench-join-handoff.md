@@ -19,3 +19,5 @@ Change the light at the upper end of the Level 2 climb when switching the campai
 
 - Step 7 — Map syntax, profiles, death, Titan bypass and 568 culling views passed. The map, room costs, skills and eight completed TODO items are updated.
 - Step 8 — Local main was already an ancestor. `npm run check -- foundry-refit` passed on `c52e450` with typecheck, build, all 808 tests, 34 of 34 routes and both full runs to the report. Only this handoff changed afterward. No merge or push. Ready for review.
+
+- Round 6 — Types and four cameras passed. Corrected inward frost offset and moved two piles after review. Next work — Round 7 kerb, light, silt and final verification.
