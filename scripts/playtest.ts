@@ -147,7 +147,10 @@ try {
     const gl = (window as any).__cryo.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
     return ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : 'unknown';
   });
-  if (!opt.intro) await page.evaluate(() => { const c = (window as any).__cryo; c.playtest.ready(() => c.thaw()); });
+  if (!opt.intro) await page.evaluate(() => { const c = (window as any).__cryo; c.playtest.ready(() => {
+    c.thaw();
+    c.game.script.skipArrival?.();
+  }); });
   console.log(`${level} ready in ${((Date.now() - t0) / 1000).toFixed(1)}s${/swiftshader/i.test(gpu) ? ' · WARNING: software rendering, shots are not representative' : ''}`);
   if (!opt.hud) await page.addStyleTag({ content: '#hud, #caption, #cine, #fps { display: none !important; }' });
 

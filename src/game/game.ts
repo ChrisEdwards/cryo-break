@@ -95,7 +95,11 @@ export type { Speaker };
 
 /** How often `Game.init` waits for `pace`, besides once a section. */
 export const INIT_STEPS = 14;
+const CLIMB_UP = Object.assign(Object.create(STILL) as Input, { forward: 1 });
+
 export class Game {
+  /** Metres per second while a guide owns an existing grip. Never walk forward off the ladder. */
+  guidedClimb = 0;
   handGear!: HandGear;
   foliage?: Foliage;
   private readonly foliageView = new THREE.Vector3();
@@ -1153,7 +1157,9 @@ export class Game {
     this.time.now += dt;
 
     if (this.started) {
-      this.player.update(dt, this.restraint.allows('move') ? this.input : STILL);
+      if (this.guidedClimb && this.guide.active && this.player.climb.active)
+        this.player.update(dt * this.guidedClimb / T.climb.speed, CLIMB_UP);
+      else this.player.update(dt, this.restraint.allows('move') ? this.input : STILL);
       this.handGear.update(dt, this.input);
       this.weapons.update(dt, this.input);
     }

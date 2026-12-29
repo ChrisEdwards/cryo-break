@@ -1,3 +1,4 @@
+import { ladderGeometry } from '../../render/ladder';
 import type { LevelBuilder } from '../../game/level';
 import { fringe, rime } from '../kit/ice';
 import { boltCircle, Part, pol, rect, ringBar, shell, soaked } from '../kit/round';
@@ -12,7 +13,8 @@ export const mouthHole = (r: number) => Array.from({ length: 96 }, (_, i) => pol
 export function quenchMouth(b: LevelBuilder) {
   const base = MOUTH_FOOT + 0.2, lip = y - MOUTH_RISE, joint = -6.1, white = 0xd6edff;
   const top = y - 0.46, reach = 0.95;
-  b.ladder([x, base, z + reach], [x, top, z + reach], Math.PI);
+  // The guide owns the grip. Once covered, these rungs cannot be grabbed from the deck.
+  ladderGeometry(top - base, false, (mat, geo) => b.geo(mat, geo.rotateY(Math.PI).translate(x, base, z + reach)));
   soaked(b, 'feed-lining', { round: { x, z, r: 0 }, wet: 0.66, runs: 0.5, drops: 0.5, lines: [joint], crust: 0.7 }, () => {
     const p = new Part();
     shell(p, BORE, { side: 'in', courses: [base, joint, lip], plates: 3, start: 71, paint: 'boreLining', weld: 'tank', step: 2.5, seed: 33 });

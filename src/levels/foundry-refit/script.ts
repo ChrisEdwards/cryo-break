@@ -1,3 +1,4 @@
+import { arrival } from './quench-arrival';
 import { story } from './story';
 import { T } from '../../tuning';
 import type { Crawler } from '../../game/crawler';
@@ -18,6 +19,9 @@ export const approach = new Vector3(-75.425, -2.37, -63.721);
 const yaw = -2.89;
 export class Casting {
   titan?: Titan;
+  private feed?: ReturnType<typeof arrival>;
+  skipArrival() { this.feed?.skip(); }
+  placeSpark() { return this.feed?.placeSpark() ?? false; }
   private scenes!: ReturnType<typeof story>;
   onEmit(id: string) {
     if (id === L.FREIGHT.signal && !this.g.flags.has('titan_dead')) return false;
@@ -100,7 +104,9 @@ export class Casting {
     const floor = this.g.waves.find(w => w.def.id === 'casting')!;
     this.guards.set(floor.stages[0], this.crawlers);
     this.guards.set(floor.stages[1], this.crawlers);
-    if (new URLSearchParams(location.search).has('titan')) {
+    const shortcut = new URLSearchParams(location.search).has('titan');
+    this.feed = arrival(this.g, shortcut);
+    if (shortcut) {
       this.shortcut();
     }
   }
@@ -289,6 +295,7 @@ export class Casting {
     const g = this.g,
       p = g.player.pos;
     if (this.unlocked || g.player.dead) return;
+    this.feed?.tick(dt);
     this.scenes.tick(dt, this.titan);
     this.gates();
     for (const door of this.shutters) door.tick(dt);
@@ -325,6 +332,7 @@ export class Casting {
     if (!this.inside && g.zone?.id === 'cast' && (p.x + 74.21) * 0.56 + (p.z + 56.3) * 0.83 > 0.72) this.lock(true);
   }
   onRespawn() {
+    this.feed?.skip();
     this.scenes.reset();
     if (!this.titan) return;
     const g = this.g;
