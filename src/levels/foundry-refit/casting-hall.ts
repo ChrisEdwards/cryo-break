@@ -137,8 +137,8 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
   services(b);
   // Cold spill under the lip, and light returned by the work bridge onto the vault.
   const field = bounceVolume({
-    min: [-90, -4, -65],
-    max: [-14, 29, 4],
+    min: [-94, -4, -68],
+    max: [-10, 29, 8],
     cell: 1.5,
     color: 0xf5f6ff,
     strength: { value: 1 },
@@ -150,8 +150,25 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
       const gate = 2.1 * Math.exp(-(((x + 36.45) / 6) ** 2 + ((z + 59.74) / 4) ** 2 + ((y - 3.8) / 5) ** 2));
       const work = 2.5 * Math.exp(-((r / 16) ** 2));
       let fittings = 0;
-      for (const [bx, by, bz] of bays.lights) fittings += 44 / (6 + (x - bx) ** 2 + (y - by + 1.1) ** 2 + (z - bz) ** 2);
-      return { light: pit + crown + work + gate + fittings, from: [0.35, y > 23 ? -0.8 : 0.55, 0.28] };
+      for (const [bx, by, bz] of bays.lights) fittings += 66 / (6 + (x - bx) ** 2 + (y - by + 1.1) ** 2 + (z - bz) ** 2);
+      // The service rail grazes the two skins. Measure from the ellipse
+      // so that a steel bay gets the same reach along either axis.
+      const u = (x + 52) / 37,
+        v = (z + 30) / 33;
+      const distance = 35 * (1 - Math.hypot(u, v));
+      const wall = Math.exp(-(((distance - 1) / 5) ** 2));
+      const upper = Math.exp(-(((y - 12) / 5.6) ** 2));
+      const lower = Math.exp(-(((y - 5) / 4.8) ** 2));
+      // Cut the return behind the loader where the service line ends.
+      const lit = Math.min(1, Math.max(0, (v + 0.69) * 1.53));
+      const rail = wall * (3.1 * upper + 1.65 * lower) * (0.05 + 0.95 * lit);
+      const deckReturn = (0.05 + 3.85 * lit) * Math.exp(-(((r - 24) / 11) ** 2 + (y / 4) ** 2));
+      // Spill across the approach beneath the shaft slots.
+      const apron = 2.55 * Math.exp(-(((x + 41) / 7) ** 2 + ((z + 48) / 8) ** 2 + (y / 3) ** 2));
+      return {
+        light: pit + crown + work + gate + fittings + rail + deckReturn + apron,
+        from: [0.35 * (1 - wall) - 0.61 * u * wall, y > 10 ? -0.56 : 0.55, 0.28 * (1 - wall) - 0.61 * v * wall],
+      };
     },
   });
   b.derive(RING, 'steel', () => field.apply(ringMaterial()));
@@ -189,10 +206,32 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     const [x, z] = L.hall(a, 3.56),
       yaw = Math.atan2(-52 - x, -30 - z);
     const fixture = new Part();
-    fixture.add('hullBlack', box(0.78, 0.18, 3.92).translate(0, -0.56, -1.72));
+    // Twin channels share a swivel foot. Tie each cantilever back to the
+    // wall shoe so that its load path is visible from below.
+    fixture.add('steelDark', box(0.91, 0.12, 0.69, 0.024).translate(0, -0.53, -0.05));
+    fixture.add('steel', box(0.98, 1.68, 0.31, 0.04).translate(0, -1.02, -3.35));
+    for (const side of [-1, 1]) {
+      const x = side * 0.31;
+      fixture.add('steelDark', box(0.14, 0.23, 3.48, 0.015).translate(x, -0.66, -1.64));
+      fixture.add('steel', box(0.21, 0.057, 3.52, 0).translate(x, -0.79, -1.64));
+      fixture.add(
+        'railSteel',
+        tube(
+          [
+            [x, -1.66, -3.32],
+            [x, -0.69, -0.63],
+          ],
+          0.076,
+          8,
+        ),
+      );
+      for (const z of [-3.1, -0.62])
+        fixture.add('foundryOrange', box(0.19, 0.36, 0.26, 0.02).translate(x, -0.69, z), { wear: 1.7 });
+    }
+    for (const z of [-2.98, -1.69, -0.53]) fixture.add('steel', box(0.62, 0.11, 0.13, 0).translate(0, -0.67, z));
     fixture.merge(foundryFlood(1.01), 0, 0, 0, 1.21);
-    fixture.lamp(1.8, -3.6, 0.55, 0xfff6ec, a === 297 ? 67 : 221, 22);
-    glint(fixture, [-0.3, 0, 0.25], [0.3, 0, 0.25], 0xfff6ec, a === 297 ? 43 : 232);
+    fixture.lamp(1.8, -3.6, 0.55, 0xfff6ec, a === 297 ? 67 : a === 254 ? 158 : 221, 22);
+    glint(fixture, [-0.3, 0, 0.25], [0.3, 0, 0.25], 0xfff6ec, a === 297 ? 43 : a === 254 ? 94 : 232);
     const height = a === 297 ? 14 : 11;
     fixture.add('railSteel', box(0.55, 0.84, 0.48).translate(0, -0.45, -3.5));
     if (a === 134) fixture.add('steelDark', box(0.48, 0.58, 1.81, 0.021).translate(0, -0.23, -4.18));
@@ -218,7 +257,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
   for (const y of [-1.22, 0.22]) dispatch.add('steel', box(1.92, 0.08, 0.31).translate(0, y, 2));
   for (const x of [-0.24, 0.24]) dispatch.add('steel', box(0.054, 0.06, 2.3).translate(x, 0.22, 0.84));
   dispatch.place(b, [-36, 9.8, -25], 0.91);
-  b.lamp([-35.61, 9.66, -24.7], 0xdceaff, 7500, 38, { spot: { dir: [0.76, -0.24, 0.59], angle: 0.43, len: 36, beam: 0 } });
+  b.lamp([-35.61, 9.66, -24.7], 0xdceaff, 3300, 38, { spot: { dir: [0.76, -0.24, 0.59], angle: 0.43, len: 36, beam: 0 } });
   bank.place(b, [0, 0, 0]);
   // Light still reaches the far wall. Only the first 20 metres catch dust.
   const beam = buildBeam(new Vector3(-22.7, 15, -12.5), new Vector3(-0.75, -0.18, -0.63), 0.25, 20, 0xc8e1ff, 0.16);

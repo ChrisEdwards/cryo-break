@@ -3,6 +3,7 @@
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part, hash } from '../kit/paint';
 import { box, Faces, plate, rod, tube, turn } from '../kit/shape';
+import { cabinet } from '../kit/machines';
 import { handwheel } from '../kit/pipes';
 import { shell } from './layout';
 
@@ -65,9 +66,9 @@ function stair(p: Part, w: number) {
     const h = 6.5 - (3 * x) / run;
     p.add('steelDark', box(0.21, 11.4 - h, 0.21).translate(x, (11.4 + h) / 2, -2.63));
     workLight(p, x, h - 0.29, -1.92, 0xff9d32);
-    p.wash(0xffad59, 0.105, 7.2, 5.4, x, h - 0.5, -2.78);
+    p.wash(0xffad59, 0.2, 7.2, 5.4, x, h - 0.5, -2.78);
   }
-  p.wash(0xff9824, 0.19, 3, 3, door, 9.5, -2.77);
+  p.wash(0xff9824, 0.34, 3, 3, door, 9.5, -2.77);
   return workLight(p, door, 10.61, -2.53, 0xff982c);
 }
 
@@ -150,12 +151,12 @@ function hood(p: Part, w: number) {
     for (const y of [8.7, 12, 16.54]) p.add('steel', box(0.32, 0.13, 1.96).translate(x, y, -1.9));
   }
   for (const x of [-1.84, 1.84]) workLight(p, x, 5.31, -0.28, 0xc2eaff);
-  p.wash(0x96cdff, 0.28, 5.9, 3.2, 0, 4, -2.11);
+  p.wash(0x96cdff, 0.48, 5.9, 3.2, 0, 4, -2.11);
   return workLight(p, 0, 5.31, -0.27, 0xc4eaff);
 }
 
 function mains(p: Part, w: number) {
-  for (const [i, paint] of (['pipeYellow', 'pipeBlue', 'copper'] as const).entries()) {
+  for (const [i, paint] of (['foundryAmber', 'foundryBlue', 'copper'] as const).entries()) {
     const x = (i - 1) * 4.76,
       r = i === 1 ? 0.354 : 0.251,
       y = 1.56 + 0.31 * i,
@@ -175,12 +176,34 @@ function mains(p: Part, w: number) {
         r,
         12,
       ),
-      { shade: 1.18 },
+      { shade: i === 1 ? 1.28 : 0.76, wear: 1.84, slide: true },
     );
-    for (const h of [0.18, y - 0.55, y + 0.43, top - 0.98]) {
+    // Bolted spool joints on both the risers and the header beyond the elbow.
+    const last = top - 0.94;
+    const count = Math.ceil((last - y - 0.43) / 2.95);
+    for (const h of [0.06, y - 0.59, ...Array.from({ length: count + 1 }, (_, j) => y + 0.43 + ((last - y - 0.43) * j) / count)]) {
       p.add('steelDark', rod(r + 0.11, 0.14, 12).translate(x, h, -1.56));
       p.add('railSteel', rod(r + 0.08, 0.056, 12).translate(x, h + 0.125, -1.56));
     }
+    for (let u = x + 1.32; u < w / 2 - 0.7; u += 2.46) {
+      p.add(
+        'steelDark',
+        rod(r + 0.094, 0.18, 12)
+          .rotateZ(-pi / 2)
+          .translate(u, top, -1.56),
+      );
+      p.add(
+        'railSteel',
+        rod(r + 0.103, 0.045, 12)
+          .rotateZ(-pi / 2)
+          .translate(u + 0.07, top, -1.56),
+      );
+      p.add('steel', box(0.16, 0.21, 1.19, 0.014).translate(u + 0.08, top, -2.32));
+    }
+    const title = ['GAS', 'AIR', 'RETURN'][i];
+    p.add('steelDark', box(0.24, 1.06, 0.085, 0.012).translate(x, 5.18, -1.56 + r));
+    p.decal({ kind: 'flow', text: title, w: 0.96, h: 0.17, color: 0x373a35, back: i === 2 }, x, 5.18, -1.51 + r, 0, 0, pi / 2);
+    p.decal({ kind: 'tag', title: 'V-0' + (i + 1), w: 0.19, red: i === 0 }, x + 0.31, y - 0.47, -0.317);
     p.add(
       'steel',
       turn(
@@ -195,15 +218,15 @@ function mains(p: Part, w: number) {
     );
     p.add(
       'steel',
-      rod(0.198, 1.18)
+      rod(0.198, 0.68)
         .rotateX(pi / 2)
         .translate(x, y, -1.54),
     );
     p.add(
       'cutSteel',
-      rod(0.083, 0.64, 10)
+      rod(0.083, 0.49, 10)
         .rotateX(pi / 2)
-        .translate(x, y, -0.71),
+        .translate(x, y, -0.91),
     );
     p.merge(handwheel(0.444, 'foundryOrange', 0), x, y, -0.355);
     p.add(
@@ -212,9 +235,53 @@ function mains(p: Part, w: number) {
         .rotateX(pi / 2)
         .translate(x, y + 1.11, -1.41),
     );
-    p.decal({ kind: 'dial', unit: i ? 'BAR' : 'KPA', max: i ? 25 : 800, w: 0.4 }, x, y + 1.11, -1.199);
+    p.decal({ kind: 'dial', unit: i ? 'BAR' : 'KPA', max: i ? 25 : 800, w: 0.4 }, x, y + 1.11, -0.994);
     for (const dy of [y + 0.88, top - 1.42]) p.add('railSteel', box(0.29, 0.113, 1.28).translate(x, dy, -2.3));
   }
+  p.merge(cabinet(1.65, 2.27, 0.82, { paint: 'sageGrey', frost: 0, lamps: [0xb8dbc6, 0xebae5a] }), 2.35, 0, -2.75);
+  // Pressure pickups feed the three dials above a local isolator rail.
+  p.add('steel', box(2.72, 1.51, 0.23, 0.064).translate(-2.43, 2.15, -2.76));
+  p.add('steelDark', box(2.52, 1.32, 0.09, 0.036).translate(-2.43, 2.15, -2.61));
+  for (let i = 0; i < 3; i++) {
+    const x = -3.21 + 0.78 * i;
+    p.add(
+      'railSteel',
+      rod(0.307, 0.19, 16)
+        .rotateX(pi / 2)
+        .translate(x, 2.32, -2.58),
+    );
+    p.decal({ kind: 'dial', unit: i ? 'BAR' : 'KPA', max: i ? 25 : 800, w: 0.55 }, x, 2.32, -2.382);
+    p.add('brass', rod(0.089, 0.25, 8).translate(x, 1.71, -2.54));
+    p.add(
+      'copper',
+      tube(
+        [
+          [x, 1.8, -2.53],
+          [x, 0.78 - i * 0.18, -2.53],
+          [x + 0.12, 0.64 - i * 0.18, -2.53],
+          [2.01, 0.64 - i * 0.18, -2.53],
+        ],
+        0.043,
+        7,
+      ),
+    );
+    p.add(
+      'steelDark',
+      tube(
+        [
+          [2.08 + i * 0.21, 2.21, -2.43],
+          [2.08 + i * 0.21, 3.87, -2.43],
+        ],
+        0.059,
+        8,
+      ),
+    );
+  }
+  for (const x of [-3.63, -1.26, 1.47, 3.23]) {
+    p.add('steelDark', box(0.26, 6.31, 0.24).translate(x, 6.22, -2.79));
+    for (const h of [3.84, 6.68, 8.76]) p.add('steel', box(0.42, 0.39, 0.12, 0.023).translate(x, h, -2.34));
+  }
+  p.wash(0xffce88, 0.26, 5.5, 4.2, -2.27, 3.25, -2.83);
   for (const x of [-4.76, 0, 4.76]) {
     p.add('steel', box(0.24, 3.31, 0.32).translate(x, 8.56, -2.04));
     p.add('steel', box(0.28, 0.13, 1.63).translate(x, 6.71, -2.16));
@@ -278,7 +345,7 @@ function store(p: Part, w: number) {
   for (const x of [-w / 2 + 0.27, w / 2 - 0.27]) {
     p.add('steel', box(0.19, 8.38, 0.26).translate(x, 4.19, -2.59));
     workLight(p, x * 0.66, 8.13, -0.62, 0x58efbd);
-    p.wash(0x1ec99c, 0.44, 3.2, 4, x * 0.57, 6.71, -2.78);
+    p.wash(0x1ec99c, 0.74, 3.2, 4, x * 0.57, 6.71, -2.78);
   }
   return workLight(p, 0, 4.86, -0.52, 0x54d7b1);
 }
@@ -321,13 +388,39 @@ function firebrick(p: Part, w: number) {
   }
   // Projecting refractory breast, with a newly keyed patch in the old courses.
   p.add('steelDark', box(w, 0.21, 1.72).translate(0, 0.113, -1.09));
+  // The brick faces sit ahead of dark bedding. Run a broken bond
+  // around the breast and shear off the exposed arrises near the hooks.
+  p.add('sootBlack', box(w - 0.29, 1.37, 1.14, 0).translate(0, 0.92, -1.36));
+  const breastPitch = (w - 0.32) / 10;
   for (let j = 0; j < 4; j++)
-    for (let i = 0; i < 10; i++) {
-      const bw = (w - 0.32) / 10;
+    for (let i = 0; i <= 10; i++) {
+      const start = (i - 0.5 * (j % 2)) * breastPitch;
+      const left = Math.max(0, start),
+        right = Math.min(10 * breastPitch, start + breastPitch);
+      if (right - left < 0.1) continue;
+      const q = hash(i, j, 5),
+        width = right - left - 0.012 - 0.025 * q;
+      const chip = 0.014 + 0.109 * q * q,
+        h = 0.348 - 0.023 * hash(j, i, 3);
+      const x = left - 5 * breastPitch;
+      const soot = Math.exp(-(((x + 2.3) / 1.85) ** 2));
       p.add(
-        i > 5 && j > 1 ? 'boneCeramic' : 'scorchedCeramic',
-        box(bw - 0.019, 0.346, 1.31, 0.022).translate((i - 4.5) * bw, 0.39 + j * 0.36, -1.294),
-        { shade: 0.55 + 0.36 * hash(i, j), slide: true },
+        'scorchedCeramic',
+        plate(
+          [
+            [0, 0.018],
+            [0.05, 0],
+            [width - chip, 0],
+            [width, chip * 0.56],
+            [width, h - 0.028],
+            [width - 0.04, h],
+            [chip, h],
+            [0, h - chip],
+          ],
+          1.22,
+          { c: 0.006 },
+        ).translate(x, 0.218 + j * 0.357, -0.615 - 0.046 * q),
+        { shade: (0.44 + 0.31 * hash(i, j)) * (1 - 0.74 * soot), slide: true, wear: 1.9 },
       );
     }
   for (const x of [-3.02, -2.37, -1.72]) {
@@ -357,14 +450,31 @@ function firebrick(p: Part, w: number) {
   p.add('steel', box(2.4, 0.14, 0.64).translate(2.53, 0.29, -0.32));
   p.add('foundryOrange', box(2.43, 0.68, 0.07, 0.019).translate(2.53, 0.63, -0.04), { wear: 2 });
   for (const x of [1.36, 3.7]) p.add('steelDark', box(0.11, 0.79, 0.61).translate(x, 0.63, -0.36));
-  for (let i = 0; i < 13; i++)
+  p.add('scorchedCeramic', box(2.23, 0.48, 0.48, 0.014).translate(2.53, 0.6, -0.34), { shade: 0.32 });
+  for (let i = 0; i < 17; i++) {
+    const q = hash(i, 23),
+      x = 1.57 + (i % 9) * 0.234;
+    const h = 0.13 + 0.26 * q,
+      radius = 0.08 + 0.089 * hash(9, i);
     p.add(
       'scorchedCeramic',
-      box(0.32, 0.21, 0.26, 0.029)
-        .rotateZ(hash(i) * 1.6 - 0.8)
-        .translate(1.64 + (i % 6) * 0.34, 0.89 + hash(i, 1) * 0.26, -0.21 - 0.21 * (i % 2)),
-      { slide: true },
+      plate(
+        [
+          [-radius, 0],
+          [radius, 0],
+          [radius, h * 0.47],
+          [radius * 0.37, h],
+          [-radius, h * 0.79],
+        ],
+        0.18,
+        { c: 0.007 },
+      )
+        .rotateZ(hash(41, i) * 1.37 - 0.62)
+        .translate(x, 0.79 + 0.08 * Math.sin(i) + 0.07 * q, -0.15 - (i > 8 ? 0.23 : 0)),
+      { slide: true, shade: 0.21 + 0.59 * hash(3, i) },
     );
+  }
+  p.wash(0xff9a39, 0.17, 3, 3, 2.35, 5.33, -1.92);
   return workLight(p, 2.4, 5.47, -1.14, 0xff9a39);
 }
 
@@ -407,7 +517,7 @@ export function castingBays(b: LevelBuilder) {
         const h = (28 - top) / n,
           y = top + j * h;
         p.add('steel', box(w - 0.23, h - 0.12, 0.097, 0.021, { border: 0.34 }).translate(0, y + h / 2, -0.341), {
-          shade: 0.54,
+          shade: 0.92,
           slide: true,
         });
         p.add('railSteel', box(w, 0.19, 0.41, 0.014).translate(0, y, -0.131), { shade: 0.66 });

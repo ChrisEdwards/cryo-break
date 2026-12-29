@@ -6,38 +6,51 @@ The refit is still a blockout level. Start with `?level=foundry-refit`. The Crib
 
 The floor and raised decks share a plate material. The ramps use the collider triangles, including the diagonal at each bend. The control room owns the view behind the glazing. The hall owns the continuous sill, glass and head. The gate in CF1 sits partly behind the wheel because the built opening is farther west than in the concept.
 
-### Casting walls · D3 round 2
+### Casting walls · D3 round 3
 
 The 220 m shell changes lining at three deep frames. The arcs including openings are 105 m of splash tile around Freight 1 and the hood, 63 m of steel around the stair and mains, and 52 m of refractory courses around the store. A girder at 9 m carries the services below broad, dimmer upper sheets. The stair reaches an 8 m landing behind a guard. The mould cage rises to 8.5 m. The hood turns its flue out over the service tray. The repaired breast beside Freight 1 carries hooks, a rammer and a scrap skip. The five recesses keep the old collision outline.
 
-High quality, 1280 × 720, shadow passes excluded. Round 1 and round 2 share the closed gate, ten points and four spots. The first eight cameras turn clockwise at the wheel centre with the eye 1.62 m above its deck.
+The girder lights graze the lining through the existing bounce volume. The return fades near the loader opening and above the upper girts. The mains now have a gauge board, tagged isolators and flanged spools. The walk skirts and deck undersides use the original slab faces.
+
+Reference comparisons use the standard CF cameras. The last column is the mean absolute difference between picture and game cell medians over a 10 × 6 grid. The viewpoints differ most at CF5 where the built gate is offset.
+
+| View | Reference median | Round 2 | Round 3 | Cell error before → after |
+| --- | ---: | ---: | ---: | ---: |
+| CF1 | 40 | 30 | 45 | 25.1 → 17.5 |
+| CF2 | 45 | 29 | 45 | 24.7 → 20.5 |
+| CF3 | 45 | 41 | 46 | 20.7 → 16.4 |
+| CF4 | 44 | 21 | 41 | 29.8 → 20.0 |
+| CF5 | 42 | 37 | 43 | 33.7 → 29.6 |
+| CF6 | 48 | 27 | 45 | 25.4 → 21.3 |
+
+High quality, 1280 × 720, shadow passes excluded. Rounds 2 and 3 share the closed gate, ten points and four spots. The first eight cameras turn clockwise at the wheel centre with the eye 1.62 m above its deck.
 
 | View | Before draws | Before triangles | After draws | After triangles |
 | --- | ---: | ---: | ---: | ---: |
-| North | 182 | 529,692 | 182 | 531,456 |
-| NE | 172 | 398,432 | 172 | 400,066 |
-| East | 152 | 360,869 | 152 | 362,137 |
-| SE | 120 | 292,155 | 120 | 293,175 |
-| South | 149 | 262,811 | 148 | 261,569 |
-| SW | 130 | 231,206 | 131 | 233,976 |
-| West | 134 | 420,299 | 134 | 421,741 |
-| NW | 147 | 526,023 | 148 | 529,373 |
-| CF1 · Crib | 228 | 592,481 | 228 | 594,959 |
-| CF2 · east deck | 270 | 715,276 | 270 | 720,036 |
-| CF3 · trench | 191 | 424,126 | 191 | 425,664 |
-| CF4 · blue door | 206 | 514,058 | 203 | 513,882 |
-| CF5 · tunnel | 198 | 455,685 | 198 | 456,043 |
-| CF6 · lift | 193 | 349,208 | 193 | 355,206 |
-| Cast entry | 217 | 586,703 | 217 | 587,455 |
+| North | 182 | 531,456 | 182 | 532,675 |
+| NE | 172 | 400,066 | 173 | 401,555 |
+| East | 152 | 362,137 | 153 | 363,645 |
+| SE | 120 | 293,175 | 120 | 293,883 |
+| South | 148 | 261,569 | 148 | 265,019 |
+| SW | 131 | 233,976 | 131 | 237,160 |
+| West | 134 | 421,741 | 134 | 425,145 |
+| NW | 148 | 529,373 | 148 | 530,183 |
+| CF1 · Crib | 228 | 594,959 | 228 | 597,608 |
+| CF2 · east deck | 270 | 720,036 | 270 | 725,935 |
+| CF3 · trench | 191 | 425,664 | 191 | 426,997 |
+| CF4 · blue door | 203 | 513,882 | 203 | 516,291 |
+| CF5 · tunnel | 198 | 456,043 | 199 | 458,006 |
+| CF6 · lift | 193 | 355,206 | 193 | 359,842 |
+| Cast entry | 217 | 587,455 | 217 | 589,836 |
 
-Veteran Titan shortcut, cold trial 1, one sample per simulated second. All four fights won. Neither pair followed identical paths, even with the same starting random seed. Peak draws and triangles and the 95th percentiles stayed within 5% in both pairs. The fight still exceeds 300 draws. The first pair's median rose 12% in draws and 24% in triangles while the second pair's fell. CF2 at a fixed pose added 0.67% triangles and zero draws.
+Veteran Titan shortcut, cold trial 1, one sample per simulated second. Both pairs won with different paths. No median, p95 or peak increased by more than 5%. Combat still exceeds the 300 draw goal. At CF2 the wall pass added 0.82% triangles and zero draws.
 
 | Fight | Samples | Draws median / p95 / peak | Triangles median / p95 / peak |
 | --- | ---: | --- | --- |
-| A before | 120 | 203 / 334 / 380 | 350,172 / 746,180 / 783,511 |
-| A after | 117 | 227 / 333 / 384 | 433,170 / 751,314 / 783,050 |
-| B before | 108 | 246 / 327 / 379 | 446,749 / 720,538 / 770,908 |
-| B after | 95 | 231 / 338 / 383 | 416,413 / 703,456 / 791,847 |
+| A before | 117 | 227 / 333 / 384 | 433,170 / 751,314 / 783,050 |
+| A after | 127 | 226 / 327 / 385 | 431,096 / 707,855 / 760,343 |
+| B before | 95 | 231 / 338 / 383 | 416,413 / 703,456 / 791,847 |
+| B after | 91 | 229 / 313 / 383 | 430,373 / 691,277 / 803,831 |
 
 ## Quench channel
 

@@ -37,7 +37,7 @@ export function castingLining(b: LevelBuilder, openings: Opening[], skip: number
         if (c <= a) continue;
         const u = hash(edge, lo) * 15,
           v = hash(lo, edge) * 17;
-        const tone = (y: number) => (steel ? 0.58 : brick ? 0.41 : 0.35) * (1 - (0.84 * (y - belt)) / (28 - belt));
+        const tone = (y: number) => (steel ? 0.94 : brick ? 0.78 : 0.37) * (1 - (0.84 * (y - belt)) / (28 - belt));
         panels.flat(
           [x0, a, 0.07],
           [x1, a, 0.07],
@@ -131,7 +131,7 @@ export function castingLining(b: LevelBuilder, openings: Opening[], skip: number
         }
       }
     }
-    if (!panels.empty) p.add(steel ? 'steel' : brick ? 'aluminiumDark' : 'boneCeramic', panels.build());
+    if (!panels.empty) p.add(steel ? 'sageGrey' : brick ? 'aluminiumDark' : 'boneCeramic', panels.build());
     if (!lining.empty) p.add(brick ? 'scorchedCeramic' : 'hallScorched', lining.build());
     if (seams.includes(edge)) {
       // The web steps out clear of walking height and carries the gallery.

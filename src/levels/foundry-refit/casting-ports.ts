@@ -41,7 +41,7 @@ export function castingPorts(b: LevelBuilder) {
         roughness: 0.23,
         metalness: 0.28,
         transparent: true,
-        opacity: 0.59,
+        opacity: 0.41,
         side: DoubleSide,
         depthWrite: false,
       }),

@@ -11,7 +11,45 @@ import * as L from './layout';
 export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof strip>[], rails: V3[][]) {
   const p = new Part();
   for (const { top, ramps, sides } of surfaces) {
-    b.geo('casting-deck', quads([...top, ...ramps, ...sides]));
+    // The three hanging decks have pressed steel soffits. Reuse the
+    // downward faces of the slab so the pale lining follows each bend.
+    const soffit = new Faces();
+    const skirt = new Faces();
+    const edges = sides.filter(([a, c, d, e]) => {
+      // The two low walks are solid wedges. Skin their exposed webs
+      // down to the floor, including the triangular ramp ends.
+      if ((a[1] === -0.1 && c[1] === -0.1) || (d[1] === -0.1 && e[1] === -0.1)) {
+        const width = Math.hypot(c[0] - a[0], c[2] - a[2]);
+        skirt.flat(a, c, d, e, [
+          [0, a[1]],
+          [width, c[1]],
+          [width, d[1]],
+          [0, e[1]],
+        ]);
+        const [base, cap] = a[1] === -0.1 ? [a, e] : [e, a];
+        const h = cap[1];
+        if (h > 0.48 && Math.hypot(base[0] + 52, base[2] + 30) < 34) {
+          const yaw = Math.atan2(-52 - base[0], -30 - base[2]);
+          const post = new Part();
+          post.add('steelDark', box(0.19, h - 0.22, 0.15, 0.012).translate(0, h / 2 - 0.04, 0));
+          post.add('railSteel', box(0.11, h - 0.26, 0.045, 0.009).translate(0, h / 2 - 0.04, 0.076));
+          post.add('steel', box(0.29, 0.2, 0.22, 0.016).translate(0, 0.11, 0));
+          post.place(b, [base[0], 0, base[2]], yaw, { shadow: false });
+        }
+        return false;
+      }
+      if (a[1] !== 5.64 || c[1] !== 5.64 || d[1] !== 5.64 || e[1] !== 5.64) return true;
+      soffit.flat(a, c, d, e, [
+        [0, 0],
+        [2, 0],
+        [2, 4.9],
+        [0, 4.9],
+      ]);
+      return false;
+    });
+    if (!skirt.empty) p.add('steel', skirt.build(), { slide: true });
+    if (!soffit.empty) p.add('aluminium', soffit.build(), { slide: true });
+    b.geo('casting-deck', quads([...top, ...ramps, ...edges]));
     for (const [a, c, d, e] of ramps) {
       const across = Math.hypot(a[0] - e[0], a[2] - e[2]);
       if (across < 1) continue;
@@ -68,6 +106,12 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
       part.add('hullBlack', box(len, 0.35, 0.2).translate(len / 2 - 0.1, -0.18, 0));
       if (y === 6) {
         part.add('steel', box(0.18, 0.42, 4.84).translate(0, -0.42, -2.38));
+        part.add('railSteel', box(0.29, 0.066, 4.78, 0.012).translate(0, -0.65, -2.37));
+        for (const depth of [0.64, 2.12, 3.74]) {
+          const span = len * (1 + depth / 29);
+          part.add('steelDark', box(span, 0.16, 0.09, 0).translate(span / 2 - 0.1, -0.422, -depth));
+          part.add('steel', box(span, 0.05, 0.18, 0).translate(span / 2 - 0.1, -0.51, -depth));
+        }
         part.add(
           'hullBlack',
           tube(
