@@ -21,9 +21,9 @@ Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s f
 | 2 | Freight door, west wall | find the button post squashed flat, its lamp flickering | SPARK names the crane cab. A lamp comes on over the orange stairs, across the hall |
 | 3 | Orange stairs, south wall, +2 to +18.4 | run up two long flights | Closed in by mesh and plate, so the hall is hidden. Lamps wake one ahead of you, each with a clack |
 | 4 | Stair head | step out onto an open platform | **View 1.** The whole hall at once, 18 m below |
-| 5 | Track walk, east side, about 40 m | run the curve beside the rail | **View 2.** The hall turns under you and the crane grows. You look down into the control room you came through |
-| 6 | The crane's east end | go under the beam and up a flight between its girders, through the end truck | Wheels as tall as you, close enough to touch |
-| 7 | The beam, +23.1, about 46 m | run it | **View 3.** Dead straight to the lit cab, with the floor showing through the grating |
+| 5 | Track walk, east side, about 35 m | run the curve beside the rail | **View 2.** The hall turns under you and the crane grows. You look down into the control room you came through |
+| 6 | The crane's east end | go under the beam and up a flight between its girders | The crane's end resting on its wheels on the rail, close enough to touch |
+| 7 | The beam, +23.1, about 50 m | run it | **View 3.** Dead straight to the lit cab, with the floor showing through the grating |
 | 8 | The winch | go round it on a bay that hangs out over the south side | **View 4.** Straight down into the ladle and along the frozen pour |
 | 9 | Roof hatch, ladder, cab at +16 | take the shield (`overcharge`), slap the button | **View 5.** The freight door rolls up below, and light spreads across the floor toward you |
 | 10 | The cab's west side door | jump from a small platform, or walk back | Clear floor, straight at the open door |
@@ -45,14 +45,18 @@ Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s f
 
 x east, z south, metres. The hall is an oval, half-axes 37 × 33, middle [-52, -30]. The roof is at 28, with frames down to 27.1 and two ducts down to 25.2 over the south half.
 
-- **The ring track is a true circle,** radius 32 about the middle, because a crane can't turn on an oval. It sits close to the wall north and south, and stands off it on deep brackets at the west and east ends. Brackets hang from the wall frames: no posts to the floor, none in front of the freight door, the lift gate, the Titan's bay or the control room window.
-- **The beam** stays at z = -37, a chord of that circle. Cut it to end on the ring, at about x = -83.2 and -20.8. Its underside is at 21 and its deck at 23.1. The ladle, the pour and the cab (middle [-72, 16, -37], 6 × 5) stay where they are.
+- **What the crane is** (Chris, 2026-12-29): one straight bridge right across the middle of the hall, whose two ends rest on wheels, on a round track on the wall. It turns like a clock hand, about the middle.
+- **The ring track is a true, flat circle,** radius 32 about [-52, -30], with its rail head at one height the whole way round, about +18.6. Never uphill, never an oval, no kinks. It sits close to the wall north and south, and stands off it on deep brackets at the west and east ends. Brackets hang from the wall frames: no posts to the floor, none in front of the freight door, the lift gate, the Titan's bay or the control room window.
+- **The wheels belong to the bridge.** At each end the two girders sit on one short cross-beam of the same steel, as deep as they are, bolted to them. Two pairs of flanged wheels, about 1 m across, are set into its underside, half hidden, turned to follow the curve. A small motor on the side is all the machinery. It is not a car, cart or engine that pushes or carries the bridge: no chassis, no cabin, no deck of its own, nothing wider than the cross-beam. Both ends are the same.
+- **The bridge lies on the diameter,** along z = -30, from x = -84 to -20. Today it is at z = -37, a chord 7 m off the middle, so it could never turn. Its underside is at 21 and its deck at 23.1.
+- **What moves with it:** the ladle hangs plumb under the bridge with its middle at [-58.15, -30], spout to the south as now, so the pour comes down at [-58.15, -27.6]. Turn the wheel of moulds about 21° so that one mould is under it. The cab's middle goes to [-72, 16, -30], 6 × 5. The two floodlights by the ladle, the lamp rods, and every collider for the beam, ladle, pour and cab go along.
+- **Clear the roof hub.** The hood in the middle hangs down to 24.45, only 1.35 m over the new deck, and two ducts at 25.2 cross it. Raise them so that everything over the deck is 2.6 m clear.
 - **The stairs** stand on the +2 walk between 64° and 91° in a recess 17.2 m wide. Today's model has short flights to +8 and is dressing only. Rebuild it as two flights of about 13.7 m, 31° steep, at least 1.5 m clear, up at the east end. The recess can go about 1 m deeper before it meets the gallery.
-- **The track walk** is inside the rail, 1.8 m wide, deck at +18.4, from the stair head to -13°. That puts the beam 2.6 m over your head where you pass under it. There is no walk the short way round to the west end, or you'd miss the beam.
+- **The track walk** is inside the rail, 1.8 m wide, deck at +18.4, from the stair head to about -4°, just past the bridge. That puts the beam 2.6 m over your head where you pass under it. There is no walk the short way round to the west end, or you'd miss the beam.
 - **Up through the crane:** a 4.7 m flight between the girders, which are 2.66 m apart inside. Take out the cross ties there.
 - **The beam's deck** is open grating you really see through, not a pattern painted on a plate.
-- **The winch** fills the beam from x = -57 to -47. The bay round it stands out over the south side, where the pour is, 1.6 m wide and 10 m long.
-- **The freight door** is the opening the code calls `blue`, 4.6 m wide and 5 m high at [-89, -30]. From the cab it is 18 m away and 47° below you, so the west glass runs down to the floor and some of the floor is glass. The west truck and the brackets must not hide it.
+- **The winch** fills the beam from x = -63 to -53, over the ladle. The bay round it stands out over the south side, where the pour is, 1.6 m wide and 10 m long.
+- **The freight door** is the opening the code calls `blue`, 4.6 m wide and 5 m high at [-89, -30]. From the cab it is dead ahead, 17 m away and about 45° below you, so the west glass runs down to the floor and some of the floor is glass. The bridge's west end and the brackets must not hide it.
 - **The crushed button:** the post is squashed flat into the deck, the plate round it buckled, the lamp still flickering. No footprints anywhere: Chris doesn't want them (2026-12-29).
 
 ## The views
@@ -68,12 +72,12 @@ Six cameras, `CW1` to `CW6`, in [crane-plates.js](../../scripts/playtests/crane-
 | **CW5** cab, west | The freight door opening, and its light coming at you across the floor | The deck hides the door. The orange paint looks like varnished wood |
 | **CW6** cab, east | The ladle fills one side, the whole hall the other, through clean glass | Milky blue glass, a thick timber-looking sill, a black box for a desk |
 
-**The target pictures** are `reference-images/foundry-refit/CW1.jpeg` to `CW6.jpeg` (accepted 2026-12-29). Take from them the light, the round track, the worn steel and the depth. Where they disagree with this page, this page wins:
+**The target pictures** `reference-images/foundry-refit/CW1.jpeg` to `CW6.jpeg` were painted before the crane's shape was put right. **Chris turned down the crane in them** (2026-12-29): the track climbs and isn't round, the bridge misses the middle, and its ends are drawn as carts. Follow them only for light, materials and wear. When the route stands in plain shapes, photograph it and paint all six again over those plates, so the shape comes from the model.
 
 | Picture | Follow it for | Don't copy |
 |---|---|---|
-| CW1 | The rail at your hands, the pour as the brightest thing, pools of light with real dark between, brown and grey tile walls | The dark cab: ours glows warm. The two trucks differ in size: ours are the same truck, mirrored |
-| CW2 | **The best of the six.** The polished rail on bolted chairs, the grating, the motor, gearbox and springs on the truck, the pipes and caged lamp on the near wall | The dark cab again |
+| CW1 | The rail at your hands, the pour as the brightest thing, pools of light with real dark between, brown and grey tile walls | The track, the bridge's place and both its ends. The dark cab: ours glows warm |
+| CW2 | The polished rail, the grating, chipped orange paint, the pipes and caged lamp on the near wall | The climbing track, and the engine on wheels at the crane's end. The dark cab |
 | CW3 | Grating you see the floor through, the roof as a deep web of icy steel, the winch in your way | The bay beside the winch bulges like a pond: ours is a straight side platform, 1.6 by 10 m |
 | CW4 | Cracked metal in the ladle, the pour as a frozen rope, hoar on the cable and rails | The footprints on the floor (in CW1 and CW5 too) |
 | CW5 | White light fanning out across the floor, the crushed post, the drag scars, the button on its box | The plain empty walls: keep the hall's frames, pipes and lamps |
@@ -90,7 +94,7 @@ Six cameras, `CW1` to `CW6`, in [crane-plates.js](../../scripts/playtests/crane-
 - **The payoff is light.** When the door rolls up, white light from the repair line spreads across the dark floor toward the crane. It has to read from the cab without taking the controls away.
 - **Something moves:** frost sifting off the girders as you run, a chain that sways, your own lamp shadows. The pour never does.
 
-**Up close.** Things that were seen from 20 m are now at arm's length: the trucks, wheels and rail, the girders, the winch, hooks and cable, the roof frames and ducts, the top of the wall, the lamps. Each needs the Crib's level of making: bolts, welds, grease, stencilled numbers, chipped paint over primer. Put `wear: 'chipped'` with low relief on the orange, or it is timber again.
+**Up close.** Things that were seen from 20 m are now at arm's length: the bridge's ends, wheels and rail, the girders, the winch, hooks and cable, the roof frames and ducts, the top of the wall, the lamps. Each needs the Crib's level of making: bolts, welds, grease, stencilled numbers, chipped paint over primer. Put `wear: 'chipped'` with low relief on the orange, or it is timber again.
 
 **The cab** is where a person worked all day: a worn seat, two joystick pedestals, a load gauge, a wiper, a lamp, a thermos, a glove, a rag. Slim frames, clear glass with frost only at the edges. The gauge still shows the load. No new words: anything written has to come from the script.
 
@@ -107,14 +111,14 @@ Today: CW1 309 draws and 865,000 triangles, CW2 181 and 522,000, CW3 116 and 342
 | | |
 |---|---|
 | Layout, build | `pads[3]` and `cabPad` go. Stair recess, track walk, beam deck and winch bay get real colliders. The beam's solid block and the cab's old walls go |
-| New files | the ring and trucks, the walk, the crushed post, and the script for shutter, button, door and lamps |
+| New files | the ring and the bridge's ends, the walk, the crushed post, and the script for shutter, button, door and lamps |
 | `script.ts` | the blue door's card rule becomes `freight_open` and `freight_jammed`. Objective and marker: freight door, then orange stairs, then freight door |
 | `entry.ts` | `card_cyan` goes. The gallery's booth gets health or cells instead |
 | `story.ts`, `lines.ts` | the lines in [script.md](script.md), then retakes, then `voices.ts prune` |
 | Tests, replays | `foundry-refit.test.ts`, `casting.test.ts`, `grav-lift.test.ts`, `foundry-doors.js`, `foundry-run.js`, the `cab-approach` walk |
 | When it is built | [README](README.md) rows and the map (`public/level-3-map.html` still shows the blue card), [rooms.md](rooms.md), `TODO.md` |
 
-**In this order:** route and rules in plain shapes, walked and proved; then track, trucks, stairs and beam; then the cab and the door; then light, air and floor from the six cameras; last, the smallest things.
+**In this order:** route and rules in plain shapes, walked and proved; then track, bridge ends, stairs and beam; then the cab and the door; then light, air and floor from the six cameras; last, the smallest things.
 
 ## Done when
 
