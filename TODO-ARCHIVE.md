@@ -244,19 +244,41 @@
 - [x] The lever to open the hatch is unrealistic since the hath has a turn valve on it. Remove the lever and have the player turn the wheel on the hatch instead to exit. That's far more intuitive. 
 
 # Level: 3. Foundry
+- [x] {taste=HIGH} Foundry fight music: too repetitive, and the wrong style in the Repair Line. **Agreed design** (use the `music` skill):
+  - **Built, waiting for Chris's ears:** pick a version. Play the Casting Floor at `?level=foundry-refit` and again with `&battle=2`, or play `public/music/forge_battle.mp3` and `forge_battle_2.mp3`.
+  - Delete `forge_fight_2` (172 BPM drum and bass).
+  - `forge`, the epic track Chris likes, keeps playing through small fights, the Repair Line included. Only the Casting Floor and the Titan get their own music.
+  - A new Casting Floor track: a battle version of `forge`, same tempo and four-note tune, heavier drums and guitars, in contrasting sections. Make two versions for Chris to choose between by ear.
+  - A fight never restarts its track from the top (`recorded.ts` does after 60 s of quiet): it picks up at a section not just heard.
+  - When only one or two robots are left, the epic track comes back.
+- [x] I like the forge_battle_2.mp3 better than forge_battle.mp3. I hate forge_fight_2.mp3 with a passion. never use that in the game.
+
 ## Room: Quench Channel
 - [x] I think Spark needs to say something when you eneter the level. Like what is our goal here? Mayber something like "This leads to the control room where we can see the lift" or something. Let;'s discuss. 
 - [x] The line "That pipe's full of coolant" is too late. By the time he says it, the robots are walking towards me and out of range of the coolant.
 - [x] The "pipe's full of coolant" line is a bit too early now. I can shoot the pipe, but there are enemies in front of that. By the time I take care of them, the froze ones are thawed. Need to maybe swap the coolant pipe to be first, or put more distance between them. They can't charge from under the pipe though till I can shoot it. I think swapping makes sense.
 - [x] The "your absolutely right" line is too emphatic. And I think it needs to be away from action in a quiet area...so it seems random.
+- [x] THe basket you start off next to looks like water is spraying off it. I don't know why. Remove the water. Just make it frosted over.
+- [x] You start the level looking at a black wall. Its disorienting, and the texture is not representative of the rest of the level. Maybe its temporary. If so, mark this done.
+- [x] There is a light ON ONE OF THE MOVING BASKETS. Uhh. should not be there. Should be on the wall.
 
 ## Room: Control Room
 - [x] The two lines don't flow well together. Spark showes the lift, then talks about the titan.  Maybe we need to reverse them. Plus, the titan line ends and the letterbox stays for quite a while with no dialog while the titan walks into the dock. Odd waste of time.
+- [x] You can walk right through the control desk near the window overlooking the Casting Floor
+
+## Room: Ingot Gallery
+- [x] Materials stacked on the shelves just magically float in the air. Not realistic. Make the materials look realistic and have them stack realistically.
 
 ## Room: Repair Line
 - [x] {taste=HIGH} DISCUSS: The Slag Hauler seems really cool, but is throwing hot liquid metal. This is impractical given that Halcyon is obsessed with keeping the station cool. Maybe we need to discuss what to do with this robot. *Parked: out of the Repair Line, a Bulwark in its place, the robot kept in the code for later (decision 194).*
 - [x] The fast drumbeat fight music goes: see the Foundry fight music item at the top of this level.
 - [x] When picking up the amber keycard, spark should say something like. THat's it, the key to the lift....or something like that.
+- [x] The models behind the glass window look super simple, and all are identical. Make it interesting. I am not even user why the glass is there, or what that is for. Give it purpose. Make it real. AAA-level quality.
+- [x] The cart by the exit door has a cloth over it (cool), but the cart's support beams stick through it. Needs fixed.
+- [x] I got to the doors at the end of the Repair Line and they are closed and there is no indication as to why they are closed or what i need to do to open them. Seems like some robots are on the roof and don't trigger and you have to hunt them. We need a fix for this as it disrupts flow.
+- [x] When getting the freight lift key, spark says it with way too much excitement.
+- [x] I don't like that you have to pick one direction or another with no options to change mid-way. Give the player options by putting ladders strategically spaced down the line so they can climb up to the upper level if they want.
+- [x] You can walk through the shelves in the room where the amber keycard is.
 
 ## Room: Tool Crib
 - [x] The hot gun cold gun line doesn't work because we haven't seen that hot breings more company yet. If that happens in the room before, then this line would make sense. otherwise we need another line.
@@ -265,11 +287,17 @@
 ## Room: Casting Floor (first entry)
 - [x] The music during attacking is too monotonous...just repeats forever. Need a longer track with more variation.
 - [x] I shot a drone with the quench gun and it turned white but kept flying around shooting. Is that supposed to happen? Seemed wrong.
+- [x] The fight music is still far too repetitive over a long fight: see the Foundry fight music item at the top of this level. The epic music between fights is great: keep it.
+- [x] When the spiders attack me, it makes a "bling" sound. I need it to sound real, like its hurting me. There is no real feedback when getting hurt. Look at best-of-breed games and how they give this feedback and choose the absolute best options from them..and improve it and use that.
+- [x] There is a light ON THE EXIT GATE (closed lift gate). It should be on the wall above it. 
+- [x] The closed lift (exit) gate almost looks like a wall, and is too plain. Juice it up. Generate an ideal image of it, then match it.
+- [x] After killing all the enemies, its not clear what to do next. Spark should direct the player to the Repair Line. And that door should not open on its own, you need the blue keycard to open it, so make it open like other keycard doors when you go to it. It should not activate if there are enemies alive I think.
 
 ## Room: The Last Bay
 - [x] The eyeball on the satellite looks creepy. I don't think its really part of the story. We can remove it and make it look like a satellite again.
 - [x] It looked like the amber keycard was right in front of the amber door. That makes no sense. WHy have a keycard then. Keycards should be something you need to find, not something you just get on the way or right in front of the door.
 - [x] The sign about the satellite is unrealistic. And I have no idea what the little person picture is for. No. Maybe a piece of paper or a screen nearby has details about the satellite beind in for repair or whatever. Not a big sign. Thats too obviously not real.
+- [x] The Satellite looks fake. Not even the right shape or any kind of realism. Study real photos of satellites, and even some of possible satellites used to ram other objects (if there are concept images out there), then design from that so it looks ultra-realistic.
 
 ## Room: Casting Floor (Titan fight)
 - [x] I think its too easy to freeze the Titan. Make it take 2 or 3 hits with the go to freeze him. 
@@ -281,6 +309,8 @@
   - Quality bar: top notch, with great sound for every beat (kick, vapour, clatter, shove, heavy clunk, coils). Study BioShock's grenade launcher for overall weight and roughness only. The mechanism, poses, timing, model and sounds must be our own: copy nothing.
   - Time the Casting Floor fight before and after, so ordinary fights don't drag. Check that the charged wrench (still freezes the Titan in one hit) doesn't become the shortcut.
 - [x] On the Titan, a charged wrench blow counts as one canister of the three (it was a shortcut: 49–70 s with the wrench alone).
+- [x] Spark needs to give you a hint on how to kill the titan.
+- [x] After killing the titan, spark needs to direct you to go to the lift.
 
 ## Room: Forge
 - [x] {taste=HIGH} Rework the Titan’s gait, turns and attack poses. See [movement notes](docs/titan-motion.md).
