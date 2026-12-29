@@ -4,6 +4,7 @@ import { it, expect, vi } from 'vitest';
 import { Vector3, Group, Scene } from 'three';
 import { Physics } from '../src/game/physics';
 import type { Game } from '../src/game/game';
+import { LoaderDock } from '../src/levels/foundry-refit/titan-dock';
 import { Casting, approach } from '../src/levels/foundry-refit/script';
 import { Titan } from '../src/game/titan';
 import { ring } from '../src/levels/foundry-refit/pursuit';
@@ -60,7 +61,11 @@ it('accepts cold immediately after a break, and another canister prolongs the fr
   }
 });
 
-const shutters = () => Object.fromEntries(['gate', 'issued', 'blue', 'amber', 'mouth', 'dispatch'].map(name => [name, { set: vi.fn(), near: () => false, refuse: vi.fn(), tick: vi.fn() }]));
+const shutters = () => ({
+  dock: { closed: false, pose: vi.fn() },
+  ...Object.fromEntries(['gate', 'issued', 'blue', 'amber', 'mouth', 'dispatch', 'bayLeaf'].map(name =>
+    [name, { set: vi.fn(), near: () => false, refuse: vi.fn(), tick: vi.fn() }])),
+});
 
 it.each([
   ['under the arch', 'crib', arch[2]],
@@ -127,7 +132,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
         this.pickups.push({ mesh: new Group() });
       },
       refreshLights: vi.fn(),
-      level: { lifts: [] },
+      level: { lifts: [], live: [{ object: new LoaderDock() }] },
       emit: (id: string) => flags.add(id),
       fx: { addTrauma: vi.fn(), explosion: vi.fn() },
       hud: { boss: vi.fn(), toast: vi.fn(), objective: vi.fn() },
@@ -210,7 +215,7 @@ it('opens the blue door to the card once the floor is clear, the amber door to i
   const blue = door(), amber = door(), mouth = door(), dispatch = door();
   const crew = [{ dead: true }, { dead: false }];
   const script = new Casting({ cards, flags, waves: [{ def: { id: 'casting' }, stages: [crew] }] } as unknown as Game);
-  Object.assign(script, { blue, amber, mouth, dispatch });
+  Object.assign(script, { ...shutters(), blue, amber, mouth, dispatch });
   const shut = () => { script['gates'](); return [blue, amber, dispatch, mouth].map(d => d.shut); };
   expect(shut()).toEqual([true, true, true, true]);
   expect(blue.refuse).toHaveBeenLastCalledWith(expect.anything(), 'cyan');
