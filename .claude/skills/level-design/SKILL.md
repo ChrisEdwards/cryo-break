@@ -11,11 +11,26 @@ Levels support the story of the game.
 - **Make a list of beats against cameras:** where the player stands, what must be in sight, which spot shows it. Then design the room so nothing competes with it: when Level 1's sleeper board falls, every lamp round it goes dim.
 - Ensure the level supports the story flow and all its rooms and props and connections support it as well.
 
+## Join the levels
+
+**A level starts where the last one ended and ends where the next one begins. They must agree and flow** (Chris). Settle both joins before drawing the plan, and check them again after blockout, pictures, dressing and any later redesign.
+
+1. **Read both neighbours:** the route table in `docs/STORY.md` (*Levels 2–6 at a glance*), the last room of the level before (docs, script and code), and the first room of the level after. If a neighbour isn't built, use its planned entry and record what this level promises it.
+2. **Write a *Joins* section in the level's README,** one row for the way in and one for the way out:
+   - **Way through:** the pipe, lift, door or tram, with its size, direction, materials and signs. Both sides show the same object.
+   - **State:** what the player just changed (drained, broken, lit, frozen) and what that did on this side.
+   - **Senses:** light, temperature, sound and music on each side, and what the player carries.
+   - **Story:** the last thing said and the goal, then the first thing seen and said.
+3. **Build the way in as a real thing.** The player can turn round at the start and see how they arrived. The way out visibly leads where the next level starts.
+4. **Put both joins in the picture prompts and room briefs.** A note in the README isn't enough: the Foundry's said "Out of the riser" and `STORY.md` said the main feeds its quench tanks, yet its first room was built and dressed with no pipe, a blank wall behind the start and no reason for the missing water.
+5. **When a change removes something, ask what story it carried.** Taking the water out of the quench channel also took out the reason the pipe led there.
+6. **Prove it by playing across.** Compare the last view of one level with the first view of the next, including the view back. A mismatch goes to Chris or into `TODO.md`; it doesn't pass.
+
 ## Build order
 
 Settle each step before spending on the next.
 
-1. **Plan**: a top-down sketch in the level's doc (`docs/`) with the critical path, exits, height changes, and each room's row from Pacing.
+1. **Plan**: both joins (above), then a top-down sketch in the level's doc (`docs/`) with the critical path, exits, height changes, and each room's row from Pacing.
 2. **Blockout**: plain shapes with robots in place. Walk it and fight in it.
 3. **Dress**: big shapes, then medium, then small detail.
 4. **Light**: base level, then the route, then the fight, then mood.
@@ -107,6 +122,7 @@ Then position it that way: within reach, with room to stand and work, access for
 
 Use the `playtest` skill; spots and routes go in the level's `playtest.json`.
 
+- Check both joins against the neighbouring levels, looking back from the start and on from the end.
 - Walk the critical path and every stair, ramp and doorway. Give each arena a route that laps it and ends where it starts.
 - Add a `<zone>-entry` spot where the player comes into each room (zone checkpoints are not the entry view). Screenshot it and judge it against Composition: exit readable, depth visible, lights motivated.
 - Read `c.render()` at the heaviest views, before and after your change. `docs/DESIGN.md` budgets 300 draw calls and 1.5 M triangles; report any view over, and don't add to one that already is.

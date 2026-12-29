@@ -8,6 +8,7 @@ description: Build a playable checkerboard room in Cryo-Break. Use for the block
 ## Planning a whole level
 
 - **Write the level's `blockout.md` first:** what is decided, units small enough to finish and check in one sitting, when a unit is done, and a *Handoff* the next unit reads. Examples: [Level 2](../../../docs/level-2/blockout.md), finished, and [Level 3](../../../docs/level-3/blockout.md).
+- **Settle the joins first:** how the level before ends and how the next begins (`level-design`, *Join the levels*). The first and last units build the real way in and way out, not a bare start point.
 - **Put the riskiest thing early,** and stop there for Chris to play it. The rest of the level is sized around it.
 - **Replacing a level that is already playable:** build beside it as a dev-only level (`src/main.ts` shows how) and swap when Chris says so.
 

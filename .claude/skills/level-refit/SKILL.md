@@ -10,6 +10,7 @@ Every rule here was paid for on Level 2 (twelve rooms) or in designing Level 1's
 ## Order
 
 0. **Write the story facts first,** each with its place in `docs/STORY.md`, then hunt for what the built level already gets wrong. Level 1 had living plants in a station frozen for eleven years. **Correct the look, not the story:** I also "fixed" a hall with no sleepers by building nine banks of them, and Chris threw it out (decision 203).
+   **Check both joins too** (`level-design`, *Join the levels*): the end of the level before and the start of the next. Put them in the briefs and picture prompts of the first and last rooms, and don't accept those rooms until both sides agree.
 1. **Photograph every room first,** from its door and its middle, with the draws and triangles beside each picture. You can't direct what you haven't looked at, and the numbers decide the order.
 2. **Decide the look of the whole level** in one page: palette, light, what each room is for, one thing people remember in each, and how each differs from its neighbours. Research real places and current games before writing it.
    **The story outranks the look** (Chris). List the facts the level must show from `docs/STORY.md`, give each room its beat and what the player must understand there, and put the facts into the picture prompts too. A new story fact goes to Chris, not into a room.

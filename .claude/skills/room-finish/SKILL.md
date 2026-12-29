@@ -12,6 +12,7 @@ The blockout has settled where you walk and fight. Keep it. Finishing decides wh
 ## Before you build
 
 1. Read the room in `docs/level-2/rooms.md` (*The deck*, *The look*, the room), its layout file, build file and handoff in `docs/level-2/blockout.md`. Load `level-design` and `playtest`; load `unique-skin` for hero machines, `volumetric-mist` for fog.
+   **First or last room of a level?** Read the neighbouring level's side as well (`level-design`, *Join the levels*). If the picture leaves out the way in or out, correct the picture before building from it.
 2. Open the room's reference pictures and its plates side by side. Write down the five things that make the picture: the big shape, where the light comes from, the darkest and brightest areas, the hero object, the materials that repeat.
 3. Research how current AAA games and three.js work build the hard parts of *this* room. Check three.js APIs against current docs.
 4. List what already exists before making anything: the [ring kit](../../../docs/building-blocks.md#ring-kit) first (see it at `?level=kit-lab`; copy calls from `src/dev/kit-lab.ts`), the rest of `docs/building-blocks.md`, then `ice-and-water` for anything frozen or wet.
