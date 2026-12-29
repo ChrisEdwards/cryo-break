@@ -135,13 +135,15 @@ for (const [name, at, body, attack, reach] of [
     check(dodge ? damage === 0 : damage > 0 && from <= reach, JSON.stringify(shocks));
     p.step(0.8);
   }
-// The crane cab is out of its reach, so the pad up to it is shut for the fight.
-pl.teleport(new V(-85, 6.2, -41), 0);
+// The crane cab is out of its reach, so the stairs are shut for the fight.
+pl.teleport(new V(-37.25,2.04,-1.812),Math.atan2(-1.08,-5.362));
+p.step(0.75,{keys:['KeyW']});
+check(pl.pos.z<0.3,'walked through the shutter during the fight');
 const pad = g.level.lifts.length;
-check(pad === 3, 'cab pad open in the fight: ' + pad);
+check(pad === 3 && f.steps.shut && g.flags.has('freight_jammed'), 'crane access during Titan');
 hit(t, 1e6);
-p.step(0.1);
-check(g.flags.has('titan_dead') && !blocked() && g.level.lifts.length === 4, 'lift after kill');
+p.step(4); // The four locking bars and the full 3.6 s gate stroke.
+check(g.flags.has('titan_dead') && !blocked() && g.level.lifts.length === 3, 'lift after kill');
 for (const death of [true, false]) {
   if (death) {
     g.playerDied();

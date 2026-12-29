@@ -1,3 +1,4 @@
+import { craneWalk } from './crane-walk';
 import { freightShaft } from './freight-shaft';
 import { dispatchTunnel } from './dispatch-tunnel';
 import { lastBay } from './last-bay';
@@ -105,7 +106,7 @@ function casting(b: LevelBuilder) {
     b,
     'cast',
     'CASTING FLOOR',
-    L.shell,
+    L.castPlan,
     -3,
     28,
     [-69, 0, -3],
@@ -126,6 +127,7 @@ function casting(b: LevelBuilder) {
           28,
           [
             [L.issue, 0, 4],
+            ...L.shell.slice(12,19).map((a,i): [Outline,number,number] => [[a,L.shell[13+i]],2,22]),
             [L.blue, 0, 5],
             [L.returning, 0, 4],
             [L.loader, 0, 10],
@@ -159,22 +161,18 @@ function casting(b: LevelBuilder) {
           );
           railing(b, rails[rails.length-1], {parapet:0});
         }
-        blockBox(b, 'cover', [-75, 15.5, -39.5], [-69, 16, -34.5]);
-        blockBox(b, 'main', [-69.3, 16, -39.5], [-69, 20, -34.5]);
-        blockBox(b, 'main', [-75, 16, -39.5], [-69.3, 20, -39.2]);
-        blockBox(b, 'main', [-75, 16, -34.8], [-69, 20, -34.5]);
-        blockBox(b, 'cover', [-87, 21, -39], [-18, 23, -35]);
         blockMesh(b, 'main', new CylinderGeometry(9, 9, 2.6, 48).translate(-52, 1.3, -30));
-        for (let a = 0; a < 360; a += 30)
-          blockMesh(b, 'cover', new CylinderGeometry(1.3, 1.5, 1.3, 12).translate(...L.feet(L.wheel(a, 6.6), 3.25)));
-        blockMesh(b, 'cover', new CylinderGeometry(3.8, 2.6, 6, 16).rotateX(0.76).translate(-52, 13, -39));
-        blockMesh(b, 'drum', between([-52, 3.8, -36.6], [-52, 13, -36.6], 0.53));
-        for (const x of [-55, -49]) blockMesh(b, 'main', between([x, 13, -38], [x, 21, -38], 0.21));
+        for (let a = 0; a < 12; a++)
+          blockMesh(b, 'cover', new CylinderGeometry(1.3, 1.5, 1.3, 12).translate(0, 0.65, 0).translate(...L.mouldAt(a)));
+        blockMesh(b, 'cover', new CylinderGeometry(3.8, 2.6, 6, 16).rotateX(0.76).translate(-58.15, 13, -30));
+        blockMesh(b, 'drum', between(L.pour, [-58.15, 13, -27.6], 0.53));
+        for (const x of [-62.35, -53.95]) blockMesh(b, 'main', between([x, 13, -30], [x, 21, -30], 0.21));
       });
       const firstPad = b.data.lamps.length;
       for (const [from, to] of L.pads) b.gravLift(from, to);
       for (const lamp of b.data.lamps.slice(firstPad)) lamp.dist = 2.2;
       castingHall(b, openings);
+      craneWalk(b);
       castingSurfaces(b,surfaces,rails);
     },
   );

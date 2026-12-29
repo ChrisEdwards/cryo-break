@@ -3,7 +3,7 @@ import { Part } from '../kit/paint';
 import { box, turn } from '../kit/shape';
 import { hexBolt } from '../kit/panels';
 import { castingLadle } from './ladle';
-import { feet, wheel } from './layout';
+import { mouldAt, mouldTurn, pour } from './layout';
 
 const tau = 2 * Math.PI;
 function mould(index: number) {
@@ -163,9 +163,9 @@ export function castingWheel(b: LevelBuilder) {
       64,
     ),
   );
-  p.place(b, [-52, 0, -30]);
-  for (let i = 0; i < 12; i++) mould(i).place(b, feet(wheel(30 * i, 6.6), 2.6), (i * tau) / 12);
+  p.place(b, [-52, 0, -30], -mouldTurn);
+  for (let i = 0; i < 12; i++) mould(i).place(b, mouldAt(i), (i * tau) / 12 - mouldTurn);
   const ladle = castingLadle();
-  ladle.position.set(-52, 3.9, -36.6);
-  b.live(ladle, [-52, 3.9, -36.6]);
+  ladle.position.set(...pour);
+  b.live(ladle, pour);
 }

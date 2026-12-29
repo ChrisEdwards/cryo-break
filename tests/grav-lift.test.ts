@@ -22,7 +22,7 @@ describe('Grav-Lift destinations', () => {
           level.build(b);
           physics.step();
           const { body, player } = lone(physics);
-          if (level === foundryRefit) expect(b.data.lifts).toHaveLength(4);
+          if (level === foundryRefit) expect(b.data.lifts).toHaveLength(3);
           let legacy = 0;
           for (const { from, to } of b.data.lifts) {
             body.place(new Vector3(...from));

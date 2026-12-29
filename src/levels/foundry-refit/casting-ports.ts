@@ -65,7 +65,7 @@ export function castingPorts(b: LevelBuilder) {
   }
   frame(L.gate, 12, 'freight');
   frame(L.loader, 10, 'open');
-  frame(L.blue, 5, 'blue');
+  frame(L.blue, 5, 'service');
   frame(L.issue, 4, 'service');
   frame(L.returning, 4, 'service');
 }

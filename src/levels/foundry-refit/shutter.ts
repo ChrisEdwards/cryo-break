@@ -1,3 +1,5 @@
+import { Part } from '../kit/paint';
+import { box } from '../kit/shape';
 import { freightDrive, travel } from './freight-drive';
 import { Mesh, Vector3 } from 'three';
 import { audio } from '../../audio';
@@ -27,14 +29,30 @@ export class Shutter {
   private readonly drive?: ReturnType<typeof freightDrive>;
   private refused = -9;
 
-  constructor(private g: Game, [a, b]: readonly Point[], readonly height: number, readonly base: number, kind: FoundryDoor, private seconds: number = T.foundry.doorOpen) {
+  private jammed = false;
+  jam() {
+    this.jammed = true;
+    this.set(true);
+    // Commit while the player is still clear, even if they dash back.
+    this.lay();
+  }
+  get travel() { return 1-this.at; }
+
+  constructor(private g: Game, [a, b]: readonly Point[], readonly height: number, readonly base: number, kind: FoundryDoor | 'roller', private seconds: number = T.foundry.doorOpen) {
     const dx = b[0] - a[0], dz = b[1] - a[1], width = Math.hypot(dx, dz), yaw = -Math.atan2(dz, dx);
     const along = new Vector3(dx / width, 0, dz / width);
     this.half = width / 2;
     this.through = new Vector3(-along.z, 0, along.x);
     this.middle = new Vector3(a[0] + dx / 2, base, a[1] + dz / 2);
-    const gone = foundryLeaves(width, height, kind, 1);
-    this.leaves = foundryLeaves(width, height, kind).map((leaf, i) => {
+    const panels = (open: number) => {
+      if (kind !== 'roller') return foundryLeaves(width,height,kind,open);
+      const part = new Part();
+      const count = Math.ceil(height/0.32), h = height/count;
+      for(let i=0;i<count;i++) part.add('steel',box(width,h-0.003,0.19,0.012).translate(0,(i+0.5)*h-height/2,0));
+      return [{ part, x:0, y:height*(0.5+open) }];
+    };
+    const gone = panels(1);
+    this.leaves = panels(0).map((leaf, i) => {
       const mesh = new Mesh(leaf.part.bake(), g.mats[RING]);
       mesh.castShadow = mesh.receiveShadow = true;
       mesh.rotation.y = yaw;
@@ -56,6 +74,7 @@ export class Shutter {
     const want = closed ? 1 : 0;
     if (want === this.want && !now) return;
     this.want = want;
+    if (!closed) this.jammed = false;
     if (now) { this.at = want; this.lay(); return; }
   }
   get shut() { return this.at > 0.98; }
@@ -64,7 +83,7 @@ export class Shutter {
     if (this.at === this.want) return;
     const from = (1 - this.at) * this.seconds;
     const was = this.at;
-    this.at += Math.sign(this.want - this.at) * Math.min(Math.abs(this.want - this.at), dt / this.seconds);
+    this.at += Math.sign(this.want - this.at) * Math.min(Math.abs(this.want - this.at), dt / (this.jammed ? 0.34 : this.seconds));
     if (this.drive && this.want === 0) for (const [t, sound, y, floor] of GATE)
       if (t > from && t <= (1 - this.at) * this.seconds) {
         const pos = this.middle.clone().setY(this.base + y);
@@ -80,9 +99,23 @@ export class Shutter {
     this.drive?.(1 - this.at, this.half * (1 - k));
     for (const { mesh, shut, open } of this.leaves) {
       mesh.position.lerpVectors(open, shut, k);
+      // Bow the lower slats out of their guides on impact. The original shut plane still seals the opening.
+      const buckled = this.jammed && k>0.97;
+      if (buckled !== !!mesh.userData.buckled) {
+        const vertices = mesh.geometry.getAttribute('position');
+        for(let i=0;i<vertices.count;i++){
+          const y=vertices.getY(i)+this.height/2;
+          const dent=Math.max(0,1-Math.abs(y-0.72)/0.7)*Math.max(0,1-(vertices.getX(i)/this.half)**2);
+          vertices.setZ(i,vertices.getZ(i)+(buckled?1:-1)*0.42*dent);
+        }
+        vertices.needsUpdate=true;
+        mesh.geometry.computeVertexNormals();
+        mesh.userData.buckled=buckled;
+        mesh.rotation.z=buckled?-0.053:0;
+      }
       mesh.visible = this.at > 0.01;
     }
-    this.body.setEnabled(this.at > 0.5);
+    this.body.setEnabled(this.jammed || this.at > 0.5);
   }
 
   /** Is the player close enough for it to open to them? */

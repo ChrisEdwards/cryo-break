@@ -73,12 +73,12 @@ function vault(b: LevelBuilder) {
     turn(
       [
         [1.95, 28],
-        [1.95, 25.5],
-        [3.45, 24.4],
-        [3.45, 24.1],
-        [3.7, 24.1],
-        [3.7, 24.5],
-        [2.2, 25.6],
+        [1.95, 27.25],
+        [3.45, 26.15],
+        [3.45, 25.85],
+        [3.7, 25.85],
+        [3.7, 26.25],
+        [2.2, 27.35],
         [2.2, 28],
       ],
       48,
@@ -86,17 +86,17 @@ function vault(b: LevelBuilder) {
     { shade: 0.56 },
   );
   for (let i = -5; i <= 5; i++)
-    roof.add('hullBlack', box(0.14, 0.3, 2 * Math.sqrt(12 - i * i * 0.36), 0).translate(-52 + i * 0.6, 24.6, -30));
+    roof.add('hullBlack', box(0.14, 0.3, 2 * Math.sqrt(12 - i * i * 0.36), 0).translate(-52 + i * 0.6, 26.35, -30));
   for (const s of [-1, 1]) {
     roof.add(
       'steel',
       tube(
         [
-          [-52 + s * 5, 26, 3],
-          [-52 + s * 5, 26, -23],
-          [-52 + s * 4.6, 26, -26],
-          [-52 + s * 3, 26, -29],
-          [-52, 26, -30],
+          [-52 + s * 5, 26.8, 3],
+          [-52 + s * 5, 26.8, -23],
+          [-52 + s * 4.6, 26.8, -26],
+          [-52 + s * 3, 26.8, -29],
+          [-52, 26.8, -30],
         ],
         0.84,
         20,
@@ -116,7 +116,7 @@ function vault(b: LevelBuilder) {
           20,
         )
           .rotateX(Math.PI / 2)
-          .translate(-52 + s * 5, 26, z),
+          .translate(-52 + s * 5, 26.8, z),
       );
   }
   roof.place(b, [0, 0, 0], 0, { shadow: false });
@@ -237,21 +237,21 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     if (a === 134) fixture.add('steelDark', box(0.48, 0.58, 1.81, 0.021).translate(0, -0.23, -4.18));
     fixture.place(b, [x, height, z], yaw, { shadow: false });
   }
-  for (const x of [-71, -52, -32]) {
-    bank.add('steel', box(0.66, 0.14, 0.82).translate(x, 22.87, -35.57));
-    bank.add('railSteel', box(0.12, 5.21, 0.16).translate(x, 25.44, -35.85));
-    bank.merge(foundryFlood(-0.64), x, 23.4, -35.4);
-    bank.lamp(x, 24.5, -33.4, 0xe2edff, 136, 18);
+  for (const x of [-71, -49, -32]) {
+    bank.add('steel', box(0.66, 0.14, 0.82).translate(x, 22.87, -32.14));
+    bank.add('railSteel', box(0.12, 5.21, 0.16).translate(x, 25.44, -32.36));
+    bank.merge(foundryFlood(-0.64), x, 23.4, -32.32, Math.PI);
+    bank.lamp(x, 24.5, -34.4, 0xe2edff, 136, 18);
   }
-  for (const z of [-34.7, -39.3]) {
-    bank.add('steel', box(0.17, 1.12, 0.24).translate(-52, 20.6, z));
-    bank.add('steel', box(0.42, 0.19, 1.26).translate(-52, 21.15, z + (z < -37 ? 0.5 : -0.5)));
-    bank.merge(foundryFlood(0.85), -52, 20.6, z, z === -34.7 ? Math.PI : 0);
-    glint(bank, [-52.3, 20.6, z], [-51.7, 20.6, z], 0xfff6ec, 165);
+  for (const z of [-27.7, -32.3]) {
+    bank.add('steel', box(0.17, 1.12, 0.24).translate(-58.15, 20.6, z));
+    bank.add('steel', box(0.42, 0.19, 1.26).translate(-58.15, 21.15, z + (z < -30 ? 0.5 : -0.5)));
+    bank.merge(foundryFlood(0.85), -58.15, 20.6, z, z === -27.7 ? Math.PI : 0);
+    glint(bank, [-58.45, 20.6, z], [-57.85, 20.6, z], 0xfff6ec, 165);
   }
   // A louvred work light on the hall side casts bars through the unbroken glass.
   const dispatch = foundryFlood(0.28);
-  dispatch.add('railSteel', box(0.16, 18.2, 0.16).translate(0, 8.95, -0.36));
+  dispatch.add('hullBlack', box(0.16, 18.2, 0.16).translate(0, 8.95, -0.36));
   dispatch.add('steel', box(0.54, 0.14, 0.7).translate(0, -0.54, -0.18));
   for (let i = -2; i <= 2; i++) dispatch.add('hullBlack', box(0.065, 1.4, 0.28, 0).translate(i * 0.14, -0.5, 2));
   for (const y of [-1.22, 0.22]) dispatch.add('steel', box(1.92, 0.08, 0.31).translate(0, y, 2));

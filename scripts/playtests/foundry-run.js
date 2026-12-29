@@ -246,7 +246,6 @@ function go(points) {
   }
 }
 if (globalThis.floor) {
-  g.cards.add('cyan');
   pl.teleport(new V(-68.5, 2.06, 14), 0);
   for (const e of g.waves.filter((w) => ['gallery', 'channel'].includes(w.def.id)).flatMap((w) => w.stages.flat()))
     g.removeEnemy(e);
@@ -275,8 +274,8 @@ if (globalThis.floor) {
   const exit = pl.pos.y < 1.8 ? r.trench : path;
   go(exit.filter(([x]) => x < pl.pos.x - 1));
   go([[-68.5, 2, 14]]);
-  check(g.cards.has('cyan'), 'blue card');
-  report.push(['blue', Math.round(elapsed), pl.health]);
+  check(!g.cards.size, 'unexpected card before the repair line');
+  report.push(['booth', Math.round(elapsed), pl.health]);
 }
 if (globalThis.entry) return report;
 error.setScalar(0);
@@ -305,7 +304,21 @@ if (pl.pos.y < -0.4) {
 }
 const ring = r.ring.slice(0, -1),
   n = nearest(ring);
-go([...ring.slice(n, n <= 6 ? 7 : undefined), ...r['blue-link'], ...r.blue]);
+const direct = globalThis.direct ?? !high;
+if (!direct) {
+  go([...ring.slice(n, n <= 6 ? 7 : undefined), ...r['blue-link'], [-86,0,-32]]);
+  check(g.flags.has('button_crushed'), 'saw the crushed button');
+  go([[-77,0,-30],[-77,0,-17]]);
+}
+const south = [...ring.slice(direct ? n : 7),ring[0]];
+go([...south, ...r['walk-0'].slice(2).reverse()]);
+const { cross } = await import('/scripts/playtests/crane-route.js');
+const beforeCrane = g.time.now;
+const seconds = cross(g,p,V,r);
+elapsed += g.time.now - beforeCrane;
+check(g.flags.has('button_crushed') !== direct, 'post was optional');
+report.push(['freight_jammed',seconds,Math.round(pl.health)]);
+if (globalThis.toJam) return report;
 
 let line = (globalThis.store ?? high) ? r.store.slice(2) : r.low.slice(1);
 go(line.slice(0, 2));

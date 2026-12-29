@@ -63,7 +63,7 @@ it('accepts cold immediately after a break, and another canister prolongs the fr
 
 const shutters = () => ({
   dock: { closed: false, pose: vi.fn() },
-  ...Object.fromEntries(['gate', 'issued', 'blue', 'amber', 'mouth', 'dispatch', 'bayLeaf'].map(name =>
+  ...Object.fromEntries(['gate', 'issued', 'steps', 'blue', 'amber', 'mouth', 'dispatch', 'bayLeaf'].map(name =>
     [name, { set: vi.fn(), near: () => false, refuse: vi.fn(), tick: vi.fn() }])),
 });
 
@@ -209,7 +209,7 @@ it.each(['damage','close','frozen','kill'])('wakes the whole waiting crew on %s'
   }
 });
 
-it('opens the blue door to the card once the floor is clear, the amber door to its card, and only while you are at them', () => {
+it('opens freight only from the cab, keeps it open until jammed and leaves amber proximity controlled', () => {
   const cards = new Set<string>(), flags = new Set<string>();
   const door = () => ({ here: true, shut: true, set(closed: boolean) { this.shut = closed; }, near() { return this.here; }, refuse: vi.fn() });
   const blue = door(), amber = door(), mouth = door(), dispatch = door();
@@ -218,13 +218,14 @@ it('opens the blue door to the card once the floor is clear, the amber door to i
   Object.assign(script, { ...shutters(), blue, amber, mouth, dispatch });
   const shut = () => { script['gates'](); return [blue, amber, dispatch, mouth].map(d => d.shut); };
   expect(shut()).toEqual([true, true, true, true]);
-  expect(blue.refuse).toHaveBeenLastCalledWith(expect.anything(), 'cyan');
-  cards.add('cyan');
-  expect(shut()).toEqual([true, true, true, true]);
   expect(blue.refuse.mock.lastCall![0]()).toContain('1 ROBOT LEFT');
   flags.add('casting_clear');
+  expect(shut()).toEqual([true,true,true,true]);
+  flags.add('freight_open');
   expect(shut()).toEqual([false, true, true, true]);
   blue.here = false;
+  expect(shut()).toEqual([false,true,true,true]);
+  flags.add('freight_jammed');
   expect(shut()).toEqual([true, true, true, true]); // it shuts behind you
   cards.add('amber');
   expect(shut()).toEqual([true, false, true, true]); // whoever is still on the line

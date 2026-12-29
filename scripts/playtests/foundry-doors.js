@@ -1,27 +1,59 @@
 // foundry-refit --run scripts/playtests/foundry-doors.js
-// The card doors: each says why it is shut, opens to its card as you walk up, and shuts behind you. The amber one leaves
+// The stair interlock, freight checkpoint and jam. The amber door leaves
 // whoever is still on the line behind it. Also shoots a hit from each side, to see that the red is where it came from.
 const pl = g.player, S = g.script, out = [], asked = [];
 const say = g.hud.lockMsg.bind(g.hud);
 g.hud.lockMsg = (text, card) => { asked.push(text); say(text, card); };
 const at = (x, y, z, toX, toZ) => pl.teleport(new V(x, y, z), Math.atan2(x - toX, z - toZ));
 const walk = (s) => { for (let t = 0; t < s; t += 0.05) p.step(0.05, { keys: ['KeyW'] }); };
-const need = (ok, what) => { out.push([ok ? 'ok' : 'WRONG', what]); };
+const need = (ok, what) => { if (!ok) throw Error(what+' '+pl.pos.toArray()); out.push(what); };
 const blue = S.blue.middle, amber = S.amber.middle;
 pl.god = true;
 const front = (d) => at(blue.x + d, 0.08, blue.z, blue.x, blue.z);
-front(5); walk(1.2);
-need(asked.at(-1)?.startsWith('BLUE KEYCARD') && S.blue.shut, 'no card: ' + asked.at(-1));
-g.cards.add('cyan'); front(9); p.step(3); front(4); walk(1.2);
+const reset = (stage) => {
+  for(const death of [false,true]){
+    if(death){g.playerDied();p.step(2.6);} else g.restartCheckpoint();
+    p.step(0.15);
+    need(!pl.dead && pl.pos.distanceTo(g.checkpoint.pos)<0.4,stage+(death?' death':' restart'));
+  }
+};
+g.emit('casting_live');
+front(5);walk(1.2);
 need(asked.at(-1)?.includes('LEFT ON THE FLOOR') && S.blue.shut, 'robots left: ' + asked.at(-1));
-for (const e of [...g.enemies]) if (!e.wave || e.wave.def.id === 'casting' ) g.removeEnemy(e);
-g.emit('casting_live'); g.emit('casting_clear');
-front(9); p.step(1);
-need(S.blue.shut, 'clear, but nobody at it');
-await shot('blue-shut'); front(7); walk(0.25); await shot('blue-opening'); walk(1.4);
-need(pl.pos.x < blue.x - 0.5, 'walked through blue without a stop, now at x ' + pl.pos.x.toFixed(1));
-for (let i = 0; i < 40; i++) p.step(0.05, { keys: ['KeyW'] });
-p.step(1.5); need(S.blue.shut, 'blue shut behind');
+at(-37.25,2.05,-1.812,-36.17,3.55); walk(0.85);
+need(S.steps.shut && pl.pos.z<0.3,'stair shutter during first fight');
+at(-73.7,16.04,-28.8,-74.56,-28.63);p.step(0.2);
+need(!p.work('freight_open',1.2) && S.blue.shut,'early tap refused');
+reset('fight');
+for (const e of [...g.enemies]) if (!e.wave || e.wave.def.id === 'casting') g.removeEnemy(e);
+g.emit('casting_clear');
+front(4);walk(0.6);p.step(0.8);
+need(g.flags.has('button_crushed') && S.blue.shut && !S.steps.shut,'crushed post');
+reset('post');
+for(const [stage,x,y,z] of [['stairs',-43.42,6.2,5.01],['track',-21.4,18.4,-30],['beam',-46,23.1,-30],['bay',-58,23.1,-27.29],['cab',-72,16,-30]]){
+  at(x,y+0.05,z,-89,-30);p.step(0.12);reset(stage);
+  need(!g.flags.has('freight_open') && S.blue.shut,stage+' stays shut');
+}
+for(const offset of [-0.48,0,0.48]){
+  at(-72,16.05,-30+offset,-69,-30+offset);
+  walk(1.95);
+  need(pl.pos.y>23 && !pl.climb.active,'ladder up '+offset);
+  pl.yaw=Math.PI/2;pl.pitch=-1;walk(2.6);
+  need(pl.pos.y<16.1 && !pl.climb.active,'ladder down '+offset);
+}
+at(-73.7,16.05,-28.8,-74.56,-28.63);p.step(0.2);
+need(p.work('freight_open',1.2),'button opens');
+reset('opening');
+need(pl.pos.y>15.9 && !S.blue.shut,'cab checkpoint');
+front(4);walk(0.52);p.step(0.65);
+need(pl.pos.x < blue.x && !g.flags.has('freight_jammed'),'threshold safe');
+reset('threshold');
+front(4);walk(1.05);
+need(g.flags.has('freight_jammed'),'drop well inside');
+pl.yaw=-Math.PI/2;walk(1.4);
+need(S.blue.shut && pl.pos.x < blue.x-0.4,'cannot go back');
+reset('jam');
+need(pl.pos.x < -95 && S.blue.shut,'repair checkpoint');
 // Straight to the amber door with the whole line still alive.
 g.emit('drop0'); g.emit('drop1'); g.cards.add('amber');
 const bay = new V(-65, -3, -115), way = bay.clone().sub(amber).setY(0).normalize(), from = amber.clone().addScaledVector(way, -8);

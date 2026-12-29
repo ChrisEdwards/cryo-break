@@ -49,7 +49,6 @@ export const pads: [V3, V3][] = [
   [[-72, 0, -48], feet(hall(208, 2.6), 6)],
   [[-28, 0, -38], feet(hall(350, 2.6), 6)],
   [[-67, 0, -20], feet(hall(156, 2.6), 6)],
-  [feet(hall(199, 2.6), 6), [-72, 16, -37]],
 ];
 /** the Tool Crib's issue arch: the quench gun hangs in it, and you can't get to the casting floor without going under */
 export const arch: V3 = [-69, 3.1, 8.45];
@@ -61,8 +60,6 @@ export const firstFreeze: V3[] = [
 ];
 /** coolant, beside the first jump pad */
 export const refill: V3 = [-69.4, 0.8, -19];
-/** from the north-west deck up to the crane cab: shut while the Titan is up */
-export const cabPad = pads[3];
 export const views: [V3, V3][] = [
   [
     [-19, 2, -9.5],
@@ -360,3 +357,30 @@ export const galleryPaths: V3[][] = [
   [eastAisle, ...trench.map(({ left, right, y }): V3 => [(left[0]+right[0])/2, y, (left[1]+right[1])/2]), westAisle],
   [eastAisle, ...span(16,-16,10).map(a => feet(ingot(a,74),2)), westAisle],
 ];
+
+// Polar crane. World positions at the crown of the rail and the two bearing centres.
+export const railHead = (deg: number) => feet(wheel(deg, 32), 18.6);
+export const rail = span(0, 360, 512).map(railHead);
+export const bridge = [rail[256], rail[0]];
+export const pour: V3 = [-58.15, 3.9, -27.6];
+export const mouldTurn = Math.atan2(pour[2] + 30, pour[0] + 52) - Math.PI;
+export const mouldAt = (i: number) => feet(wheel(30 * i + mouldTurn * 180 / Math.PI, 6.6), 2.6);
+
+// Stair recess frame. u runs west along the chord, d points into the hall.
+const [sx,sz] = shell[12], dx = shell[19][0]-sx, dz = shell[19][1]-sz;
+const width = Math.hypot(dx,dz);
+const inset = Math.max(...shell.slice(12,20).map(([x,z]) => ((x-sx)*dz-(z-sz)*dx)/width));
+export const stairYaw = -Math.atan2(dz,dx);
+export const stairPoint = (u:number,y:number,d:number): V3 => [
+  sx+dx/2+(dx*u-dz*(d-inset))/width, y, sz+dz/2+(dz*u+dx*(d-inset))/width,
+];
+export const stairGate = [-8.42,-6.18].map(u => {
+  const [x,,z] = stairPoint(u,2,0.18);
+  return [x,z] as Point;
+});
+export const castPlan = [...shell.slice(0,13), ...[-8.6,8.6].map(u => {
+  const [x,,z] = stairPoint(u,0,-3.98);
+  return [x,z] as Point;
+}), ...shell.slice(19)];
+export const crushed: V3 = [-87.65,0.2,-33.1];
+export const cabSwitch: V3 = [-74.56,16,-28.63];

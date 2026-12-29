@@ -1,15 +1,15 @@
+import { workLamps } from './crane-walk';
 import { arrival } from './quench-arrival';
 import { story } from './story';
 import { T } from '../../tuning';
 import type { Crawler } from '../../game/crawler';
 import { ring } from './pursuit';
-import { CylinderGeometry, Mesh, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { CueId } from '../../audio/score';
 import type { Game } from '../../game/game';
 import type { Enemy } from '../../game/enemies';
 import type { Titan } from '../../game/titan';
-import { blockoutMaterial, checkerUV } from '../shared/blockout';
 import { LoaderDock } from './titan-dock';
 import { Shutter } from './shutter';
 import { fitPipe, readyCrews } from './entry';
@@ -18,6 +18,12 @@ import * as L from './layout';
 
 export const approach = new Vector3(-75.425, -2.37, -63.721);
 const yaw = -2.89;
+// Only a browser reload of this history entry resumes the dev blockout. Restart Level builds a fresh script.
+let resume = typeof window !== 'undefined' && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload'
+  ? history.state?.foundryFreight : undefined;
+function saveFreight(stage?: 'open'|'jammed') {
+  if (typeof window !== 'undefined') history.replaceState({...history.state,foundryFreight:stage},'');
+}
 export class Casting {
   titan?: Titan;
   private feed?: ReturnType<typeof arrival>;
@@ -26,6 +32,17 @@ export class Casting {
   private scenes!: ReturnType<typeof story>;
   onEmit(id: string) {
     if (id === L.FREIGHT.signal && !this.g.flags.has('titan_dead')) return false;
+    if (id === 'freight_open') {
+      if (!this.g.flags.has('casting_clear') || this.g.flags.has('freight_jammed') || this.titan) return false;
+      this.freightCheckpoint(false);
+      saveFreight('open');
+      this.blue.set(false);
+    }
+    if (id === 'freight_jammed') {
+      this.freightCheckpoint(true);
+      saveFreight('jammed');
+      this.blue.jam();
+    }
     this.scenes?.event(id);
     if (id === 'bridge') this.bridge();
     // Whoever you left behind on the line stays behind the door. Nobody is waiting there when the loader comes for you.
@@ -49,8 +66,10 @@ export class Casting {
   private issued!: Shutter;
   private lamps: ReturnType<Game['addLamp']>[] = [];
   private inside = false;
-  /** over the pad up to the crane cab, which the Titan can't reach: no hiding there */
-  private cap?: Mesh;
+  private steps!: Shutter;
+  private workLights: ReturnType<Game['addLamp']>[] = [];
+  private spill?: ReturnType<Game['addLamp']>;
+  private stairLight?: ReturnType<Game['addLamp']>;
   private unlocked = false;
   private inbound = false;
   private readonly supplies: Game['pickups'][number][] = [];
@@ -70,26 +89,30 @@ export class Casting {
   private bayLeaf!: Shutter;
   private dock!: LoaderDock;
   private mouth!: Shutter;
-  private get shutters() { return [this.gate, this.issued, this.dispatch, this.blue, this.amber, this.mouth, this.bayLeaf]; }
+  private get shutters() { return [this.gate, this.issued, this.dispatch, this.steps, this.blue, this.amber, this.mouth, this.bayLeaf]; }
   constructor(private g: Game) {}
   init() {
     const g = this.g;
     this.scenes = story(g);
     this.gate = new Shutter(g, L.gate, 12, 0, 'freight', T.foundry.gateOpen);
     this.dispatch = new Shutter(g, L.exit, 4, -3, 'service');
-    this.blue = new Shutter(g, L.blue, 5, 0, 'blue');
+    this.blue = new Shutter(g, L.blue, 5, 0, 'roller', 1.6);
+    this.steps = new Shutter(g, L.stairGate, 3.4, 2, 'roller');
     this.amber = new Shutter(g, L.bayEntry, 7, -3, 'amber');
     this.dock = g.level.live.map(l => l.object).find((o): o is LoaderDock => o instanceof LoaderDock)!;
     this.bayLeaf = new Shutter(g, L.loader, 10, 0, 'service', 2.4);
     this.bayLeaf.set(false, true);
     this.mouth = new Shutter(g, L.returning, 4, 0, 'service');
     this.issued = new Shutter(g, L.issue, 4, 0, 'service');
-    this.cap = new Mesh(checkerUV(new CylinderGeometry(1.34, 1.34, 0.2, 24)), g.mats[blockoutMaterial('interactive')]);
-    this.cap.position.set(...L.cabPad[0]).y += 0.1;
-    g.scene.add(this.cap);
     this.lock(false);
   }
   start() {
+    this.workLights = workLamps.map(([x,y,z])=>this.g.addLamp({pos:[x,y-0.18,z],color:0xffcf98,intensity:26,dist:7}));
+    this.spill = this.g.addLamp({
+      pos: [-91,3.7,-30], color: 0xfff9ec, intensity: 0, dist: 22,
+      spot: {dir:[1,-0.53,0],angle:0.54,len:20,beam:0},
+    });
+    this.stairLight = this.g.addLamp({pos:L.stairPoint(-7.3,5.4,1),color:0xffac54,intensity:60,dist:8});
     fitPipe(this.g);
     readyCrews(this.g);
     // A lap can pass both reserves. Keep the far deck and booth back while the opening crew fights.
@@ -115,7 +138,25 @@ export class Casting {
     this.guards.set(floor.stages[0], this.crawlers);
     this.guards.set(floor.stages[1], this.crawlers);
     const shortcut = new URLSearchParams(location.search).has('titan');
-    this.feed = arrival(this.g, shortcut);
+    const stage = resume;
+    resume = undefined;
+    this.feed = arrival(this.g, shortcut || !!stage);
+    if (!shortcut && (stage === 'jammed' || stage === 'open')) {
+      const g = this.g, jammed = stage === 'jammed';
+      for (const w of g.waves) if (['channel','gallery','casting'].includes(w.def.id))
+        for (const e of w.stages.flat()) g.removeEnemy(e);
+      for (const e of this.crawlers) g.removeEnemy(e);
+      for (const id of ['casting_clear','freight_open','quench_issued','loader_seen','in_gallery','channel_clear','gallery_clear',...(jammed ? ['freight_jammed'] : [])]) {
+        g.flags.add(id); g.flags.add('ev:'+id);
+      }
+      g.weapons.owned.add('quench');
+      g.weapons.coolant = g.weapons.maxCoolant;
+      this.freightCheckpoint(jammed);
+      g.player.teleport(g.checkpoint.pos,g.checkpoint.yaw);
+      this.blue.set(jammed,true);
+      if (jammed) this.blue.jam();
+      this.steps.set(false,true);
+    } else saveFreight();
     if (shortcut) {
       this.shortcut();
     }
@@ -123,7 +164,9 @@ export class Casting {
   shortcut() {
     this.g.player.teleport(approach, yaw);
     for (const e of [...this.g.enemies]) this.g.removeEnemy(e);
-    this.g.cards.add('cyan'); this.g.cards.add('amber');
+    this.g.flags.add('freight_open'); this.g.flags.add('freight_jammed');
+    this.blue.jam();
+    this.g.cards.add('amber');
     this.g.flags.add('casting_clear'); this.g.flags.add('bay_clear');
     this.mouth.set(false, true); this.dispatch.set(false, true);
     // what you would be carrying by now
@@ -231,27 +274,30 @@ export class Casting {
       }
     }
   }
+  private freightCheckpoint(jammed: boolean) {
+    const { checkpoint } = this.g;
+    if (jammed) checkpoint.pos.set(-97,0.08,-32);
+    else checkpoint.pos.set(-73.3,16.08,-30.2);
+    checkpoint.yaw = jammed ? 0.4 : Math.PI/2;
+  }
   private checkpoint() {
     this.g.checkpoint.pos.copy(approach);
     this.g.checkpoint.yaw = yaw;
   }
   checkpointAllowed() {
-    return !this.titan && !this.inbound;
+    return !this.titan && !this.inbound && (!this.g.flags.has('freight_open') || this.g.flags.has('freight_jammed'));
   }
   private lock(closed: boolean) {
     this.inside = closed;
     this.issued.set(closed);
     this.gates();
-    if (this.cap) this.cap.visible = closed;
-    const [from] = L.cabPad, { level } = this.g;
-    level.lifts = [...level.lifts.filter((l) => l.from !== from), ...(closed ? [] : [{ from, to: L.cabPad[1] }])];
   }
-  /** The two card doors open as you come up to them and shut behind you, like every other card door. The rest follow the story. */
   private gates() {
     const { flags, cards } = this.g, F = T.foundry;
-    const blue = cards.has('cyan') && flags.has('casting_clear') && !this.inside;
-    this.blue.set(!this.unlocked && !(blue && this.blue.near(F.doorNear)));
-    if (!blue && !this.inside && !this.unlocked) this.blue.refuse(() => this.remaining(), cards.has('cyan') ? undefined : 'cyan');
+    const clear = flags.has('casting_clear'), open = flags.has('freight_open'), jammed = flags.has('freight_jammed');
+    this.steps.set(!this.unlocked && (!clear || !!this.titan || this.inbound));
+    this.blue.set(!this.unlocked && (!open || jammed));
+    if (!open && !this.unlocked) this.blue.refuse(() => clear ? 'USE THE CRANE CAB' : this.remaining());
     // From inside the bay it lets go of you at once: nothing follows you in to the satellite.
     this.amber.set(!this.unlocked && !(cards.has('amber') && this.amber.near(this.g.zone?.id === 'last' ? F.doorBehind : F.doorNear)));
     if (!cards.has('amber') && !this.unlocked) this.amber.refuse(() => '', 'amber');
@@ -312,20 +358,36 @@ export class Casting {
   /** On the casting floor, with its fight over, the way on is marked: the repair line, and later the lift. */
   private point() {
     const { g } = this, here = g.zone?.id === 'cast';
-    const mark = !here ? '' : g.flags.has('titan_dead') ? 'FREIGHT LIFT' : g.flags.has('casting_clear') && !this.inbound ? 'REPAIR LINE' : '';
+    const mark = !here ? '' : g.flags.has('titan_dead') ? 'FREIGHT LIFT'
+      : !g.flags.has('casting_clear') || g.flags.has('freight_jammed') ? ''
+      : g.flags.has('freight_open') ? 'FREIGHT DOOR'
+      : g.flags.has('button_crushed') ? (g.player.pos.y > 6 ? 'CRANE CAB' : 'CRANE STAIRS') : 'FREIGHT DOOR';
     if (mark === this.marked) return;
     this.marked = mark;
     if (mark === 'FREIGHT LIFT') g.hud.objective(this.gate.middle.clone().setY(2.5), KEYS.amber.css, mark);
-    else g.hud.objective(mark ? new Vector3(-88, 2, -30) : null, KEYS.cyan.css, mark);
+    else {
+      const target = mark === 'CRANE STAIRS' ? L.stairPoint(-7.3,3.4,0.4)
+        : mark === 'CRANE CAB' ? L.cabSwitch : [-88, 2, -30];
+      g.hud.objective(mark ? new Vector3(...target) : null, KEYS.amber.css, mark);
+    }
   }
   update(dt = 0) {
     const g = this.g,
       p = g.player.pos;
     if (this.unlocked || g.player.dead) return;
+    if (g.flags.has('casting_clear') && !g.flags.has('freight_open') && p.distanceTo(new Vector3(...L.crushed)) < 4.5) g.emit('button_crushed');
+    if (g.flags.has('freight_open') && !g.flags.has('freight_jammed') && g.zone?.id === 'repair' && p.x < -95) g.emit('freight_jammed');
     this.feed?.tick(dt);
     this.scenes.tick(dt, this.titan);
     this.gates();
     for (const door of this.shutters) door.tick(dt);
+    for(const lamp of this.workLights) lamp.on = g.flags.has('casting_clear') && lamp.pos.distanceToSquared(p)<121;
+    if (this.spill) {
+      this.spill.on = this.blue.travel > 0;
+      this.spill.key = this.spill.on;
+      this.spill.def.intensity = 2800*this.blue.travel;
+    }
+    if (this.stairLight) this.stairLight.on = g.flags.has('button_crushed') && !g.flags.has('freight_open');
     this.point();
     if (g.flags.has('titan_dead')) return;
     this.score();
@@ -406,10 +468,10 @@ export class Casting {
       ? 'Board the freight lift and press the green button.'
       : this.titan
         ? 'Destroy the Titan to open the lift.'
-        : !this.g.cards.has('cyan')
-          ? 'Take the blue card from the crane booth in the ingot gallery.'
-          : !this.g.flags.has('casting_clear') ? 'Clear the casting floor to open the blue door.'
-          : !this.g.cards.has('amber') ? 'Find the amber card on the repair line, beyond the blue door.'
+        : !this.g.flags.has('casting_clear') ? 'Clear the casting floor.'
+          : !this.g.flags.has('freight_open') ? this.g.flags.has('button_crushed')
+            ? 'Climb the orange stairs and open the freight door from the crane cab.' : 'Check the freight door.'
+          : !this.g.cards.has('amber') ? 'Find the amber card on the repair line.'
           : !this.g.flags.has('bay_clear') ? 'Go through the amber door at the end of the repair line.'
           : 'Return through the dispatch tunnel.';
   }

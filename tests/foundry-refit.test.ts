@@ -201,7 +201,7 @@ it('puts an aid or ammo stop within two seconds of any point on the fighting rin
     }
 });
 
-it('stages the channel ambush, covers both branches and puts blue within reach on either approach', async () => {
+it('stages the channel ambush, covers both branches and puts cells within reach on either approach', async () => {
   const physics = new Physics();
   await physics.init();
   try {
@@ -232,11 +232,11 @@ it('stages the channel ambush, covers both branches and puts blue within reach o
     const gallery = wave('gallery');
     expect(gallery.some(s => s.pos[1] < 0)).toBe(true);
     expect(gallery.some(s => s.pos[2] > 22)).toBe(true);
-    const cards = b.data.pickups.filter(p => p.kind === 'card_cyan');
-    expect(cards).toHaveLength(1);
+    expect(b.data.pickups.filter(p => p.kind.startsWith('card_')).map(p => p.kind)).toEqual(['card_amber']);
+    const booth = b.data.pickups.find(p => p.kind === 'cells' && p.pos[0] === -68.5)!;
     for (const path of [config.routes.trench, config.routes.racks]) {
       const [x,y,z] = path.at(-1)!;
-      expect(new Vector3(x,y+1,z).distanceTo(new Vector3(...cards[0].pos))).toBeLessThan(1.2);
+      expect(new Vector3(x,y+1,z).distanceTo(new Vector3(...booth.pos))).toBeLessThan(1.2);
     }
   } finally { physics.world.free(); }
 });
@@ -272,7 +272,25 @@ it('keeps supplies finite and sends the loader crews around the ring and off the
     for (const path of [config.routes.low, config.routes.store]) for (const [x, y, z] of path) expect(amber.distanceTo(new Vector3(x, y + 1, z))).toBeGreaterThan(7);
     expect(amber.distanceTo(new Vector3(...L.feet(L.bayEntry[0], -2)))).toBeGreaterThan(25);
     expect(waves.find(w => w.id === 'cache')!.trigger).toBe('cache_open');
-    expect(pickups.filter(p=>p.kind==='overcharge')).toHaveLength(2);
+    expect(pickups.filter(p=>p.kind==='overcharge')).toHaveLength(3);
     expect(pickups.filter(p=>p.kind==='health')).toHaveLength(5);
   } finally { physics.world.free(); }
+});
+
+it('keeps the crane on a level circular rail and the pour centred on a mould', () => {
+  const radius = ([x,,z]: number[]) => Math.hypot(x+52,z+30);
+  expect(L.rail.length).toBeGreaterThan(360);
+  for (const point of L.rail) {
+    expect(radius(point)).toBeCloseTo(32, 10);
+    expect(point[1]).toBe(18.6);
+  }
+  const [west,east] = L.bridge;
+  for (const end of L.bridge) {
+    expect(L.rail).toContainEqual(end);
+    expect(end[2]).toBeCloseTo(-30, 10);
+  }
+  expect((west[0]+east[0])/2).toBe(-52);
+  expect((west[2]+east[2])/2).toBeCloseTo(-30, 10);
+  const [x,,z] = L.mouldAt(6);
+  expect(Math.hypot(x-L.pour[0],z-L.pour[2])).toBeLessThan(0.002);
 });
