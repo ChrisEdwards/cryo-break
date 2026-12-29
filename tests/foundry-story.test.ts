@@ -17,7 +17,7 @@ it('hangs every cue of the satellite scene on a line it really has', () => {
 vi.mock('../src/audio', () => ({ audio: { setVacuum: vi.fn() } }));
 
 it.each(['done', 'skipped'] as const)('waits until nothing is after you in the bay, and resolves amber once on satellite %s', (reason) => {
-  const flags = new Set(['opened']);
+  const flags = new Set<string>();
   const crawler = { dead: false, pos: new Vector3(-66, -3, -112) };
   const guided = vi.fn((_target: unknown, _lines: unknown, _opts: GuideOpts) => ({ state: 'ended' }));
   const checkpoint = { pos: new Vector3(), yaw: 0 };
@@ -44,4 +44,19 @@ it.each(['done', 'skipped'] as const)('waits until nothing is after you in the b
   expect(checkpoint.pos.z).toBe(-112);
   scene.tick(0.1);
   expect(guided).toHaveBeenCalledTimes(2);
+});
+
+it('only points out the control room after channel clearance and before entry', () => {
+  const zone = { id: 'channel' }, say = vi.fn();
+  const scene = story({ zone, say, enemies: [], flags: new Set(), player: { pos: new Vector3() } } as unknown as Game);
+  scene.tick(0.1);
+  expect(say).not.toHaveBeenCalled();
+  scene.event('channel_clear');
+  expect(say).toHaveBeenCalledWith('spark', lines.open[0].text, expect.objectContaining({ group: 'open' }));
+  const { valid } = say.mock.calls[0][2];
+  expect(valid()).toBe(true);
+  zone.id = 'control';
+  expect(valid()).toBe(false);
+  scene.event('channel_clear');
+  expect(say).toHaveBeenCalledTimes(1);
 });

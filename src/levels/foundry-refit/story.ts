@@ -62,6 +62,8 @@ export function story(g: Game) {
       if (hushed) audio.setVacuum(0);
     },
     event(id: string) {
+      if (id === 'channel_clear' && g.zone?.id === 'channel')
+        talk('open', lines.open, () => g.zone?.id === 'channel');
       if (id === 'pipe_seen')
         talk('pipe', lines.pipe, () => !g.flags.has('pipe_burst') && !g.flags.has('channel_clear'));
       if (id === 'in_gallery') talk('blue', lines.blue, () => !g.cards.has('cyan'));
@@ -80,10 +82,6 @@ export function story(g: Game) {
       const p = g.player.pos,
         zone = g.zone?.id;
       const idle = !guide || guide.state === 'ended';
-      if (!g.flags.has('opened')) {
-        g.flags.add('opened');
-        talk('open', lines.open);
-      }
       if (zone === 'control' && (p.x < -6 || p.z > 0) && idle && !g.flags.has('loader_seen')) {
         guide = g.guided([-36, 4, -59], [{ ...lines.window[0], onStart: loader.begin }, { ...lines.window[1], after: T.foundry.gateLine }], {
           camera: loader.shot,

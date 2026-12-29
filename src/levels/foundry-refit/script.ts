@@ -114,7 +114,7 @@ export class Casting {
     this.g.player.teleport(approach, yaw);
     for (const e of [...this.g.enemies]) this.g.removeEnemy(e);
     this.g.cards.add('cyan'); this.g.cards.add('amber');
-    this.g.flags.add('casting_clear'); this.g.flags.add('bay_clear'); this.g.flags.add('opened');
+    this.g.flags.add('casting_clear'); this.g.flags.add('bay_clear');
     this.mouth.set(false, true); this.dispatch.set(false, true);
     // what you would be carrying by now
     this.g.weapons.owned.add('quench');

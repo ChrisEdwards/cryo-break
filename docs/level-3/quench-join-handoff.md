@@ -53,3 +53,5 @@ Why the water wasn't frozen: `README.md`, *The quench channel*. Chris agreed on 
 - Step 4 / round 3 — Types and QC pictures passed. Moved first load one rib past glare after review. Next work — Step 5 opening and reshoot, then 6–8.
 
 - Step 5 / round 4 — Types, full climb, held skip, restart and both six-pass walks passed. Grate shut at 3 s. Next work — Step 6 fix dialogue, then 7–8.
+
+- Step 6 / round 5 — 4 story tests passed after completing fixture, arrival film shows only underwater line. Next work — Step 7 docs and costs, step 8 rebase and check.
