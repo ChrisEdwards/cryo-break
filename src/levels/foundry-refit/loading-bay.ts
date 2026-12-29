@@ -387,9 +387,9 @@ function overhead(p: Part) {
 /** Slotted drains across the road, before the plate and after it. */
 function drains(p: Part) {
   for (const z of [-5.35, 5.35]) {
-    p.add('black', box(9.2, 0.012, 0.3, 0).translate(0, 0.002, z));
+    p.add('black', box(9.2, 0.04, 0.3, 0).translate(0, -0.012, z));
     for (const dz of [-0.17, 0.17]) p.add('railSteel', box(9.3, 0.026, 0.045, 0.006).translate(0, 0.004, z + dz));
-    for (let k = -57; k <= 57; k++) p.add('steel', box(0.045, 0.02, 0.29, 0).translate(k * 0.08, 0.005, z), { shade: 0.7 });
+    for (let k = -57; k <= 57; k++) p.add('steel', box(0.045, 0.02, 0.29, 0).translate(k * 0.08, 0.005, z), { shade: 0.72 });
   }
 }
 

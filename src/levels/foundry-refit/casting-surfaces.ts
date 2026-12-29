@@ -49,7 +49,7 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
     });
     if (!skirt.empty) p.add('steel', skirt.build(), { slide: true });
     if (!soffit.empty) p.add('aluminium', soffit.build(), { slide: true });
-    b.geo('casting-deck', quads([...top, ...ramps, ...edges]));
+    b.geo('casting-deck', quads([...top, ...ramps, ...edges]), { floor: true });
     for (const [a, c, d, e] of ramps) {
       const across = Math.hypot(a[0] - e[0], a[2] - e[2]);
       if (across < 1) continue;
@@ -101,7 +101,7 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
         dz = path[i][2] - z,
         len = Math.hypot(dx, dz);
       const part = new Part();
-      part.add('foundryOrange', box(len, 0.023, 0.094, 0).translate(len / 2 - 0.1, 0.131, 0), { wear: 0.9 });
+      part.add('foundryOrange', box(len, 0.023, 0.116, 0).translate(len / 2 - 0.1, 0.131, 0), { wear: 0.9 });
       part.add('hullBlack', box(len, 0.12, 0.09, 0).translate(len / 2 - 0.1, 0.07, 0));
       part.add('hullBlack', box(len, 0.35, 0.2).translate(len / 2 - 0.1, -0.18, 0));
       if (y === 6) {

@@ -76,11 +76,9 @@ describe('coplanar resolution (unit)', () => {
   });
 });
 
-/** What a level had when it was first looked at: square metres in all, and the largest patch. Lower it as they are mended (docs/level-3/blockout.md). A new level starts clean. */
-const KNOWN: Record<string, [all: number, patch: number]> = { 'foundry-refit': [18.7, 5.53] };
 const still = new THREE.MeshBasicMaterial();
 for (const def of EVERY_LEVEL) describe(`Level ${def.number} (${def.id}): no z-fighting`, () => {
-  const [all, patch] = KNOWN[def.id] ?? [0.1, 0.05], hidden = new Set<number>();
+  const all = 0.1, patch = 0.05, hidden = new Set<number>();
   let visible: ZFight[] = [], moved = 0, lost = 0, hung: string[] = [];
   beforeAll(async () => {
     const physics = new Physics(); await physics.init();

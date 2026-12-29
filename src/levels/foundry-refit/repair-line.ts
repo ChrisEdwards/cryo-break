@@ -31,7 +31,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     wet: { film: 0.75, rough: 0.24 },
   });
   for (const s of surfaces) {
-    b.geo(floor, quads([...s.top, ...s.ramps]));
+    b.geo(floor, quads([...s.top, ...s.ramps]), { floor: true });
     // Keep the collision strip's end caps and outside, replacing only the exposed fascia.
     const sides =
       s === surfaces[1]
@@ -78,11 +78,11 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     const q = new Part();
     for (const y of [-2.12, 1.48]) {
       q.add('steel', box(w + 0.04, 0.26, 0.56, 0.026).translate(w / 2, y, 0));
-      q.add('railSteel', box(w + 0.03, 0.046, 0.61).translate(w / 2, y + 0.079, 0));
+      q.add('railSteel', box(w + 0.03, 0.046, 0.64).translate(w / 2, y + 0.079, 0));
       q.add('rubber', box(w + 0.01, 0.11, 0.14).translate(w / 2, y - Math.sign(y) * 0.16, 0));
     }
     q.add('hullBlack', box(0.16, 3.55, 0.22).translate(0, -0.32, 0));
-    q.add('railSteel', box(0.035, 3.5, 0.24).translate(0, -0.32, 0));
+    q.add('railSteel', box(0.035, 3.5, 0.27).translate(0, -0.32, 0));
     b.geo(
       glass,
       new PlaneGeometry(w, 3.4)
@@ -122,7 +122,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     const beam = new Part();
     beam.add('steel', box(r, 0.16, 0.19).translate(-r / 2, 1.5, 0));
     beam.add('railSteel', box(r, 0.052, 0.27).translate(-r / 2, 1.4, 0));
-    beam.add('hullBlack', box(0.18, 3.65, 0.19).translate(-r, -0.36, 0));
+    beam.add('hullBlack', box(0.18, 3.65, 0.23).translate(-r, -0.36, 0));
     beam.add('steel', box(r, 0.12, 0.19).translate(-r / 2, -2.18, 0));
     if (i === L.slot.length - 3) {
       beam.add('hullBlack', box(1.12, 0.15, 0.39).translate(-1.35, 1.34, 0));

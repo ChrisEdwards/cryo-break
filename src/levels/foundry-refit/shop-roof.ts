@@ -56,11 +56,11 @@ export function shopRoof(b: LevelBuilder, id: string, outline: Outline, y: numbe
         const a = (j + 0.5) * span;
         q.add(
           'hullBlack',
-          box(Math.hypot(span, 1.14), 0.26, 0.22, 0.014)
+          box(Math.hypot(span, 1.14), 0.26, 0.17, 0.014)
             .rotateZ((j % 2 ? 1 : -1) * Math.atan2(1.14, span))
             .translate(a, -1.05, 0),
         );
-        q.add('charcoal', box(0.57, 0.41, 0.21, 0.023).translate(j * span, -1.63, 0));
+        q.add('charcoal', box(0.57, 0.41, 0.27, 0.023).translate(j * span, -1.63, 0));
       }
     }
     for (let s = 1; s < w - 0.5; s += 2) q.add('steel', box(0.085, depth - 0.06, 0.32, 0).translate(s, -depth / 2, 0));

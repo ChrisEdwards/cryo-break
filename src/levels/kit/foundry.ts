@@ -38,7 +38,8 @@ export function hullFrame(h: number, radius = 1.5, reach = radius, section = 1, 
   for (const d of [0, 0.45]) add('hullBlack', rib(path(0).reverse(), [
     [-0.15, d], [0.15, d], [0.15, d + 0.04], [0.14, d + 0.05], [-0.14, d + 0.05], [-0.15, d + 0.04],
   ]));
-  add('railSteel', box(0.44, 0.09, 0.59, 0.014).translate(0, 0.045, 0.25));
+  // The shoe is let into the floor, so its underside never lies in the plane of the web's.
+  add('railSteel', box(0.44, 0.12, 0.59, 0.014).translate(0, 0.03, 0.25));
   for (const y of [0.21, spring - 0.12]) {
     const bolt = y*section > 10 ? stud : hexBolt;
     add('railSteel', box(0.33, 0.23, 0.04, 0.008).translate(0, y, 0.516));

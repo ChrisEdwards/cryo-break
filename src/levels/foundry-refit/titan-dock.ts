@@ -46,7 +46,7 @@ function tower(s: number) {
     for (let k = -2; k <= 2; k++) arm.add('black', box(0.02, 0.05, 0.5).rotateY(s * a).translate(s * (x - 0.21), k * 0.2, z));
   }
   arm.add('yellow', box(0.32, 1.0, 0.2, 0.04).rotateY(-s * 0.75).translate(-s * 0.4, 0, 2.46));
-  for (let k = -2; k <= 2; k++) arm.add('black', box(0.335, 0.09, 0.21, 0.01).rotateY(-s * 0.75).translate(-s * 0.4, k * 0.2, 2.465));
+  for (let k = -2; k <= 2; k++) arm.add('black', box(0.35, 0.09, 0.23, 0.01).rotateY(-s * 0.75).translate(-s * 0.4, k * 0.2, 2.46));
   p.merge(arm, 0, DOCK.clamp, 0.72, s * DOCK.open);
   const from: V3 = [s * 0.55, DOCK.clamp - 0.9, 0.1], to: V3 = [s * 1.05, DOCK.clamp - 0.35, 1.3];
   p.add('hullBlack', tube([from, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2, (from[2] + to[2]) / 2]], 0.15, 14));

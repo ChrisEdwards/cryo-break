@@ -61,7 +61,7 @@ export function quenchChannel(b: LevelBuilder) {
     if (z - last > 3.65 && i < channel.length - 1) {
       last = z;
       for (const s of [-1, 1]) {
-        shell.add('hullBlack', box(0.21, tall - 1.06, 0.29, 0).translate(centre(r) - s * (width(r) / 2 - 0.12), y + (tall - 1.06) / 2, z), { shade: 0.62 });
+        shell.add('hullBlack', box(0.21, tall - 0.96, 0.29, 0).translate(centre(r) - s * (width(r) / 2 - 0.12), y + (tall - 1.16) / 2, z), { shade: 0.62 });
         shell.merge(hullFrame(tall, Math.min(1.35, width(r) * 0.32), width(r) / 2, 0.76, true), centre(r) - (s * width(r)) / 2, y, z, (s * PI) / 2);
       }
       shell.add('steel', box(0.19, 1.23, 0.24).translate(railX(r), high + 7.35, z));
@@ -124,14 +124,15 @@ export function quenchChannel(b: LevelBuilder) {
         );
     }
   }
-  // Service joints and recessed drains at both changes of grade.
+  // Service joints and recessed drains at both changes of grade. Every strip is let into the deck to a depth of its own:
+  // a shell's paint moves as one, so two undersides in a plane would shift every joint in the channel.
   for (const i of [4, 6, 12, 18, 24, 30, 36]) {
     const r = channel[i],
       z = r.left[1],
       w = width(r);
-    shell.add('rubber', box(w, 0.022, 0.16, 0).translate(centre(r), r.y, z));
-    for (const s of [-1, 1]) shell.add('railSteel', box(w, 0.028, 0.032, 0).translate(centre(r), r.y, z + s * 0.086));
-    for (let x = r.left[0] + 0.08; x < r.right[0]; x += 0.115) shell.add('steel', box(0.031, 0.023, 0.137, 0).translate(x, r.y + 0.006, z));
+    shell.add('rubber', box(w, 0.06, 0.16, 0).translate(centre(r), r.y - 0.02, z));
+    for (const s of [-1, 1]) shell.add('railSteel', box(w - 0.03, 0.092, 0.032, 0).translate(centre(r), r.y - 0.024, z + s * 0.086));
+    for (let x = r.left[0] + 0.08; x < r.right[0]; x += 0.115) shell.add('steel', box(0.031, 0.052, 0.137, 0).translate(x, r.y - 0.01, z));
   }
   for (let i = 0; i < channel.length - 1; i++) {
     const a = channel[i],
@@ -139,16 +140,16 @@ export function quenchChannel(b: LevelBuilder) {
     if (r.y !== a.y) continue;
     for (let x = Math.ceil(Math.max(a.left[0], r.left[0]) / 2) * 2; x < Math.min(a.right[0], r.right[0]); x += 2) {
       if (i < MOUTH_SPANS && Math.abs(x - MOUTH.x) < 1.9) continue;
-      shell.add('rubber', box(0.024, 0.012, r.left[1] - a.left[1], 0).translate(x, a.y, (r.left[1] + a.left[1]) / 2));
-      for (const s of [-1, 1]) shell.add('railSteel', box(0.054, 0.016, 0.054, 0.006).translate(x + 0.063 * s, a.y + 0.004, a.left[1] + 0.2));
+      shell.add('rubber', box(0.024, 0.035, r.left[1] - a.left[1], 0).translate(x, a.y - 0.0115, (r.left[1] + a.left[1]) / 2));
+      for (const s of [-1, 1]) shell.add('railSteel', box(0.054, 0.03, 0.054, 0.006).translate(x + 0.063 * s, a.y - 0.002, a.left[1] + 0.2));
     }
   }
   for (const s of [-1, 1]) {
-    shell.add('steel', box(0.15, 3.64, 0.16).translate(1 + s * 1.95, 3.82, -9.7));
+    shell.add('steel', box(0.15, 3.7, 0.16).translate(1 + s * 1.95, 3.79, -9.7));
     shell.add('hullBlack', box(0.22, 3.69, 0.23).translate(1 + s * 2.08, 3.84, -9.76));
   }
   shell.add('steel', box(4.09, 0.18, 0.17).translate(1, 5.72, -9.76));
-  b.geo(floor, quads(top));
+  b.geo(floor, quads(top), { floor: true });
   deck(b, floor, mouthFloor, MOUTH.y, 0.04, [mouthHole(1.74)]);
   for (const [i, h] of [
     [0, 8 - MOUTH.y],

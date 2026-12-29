@@ -206,11 +206,14 @@ export class LevelBuilder {
   }
 
   /** Arbitrary world-placed geometry with no collider. Use nativeUV for pieces already mapped to an atlas. `ownRoom`: seen
-   * from its own room only, however near a door it is, so it needn't be drawn apart for the room beyond. */
-  geo(mat: MatName | string, g: THREE.BufferGeometry, options?: { batch?: string; castShadow?: boolean; nativeUV?: boolean; ownRoom?: boolean }) {
+   * from its own room only, however near a door it is, so it needn't be drawn apart for the room beyond.
+   * `floor`: what you walk on. Where something lies in its plane, that moves and not the floor: a deck that yielded to a
+   * sliver at its edge rose 12 mm whole, level with the joints laid across it. */
+  geo(mat: MatName | string, g: THREE.BufferGeometry, options?: { batch?: string; castShadow?: boolean; nativeUV?: boolean; ownRoom?: boolean; floor?: boolean }) {
     const n = norm(g, 1);
     if (!options?.nativeUV) eachTier(n, (t) => this.worldUV(t));
-    this.push(mat, n);
+    const outer = this.structuralNow; if (options?.floor) this.structuralNow = new THREE.Vector3(0, 1, 0);
+    this.push(mat, n); this.structuralNow = outer;
     if (options?.batch || options?.castShadow !== undefined) this.geometryBatches.set(n, options);
   }
   /** world-placed geometry with a collider: 'mesh' = exact triangle mesh, 'hull' = convex hull */

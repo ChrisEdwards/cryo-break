@@ -54,7 +54,7 @@ export function foundryDoorFrame(w: number, h: number, kind: FoundryDoor) {
     p.merge(q,0,0,0,yaw);
   }
   p.add('steel',box(w+0.1,0.07,1.06,0.006).translate(0,-0.031,0));
-  for (const z of [-0.14,0.14]) p.add('rubber',box(w,0.012,0.028,0.003).translate(0,0.006,z));
+  for (const z of [-0.14,0.14]) p.add('rubber',box(w,0.034,0.028,0.003).translate(0,-0.001,z));
   return p;
 }
 

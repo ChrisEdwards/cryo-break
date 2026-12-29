@@ -203,6 +203,6 @@ export function dispatchTunnel(b: LevelBuilder) {
   b.lamp(point(mouth, 0.5, 3.18), 0xe3eaff, 1100, 20, { spot: { dir: [0.27, -0.12, 0.96], angle: 0.52, len: 18, beam: 0 } });
 
   loadingBay(b);
-  b.geo(floor, quads(top));
+  b.geo(floor, quads(top), { floor: true });
   p.place(b, [0, 0, 0], 0, { shadow: false });
 }

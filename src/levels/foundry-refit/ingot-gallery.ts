@@ -77,7 +77,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
     },
   });
   deck(b, floor, gallery, 2, 5.25, [plan(trench)]);
-  b.geo(floor, quads([...surface.top, ...surface.ramps]));
+  b.geo(floor, quads([...surface.top, ...surface.ramps]), { floor: true });
   const p = new Part(),
     bars = stock();
   for (let a = -19; a <= 19; a += 4) {

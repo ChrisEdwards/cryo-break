@@ -65,7 +65,7 @@ export function coldMain(b: LevelBuilder) {
       );
       p.add(
         'cutSteel',
-        rod(0.044, 0.048, 6)
+        rod(0.044, 0.06, 6)
           .rotateZ(along(PI / 2))
           .translate(s * 0.34, y * 1.08, z * 1.08),
       );

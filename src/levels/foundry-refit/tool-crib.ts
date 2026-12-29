@@ -46,7 +46,7 @@ export function toolCrib(b: LevelBuilder, gaps: Opening[], surface: ReturnType<t
   const floor = steelDeck(b, { name: 'tool-floor', outline: crib, levels: [0, 2] });
   deck(b, floor, cribDeck, 2, 2.3);
   deck(b, floor, cribFloor, 0, 0.3);
-  b.geo(floor, quads([...surface.top, ...surface.ramps, ...surface.sides]));
+  b.geo(floor, quads([...surface.top, ...surface.ramps, ...surface.sides]), { floor: true });
   terraceSteel(b, floor);
   rampSteel(b);
   cribVault(b);
@@ -72,7 +72,7 @@ function niches(b: LevelBuilder) {
   terraces.forEach((t, side) => t.flights.forEach(({ from, to, high, low }, k) => {
     if (side === 0 && k === 0) return; // the rim's curve comes in here
     const yaw = Math.atan2(t.out[0], t.out[1]), w = TERRACE.flight + 0.02, p = new Part(), h = high + TOP - low, z = 0.13;
-    p.add('black', box(w, h, 0.05, 0).translate(0, h / 2, 0.025));
+    p.add('black', box(w, h, 0.03, 0).translate(0, h / 2, 0.015));
     p.add('hullBlack', box(w - 0.07, h - 0.1, 0.03, 0.006).translate(0, h / 2, 0.075), { shade: 0.85 + 0.2 * hash(side, k), slide: true, wear: 0.5 });
     for (const e of [-1, 1]) p.add('steelDark', box(0.045, h, 0.12, 0.006).translate(e * (w / 2 - 0.022), h / 2, 0.08), { wear: 0.8 });
     for (const y of [0.03, h - 0.03]) p.add('steelDark', box(w - 0.09, 0.06, 0.11, 0.006).translate(0, y, 0.078), { wear: 0.8 });

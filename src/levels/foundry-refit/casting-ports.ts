@@ -72,7 +72,7 @@ export function castingPorts(b: LevelBuilder) {
 export function loaderBay(b: LevelBuilder) {
   const plan = L.bay.map(([x, z]): V2 => [x, -z]);
   const deck = steelDeck(b, { name: 'loader-deck', outline: L.bay, levels: [0], traffic: [{ path: [[-57, -76], [-57, -62]], width: 5, weight: 1 }] });
-  b.geo(deck, quads([[L.bay[0], L.bay[3], L.bay[2], L.bay[1]].map((c) => L.feet(c)) as Quad]));
+  b.geo(deck, quads([[L.bay[0], L.bay[3], L.bay[2], L.bay[1]].map((c) => L.feet(c)) as Quad]), { floor: true });
   put(b, 'hullBlack', plate(plan, 0.24, { c: 0 }).rotateX(-Math.PI / 2).translate(0, -0.03, 0));
   put(
     b,

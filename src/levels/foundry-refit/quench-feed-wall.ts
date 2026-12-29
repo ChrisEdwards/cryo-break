@@ -8,7 +8,7 @@ import { MOUTH, WATERLINE } from './layout';
 /** The drain runs behind the bolted kerb. Only the mouth of each slot is open. */
 export function feedKerb(p: Part, x: number, bay: number) {
   const y = MOUTH.y, z = -73.79;
-  p.add('hullBlack', box(2.18, 0.74, 0.16).translate(x, y + 0.36, z - 0.12));
+  p.add('hullBlack', box(2.18, 0.78, 0.16).translate(x, y + 0.34, z - 0.12));
   for (const side of [-1, 1]) {
     const u = x + side * 0.52;
     p.add('castDark', box(1.022, 0.65, 0.17, 0.044).translate(u, y + 0.351, z), { wear: 0.76, slide: true, shade: 0.74 + hash(u) * 0.34 });
