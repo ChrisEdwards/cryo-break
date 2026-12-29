@@ -222,8 +222,8 @@ export function quenchChannel(b: LevelBuilder) {
   rail.place(b, [0, 0, 0]);
   coldMain(b);
   fallenLid(b);
-  for (const i of [5, 18, 24, 29, 32, 35]) {
+  for (const i of [6, 18, 24, 29, 32, 35]) {
     const r = channel[i];
-    carrier(b, [railX(r) + (i === 5 ? 0.135 : 0), datum(r) + 6.32, r.left[1] + (i === 5 ? 0.84 : 0)], i === 5, hash(i));
+    carrier(b, [railX(r) + (i === 6 ? 0.035 : 0), datum(r) + 6.32, r.left[1] + (i === 6 ? 0.5 : 0)], i === 6, hash(i));
   }
 }

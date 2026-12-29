@@ -96,13 +96,9 @@ export function coldMain(b: LevelBuilder) {
 }
 
 // A pair of chains, each link in the plane perpendicular to its neighbour.
-function sling(p: Part, end: Vector3, detail: boolean) {
-  const start = new Vector3(0.11 * Math.sign(end.x), -0.27, 0);
+function sling(p: Part, end: Vector3) {
+  const start = new Vector3(0.18 * Math.sign(end.x), -0.48, 0);
   const n = Math.ceil(start.distanceTo(end) / 0.18);
-  if (!detail) {
-    p.add('railSteel', tube([start.toArray(), end.toArray()], 0.037, 7));
-    return;
-  }
   const axis = end.clone().sub(start).normalize(),
     u = new Vector3(0, 0, 1).cross(axis).normalize(),
     v = axis.clone().cross(u);
@@ -169,7 +165,17 @@ export function carrier(b: LevelBuilder, at: V3, tipped: boolean, seed: number) 
           .rotateY(a / 2),
       );
   }
-  const lift = tipped ? -3.79 : -2.17 - seed * 0.32,
+  // Twin pocket wheels under the trolley. The brake on one side of the first load has slipped.
+  p.add('hullBlack', box(0.56, 0.22, 0.36, 0.04).translate(0, -0.33, 0));
+  for (const s of [-1, 1]) {
+    const x = s * 0.18;
+    p.add('foundryOrange', rod(0.165, 0.43, 16).rotateX(PI / 2).translate(x, -0.39, 0), { wear: 0.8 });
+    for (const end of [-1, 1]) {
+      p.add('railSteel', rod(0.12, 0.032, 16).rotateX(PI / 2).translate(x, -0.39, end * 0.226));
+      p.add('cutSteel', rod(0.061, 0.05, 6).rotateX(PI / 2).translate(x, -0.39, end * 0.25));
+    }
+  }
+  const lift = tipped ? -3.1 : -1.9 - seed * 0.12,
     angle = tipped ? -0.78 : 0,
     roll = tipped ? 0.51 : 0;
   for (const s of [-1, 1])
@@ -179,7 +185,6 @@ export function carrier(b: LevelBuilder, at: V3, tipped: boolean, seed: number) 
         .applyAxisAngle(new Vector3(0, 0, 1), roll)
         .applyAxisAngle(new Vector3(1, 0, 0), angle)
         .add(new Vector3(0, lift, 0)),
-      tipped,
     );
   if (tipped) {
     for (let i = 0; i < 3; i++) {

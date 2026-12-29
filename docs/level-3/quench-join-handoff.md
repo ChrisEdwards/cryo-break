@@ -49,3 +49,5 @@ Why the water wasn't frozen: `README.md`, *The quench channel*. Chris agreed on 
 - Step 2 / round 1 — Raw disc failed at boot, fixed. Types, 7 Foundry tests, six passes and last climb passed. Next work — Steps 3–8.
 
 - Step 3 / round 2 — Types, stuck 3/3 and QC comparisons passed, QC2 median 43 to 57 vs 61. Next work — Steps 4–8.
+
+- Step 4 / round 3 — Types and QC pictures passed. Moved first load one rib past glare after review. Next work — Step 5 opening and reshoot, then 6–8.

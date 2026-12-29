@@ -33,15 +33,16 @@ export function fallenLid(b: LevelBuilder) {
           fringe(frost, u, v, { max: 0.48, seed: seed + j, density: 12 });
       }
       rime(frost, feet(a[side], y + 0.06), feet(c[side], y + 0.06), { r: 0.15, seed, needles: 2 });
-      if (a.y !== c.y || hash(seed, 27) < 0.42 || i === 1) continue;
+      if (a.y !== c.y || (i > 5 && hash(seed, 27) < 0.42) || i === 1) continue;
       const width = Math.min(1.95, (a.right[0] - a.left[0]) * 0.18);
       const { slabs } = crackBox(0, 0, width, dz, [1, 2], seed + 300);
       for (const [k, slab] of slabs.entries()) {
         const g = iceSlab(slab, 0, 0.16, 0.29, seed + k);
         // Tall edge leans into the wall. Sink the lowest corner into the deck.
-        g.rotateZ(-sign * (0.12 + hash(seed, k) ** 2 * 0.95));
+        const tilt = 0.12 + hash(seed, k) ** 2 * 0.77;
+        g.rotateZ(-sign * tilt);
         g.computeBoundingBox();
-        g.translate(x + dx / 2 + (sign < 0 ? -width : 0), a.y - g.boundingBox!.min.y - 0.055, z);
+        g.translate(x + dx * slab.centre[1] / dz + (sign < 0 ? -width * Math.cos(tilt) : 0), a.y - g.boundingBox!.min.y - 0.055, z);
         pieces.push(g);
       }
     }
