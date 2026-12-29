@@ -34,10 +34,10 @@
 
 ## 3. Ingot gallery
 
-**As you come in,** with the crane booth lit in plain sight. Skipped if you already have the card.
-- SPARK: *"Blue card, in the crane booth. That opens the repair line."*
+**As you come in.** He doesn't know about the crane yet (Chris).
+- SPARK: *"Casting floor's through here. The lift's on the far side."*
 
-**Out of nowhere, in the first few seconds of real quiet after the gallery's fight:** no robot after you, nobody talking. Usually on the walk to the crane booth. Said offhand, as if answering someone (Chris: away from the action, "so it seems random").
+**Out of nowhere, in the first few seconds of real quiet after the gallery's fight:** no robot after you, nobody talking. Usually on the walk to the booth at the far end. Said offhand, as if answering someone (Chris: away from the action, "so it seems random").
 - SPARK: *"You're absolutely right."*
 - Player: *"I didn't say anything."*
 - SPARK: *"Sorry… old habit."*
@@ -50,9 +50,13 @@
 
 ## 5. Casting floor, and 6. Repair line
 
-**When the last robot on the casting floor falls.** The blue door stays shut until then, and opens to the card as you walk up.
-- SPARK, with the blue card: *"That's all of them. The blue door goes to the repair line. Our amber card should be in there."*
-- SPARK, without it: *"That's all of them. We still need the blue card. It's back in the crane booth."*
+**Not built until [the crane walk](crane-walk.md) is; the game still has the blue card and its old lines.**
+
+**When the last robot on the casting floor falls.** The marker goes to the freight door.
+- SPARK: *"That's all of them. The repair line's through that big door. Our amber card should be in there."*
+
+**As you reach the door** and its button lies crushed in a footprint. The marker moves to the orange stairs. Skipped once the cab's button is pressed.
+- SPARK: *"Something big stepped on the button. There's another one up in the crane cab."*
 
 The amber card is in the pattern loft, off the repair line's high lane. Taking it drops one more crew.
 

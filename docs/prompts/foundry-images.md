@@ -27,7 +27,7 @@ node scripts/image-prompt.mjs foundry --all playtest-out/l3-prompts   # one file
 - **Moulds:** soot-black graphite, two bolted halves, bright steel locating pins.
 - **Work lamps:** square white floodlights with a wire guard on a yoke bracket, always visible, always from the side.
 - **Rails:** pale galvanised tube, dark rubber top grip, orange kick strip.
-- **Amber** is a small caged lamp on the way on, or the amber door. **Blue** is the repair line's door and card. **Cyan** is coolant. Nothing else uses them.
+- **Amber** is a small caged lamp on the way on, or the amber door. **Blue** is the repair line's door and card, until [the crane walk](../level-3/crane-walk.md) replaces both with a bare steel door. **Cyan** is coolant. Nothing else uses them.
 
 **Make it again if you see:** glowing or molten metal, fire, embers, brick, concrete, stone, a peaked factory roof, daylight, a window onto space or Earth, a teal-and-orange film look, warm fog, rows of identical cone lamps, rust everywhere, a wrecked or abandoned ruin, people, robots, guns, an eyeball or camera-like lens on the satellite, leftover checkerboard, or a moved floor, ramp, door or window.
 
@@ -652,3 +652,43 @@ Show a flush weighbridge loaded with a strapped steel part on one side and large
 #### TN2-v2
 
 Uphill exit ramp looking into hall. Keep ramp clear. Collapsed overhead duct torn open leaking frost, rime and icicles on left pipes. Park compact worn electric tug and coupled low trailers carrying cradles just beyond crest to side, light from ahead. Route signs on right DISPATCH, WEATHER, SURVEY, RELAY with arrows.
+
+## The crane walk
+
+Six views for [the crane walk](../level-3/crane-walk.md). Plates: `npm run -s playtest -- foundry-refit --run scripts/playtests/crane-plates.js --size 1600x900 --out playtest-out/plates-crane`. Attach the plate, `CF1.jpeg` and `CF4.jpeg`. These plates show the hall before the work, so each prompt says what to add.
+
+### CW1. The stair head
+
+```text
+Standing 18 metres above the deck of a vast oval casting hall, on a small open steel platform at the top of a stair, the whole room suddenly in view below. Overrule the plate: add the platform's edge and a dark tube handrail close by along the bottom of the picture, and a heavy round crane rail on deep steel brackets sweeping away along the wall on both sides, with a railed grating walkway beside it. At the crane's far end add a very big burnt-orange end truck on huge flanged steel wheels standing on that rail. In the middle, small and brilliant, the frozen silver pour hangs between the tipped orange ladle and the wheel of black moulds, the brightest thing in the room. Hard white pools of light on the dark deck with real darkness between them. On the deck worn traffic lanes, faint painted rings round the wheel, and one line of huge dented footprints crossing the floor to a plain bare steel roller door on the far left wall, which replaces the plate's blue door. A thin cold haze lies low over the deck and fine dust hangs in the lamp beams, so the far wall is paler and softer than the near one. No hanging cable glows. Overrule: the flat ceiling becomes the ribbed vault of the master, its frames and ducts close overhead. Feeling: height, cold, silence, awe.
+```
+
+### CW2. Round the track
+
+```text
+Running along a railed grating walkway 18 metres up the wall of a vast oval casting hall. Overrule the plate: the walkway curves away ahead from the bottom of the picture, and beside it the crane's round track: a massive forged rail with a polished top, bolted clips, a copper power rail in a guard, deep brackets on the hull frames. It leads the eye to the end of the orange bridge crane, which rests on a very big orange end truck with huge flanged wheels, motor, gearbox, brake drum and spring buffers, thick with old grease. On the wall within reach: bolted plates, cable trays, a stencilled bay number, a caged amber lamp. Far below on the left the wheel, the ladle and the bright frozen pour, and pools of white light on a dark worn deck. Remove the glowing vertical cable. Thin cold haze below, clear air at eye level.
+```
+
+### CW3. Out along the crane
+
+```text
+Standing on top of an orange bridge crane 23 metres above a dark hall, looking dead straight along it, one-point perspective. Overrule the plate: between the two riveted box girders is an open steel grating walkway with handrails, and through its bars you see the lit deck and the wheel far below. Past the middle a big winch drum wound with greased cable sits between orange gearboxes, and the walkway goes round it on the left on a bay that hangs out over the drop. At the far end, small and warm, the crane's cab glows amber through clean windows, the only warm light in the picture. Black drop on both sides. Overhead and close, the ribbed vault of the master with frames, bolts, ducts and frost along the edges. No lamp rod passes through the walkway. White work lamps stand along the rail, the nearest lit, the far ones dark. Chipped paint over dark primer on every edge, never wood.
+```
+
+### CW4. Over the ladle
+
+```text
+Leaning over a rail on a crane 23 metres up, looking steeply down. Overrule the plate: under you a giant tipped ladle, burnt orange outside, its thick soot-black ceramic lining broken at the lip, full of metal that froze as it was pouring: a dull silver surface, wrinkled like cooled skin, cracked, with frost feathers growing in from the rim. Over the lip it falls nine metres in one solid silver rope of folds and drips to the black mould below, lit by one hard white lamp so that every fold has a bright edge. Under it the wheel of twelve black moulds, and far below the dark deck with pools of light and a faint line of huge dented footprints. Beside you a handrail with worn paint, a grating edge, a taut steel cable furred with frost. Nothing glows, nothing is liquid. Feeling: vertigo.
+```
+
+### CW5. The door opens
+
+```text
+Inside a crane driver's cab hung 16 metres up in a dark hall, looking down through clean glass that runs to the floor. Overrule the plate: slim steel window frames in chipped orange, a grated floor with a glass panel in it, and in the foreground a sturdy steel box on a stand with one big worn push button and a small plate engraved with a simple picture of a roller door. Below, on the far wall, a wide bare steel roller door is halfway up, and strong white light from the room behind it spreads across the dark deck in a long wedge toward us, catching drag scars, floor rails and a line of huge dented footprints that end beside the door at a flattened post. The light just reaches the underside of the cab. Frost only at the corners of the glass. No blue, no card reader, no lettering.
+```
+
+### CW6. The driver's seat
+
+```text
+Inside a crane driver's cab hung 16 metres up in a vast casting hall, looking out past the driver's place. Overrule the plate: big clear windows on slim chipped orange frames and glass in the floor. A torn, taped, deeply worn driver's seat between two joystick pedestals with rubber gaiters and grips polished by hands, a round load gauge with its needle still raised, a small shaded amber lamp, a windscreen wiper, a dented thermos, one leather glove, a rag. Close outside on the left, filling a third of the view, the tipped orange ladle in every detail with the bright frozen pour below its lip. To the right the whole hall opens out: dark deck with white pools of light, the wheel of black moulds, orange stairs on the far wall. Clear glass, no blue tint, frost only at its edges. No lettering except numerals on the gauge.
+```

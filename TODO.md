@@ -92,7 +92,7 @@
 ## Room: Ingot Gallery
 - [x] Cart in the basin looks too simple and fake. Make it look real.
 - [ ] DISCUSS: The blue card is way to easy to get. We need to put it somehwhere more interesting that we need to get to. It says crane booth, but its just on the ground. 
-  - Discussed 2026-12-29: there is no blue card any more. A button in the crane cab opens that door, and you walk the crane's track to reach it (decisions 285, 286). Not built yet.
+  - Discussed 2026-12-29: there is no blue card any more. A button in the crane cab opens that door, and you walk the crane's track to reach it (decisions 285, 286). The whole plan: [the crane walk](docs/level-3/crane-walk.md). Not built yet.
 - [ ] I also think we need ladders up each side like we did in the other room so there is optionality.
 - [ ] The railcar at the bottom looks great, but the rails stop on each side of it. Have the rails go up and out of the bottom and arround in front of all the racks so it looks functional. Maybe have it go around both sides of the room and have an area where 2 other cars like it are stored. The storage side could have 2 parallel tracks that join into one that goes into the pit and along the front of the racks. Bonus points if they go through the tool crib and out into the casting floor and circle it in a way that the crane could have grabbed stuff off them. Maybe have one out there too if it's out of the way. Would that be believable? We can discuss if you think this needs tweaked a bit.
 - [ ] The raw materials in the racks need to be realistic. They are too clean. The ones on the rail car at the bottom look amazing. Apply similar approches at the same level of visual quality to all the materials on the racks.

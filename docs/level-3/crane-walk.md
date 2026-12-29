@@ -1,0 +1,115 @@
+# The crane walk
+
+**How you get from the casting floor into the repair line: up to the crane, out along it, and open the door from its cab.** Agreed with Chris on 2026-12-29 (decisions 285–288). **Not built yet.** Chris: "Must be AAA-level quality. The views up there should be breathtaking."
+
+This page is the home for the route, its rules and its views. The words are in [script.md](script.md). The bar for detail is the Tool Crib.
+
+## Why it is there
+
+- The way on is a door that won't open, and you can see why. The Titan put its foot on the button.
+- The crane driver brought loads to that door, so the cab has a button of its own.
+- It is the quiet after the hall's fight. You climb above the place where you were just under attack and see how big it is.
+- It sets up the boss: from up there, and only from there, the Titan's footprints make one line across the floor.
+
+Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s flat out.
+
+## What happens
+
+| # | Where | You | The moment |
+|---|---|---|---|
+| 1 | Casting floor, last robot down | hear SPARK, follow the marker to the freight door | |
+| 2 | Freight door, west wall | find the button post stamped flat in a huge footprint, its lamp flickering | SPARK names the crane cab. A lamp comes on over the orange stairs, across the hall |
+| 3 | Orange stairs, south wall, +2 to +18.4 | run up two long flights | Closed in by mesh and plate, so the hall is hidden. Lamps wake one ahead of you, each with a clack |
+| 4 | Stair head | step out onto an open platform | **View 1.** The whole hall at once, 18 m below |
+| 5 | Track walk, east side, about 40 m | run the curve beside the rail | **View 2.** The hall turns under you and the crane grows. You look down into the control room you came through |
+| 6 | The crane's east end | go under the beam and up a flight between its girders, through the end truck | Wheels as tall as you, close enough to touch |
+| 7 | The beam, +23.1, about 46 m | run it | **View 3.** Dead straight to the lit cab, with the floor showing through the grating |
+| 8 | The winch | go round it on a bay that hangs out over the south side | **View 4.** Straight down into the ladle and along the frozen pour |
+| 9 | Roof hatch, ladder, cab at +16 | take the shield (`overcharge`), slap the button | **View 5.** The freight door rolls up below, and light spreads across the floor toward you |
+| 10 | The cab's west side door | jump from a small platform, or walk back | Clear floor, straight at the open door |
+
+## Rules
+
+- **The crane never moves, and the pour stays whole.** It must be obvious that it could turn.
+- **One card in the level: amber.** Nothing here is blue. The freight door is bare worn steel, because orange or amber would make it look like the lift's.
+- **Both buttons are the same box** with the same picture of a door, so the crushed one teaches you the whole one. Use the kit's `button` ([Climbing](../building-blocks.md#climbing)): one tap of E, an open palm.
+- **The stairs are shut during both fights** by a roller shutter at their foot, which is down from the hall's first alarm until the last robot falls, and again for the Titan. Nobody fights from up there. There is no padlock.
+- **No other way up.** The jump pad from the north-west deck to the cab goes. The three pads to the +6 decks stay.
+- **You don't have to find the crushed button first.** If you go straight up, the cab's button works and SPARK's line about it is dropped.
+- **The door opens once and stays open** until you are well inside the repair line and clear of the threshold. Then it drops, buckles and jams. It never lands on you. Behind you is shut, so you leave by the dispatch tunnel, where the Titan is waiting.
+- **Pressing the button is a checkpoint.** Death, Restart Checkpoint and a reload keep the door open, or jammed if you are past it. The `?titan` shortcut starts with it all done.
+- **You can jump off anywhere.** Rails stop a stumble, not a jump. No fall hurts yet. Every landing below the route is clear floor, the casting wheel or the ladle, and nothing wedges you. When fall damage comes (`TODO.md`), the way down may be beam, ladle, wheel, so keep pipes and lamps out of that line.
+- **The cab's glass stops shots both ways.**
+
+## Measurements
+
+x east, z south, metres. The hall is an oval, half-axes 37 × 33, middle [-52, -30]. The roof is at 28, with frames down to 27.1 and two ducts down to 25.2 over the south half.
+
+- **The ring track is a true circle,** radius 32 about the middle, because a crane can't turn on an oval. It sits close to the wall north and south, and stands off it on deep brackets at the west and east ends. Brackets hang from the wall frames: no posts to the floor, none in front of the freight door, the lift gate, the Titan's bay or the control room window.
+- **The beam** stays at z = -37, a chord of that circle. Cut it to end on the ring, at about x = -83.2 and -20.8. Its underside is at 21 and its deck at 23.1. The ladle, the pour and the cab (middle [-72, 16, -37], 6 × 5) stay where they are.
+- **The stairs** stand on the +2 walk between 64° and 91° in a recess 17.2 m wide. Today's model has short flights to +8 and is dressing only. Rebuild it as two flights of about 13.7 m, 31° steep, at least 1.5 m clear, up at the east end. The recess can go about 1 m deeper before it meets the gallery.
+- **The track walk** is inside the rail, 1.8 m wide, deck at +18.4, from the stair head to -13°. That puts the beam 2.6 m over your head where you pass under it. There is no walk the short way round to the west end, or you'd miss the beam.
+- **Up through the crane:** a 4.7 m flight between the girders, which are 2.66 m apart inside. Take out the cross ties there.
+- **The beam's deck** is open grating you really see through, not a pattern painted on a plate.
+- **The winch** fills the beam from x = -57 to -47. The bay round it stands out over the south side, where the pour is, 1.6 m wide and 10 m long.
+- **The freight door** is the opening the code calls `blue`, 4.6 m wide and 5 m high at [-89, -30]. From the cab it is 18 m away and 47° below you, so the west glass runs down to the floor and some of the floor is glass. The west truck and the brackets must not hide it.
+- **The footprint** is the Titan's own sole, 1.3 × 2.1 m, pressed into the deck. More of them, fainter, lead from its bay to this door. They are easy to miss from the floor and plain from the crane.
+
+## The views
+
+Six cameras, `CW1` to `CW6`, in [crane-plates.js](../../scripts/playtests/crane-plates.js). Photographed on 2026-12-29 before any work:
+
+| View | What it must do | What is wrong today |
+|---|---|---|
+| **CW1** stair head | One look takes in the wheel, the pour, the crane, the freight door, the bay and the lift gate. Dark rail close by, bright pour in the middle, the far wall fading into cold air | Good shape already. The floor is one even grey, and nothing in the air gives it depth |
+| **CW2** track walk | The curve of the track leads the eye to the crane's end | A lamp's hanging cable glows like a white sword through the middle. The wall beside you was never meant to be seen from 2 m |
+| **CW3** along the beam | One line, 45 m long, to a warm lit cab. Black drop on both sides | The roof is plain and close overhead. Lamp rods pierce the deck. The cab is dark |
+| **CW4** over the ladle | You look down into the ladle at solid metal with a skin of frost, and follow the pour nine metres to the mould | The ladle is a black hole with a grey blob at its lip. The winch drum is a smooth grey ball |
+| **CW5** cab, west | The freight door opening, and its light coming at you across the floor | The deck hides the door. The orange paint looks like varnished wood |
+| **CW6** cab, east | The ladle fills one side, the whole hall the other, through clean glass | Milky blue glass, a thick timber-looking sill, a black box for a desk |
+
+**How to make them breathtaking**
+
+- **Hide it, then give it all at once.** The stairs are tight and the platform is open. Don't let the hall show through the mesh on the way up.
+- **Three depths in every frame:** something at arm's length, the thing you look at, and the far wall going pale and cold behind it.
+- **Light the hall for the view from above.** A few hard white pools on the deck with real dark between them, the pour the brightest thing in the room, a rim of light on the wheel. Today's light was set for people on the floor, so check CF1 to CF6 again afterwards.
+- **Air you can see through.** Thin cold haze low over the deck and motes in the lamp beams. Never a veil over the picture (skill `volumetric-mist`).
+- **A floor worth looking down on.** Worn traffic lanes, painted ring marks round the wheel, drag scars to the freight door, frost in the still corners, the Titan's footprints.
+- **The light follows you.** Work lamps wake ahead of you up the stairs, round the track and out along the beam. They are motion lamps. Caged amber ones mark the way on, as everywhere else in the level.
+- **The payoff is light.** When the door rolls up, white light from the repair line spreads across the dark floor toward the crane. It has to read from the cab without taking the controls away.
+- **Something moves:** frost sifting off the girders as you run, a chain that sways, your own lamp shadows. The pour never does.
+
+**Up close.** Things that were seen from 20 m are now at arm's length: the trucks, wheels and rail, the girders, the winch, hooks and cable, the roof frames and ducts, the top of the wall, the lamps. Each needs the Crib's level of making: bolts, welds, grease, stencilled numbers, chipped paint over primer. Put `wear: 'chipped'` with low relief on the orange, or it is timber again.
+
+**The cab** is where a person worked all day: a worn seat, two joystick pedestals, a load gauge, a wiper, a lamp, a thermos, a glove, a rag. Slim frames, clear glass with frost only at the edges. The gauge still shows the load. No new words: anything written has to come from the script.
+
+## Sound
+
+Quiet after the fight: the music falls to its lowest layer until the button. Steel steps on the stairs, ringing grating on the beam, wind through the roof, one long creak from the crane as you step onto it, a clack for each lamp, a heavy slap for the button, a long rolling rumble and a boom for the door, a crash when it jams. Skill `sfx`. Chris has the last word on every sound.
+
+## Cost
+
+Today: CW1 309 draws and 865,000 triangles, CW2 181 and 522,000, CW3 116 and 342,000, CW4 138 and 326,000, CW5 81 and 152,000, CW6 263 and 910,000. Stay under 1.5 M triangles. CW1 is already over the 300-draw limit, so gather its draws before adding any. Give the upper works a claim and a reach of their own, so the floor's views don't pay for bolts nobody sees from there. Prove it with `culling.js` and `frame-time.js`.
+
+## What to change
+
+| | |
+|---|---|
+| Layout, build | `pads[3]` and `cabPad` go. Stair recess, track walk, beam deck and winch bay get real colliders. The beam's solid block and the cab's old walls go |
+| New files | the ring and trucks, the walk, the crushed post and footprints, and the script for shutter, button, door and lamps |
+| `script.ts` | the blue door's card rule becomes `freight_open` and `freight_jammed`. Objective and marker: freight door, then orange stairs, then freight door |
+| `entry.ts` | `card_cyan` goes. The gallery's booth gets health or cells instead |
+| `story.ts`, `lines.ts` | the lines in [script.md](script.md), then retakes, then `voices.ts prune` |
+| Tests, replays | `foundry-refit.test.ts`, `casting.test.ts`, `grav-lift.test.ts`, `foundry-doors.js`, `foundry-run.js`, the `cab-approach` walk |
+| When it is built | [README](README.md) rows and the map (`public/level-3-map.html` still shows the blue card), [rooms.md](rooms.md), `TODO.md` |
+
+**In this order:** route and rules in plain shapes, walked and proved; then track, trucks, stairs and beam; then the cab and the door; then light, air and floor from the six cameras; last, the smallest things.
+
+## Done when
+
+- Walks pass both ways: stairs, track, beam, cab, and off the cab to the door. Strafing and off-centre too, with no snag.
+- A script plays it with real input: fight, crushed button, climb, button, door, jam. It also tries the shutter in both fights, the button before the hall is clear, going up without visiting the door, walking back through the jam, and dying at every stage.
+- Jumps from 40 places along the route never leave the player stuck.
+- Both full runs pass, and culling shows no difference.
+- CW1 to CW6 score 8 or more against their pictures, by the lead's eye at full size, and CF1 to CF6 haven't lost anything.
+- Chris has played it.
