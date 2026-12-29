@@ -1,3 +1,4 @@
+import { fallenLid } from './quench-lid';
 import { steelDeck } from './deck-steel';
 import { Vector3 } from 'three';
 import { buildBeam } from '../../render/lighting';
@@ -20,7 +21,7 @@ const { PI } = Math;
 export function quenchChannel(b: LevelBuilder) {
   Object.assign(
     b.data.zones.find((z) => z.id === 'channel')!,
-    { amb: 0.42, exposure: 1.09, sky: 0xdde8ff, ground: 0x8993a1, fog: 0x202c39, fogDensity: 0.0016 },
+    { amb: 0.68, exposure: 1.21, sky: 0xdde8ff, ground: 0x8993a1, fog: 0x202c39, fogDensity: 0.0016 },
   );
   const floor = steelDeck(b, {
     name: 'quench-deck',
@@ -202,7 +203,7 @@ export function quenchChannel(b: LevelBuilder) {
       for (const d of [-1, 1]) head.add('steel', box(0.086, 0.19, 1.58).translate(d, 0.02, -0.74));
     }
     shell.merge(head, x, y, z, (-sign * PI) / 2, i === 32 ? 0 : sign ? 0.45 : PI / 2);
-    if (i !== 32) b.lamp([x - sign * 1.57, y - 0.67, z], 0xe1edff, power * 0.63, 13);
+    if (i !== 32) b.lamp([x - sign * 1.57, y - 0.67, z], 0xe1edff, power * 0.85, 13);
   }
   shell.add('hullBlack', box(1.28, 0.59, 0.16, 0.06).translate(1, 6.17, -9.72));
   for (const dx of [-0.37, 0, 0.37]) shell.merge(foundryLamp(), 1 + dx, 6.17, -9.81, PI);
@@ -220,6 +221,7 @@ export function quenchChannel(b: LevelBuilder) {
   soaked(b, 'quench-tiles', { wet: 0.62, runs: 0, drops: 0, soak: 0.3, lines: [WATERLINE], crust: 0.55 }, () => under.place(b, [0, 0, 0], 0, { shadow: false }));
   rail.place(b, [0, 0, 0]);
   coldMain(b);
+  fallenLid(b);
   for (const i of [5, 18, 24, 29, 32, 35]) {
     const r = channel[i];
     carrier(b, [railX(r) + (i === 5 ? 0.135 : 0), datum(r) + 6.32, r.left[1] + (i === 5 ? 0.84 : 0)], i === 5, hash(i));
