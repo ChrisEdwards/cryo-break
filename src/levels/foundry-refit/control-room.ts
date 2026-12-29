@@ -15,6 +15,27 @@ import { control, windowEdge } from './layout';
 import { lining, paddedRoof } from './lining';
 const { PI } = Math;
 
+// A dust transfer has a heel and a broken tread. Work in metres along each
+// path so a print is continuous over the joints between rubber plates.
+const wear = `
+float bootTrail(vec2 world, vec2 start, vec2 end, float grit) {
+  vec2 axis=normalize(end-start), q=world-start;
+  float d=dot(q,axis), stride=.686, i=floor(d/stride);
+  float seed=fract(sin(i*7.83+start.x)*2461.7);
+  float foot=mod(i,2.)*2.-1.;
+  vec2 uv=vec2(dot(q,vec2(-axis.y,axis.x))-.107*foot+.087*(seed-.5),d-stride*(i+.48)+.064*(seed-.5));
+  uv.x+=uv.y*foot*.127;
+  float heel=length((uv+vec2(0.,.104))*vec2(1.,1.26));
+  float toe=length((uv-vec2(0.,.056))*vec2(1.,.59));
+  float sole=1.-smoothstep(.042,.071,min(toe,heel)+.041*(grit-.5));
+  float bar=smoothstep(-.6,.36,sin(uv.y*191.+abs(uv.x)*69.));
+  return step(0.,d)*step(d,length(end-start))*sole*(.19+.81*bar)*(.14+.86*seed);
+}
+float caster(vec2 q) {
+  float r=length(q);
+  return (1.-smoothstep(.004,.022,min(abs(r-.394),abs(r-.512))))*smoothstep(-.24,.29,q.x+q.y);
+}
+`;
 function seat(id: number) {
   const p = new Part();
   for (let i = 0; i < 5; i++) {
@@ -32,7 +53,23 @@ function seat(id: number) {
   p.add('hullBlack', box(0.54, 0.085, 0.51, 0.036).translate(0, 0.43, 0));
   p.add('dispatchHide', box(0.545, 0.106, 0.518, 0.042).translate(0, 0.519, 0));
   const back = new Part();
-  back.add('hullBlack', box(0.502, 0.621, 0.047, 0.023).translate(0, 0, 0.045), { wear: 1 });
+  back.add(
+    'hullBlack',
+    turn(
+      [
+        [1.48, -0.303],
+        [1.496, -0.314],
+        [1.51, -0.301],
+        [1.51, 0.296],
+        [1.494, 0.314],
+        [1.48, 0.306],
+        [1.48, -0.303],
+      ],
+      14,
+      { from: -PI / 2 - 0.169, arc: 0.338 },
+    ).translate(0, 0, -1.44),
+    { wear: 0.72 },
+  );
   back.add('dispatchHide', box(0.516, 0.613, 0.083, 0.039));
   for (const s of [-1, 1]) {
     back.add('dispatchSteel', box(0.045, 0.363, 0.037, 0.01).translate(s * 0.164, -0.242, 0.071));
@@ -56,9 +93,56 @@ function seat(id: number) {
       'quiltTan',
       box(0.016, 0.016 + 0.005 * (j % 3), 0.009, 0.003)
         .rotateZ(j * 0.62)
-        .translate(-0.218 + j * 0.009, 0.286 - 0.003 * j, 0.053),
+        .translate(-0.218 + j * 0.009, 0.304 - 0.002 * j, -0.017),
     );
-  if (id === 5) back.merge(drape(0.446, 0.629, true), 0, 0.313, 0.071);
+  for (let j = 0; j < 9; j++) {
+    const x = -0.206 + 0.011 * j + 0.024 * Math.sin(id + j);
+    p.add(
+      'quiltTanDark',
+      tube(
+        [
+          [x, 0.498, -0.259],
+          [x + 0.009, 0.514, -0.26],
+          [x + 0.006, 0.519, -0.26],
+          [x + 0.012, 0.536, -0.259],
+        ],
+        0.0013,
+        4,
+      ),
+    );
+  }
+  if (id === 5) {
+    back.merge(drape(0.472, 0.632, true), 0, 0.313, 0.071);
+    for (const side of [-1, 1])
+      back.add(
+        'jacketGrey',
+        tube(
+          [
+            [side * 0.163, 0.328, 0.045],
+            [side * 0.256, 0.277, 0.093],
+            [side * 0.285, 0.028, 0.147],
+            [side * 0.207, -0.221 + 0.082 * side, 0.182],
+          ],
+          (t) => 0.071 - 0.019 * t,
+          12,
+        ),
+      );
+    back.add(
+      'jacketGrey',
+      turn(
+        [
+          [0.092, 0],
+          [0.106, 0.029],
+          [0.084, 0.083],
+          [0.079, 0.072],
+          [0.09, 0.014],
+        ],
+        18,
+      )
+        .scale(1, 1, 0.71)
+        .translate(0.036, 0.336, 0.025),
+    );
+  }
   p.merge(back, 0, 0.895, 0.256, 0, 0.154);
   for (const s of [-0.287, 0.287]) {
     p.add(
@@ -144,9 +228,36 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
         const apply = m.onBeforeCompile;
         m.onBeforeCompile = function (shader, renderer) {
           apply.call(this, shader, renderer);
-          shader.fragmentShader = shader.fragmentShader.replace(
-            '#include <opaque_fragment>',
-            `
+          shader.fragmentShader = shader.fragmentShader
+            .replace('void main() {', wear + '\nvoid main() {')
+            .replace(
+              '#include <lights_physical_fragment>',
+              `
+           {
+             vec2 w=vDeckW.xz;
+             float grit=glintNoise(w*88.);
+             float dust=bootTrail(w,vec2(.9,-9.),vec2(-4.24,-4.61),grit)
+               +bootTrail(w,vec2(-3.66,-5.14),vec2(-7.55,4.23),grit)
+               +bootTrail(w,vec2(-7.55,4.23),vec2(-14.,6.24),grit)
+               +bootTrail(w,vec2(.32,-8.05),vec2(-18.,-9.21),grit)
+               +bootTrail(w,vec2(-10.94,-3.5),vec2(-17.93,-11.),grit);
+             float arcs=caster(w+vec2(18.89,12.03))+caster(w+vec2(17.63,14.05))
+               +caster(w+vec2(25.34,4.85))+caster(w+vec2(15.57,18.29))
+               +caster(w+vec2(9.57,-2.72))+caster(w+vec2(11.67,-2.24));
+             vec2 sweep=w+vec2(4.4,8.29);
+             float wipe=(1.-smoothstep(.52,1.24,length(sweep*vec2(.44,1.))+.22*grit))
+                         *(.6+.4*glintNoise(vec2(sweep.x*.62,(sweep.y+.12*sweep.x*sweep.x)*38.)));
+             float printFade=1.-smoothstep(.018,.082,length(fwidth(w)));
+             diffuseColor.rgb*=.74+.18*wipe;
+             diffuseColor.rgb+=vec3(.29,.254,.214)*printFade*(dust+.24*arcs)*smoothstep(.24,.75,grit);
+             metalnessFactor*=.08;
+             roughnessFactor=clamp(.59+.13*(grit-.5)-.18*wipe+.1*glintNoise(w*1.48),.38,.88);
+           }
+           #include <lights_physical_fragment>`,
+            )
+            .replace(
+              '#include <opaque_fragment>',
+              `
             vec2 edgeTable=max(abs(vDeckW.xz+vec2(7.6,4.8))-vec2(2.38),vec2(0.));
             float belowDesk=length((vDeckW.xz+vec2(52.,30.))*vec2(1.,37./33.))-37.;
             float contactTable=exp(-5.*length(edgeTable));
@@ -154,7 +265,7 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
             float desks=min(length(max(abs(vDeckW.xz+vec2(9.2,-1.65))-vec2(1.08,.46),0.)),length(max(abs(vDeckW.xz+vec2(11.95,-1.0))-vec2(1.08,.46),0.)));
             outgoingLight*=1.-.76*max(exp(-4.*desks),max(contactTable,contactDesk));
             #include <opaque_fragment>`,
-          );
+            );
         };
         m.customProgramCacheKey = () => 'dispatch contact';
       },
@@ -217,6 +328,11 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
       }
     } else if (r.edge === 13) {
       p.merge(shift(), 0, 2, 0);
+      b.physics.addStaticBox(
+        new Vector3(...r.at(6.22, 2.46, 0.44)),
+        new Vector3(2.79, 0.46, 0.392),
+        new Quaternion().setFromRotationMatrix(r.matrix),
+      );
       p.merge(kitBench(3.08), 0.26, 2, 0);
       for (const x of [1.25, 3.16]) {
         p.add(
@@ -256,9 +372,21 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
     } else if (!r.gaps.length) {
       if (r.edge === 12 || r.edge === 11) {
         p.merge(dispatchWall(r.edge === 12), 0.35, 2, 0);
+        if (r.edge === 11)
+          b.physics.addStaticBox(
+            new Vector3(...r.at(3.28, 3.21, 1.01)),
+            new Vector3(0.338, 1.14, 0.039),
+            new Quaternion().setFromRotationMatrix(r.matrix).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -1.99)),
+          );
+        if (r.edge === 12)
+          b.physics.addStaticBox(
+            new Vector3(...r.at(2.73, 2.71, 1.129)),
+            new Vector3(0.732, 0.086, 0.184),
+            new Quaternion().setFromRotationMatrix(r.matrix),
+          );
         b.physics.addStaticBox(
-          new Vector3(...r.at(w / 2, r.edge === 12 ? 2.48 : 3.22, 0.45)),
-          new Vector3(w / 2 - 0.31, r.edge === 12 ? 0.48 : 1.22, 0.46),
+          new Vector3(...r.at(r.edge === 12 ? 3.5 : 2.66, r.edge === 12 ? 2.48 : 3.22, 0.45)),
+          new Vector3(r.edge === 12 ? 3.04 : 2.18, r.edge === 12 ? 0.48 : 1.22, r.edge === 12 ? 0.46 : 0.27),
           new Quaternion().setFromRotationMatrix(r.matrix),
         );
       }
@@ -303,5 +431,5 @@ export function controlRoom(b: LevelBuilder, gaps: Opening[]) {
     p.place(b, [x, 5.338, z]);
     b.lamp([x, 4.91, z], 0xffe8d1, 11, 10);
   }
-  b.lamp([-21.75, 4.68, -12.7], 0xe2edff, 16, 13);
+  b.lamp([-21.75, 4.68, -12.7], 0xe2edff, 11, 12);
 }

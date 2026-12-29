@@ -288,6 +288,7 @@ function schedule(p: Part) {
   }
   p.merge(documents(6), 4.24, 0.985, 0.489, 0.18);
   p.lamp(3.17, 2.87, 1.52, 0xffdeb4, 12, 6);
+  for (const x of [1.19, 5.15]) p.add('hullBlack', box(0.076, 0.263, 0.433).translate(x, 2.917, 0.219));
   p.add('dispatchSteel', box(4.7, 0.115, 0.48, 0.024).translate(3.17, 3, 0.404));
   p.lens(box(4.52, 0.017, 0.129).translate(3.17, 2.935, 0.546), 0xffe8cb, 1.24);
 }

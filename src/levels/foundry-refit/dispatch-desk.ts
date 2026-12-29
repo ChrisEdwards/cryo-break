@@ -239,11 +239,11 @@ export function drape(width: number, drop: number, workCoat = false) {
     const u = i / 24,
       t = j / 24,
       a = PI * 0.5 * Math.max(0, Math.min(1, (t - 0.24) / 0.16)),
-      fold = 0.019 * sin(u * 19 + sin(t * 5)) + 0.011 * cos(u * 41 + t);
+      fold = 0.017 * sin(u * 19 + sin(t * 5) + t * u * 3) + 0.011 * cos(u * 41 + t);
     return {
       p: [
         width * (u - 0.5) * (1 + 0.18 * t),
-        0.047 * cos(a) + fold * cos(a) - drop * Math.max(0, (t - 0.4) / 0.6) * (1 + 0.057 * sin(8 * u)),
+        0.047 * cos(a) + fold * cos(a) - drop * Math.max(0, (t - 0.4) / 0.6) * (1 + 0.09 * sin(8 * u)),
         Math.min(0, t - 0.24) + (0.047 + fold) * sin(a) + 0.025 * t,
       ],
       n: [0.3 * cos(19 * u), cos(a), sin(a)],
@@ -260,7 +260,7 @@ export function drape(width: number, drop: number, workCoat = false) {
       f.quad(a, b, c, d);
       f.quad(d, c, b, a);
     }
-  p.add(workCoat ? 'jacketGrey' : 'linen', f.build());
+  p.add(workCoat ? 'jacketGrey' : 'jacket', f.build());
   if (!workCoat)
     for (const j of [20, 21])
       p.add(
@@ -312,6 +312,20 @@ function quadrant(p: Part) {
     );
   }
 }
+// Depression in the hoist cupboard below the handle, stamped into the face.
+function buckledFront(w: number) {
+  const f = new Faces();
+  function at(i: number, j: number): Vert {
+    const x = (i / 24 - 0.5) * w,
+      y = (j / 16 - 0.5) * 0.687;
+    const a = (x - 0.137) * 6,
+      b = (y + 0.074 + x * 0.21) * 19;
+    const dent = Math.exp(-a * a - b * b);
+    return { p: [x, y, 0.0205 - 0.027 * dent], n: [-0.054 * (6 * a + 4 * b) * dent, -1.026 * b * dent, 1], uv: [x, y], shade: 1 - 0.2 * dent };
+  }
+  for (let i = 0; i < 24; i++) for (let j = 0; j < 16; j++) f.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+  return f.build();
+}
 export function station(w: number, i: number) {
   const p = new Part();
   p.add('charcoal', box(w, 0.85, 0.66, 0.04).translate(0, 0.45, 0.56));
@@ -321,7 +335,7 @@ export function station(w: number, i: number) {
     const x = s * w * 0.245;
     p.add(
       i === 4 && s === 1 ? 'coldSage' : (i + s) % 4 ? 'dispatchCream' : 'foundryOrange',
-      box(w * 0.476, 0.687, 0.041, 0.012).translate(x, 0.45, 0.909),
+      (i === 5 && s === 1 ? buckledFront(w * 0.476) : box(w * 0.476, 0.687, 0.041, 0.012)).translate(x, 0.45, 0.909),
       {
         wear: 1,
         shade: 0.48 + hash(i, s) * 0.36,
@@ -391,6 +405,10 @@ export function station(w: number, i: number) {
       );
     }
   }
+  if (i === 10)
+    for (const [k, label] of ['INLET', 'BYPASS', 'RETURN', 'PUMP', 'HEADER'].entries()) {
+      q.decal({ kind: 'stencil', text: label, size: 0.028, color: 0xd1c8b7 }, (k - 2) * 0.324, -0.094, 0.065);
+    }
   if (i === 5) {
     q.add('brass', face(0.057, 0.032).translate(0.183, 0.047, 0.057));
     q.lens(face(0.042, 0.013).translate(0.183, 0.047, 0.091), 0xff8e23, 2.2);
@@ -401,38 +419,20 @@ export function station(w: number, i: number) {
   if (i === 3) for (let j = 0; j < 3; j++) p.merge(phone(j), -0.5 + j * 0.46, 0.921, 0.67, 0.08 - j * 0.09);
   else if (i === 4) {
     p.merge(recorder(), 0.26, 0.922, 0.456);
-    for (let k = 0; k < 3; k++) {
-      const x = -0.874 + k * 0.212,
-        a = -0.26 + k * 0.28;
+    // Chart speed and pen zero, below the two thermocouples.
+    p.add('hullBlack', box(0.752, 0.086, 0.267, 0.022).translate(-0.651, 0.958, 0.77));
+    for (const [k, label] of ['FEED', 'ZERO', 'RANGE'].entries()) {
+      const x = -0.89 + k * 0.239;
+      p.add('dispatchSteel', rod(0.078, 0.021, 18).translate(x, 1.001, 0.771));
+      p.add('black', rod(0.055, 0.061, 16).translate(x, 1.021, 0.771));
       p.add(
-        'castDark',
-        rod(0.142, 0.192, 24)
-          .rotateZ(PI / 2)
-          .translate(x + 0.096, 0.92, 0.778),
+        'cream',
+        box(0.01, 0.004, 0.046)
+          .translate(0, 0, -0.025)
+          .rotateY(k * 1.25 - 0.92)
+          .translate(x, 1.084, 0.771),
       );
-      p.add(
-        'black',
-        rod(0.145, 0.039, 24)
-          .rotateZ(PI / 2)
-          .translate(x + 0.02, 0.92, 0.778),
-      );
-      p.add('stainless', rod(0.014, 0.371, 10).rotateX(a).translate(x, 0.92, 0.778));
-      p.add(
-        'black',
-        turn(
-          [
-            [0, 0],
-            [0.034, 0.013],
-            [0.04, 0.04],
-            [0.033, 0.064],
-            [0, 0.08],
-          ],
-          14,
-        )
-          .translate(0, 0.339, 0)
-          .rotateX(a)
-          .translate(x, 0.92, 0.778),
-      );
+      p.decal({ kind: 'stencil', text: label, size: 0.029 }, x, 1.004, 0.871, 0, -PI / 2);
     }
   } else if (i === 2) p.merge(scope(), -0.519, 0.92, 0.838, -0.52);
   else if (i === 6 || i === 8) {

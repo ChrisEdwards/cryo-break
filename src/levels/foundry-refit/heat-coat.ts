@@ -2,20 +2,22 @@
 import { DoubleSide, Float32BufferAttribute, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3 } from 'three';
 import { tiered } from '../../render/tiers';
 import { Part } from '../kit/paint';
-import { Faces, rod, tube, type V3, type Vert } from '../kit/shape';
+import { Faces, box, tube, type V3, type Vert } from '../kit/shape';
 
 const { PI, sin, cos, exp } = Math;
 type Pattern = (u: number, t: number) => V3;
 
 function twill(locker: boolean) {
-  const m = new MeshStandardMaterial({ side: DoubleSide, vertexColors: true, metalness: locker ? 0 : 0.46, roughness: locker ? 0.92 : 0.43 });
+  const m = new MeshStandardMaterial({ side: DoubleSide, vertexColors: true, metalness: locker ? 0.36 : 0.58, roughness: locker ? 0.5 : 0.39 });
   if (typeof document !== 'undefined') {
     const map = new TextureLoader().load(import.meta.env.BASE_URL + 'textures/foundry-twill.webp');
     map.wrapS = map.wrapT = RepeatWrapping;
     map.colorSpace = SRGBColorSpace;
-    map.anisotropy = 4;
+    // Use the twill mip chain for weave. Broad highlights come from the cut, not the bump.
+    map.repeat.set(3.8, 3.8);
+    map.anisotropy = 2;
     m.map = m.bumpMap = map;
-    m.bumpScale = 0.0015;
+    m.bumpScale = 0.00029;
     m.userData.owns = [map];
   }
   return m;
@@ -37,12 +39,12 @@ export function coat(id: number, locker = false) {
         const delta = (a: number, b: number) => new Vector3(...point(u + a, t + b)).sub(new Vector3(...point(u - a, t - b)));
         const normal = delta(0, e).cross(delta(e, 0)).normalize();
         const worn =
-          sleeve && Math.abs(t - 0.54 + 0.035 * sin(37 * u)) < 0.09 && Math.abs(u - (sleeve > 0 ? 0.36 : 0.64)) < 0.15 + 0.05 * sin(j * 7 + i);
+          sleeve && Math.abs(t - 0.54 + 0.035 * sin(37 * u)) < 0.063 && Math.abs(u - (sleeve > 0 ? 0.36 : 0.64)) < 0.09 + 0.048 * sin(j * 7 + i);
         return {
           p: point(u, t),
           n: normal.toArray(),
           uv: [u * (sleeve ? 0.5 : collar ? 0.52 : 1.7) + id * 0.28, (collar ? 0.17 : sleeve ? 1 : 1.45) * t + id * 0.33],
-          shade: worn ? 0.24 : 0.76 + 0.24 * normal.z + 0.1 * cos(42 * u + id),
+          shade: (j === m ? 0.62 : 1) * (worn ? 0.82 : 0.71 + 0.23 * normal.z + 0.12 * cos(42 * u + id)),
           wear: worn ? 1 : 0,
         };
       }
@@ -57,8 +59,8 @@ export function coat(id: number, locker = false) {
         const attr = g.getAttribute('color'),
           rgb = [];
         for (let i = 0; i < attr.count; i++) {
-          const v = attr.getY(i) * 1.38;
-          rgb.push(v, attr.getZ(i) ? v * 0.58 : v, attr.getZ(i) ? v * 0.3 : v);
+          const v = attr.getY(i) * 1.59;
+          rgb.push(attr.getZ(i) ? v * 1.14 : v * 0.86, attr.getZ(i) ? v * 0.94 : v * 0.935, attr.getZ(i) ? v * 0.64 : v * 1.04);
         }
         g.setAttribute('color', new Float32BufferAttribute(rgb, 3));
       }
@@ -72,68 +74,44 @@ export function coat(id: number, locker = false) {
         { nativeUV: true, castShadow: false },
       ),
     );
-    // Turned bindings, with a dark inner return visible through the opening.
-    for (const t of [0, 1]) {
-      const rim = Array.from({ length: 49 }, (_, i) => point(i / 48, t));
-      p.add('leatherDark', tube(rim, 0.005, 6));
-      p.add(
-        locker ? 'linen' : 'pleat',
-        tube(
-          rim.map(([x, y, z]): V3 => [x, y + (t ? 0.005 : -0.005), z]),
-          0.004,
-          6,
-        ),
-      );
-    }
+    // Fold the last few millimetres back into the opening, with the same cloth on both faces.
+    const rim = Array.from({ length: 49 }, (_, i) => point(i / 48, 1));
+    p.add('dispatchSteel', tube(rim, 0.0019, 5), { shade: 0.46, wear: 0 });
   }
   const body: Pattern = (u, t) => {
-    const a = (u - 0.5) * (2 * PI - 0.34 - 0.39 * t * t) + 0.1 * sin(6 * t + id);
+    const a = (u - 0.5) * (2 * PI + 0.24 - 0.61 * t ** 6) + 0.1 * sin(6 * t + id);
     const spread = 1 - exp(-7 * t),
       fold =
-        spread * (0.029 * sin(8 * a + 2 * t + id) + 0.016 * sin(13 * a - 3 * t) + 0.008 * cos(23 * a + 8 * t) + 0.003 * sin(49 * t + 10 * a + id));
+        spread *
+        (0.029 * sin(8 * a + 2 * t + id) + 0.016 * sin(13 * a - 3 * t) + 0.008 * cos(23 * a + 8 * t) + 0.003 * sin(49 * t + 10 * a + id));
     const r = 0.043 + 0.177 * spread + fold + 0.032 * t * t;
     return [
       drift(t) + width * r * sin(a),
       -height * t - (slip ? 0.12 : 0.034) * sin(a) * spread - 0.022 * t * cos(5 * a + id),
-      -(0.04 + 0.074 * spread + fold) * cos(a) + 0.028 * sin(t * 4),
+      -(0.04 + 0.074 * spread + fold) * cos(a) + 0.028 * sin(t * 4) + 0.018 * exp(-65 * (u - 1) ** 2),
     ];
   };
   panel(body, 0);
+  for (const t of [0.176, 0.334, 0.503, 0.685]) {
+    const [x, y, z] = body(1, t);
+    p.add('dispatchSteel', box(0.057 * width, 0.014, 0.009, 0.003).translate(x + 0.013 * width, y, z + 0.005), { shade: 0.56 });
+    p.add('steelDark', box(0.017 * width, 0.024, 0.013, 0.003).translate(x - 0.003, y, z + 0.006));
+  }
   for (const s of [-1, 1]) {
-    const seam = (t: number) => body(s < 0 ? 0 : 1, t);
-    p.add(
-      'leatherDark',
-      tube(
-        Array.from({ length: 32 }, (_, i) => seam(i / 31)),
-        0.006,
-        6,
-      ),
-    );
-    for (let j = 1; j < 7; j++)
-      p.add(
-        'brass',
-        rod(0.009, 0.008, 8)
-          .rotateX(PI / 2)
-          .translate(...seam(j / 7)),
-      );
     const arm: Pattern = (u, t) => {
       const a = 2 * PI * u,
         bend = sin(t * PI),
-        gathering = 0.012 * sin(5 * a + 4 * t + id) + 0.006 * cos(9 * a - t * 8) + 0.012 * sin(37 * t + 3 * sin(a) + id) * exp(-45 * (t - 0.53) ** 2);
+        gathering =
+          0.012 * sin(5 * a + 4 * t + id) + 0.006 * cos(9 * a - t * 8) + 0.012 * sin(37 * t + 3 * sin(a) + id) * exp(-45 * (t - 0.53) ** 2);
       const r = 0.048 + 0.013 * sin(PI * t) + gathering * 0.67;
       return [
-        drift(0.26 + t * 0.57) + width * (s * (0.115 + 0.153 * (1 - exp(-6 * t)) - 0.078 * t * t + 0.026 * s * t) + r * sin(a)),
-        -0.112 - 0.708 * t - (slip ? 0.095 * s : 0.02 * s) - 0.018 * cos(a + id) - 0.025 * bend * sin(a),
-        0.026 + 0.167 * t + 0.038 * s * bend - r * 0.54 * cos(a),
+        drift(0.26 + t * 0.57) +
+          width * (s * (0.115 + 0.153 * (1 - exp(-6 * t)) - 0.078 * t * t + (0.013 + 0.046 * sin(id * 4)) * s * t) + r * sin(a)),
+        -0.112 - (0.697 + 0.047 * cos(id + s)) * t - (slip ? 0.095 * s : 0.02 * s) - 0.018 * cos(a + id) - 0.025 * bend * sin(a),
+        0.026 + 0.167 * t + (0.02 + 0.048 * cos(id)) * s * bend - r * 0.54 * cos(a),
       ];
     };
     panel(arm, s);
-    p.add(
-      'brass',
-      rod(0.01, 0.009, 8)
-        .rotateX(PI / 2)
-        .translate(...arm(0.5, 0.96)),
-    );
   }
   const collar: Pattern = (u, t) => {
     const a = (u - 0.5) * 5.78;

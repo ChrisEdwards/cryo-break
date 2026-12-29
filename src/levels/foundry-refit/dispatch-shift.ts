@@ -40,8 +40,8 @@ export function shade() {
   p.add('aluminium', ring(0.355, 0.018, 0.045).translate(0, -0.006, 0));
   p.add('railSteel', rod(0.036, 0.62).translate(0, 0.305, 0));
   p.add('steel', rod(0.119, 0.077).translate(0, 0.816, 0));
-  p.lens(rod(0.31, 0.017, 26).translate(0, -0.011, 0), 0xffe9ce, 0.57);
-  p.lamp(0, -0.27, 0, 0xffe0bd, 11, 9);
+  p.lens(rod(0.31, 0.017, 26).translate(0, -0.011, 0), 0xffe9ce, 0.39);
+  p.lamp(0, -0.27, 0, 0xffe0bd, 7, 8);
   return p;
 }
 
@@ -140,7 +140,7 @@ export function shift() {
     p.add('charcoal', box(0.925, 0.862, 0.56).translate(x, 0.446, 0.418));
     for (let j = 0; j < (i < 2 ? 3 : 1); j++) {
       const y = i < 2 ? 0.204 + j * 0.257 : 0.461;
-      p.add(i === 3 ? 'steelDark' : 'warmGreyDark', box(0.89, i < 2 ? 0.242 : 0.752, 0.044).translate(x, y, 0.726), { slide: true, wear: 1 });
+      p.add(i === 3 ? 'coldSage' : 'dispatchCream', box(0.89, i < 2 ? 0.242 : 0.752, 0.044).translate(x, y, 0.726), { slide: true, wear: 1 });
       p.add(
         'railSteel',
         tube(
@@ -181,23 +181,45 @@ export function shift() {
     const x = 4.926 + i * 0.716;
     p.add('warmGreyDark', box(0.032, 1.549, 0.482).translate(x, 1.87, 0.419));
     if (i === 3) break;
-    for (let j = 0; j < 4; j++)
-      for (let k = 0; k < Math.floor(hash(i, j, 9) * 5); k++) {
-        const r = 0.06 + 0.016 * hash(i, k, j),
-          z = 0.544 + hash(j, k, i) * 0.211;
-        p.add(
-          k % 3 ? 'pearlWarm' : 'cream',
-          ring(r, 0.453, 0.008, 15)
-            .rotateX(PI / 2)
-            .translate(x + 0.114 + k * 0.155, 1.127 + j * 0.383 + r, z - 0.453),
-        );
-        p.add(
-          'leather',
-          ring(r + 0.004, 0.025, 0.006, 15)
-            .rotateX(PI / 2)
-            .translate(x + 0.114 + k * 0.155, 1.127 + j * 0.383 + r, z - 0.172),
-        );
+    for (let j = 0; j < 4; j++) {
+      const packed = i === 1 && j === 2,
+        base = 1.127 + j * 0.383;
+      if (!packed && i + j === 3) {
+        for (let n = 0; n < 4 + j; n++)
+          p.add(
+            n % 2 ? 'cream' : 'pearlWarm',
+            box(0.424, 0.012, 0.363, 0.003)
+              .rotateY(0.18 * hash(n, j))
+              .translate(x + 0.268, base + 0.006 + n * 0.013, 0.474 + 0.064 * hash(j, n)),
+          );
+        continue;
       }
+      const count = packed ? 12 : Math.floor(hash(i, j, 9) * 5);
+      for (let k = 0; k < count; k++) {
+        const r = packed ? 0.071 : 0.041 + 0.032 * hash(i, k, j),
+          squash = packed ? 0.74 : k % 3 === 1 ? 0.48 : 0.96;
+        const cx = x + 0.105 + (k % 4) * 0.161,
+          cy = base + r * squash + 0.105 * Math.floor(k / 4);
+        const len = 0.296 + 0.273 * hash(j, k, i),
+          z = 0.211 + 0.048 * hash(i, j, k);
+        p.add(
+          (k + i) % 3 ? 'cream' : 'pearlWarm',
+          ring(r, len, 0.005, 14)
+            .scale(1, 1, squash)
+            .rotateX(PI / 2)
+            .translate(cx, cy, z),
+          { shade: 0.72 + 0.26 * hash(i, j, k) },
+        );
+        if (k % 2 === 1)
+          p.add(
+            'leatherDark',
+            ring(r + 0.003, 0.015, 0.004, 14)
+              .scale(1, 1, squash)
+              .rotateX(PI / 2)
+              .translate(cx, cy, z + len * 0.77),
+          );
+      }
+    }
   }
   // Urn on its feet, sight tube, draw-off tap, lid knob and catch tray.
   for (const s of [-1, 1]) {
@@ -327,6 +349,22 @@ export function kitBench(w: number) {
     for (const z of [0.23, 0.649]) p.add('rubber', rod(0.05, 0.033, 10).translate(x, 0, z));
   }
   for (const z of [0.27, 0.51]) p.add('dispatchHide', box(w, 0.064, 0.228, 0.017).translate(w / 2, 0.469, z), { slide: true, wear: 1 });
+  for (let j = 0; j < 12; j++) {
+    const x = 0.32 + 0.069 * j + 0.027 * hash(j);
+    p.add(
+      'quiltTanDark',
+      tube(
+        [
+          [x, 0.457, 0.623],
+          [x + 0.007, 0.469, 0.625],
+          [x + 0.002, 0.475, 0.625],
+          [x + 0.013, 0.486, 0.622],
+        ],
+        0.0015,
+        4,
+      ),
+    );
+  }
   p.add('steel', box(w, 0.039, 0.038).translate(w / 2, 0.424, 0.625));
   for (const [i, x] of [0.39, 0.59, 1.22, 1.49, 2.04].entries()) {
     const q = new Part(),
@@ -389,8 +427,38 @@ export function visor() {
     ).scale(1, 1, 1.19),
   );
   p.add('brass', ring(0.147, 0.022, 0.009, 22).scale(1, 1, 1.19).translate(0, 0.054, 0));
-  p.add('black', box(0.257, 0.214, 0.079, 0.039).rotateX(0.14).translate(0, -0.041, 0.116));
-  p.add('ink', box(0.214, 0.136, 0.031, 0.013).rotateX(0.14).translate(0, -0.022, 0.158));
+  const arc = { from: -PI / 2 - 1.31, arc: 2.62 };
+  p.add(
+    'visorSmoke',
+    turn(
+      [
+        [0.127, -0.163],
+        [0.14, -0.153],
+        [0.153, -0.017],
+        [0.149, 0.052],
+        [0.144, 0.052],
+        [0.143, -0.02],
+        [0.126, -0.152],
+        [0.127, -0.163],
+      ],
+      32,
+      arc,
+    ).scale(1, 1, 1.28),
+  );
+  for (const y of [-0.156, 0.037])
+    p.add(
+      'black',
+      turn(
+        [
+          [0.136, y],
+          [0.15, y],
+          [0.15, y + 0.011],
+          [0.135, y + 0.011],
+        ],
+        28,
+        arc,
+      ).scale(1, 1, 1.28),
+    );
   for (const s of [-1, 1])
     p.add(
       'railSteel',

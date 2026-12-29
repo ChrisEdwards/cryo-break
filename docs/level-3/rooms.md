@@ -66,14 +66,16 @@ High quality, 1280 × 720, active profiles including shadows. Separate headless 
 | QC2 · collar | 6.3 | 6.2 | 277 | 642,397 | 714,094 |
 | QC3 · climb | 5.1 | 5.5 | 218 | 416,043 | 493,406 |
 
-## Control room · first pass
+## Control room · dispatch
 
-The planning table follows the cover box. Ten instrument stations follow the glazing, leaving a clear bay at the pan. The crossing was photographed at 0.7 s intervals from the live scene. A louvred flood in the casting hall throws light through the glass. The deck gets cool bounce from the sill.
+The shift left heat 214 on the 4.8 m plotting table. Two desks face the window. Ladle tallies, mould drawings and the open index relay cabinet occupy the wall beyond the urn. The channel walk passes on the glass side of the table. The direct walk between doors and the aisle to dispatch are checked separately.
 
-| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
+Round 4 at 1280 × 720, with shadows included in the active frame. Both active views exceed 300 draws.
+
+| View | Still draws | Still triangles | Active draws | Active triangles | Before → after |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| CR1 · entrance | 189 | 591,994 | 214 | 599,060 | 10 / 2 |
-| CR2 · glass | 285 | 651,067 | 287 | 559,149 | 10 / 2 |
+| CR1 · entrance | 263 | 793,907 | 327 | 906,162 | 7.2 → 6.4 ms |
+| CR2 · glass | 351 | 1,230,465 | 453 | 1,379,866 | 8.7 → 8.7 ms |
 
 ## Ingot gallery · first pass
 

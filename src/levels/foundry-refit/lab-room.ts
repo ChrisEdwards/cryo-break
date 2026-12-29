@@ -212,7 +212,7 @@ function lockers() {
   for (let k = 0; k < 5; k++) {
     const x = (k - 2) * 0.42, open = k === 3;
     p.add('castGreen', box(0.4, 1.9, 0.04, 0.004).translate(x, 1.1, -0.22)); for (const e of [-1, 1]) p.add('castGreen', box(0.012, 1.9, 0.44, 0).translate(x + e * 0.2, 1.1, 0)); for (const y of [0.15, 1.78, 2.05]) p.add('castGreen', box(0.4, 0.012, 0.44, 0).translate(x, y, 0));
-    const door = new Part(); door.add('chalk', box(0.385, 1.86, 0.018, 0.005).translate(0.1925, 0, 0), { shade: 0.6 + 0.07 * (k % 2), wear: 1, slide: true }); for (let j = 0; j < 5; j++) for (const y of [0.72, -0.78]) door.add('black', box(0.2, 0.01, 0.004, 0).translate(0.1925, y + j * 0.028, 0.009)); door.add('railSteel', box(0.022, 0.12, 0.022, 0.004).translate(0.34, 0, 0.018)); door.add('pearlWarm', box(0.09, 0.035, 0.002, 0).translate(0.1925, 0.58, 0.0105));
+    const door = new Part(); door.add(k===4?'lockerBlue':'chalk', box(0.385, 1.86, 0.018, 0.005).translate(0.1925, 0, 0), { shade: 0.6 + 0.07 * (k % 2), wear: 1, slide: true }); for (let j = 0; j < 5; j++) for (const y of [0.72, -0.78]) door.add('black', box(0.2, 0.01, 0.004, 0).translate(0.1925, y + j * 0.028, 0.009)); door.add('railSteel', box(0.022, 0.12, 0.022, 0.004).translate(0.34, 0, 0.018)); door.add('pearlWarm', box(0.09, 0.035, 0.002, 0).translate(0.1925, 0.58, 0.0105));
     if (open) door.merge(paper('home', 0.342), 0.1925, 0.4, -0.01, PI, 0, -0.017);
     p.merge(door, x - 0.1925, 1.1, 0.225, open ? -2.46 : 0);
     if (open) {
