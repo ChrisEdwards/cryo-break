@@ -9,6 +9,7 @@ import { quenchChannel } from './quench-channel';
 import { mouthFloor, mouthHole, MOUTH_FOOT, MOUTH_SPANS, quenchMouth } from './quench-mouth';
 import { THROAT } from '../shared/main-bore';
 import { loaderBay } from './casting-ports';
+import { titanDock } from './titan-dock';
 import { castingSurfaces } from './casting-surfaces';
 import { collidersOnly } from '../kit/paint';
 import { castingHall } from './casting-hall';
@@ -182,6 +183,9 @@ function casting(b: LevelBuilder) {
     walls(b, L.bay, 0, 10, [[L.loader, 0, 10]]);
     });
     loaderBay(b);
+    // Towers, cabinets and the head fill the back of the bay from wall to wall: one plain block to walk into.
+    b.physics_box([L.DOCK.at[0], 4.5, L.DOCK.at[2] + 1.22], [6.95, 4.5, 1.22]);
+    titanDock(b);
   });
   zone(b, 'lift', 'FREIGHT LIFT', L.lift, 0, 26, [-32, 0, -70], 2.7, ['cast', 'loader', 'control', 'repair', 'crib', 'gallery', 'tunnel'], () => {
     let gaps: Opening[] = [];

@@ -131,6 +131,8 @@ export const cribSlope: Rib[] = [
 ];
 export const crib: Outline = [...issue, cribSlope[1].left, ...cribRim, cribSlope[1].right];
 export const bay: Outline = [...loader, [-50, -77], [-64, -77]];
+/** The Titan's dock on its bay's back wall. Towers stand `half` off the middle and `depth` out; `pins` are the charging jaws. */
+export const DOCK = { at: [-57, 0, -77], half: 4.3, depth: 1.5, clamp: 5.6, open: 0.75, head: 4.55, pins: [[-0.48, 0.24], [0.48, 0.24], [0, -0.36]] } as const;
 /** the freight deck's start button: its pedestal's place, on the side away from the gate and facing it */
 export const FREIGHT = { signal: 'freight_go', centre: [-31.5, -70.5], pedestal: [-29.9, 0.09, -73.9] } as const;
 export const lift: Outline = [...gate, ...angles(94, -217).map((t) => polar(-31.5, -70.5, 10, t))];

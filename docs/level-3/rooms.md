@@ -145,6 +145,10 @@ High quality, 1280 × 720, regular field of view, shadow passes excluded. Each v
 
 LB1 luma p10 / p50 / p90 reached 105 / 167 / 204 against 117 / 168 / 199. LB2 remains dimmer at median 164 against 187. The dolly loop and bay crossing passed all six walk directions. Both full runs reached the report (470 s high, 465 s low). All twelve guided cues kept the opening visible. Culling matched in 240 views.
 
+## Loader bay · the Titan's dock
+
+`titan-dock.ts`, sizes in `DOCK` (`layout.ts`). Two laced towers with clamp arms thrown open, a portal beam marked HX-8, a charging head on a slide with three copper jaws on ribbed insulators (an arc jumps between them now and then), hip pads, six cables, two cabinets and a charge gauge readable from across the hall. The dock keeps within 2.5 m of the back wall, apart from the arms overhead and flat foot plates; the Titan still starts 10 m out. One block collider covers the dock from wall to wall. The bay's deck is the hall's `steelDeck`: tread plate there mirrored teal.
+
 ## Return tunnel · first pass
 
 The roof impressions use the Titan’s 1.24 × 2 m sole, three toes and heel spur. Six rib lights trip in sequence when the player rounds the bend. The warning silhouette and the route through the mouth remain the script’s.

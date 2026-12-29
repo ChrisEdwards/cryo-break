@@ -1,3 +1,5 @@
+import { steelDeck } from './deck-steel';
+import { quads, type Quad } from '../shared/blockout-round';
 import { PlaneGeometry, DoubleSide, MeshStandardMaterial } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { Part, put } from '../kit/paint';
@@ -69,7 +71,9 @@ export function castingPorts(b: LevelBuilder) {
 
 export function loaderBay(b: LevelBuilder) {
   const plan = L.bay.map(([x, z]): V2 => [x, -z]);
-  put(b, 'foundryDeck', plate(plan, 0.24, { c: 0 }).rotateX(-Math.PI / 2));
+  const deck = steelDeck(b, { name: 'loader-deck', outline: L.bay, levels: [0], traffic: [{ path: [[-57, -76], [-57, -62]], width: 5, weight: 1 }] });
+  b.geo(deck, quads([[L.bay[0], L.bay[3], L.bay[2], L.bay[1]].map((c) => L.feet(c)) as Quad]));
+  put(b, 'hullBlack', plate(plan, 0.24, { c: 0 }).rotateX(-Math.PI / 2).translate(0, -0.03, 0));
   put(
     b,
     'hullBlack',
@@ -89,6 +93,19 @@ export function loaderBay(b: LevelBuilder) {
       const x = ((j + 0.5) * w) / 6;
       p.add('hullBlack', box(w / 6 - 0.06, 9.5, 0.18).translate(x, 5, -0.06));
       for (const y of [1, 7.8]) p.add('steel', box(w / 6 - 0.1, 0.16, 0.12).translate(x, y, -0.19), { shade: 0.42 });
+    }
+    // The long walls carry the lights that lead it in, a duct and a scuffed rail at hip height.
+    if (i !== 2) {
+      for (let j = 1; j < 6; j++) {
+        const x = (j * w) / 6;
+        p.add('hullBlack', box(0.34, 3.5, 0.16, 0.03).translate(x, 4.4, -0.2));
+        p.lens(box(0.13, 3.1, 0.04, 0.02).translate(x, 4.4, -0.29), 0xffb35c, 1.15);
+        for (const y of [3.1, 4.4, 5.7]) p.add('steel', box(0.4, 0.05, 0.1).translate(x, y, -0.28));
+      }
+      p.add('foundryOrange', box(w - 0.3, 0.36, 0.14, 0.03).translate(w / 2, 1.75, -0.24), { wear: 1 });
+      p.add('hullBlack', box(w - 0.3, 0.09, 0.2, 0.02).translate(w / 2, 1.52, -0.25));
+      p.add('steel', box(w - 0.3, 0.62, 0.62, 0.05).translate(w / 2, 8.75, -0.46), { shade: 0.6 });
+      for (let j = 0; j < 9; j++) p.add('railSteel', box(0.09, 0.7, 0.7, 0.01).translate(0.5 + (j * (w - 1)) / 8, 8.75, -0.46));
     }
     p.place(b, L.feet(a), -Math.atan2(dz, dx));
   }

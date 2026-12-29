@@ -103,7 +103,7 @@
 - [x] When I come down the dispatch tunnel and get to the end, I see what looks like a blue shadow of a person on the ground. If I pass it, and come back, its gone. Its just at the end of the tunnel before it comes out into the Casting Floor.
 
 ## Room: Casting Floor (Titan fight)
-- [ ] There should be a bracket and charging station for the titan back in the titan's bay. Make it look really cool!
+- [x] There should be a bracket and charging station for the titan back in the titan's bay. Make it look really cool!
 
 ## Room: Freight Lift
 - [ ] The arm animation to press the button could be more convincing. It works, but looks weak. The sound is not a slap sound, but a boop, which is not good.
