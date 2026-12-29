@@ -81,7 +81,7 @@
 - [ ] 
 
 ## Room: Ingot Gallery
-- [ ] Cart in the basin looks too simple and fake. Make it look real.
+- [x] Cart in the basin looks too simple and fake. Make it look real.
 
 ## Room: Tool Crib
 - [ ] The tool chests sink into the wall. The tools are all exactly the same and look too simple. I think this room is not done, so mark this done when its fixed.

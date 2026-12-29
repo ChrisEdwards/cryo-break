@@ -9,6 +9,7 @@ import { deck } from '../kit/floor';
 import { quads } from '../shared/blockout-round';
 import type { Opening } from '../kit/run';
 import { lining } from './lining';
+import { CART, trenchCart } from './trench-cart';
 import type { strip } from './shell';
 import { gallery, ingot, plan, trench } from './layout';
 const { PI } = Math;
@@ -134,11 +135,14 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
         left[1] * (1 - t) + right[1] * t,
       ];
     });
-    p.add(
-      radius === 69 ? 'foundryOrange' : radius === 66 || radius === 72 ? 'rustChip' : 'cutSteel',
-      tube(line, radius === 69 ? 0.18 : 0.054, 8),
-      { frost: 0.09 },
-    );
+    if (radius === 67.9 || radius === 70.1) {
+      // Let into the floor: a dark slot with a worn head just proud of it. A round bar on top read as white pipe.
+      const at = (dy: number) => line.map(([x, y, z]): V3 => [x, y + dy, z]);
+      p.add('black', tube(at(-0.062), 0.075, 8));
+      p.add('cutSteel', tube(at(-0.016), 0.034, 8), { shade: 0.42, wear: 1 });
+      continue;
+    }
+    p.add(radius === 69 ? 'foundryOrange' : 'rustChip', tube(line, radius === 69 ? 0.18 : 0.054, 8), { frost: 0.09 });
   }
   for (let i = 1; i < trench.length; i++) {
     const a = trench[i - 1],
@@ -150,7 +154,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
       const q = new Part(),
         w = Math.hypot(dx, dz);
       q.add('charcoal', box(w + 0.012, 5.13, 0.04, 0).translate(0, -0.57, 0), { wear: 0.95 });
-      q.add('railSteel', box(0.082, 5.05, 0.082).translate(-w / 2, -0.54, 0));
+      q.add('hullBlack', box(0.13, 5.05, 0.15, 0.014).translate(-w / 2, -0.54, 0), { wear: 1 });
       q.add('rubber', box(w, 0.23, 0.1).translate(0, -1.91, 0));
       p.merge(q, x + dx / 2, 0, z + dz / 2, -Math.atan2(dz, dx));
     }
@@ -160,26 +164,33 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
       p.add('hullBlack', box(0.53, 0.47, 19).translate(x, 13.72, z - 4));
     }
   }
+  // Services along both walls where the trench is deep: two conduits and a sagging hose, each end turned into the wall.
+  const low = trench.filter(({ y }) => y < 0.2);
+  for (const side of ['left', 'right'] as const) {
+    const other = side === 'left' ? 'right' : 'left';
+    const off = (i: number, d: number, y: number): V3 => {
+      const a = low[i][side], c = low[i][other], w = Math.hypot(c[0] - a[0], c[1] - a[1]);
+      return [a[0] + ((c[0] - a[0]) * d) / w, y, a[1] + ((c[1] - a[1]) * d) / w];
+    };
+    for (const [y, r, paint] of [[1.34, 0.045, 'steel'], [1.18, 0.03, 'brass'], [0.92, 0.055, 'rubber']] as const) {
+      const line: V3[] = [off(0, -0.15, y)];
+      for (let i = 0; i < low.length; i++) {
+        line.push(off(i, 0.13, y));
+        if (paint !== 'rubber' || i + 1 === low.length) continue;
+        const a = off(i, 0.13, y), c = off(i + 1, 0.13, y);
+        for (const t of [0.25, 0.5, 0.75]) line.push([a[0] + (c[0] - a[0]) * t, y - 0.62 * t * (1 - t), a[2] + (c[2] - a[2]) * t]);
+      }
+      line.push(off(low.length - 1, -0.15, y));
+      p.add(paint, tube(line, r, 9), { shade: paint === 'rubber' ? 0.9 : 0.6 });
+    }
+    low.forEach((_, i) => {
+      const [x, , z] = off(i, 0.1, 0), a = low[i][side];
+      p.add('hullBlack', box(0.09, 0.62, 0.1, 0.012).rotateY(Math.atan2(a[0] - x, a[1] - z)).translate(x, 1.14, z), { wear: 1 });
+    });
+  }
   // The trolley is parked on the straight bottom of the trench outside the running line.
-  const cart = new Part();
-  cart.add('foundryOrange', box(2.85, 0.26, 1.19, 0.05).translate(0, 0.32, 0));
-  for (const x of [-1.04, 1.04])
-    for (const z of [-0.51, 0.51])
-      cart.add(
-        'steel',
-        rod(0.17, 0.12)
-          .rotateX(PI / 2)
-          .translate(x, 0.17, z - 0.06),
-      );
-  for (const z of [-0.36, 0, 0.36])
-    cart.add(
-      'castGrey',
-      rod(0.174, 2.72, 20)
-        .rotateZ(-PI / 2)
-        .translate(-1.36, 0.63, z),
-    );
-  b.physics_box([-43, -2.6, 20.6], [1.425, 0.4, 0.595]);
-  p.merge(cart, -43, -3, 20.6);
+  b.physics_box([-43, -3 + CART.half[1], 20.6], [...CART.half]);
+  p.merge(trenchCart(), -43, -3, 20.6);
   const hoist = new Part();
   hoist.add('foundryOrange', box(1.67, 0.82, 1.13, 0.11));
   for (const x of [-0.42, 0.42]) {

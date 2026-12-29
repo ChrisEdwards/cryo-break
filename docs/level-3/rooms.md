@@ -149,6 +149,10 @@ LB1 luma p10 / p50 / p90 reached 105 / 167 / 204 against 117 / 168 / 199. LB2 re
 
 `titan-dock.ts`, sizes in `DOCK` (`layout.ts`). Two laced towers with clamp arms thrown open, a portal beam marked HX-8, a charging head on a slide with three copper jaws on ribbed insulators (an arc jumps between them now and then), hip pads, six cables, two cabinets and a charge gauge readable from across the hall. The dock keeps within 2.5 m of the back wall, apart from the arms overhead and flat foot plates; the Titan still starts 10 m out. One block collider covers the dock from wall to wall. The bay's deck is the hall's `steelDeck`: tread plate there mirrored teal.
 
+## Ingot gallery · the trench
+
+`trench-cart.ts`: two sprung four-wheel bogies on their own siding, riveted channel sills, stakes, buffers, drawhook and brake hose, two sawn ingots strapped into saddles. Its collider (`CART.half`) keeps the old footprint and now covers the load. The running rails sit in dark slots, the wall stiffeners are dark, and both walls carry conduits and a sagging hose. IG2 went from 214,806 to 242,642 triangles at 116 draws. Still short of the picture: arched roof frames, raking light through the frames on the right wall, floor plates, frost along the lip, a hoist over the trench.
+
 ## Return tunnel · first pass
 
 The roof impressions use the Titan’s 1.24 × 2 m sole, three toes and heel spur. Six rib lights trip in sequence when the player rounds the bend. The warning silhouette and the route through the mouth remain the script’s.

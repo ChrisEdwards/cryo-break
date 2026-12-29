@@ -32,3 +32,4 @@ Read before you choose or write a material, and when something looks like plasti
 - **A frame drawn as one flat strip is tape.** Build it up: pale flange, dark web, pale back flange, stiffeners and a splice every few metres. The dark line between the flanges does the work.
 - A raw CylinderGeometry has no kit colour attribute. The quench pipe compiled but failed on boot in paintOn. A ringBar from radius zero passed all seven Foundry tests.
 - **`rod` stands on its origin; it isn't centred.** Half of every ceiling pipe in the dispatch bay was missing, and its clips hung in the air. Shift a long one by half its length before turning it, then look down the whole run. When a run is cut short, take off its flanges and valves past the cut too.
+- **A closing disc made with `turn` lists its profile from the rim to the middle.** The other way round it faces inwards: the trench cart's ingots looked like empty pipes. Look at every end cap from outside.
