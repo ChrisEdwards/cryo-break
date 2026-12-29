@@ -49,6 +49,9 @@ const SPARK_GREEN = '#3dffb0';
 
 interface Unit { robot: Enemy; post: Vector3; group: number; out?: Vector3[]; anchor: Vector3; idle: number }
 
+/** SPARK's warning about the hall's first Harvester. */
+export const HARVESTER_INTRO = 'harvester-intro';
+
 export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => void, onDry: () => void) {
   let phase: 'away' | 'set' | 'fight' | 'won' = 'away';
   let units: Unit[] = [];
@@ -129,7 +132,11 @@ export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => voi
       id: 'garden-door', linger: K.doorLinger, maxHold: 14,
       camera: () => crane(...DOOR_SHOT, g.time.now - shownAt, K.doorCrane),
       valid: calm,
-      onStart: () => { shownAt = g.time.now + T.guided.cutAfter; },
+      onStart: () => {
+        shownAt = g.time.now + T.guided.cutAfter;
+        // A warning about a robot that is already scrap would hold up the door's line, and a quick skip would then lose it.
+        g.dialogue.cut(HARVESTER_INTRO);
+      },
       onEnd: (reason) => {
         scene = undefined;
         // Died in, or never started: it plays again when you're back on your feet.

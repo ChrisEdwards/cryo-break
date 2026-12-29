@@ -109,12 +109,12 @@ p.step(6);
 tp([-30.2, 0.1, -72.2]);
 check(!g.guide.active, 'left without the button');
 check(p.work('freight_go'), 'the lift button');
-p.step(0.2);
+for (let i = 0; i < 40 && !g.guide.active; i++) p.step(0.2); // the lift leaves once SPARK has finished
 restart('ride');
 tp([-30.2, 0.1, -72.2]);
 check(!g.guide.active, 'left without the button');
 check(p.work('freight_go'), 'the lift button');
-p.step(0.2);
+for (let i = 0; i < 40 && !g.guide.active; i++) p.step(0.2); // the lift leaves once SPARK has finished
 skip('freight');
 p.step(2);
 check(g.finished, 'no report');

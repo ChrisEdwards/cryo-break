@@ -19,7 +19,7 @@ import { hallSlab, towerRoof } from './tower-hall';
 import { hallLight, vaultPanels } from './hall-ring';
 import { airlockBounce } from './tower-light';
 import { towerPatrol } from './tower-rails';
-import { freezeBasin, towerReturn } from './tower-return';
+import { freezeBasin, HARVESTER_INTRO, towerReturn } from './tower-return';
 import { towerKeycard } from './tower-keycard';
 import { towerRobots } from './tower-robots';
 import { channelRunoff, illuminateTowerIce } from './tower-water';
@@ -87,7 +87,7 @@ export function towerHallBeats(g: Game) {
     const seen = at.z < 1 && Math.abs(at.x) < edge && Math.abs(at.y) < edge && g.physics.los(g.player.eye(), openingHarvester.chest);
     if (!seen && inOpen < T.towerHall.introWait) return;
     introduced = g.time.now;
-    g.say('spark', 'Harvester. It climbs the towers. Look up.', { priority: 'story', maxWait: 3, finish: true, valid: () => !openingHarvester.dead && !g.player.dead });
+    g.say('spark', 'Harvester. It climbs the towers. Look up.', { priority: 'story', group: HARVESTER_INTRO, maxWait: 3, finish: true, valid: () => !openingHarvester.dead && !g.player.dead });
   };
   let opened = false, musicQuiet = false;
   let well = 1, frostFrom: number | null = null;

@@ -266,6 +266,9 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
       } else { game.restartCheckpoint(); step(); }
       const spot = game.checkpoint.pos;
       check(player.pos.distanceTo(spot) < 1.2, `${name}: ${way} and came back at ${here()}, not ${spot.toArray().map((n) => round(n))}`);
+      // The garden hatch shuts behind you, so back outside it has to lift again.
+      const shut = () => before.gates.filter((id) => !game.sealed.has(id) && !(game.doors.find((d) => d.def.id === id).open > 0.9));
+      until(`${name}: ${way} and a door stayed shut: ${shut()}`, () => !shut().length, 4);
       const after = FACTS(), gone = before.flags.filter((f) => !flags.has(f));
       check(!gone.length, `${name}: ${way} and lost ${gone}`);
       check(after.kills >= before.kills && after.secrets === before.secrets && before.owned.every((o) => after.owned.includes(o)), `${name}: ${way} and lost kills, a secret or a weapon`);

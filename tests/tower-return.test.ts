@@ -18,7 +18,7 @@ import {
 import { hallSlab } from '../src/levels/hydroponics/tower-hall';
 import { towerPaths } from '../src/levels/hydroponics/tower-navigation';
 import { returnPatrols, towerGrips } from '../src/levels/hydroponics/tower-rails';
-import { freezeBasin, HALL_EXITS, towerReturn } from '../src/levels/hydroponics/tower-return';
+import { HARVESTER_INTRO, freezeBasin, HALL_EXITS, towerReturn } from '../src/levels/hydroponics/tower-return';
 import { T } from '../src/tuning';
 
 const K = T.towerReturn;
@@ -47,6 +47,7 @@ function session() {
     seal: (ids: string[]) => ids.forEach((id) => sealed.add(id)), unseal: (ids: string[]) => ids.forEach((id) => sealed.delete(id)),
     emit: (id: string) => { flags.add(id); },
     after: (seconds: number, run: () => void) => { timers.push({ at: g.time.now + seconds, run }); },
+    dialogue: { cut: vi.fn() },
     say: (_who: string, text: string, opts: { onStart?: () => void }) => { said.push(text); opts.onStart?.(); },
     spawnEnemy: (type: string, at: Vector3) => {
       const robot: Robot = { type, pos: at.clone(), hold: false, alerted: false, dead: false, frost: 0, frozen: 0, cooldown: 0,
@@ -216,6 +217,7 @@ describe('Tower Hall return', () => {
   it('skips to an open, marked door', () => {
     const { g, run, input, marker, said } = won();
     run(K.settle + 0.3);
+    expect(g.dialogue.cut).toHaveBeenCalledWith(HARVESTER_INTRO); // or its warning would hold the door's line up past the skip
     input.hold = true; run(T.guided.skipHold + 0.3); input.hold = false;
     run(0.2);
     expect(g.guide.busy).toBe(false);

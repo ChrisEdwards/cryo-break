@@ -47,7 +47,10 @@ check(g.script.titan, 'entry');
 p.step(3);
 g.script.titan.damage({ amount: 1e6, point: g.script.titan.chest, dir: new V(0, 0, 1), kind: 'lance' });
 p.step(8);
-move(-32, 0, -69);
+move(-30.2, 0, -72.2);
+check(!g.guide.active, 'the lift left without its button');
+check(p.work('freight_go'), 'the lift button');
+for (let i = 0; i < 40 && !g.guide.active; i++) p.step(0.2); // the lift leaves once SPARK has finished
 await scene('freight', 40);
 p.step(1.5);
 check(g.finished, 'report');
