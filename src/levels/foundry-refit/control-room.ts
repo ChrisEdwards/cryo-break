@@ -1,3 +1,4 @@
+import { safety } from './dispatch-safety';
 import { inCells } from '../kit/cells';
 import { clerk } from './dispatch-clerk';
 import { coat, chairCoat } from './heat-coat';
@@ -401,6 +402,13 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
   for (const r of bank) {
     const p = new Part(),
       w = r.length;
+    if (r.edge === 18 || r.edge === 19) safety(b, r, p);
+    const furniture = (x: number, z: number, w: number, d: number, h: number, yaw = 0) =>
+      b.physics.addStaticBox(
+        new Vector3(...r.at(x, 2 + h / 2, z)),
+        new Vector3(w / 2, h / 2, d / 2),
+        new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), r.yaw + yaw),
+      );
     if (r.edge < windowEdge.length - 1) {
       p.add('dispatchSteel', box(w + 0.028, 0.61, 0.13).translate(w / 2, 2.32, 0.14));
       if (r.edge === 0 || r.edge === 10) p.decal({ kind: 'frost', w: 0.53, h: 0.61, seed: 3 }, r.edge === 0 ? w - 0.28 : 0.28, 3, -0.063);
@@ -421,6 +429,8 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
         solid(2.47, 0.63, 0.94, 0.89);
         solid(3.14, 0.5, 0.4, 0.22);
         p.merge(station(w - 0.05, r.edge), w / 2, 2, 0);
+        if ([1, 4, 8].includes(r.edge)) furniture(w / 2, 1.56, 0.635, 0.66, 1.2, r.edge * 0.21 - 0.77);
+        if (r.edge === 3) furniture(w / 2 - 0.32, 1.79, 1.2, 0.67, 0.66, -0.34);
         if ([1, 4, 8].includes(r.edge)) p.merge(seat(r.edge), w / 2, 2, 1.56, r.edge * 0.21 - 0.77);
         if (r.edge === 3) p.merge(seat(r.edge), w / 2 + 0.28, 2.34, 1.79, -0.34, 0, PI / 2);
       }
@@ -431,6 +441,7 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
         new Vector3(2.79, 0.46, 0.392),
         new Quaternion().setFromRotationMatrix(r.matrix),
       );
+      furniture(1.8, 0.44, 3.08, 0.56, 0.49);
       p.merge(kitBench(3.08), 0.26, 2, 0);
       for (const x of [1.25, 3.16]) {
         p.add(
@@ -506,6 +517,7 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
           if (i === 0 || i === 2) p.merge(visor(), x, 3.95, 0.452, i * 0.26 - 0.22);
           else p.merge(coat(i + 3), x, 4.146, 0.387, 0.28 - i * 0.09);
         }
+        furniture(1.79, 0.44, 2.84, 0.56, 0.49);
         p.merge(kitBench(2.84), 0.37, 2, 0);
         p.merge(foundryLamp(), 1.14, 4.87, 0.17);
         p.lamp(1.14, 4.5, 1.476, 0xffdfad, 13, 6);
