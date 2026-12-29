@@ -153,6 +153,10 @@ LB1 luma p10 / p50 / p90 reached 105 / 167 / 204 against 117 / 168 / 199. LB2 re
 
 `trench-cart.ts`: two sprung four-wheel bogies on their own siding, riveted channel sills, stakes, buffers, drawhook and brake hose, two sawn ingots strapped into saddles. Its collider (`CART.half`) keeps the old footprint and now covers the load. The running rails sit in dark slots, the wall stiffeners are dark, and both walls carry conduits and a sagging hose. IG2 went from 214,806 to 242,642 triangles at 116 draws. Still short of the picture: arched roof frames, raking light through the frames on the right wall, floor plates, frost along the lip, a hoist over the trench.
 
+## Tool crib · the tool walls
+
+`tool-board.ts`: twelve kinds of tool in five sets, socket shelves, bench tops with a vice, tins or dies, dark drawers in mixed depths, one empty peg with a tag on every other board. Each chest stands level on a plinth that follows the sloping floor, 36 cm out so the lining's ribs stay behind it; colliders match. TL2 went from 159,027 to about 167,500 triangles at 60 draws. The room isn't finished: TL1 and TL2 still want the arched ribbed roof, cleated ramp, boards along the bare wall by the ramp, a darker lining and a slimmer cradle without its big coil.
+
 ## Return tunnel · first pass
 
 The roof impressions use the Titan’s 1.24 × 2 m sole, three toes and heel spur. Six rib lights trip in sequence when the player rounds the bend. The warning silhouette and the route through the mouth remain the script’s.
