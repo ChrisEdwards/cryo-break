@@ -44,7 +44,7 @@ Heights are metres above the casting floor; x east, z south.
 
 ## The quench channel
 
-**A drained tank, and you climb out of its lowest point.** Agreed with Chris on 2026-12-28 (decisions 271–276). **Not built yet:** the room still starts at 0, goes down to the trench and has no pipe. The steps are in `TODO.md`, *Room: Quench Channel*.
+**A drained tank, and you climb out of its lowest point.** Agreed with Chris on 2026-12-28 (decisions 271–276). Playable in `?level=foundry-refit`. The campaign still uses the old Foundry. The [room measurements](rooms.md#quench-channel) include the broken lid and the walkable grate.
 
 - **What it was for:** red-hot steel castings were lowered into water to harden them. The baskets ride the overhead rail, and a chain hoist on each carrier let them down. The coolant pipe kept the water cold. People walked here only when it was drained.
 - **Where the water went:** Level 2's main fed the tank from below. Draining the main emptied it back down the pipe, so the pipe's mouth is the lowest point.

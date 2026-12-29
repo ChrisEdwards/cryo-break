@@ -110,3 +110,4 @@ This file is read every time it triggers, so every line has to earn its place. C
 - Set a scene up for every reference camera that needs it. FL1 and FL2 showed a shut gate on their own because only TN2 had opened it. Both now open it in reference.js.
 - Check the unstepped opening with `--intro -e 'await shot("boot")'`. Foundry’s player had the correct yaw but the camera and SPARK were both at the world origin until the first tick. A pose hid it.
 - A Foundry ladder stopped at y=1.69 under a hanging load. Test the climb with input at ±0.48 m, then turn and drop. Narrowing the overhead collider by 0.5 m cleared all nine climbs (`scripts/playtests/repair-ladders.js`).
+- For the Foundry feed climb use `--intro --hud --sheet --run scripts/playtests/quench-arrival.js`. Without `--intro` the grate is already shut. A held skip needs 0.9 s after release. At 0.85 s the player was still climbing.

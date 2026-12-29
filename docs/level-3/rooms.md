@@ -34,15 +34,15 @@ Veteran Titan shortcut, cold trial 1, one active sample per simulated second. Be
 
 ## Quench channel
 
-The tipped load hangs dry. Frost follows the slings and rims, icicles hang vertically from the low arc, and the wall and floor share a drift at the foot of the basket. The collar has a raised needle and a local 12-step vapour volume. Its burst owns the ice it leaves on the deck. The ramp flood aims through the middle carrier to project its silhouette on the opposite wall.
+[The drained tank](README.md#the-quench-channel) starts at the feed grate. The tipped basket hangs dry on unequal chains. Frost follows the slings and rims. The coolant collar has a raised needle and a local 12-step vapour volume. Its burst owns the ice it leaves on the deck.
 
-High quality, 1280 × 720, December 28. Same convention as the casting floor. The channel route through the control threshold had 0 differing views out of 432 in culling.js.
+High quality, 1280 × 720, December 28. The profiles include shadow passes. Culling changed none of 568 views along the grate and control routes. The last ramp is darker than the picture.
 
-| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
+| View | Reference draws | Reference triangles | Profile draws | Profile triangles | Active points / spots |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| QC1 · hanging load | 135 | 466,511 | 162 | 522,727 | 10 / 2 |
-| QC2 · collar | 155 | 478,497 | 181 | 553,361 | 10 / 2 |
-| QC3 · climb | 94 | 292,795 | 118 | 304,555 | 10 / 2 |
+| QC1 · hanging load | 127 | 439,221 | 271 | 597,284 | 10 / 4 |
+| QC2 · collar | 166 | 478,759 | 278 | 619,325 | 10 / 4 |
+| QC3 · climb | 104 | 261,183 | 222 | 408,089 | 10 / 4 |
 
 ## Control room · first pass
 
@@ -214,9 +214,9 @@ Each pair of luma triples uses the same camera and the same percentiles as above
 | IG3 | 8/38/109 | 7/40/112 | 132 | 245,595 | 10 / 4 |
 | LB1 | 117/168/199 | 96/147/191 | 80 | 43,929 | 10 / 4 |
 | LB2 | 72/187/206 | 99/147/193 | 65 | 36,684 | 10 / 4 |
-| QC1 | 11/51/138 | 7/36/120 | 141 | 340,315 | 10 / 4 |
-| QC2 | 13/60/156 | 9/55/145 | 161 | 379,395 | 10 / 4 |
-| QC3 | 9/49/145 | 2/26/111 | 102 | 226,049 | 10 / 4 |
+| QC1 | 14/51/134 | 9/50/133 | 127 | 439,221 | 10 / 4 |
+| QC2 | 16/61/152 | 20/67/138 | 166 | 478,759 | 10 / 4 |
+| QC3 | 11/50/140 | 5/34/116 | 104 | 261,183 | 10 / 4 |
 | RL1 | 17/59/151 | 22/66/129 | 126 | 229,639 | 10 / 4 |
 | RL2 | 16/46/136 | 5/51/121 | 117 | 192,984 | 10 / 4 |
 | RL3 | 17/56/133 | 18/63/144 | 126 | 208,184 | 10 / 4 |

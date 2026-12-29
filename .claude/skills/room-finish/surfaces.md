@@ -30,3 +30,4 @@ Read before you choose or write a material, and when something looks like plasti
 - **"Clean" takes three things off,** not one: the photograph's own drips, the damp runs, and the zone's water film (`RING_COLD`). A paint's `clean` does all three.
 - **A pale rib lit from the front is a flat ribbon.** Bake a tone into each face of the section (sides 0.3 to 0.5 of the front), roll its shoulders, and darken the padding beside it.
 - **A frame drawn as one flat strip is tape.** Build it up: pale flange, dark web, pale back flange, stiffeners and a splice every few metres. The dark line between the flanges does the work.
+- A raw CylinderGeometry has no kit colour attribute. The quench pipe compiled but failed on boot in paintOn. A ringBar from radius zero passed all seven Foundry tests.

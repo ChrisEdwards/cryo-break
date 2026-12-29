@@ -2,7 +2,7 @@
 
 **The source of truth for Level 3's story and every line in it.** Chris went through all of it on 2026-12-26, and again after playing it on 2026-12-27 **[locked unless marked]**. What each room is and how it plays is in [README.md](README.md). The story rules for every level are in [STORY.md](../STORY.md) Parts 4–6. The reasons are decisions 225–237 in [DECISIONS.md](../DECISIONS.md).
 
-31 lines are recorded; the *underwater* line in section 1 is approved and still to record. The three squad lines are reserved while heat squads are off.
+32 lines are recorded. The three squad lines are reserved while heat squads are off.
 
 ## What the story does here
 
@@ -17,13 +17,13 @@
 
 ## 1. Quench channel
 
-**As you climb out of the pipe,** letterboxed and skippable, about 3 s. It is over before the coolant pipe's line can start. *(Not built or recorded yet.)*
+**As you climb out of the pipe,** letterboxed and skippable, about 3 s. It is over before the coolant pipe's line can start.
 - SPARK: *"This was all underwater until you pulled the plug."*
 
 **As the coolant pipe comes into view,** over the first robots of the level, with nothing in front of them. They wait under it until you come close, shoot, or have had time to act on the line. Skipped if you already shot it.
 - SPARK: *"That pipe's full of coolant. Shoot it."*
 
-**When the channel's last robot falls,** as you head for the door. Skipped if you are already in the control room. *(The build still plays it over the fade-in.)*
+**When the channel's last robot falls,** as you head for the door. Skipped if you are already in the control room.
 - SPARK: *"There's a control room ahead. We can spot the freight lift from there."*
 
 ## 2. Control room

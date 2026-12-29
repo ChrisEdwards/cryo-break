@@ -101,7 +101,7 @@ const channel = smooth([[3, -74], [6.6, -63], [6, -57], [1, -46], [6, -30], [4.7
 const tunnel = smooth([[-58.4, -107.1], [-51, -101], [-45, -88], [-48, -76], [-57, -70], [-66, -69], [-75, -65], [-74.2, -56.3]], 10);
 
 const rooms = [
-  { id: 'channel', n: 1, name: 'Quench Channel', at: [23.5, -40], poly: band(channel, t => Math.min(11 + 3 * Math.sin(t * 9), 4 + Math.max(0, .9 - t) * 54)), size: 'About 67 m along an S-bend · 8–14 m wide · 0, −2, then +2', type: 'Passage fight', facts: [['What happens', 'You climb out of the riser. The way dips into the frozen trench, where the first robots stand under a coolant pipe. Further on, crawlers’ feet cross a grating overhead.'], ['Learn', 'A coolant pipe over the first robots: shoot it.'], ['Remember', 'A splash of coolant frozen in the air under a tipped basket.']] },
+  { id: 'channel', n: 1, name: 'Quench Channel', at: [23.5, -40], poly: band(channel, t => Math.min(11 + 3 * Math.sin(t * 9), 4 + Math.max(0, .9 - t) * 54)), size: 'About 67 m along an S-bend · 8–14 m wide · −3, −2, then +2', type: 'Passage fight', facts: [['What happens', 'You climb through the feed grate at −3. The deck rises to the frozen trench, where the first robots stand under a coolant pipe. Further on, crawlers’ feet cross a grating overhead.'], ['Learn', 'A coolant pipe over the first robots: shoot it.'], ['Remember', 'The broken ice shelf at +1.5 and the tipped basket above it.']] },
   { id: 'control', n: 2, name: 'Control Room', at: [-5, -2.6], poly: [...hallArc(14, 56, -.6, 16), [-29, 2], [-22, 7], [-3, 8], [4, 5], [6, -3], [4, -9], [-2, -10], [-7, -14], [-13, -20]], size: 'One long curved window · +2 · low 3.6 m ceiling', type: 'Quiet overlook', facts: [['What happens', 'Across the hall, the freight lift’s lit gate. Then the Titan walks past, its chest at your eye level.'], ['Learn', 'Where you are going, and what is in the way.']] },
   { id: 'gallery', n: 3, name: 'Ingot Gallery', at: [-36, 33], poly: [...arc(G.R + 6, -27, 24), [-3, 16], [-3, 8], [-24, 8], [-56, 8], [-62.6, 10.6], [-76, 10.6], [-79, 13]], size: 'A fan about 75 m wide · +2, with a trench at −3', type: 'Gallery fight', facts: [['What happens', 'Take the trench for cover, or the rack aisle to see over it. Both reach the lit booth with the blue card, and you leave through it.'], ['Remember', 'Hundreds of bright sawn ingot ends, fanned along the curve.']] },
   { id: 'crib', n: 4, name: 'Tool Crib', at: [-91, 4.5], poly: [[-71.4, -1.6], ...ring(-69, -.7, 10.6, 164, 58, 20), [-66.4, .2]], size: 'A fan-shaped vault about 10 m deep · +2, then a ramp down to 0', type: 'The new weapon', facts: [['What happens', 'The only way on. The quench gun fills the entrance and goes into your hands as you walk through.'], ['Then', 'The ramp opens onto the whole casting floor.']] },
@@ -113,7 +113,7 @@ const rooms = [
 ];
 // [x, z, height]
 const go = [
-  ['channel', [[3.8, -71, 0], [6.6, -63, 0], [5.8, -57, -2], [1, -46, -2], [5.8, -31, -2], [4.7, -24, -2], [1.6, -12, 2], [1, -9, 2]]],
+  ['channel', [[4.5, -68.9, -3], [6.6, -63, -3], [6, -57, -2], [1, -46, -2], [6, -30, -2], [4.7, -24, -2], [1.6, -12, 2], [1, -9, 2]]],
   ['control', [[-6, -3, 2], [-19, -6, 2], [-14, 2, 2], [-9.5, 8, 2]]],
   ['gallery', [[-15, 13, 2], [-23, 16.4, 2], [-37, 18.6, -3], [-49, 17.4, -3], [-62, 14.4, 2], [-66, 14, 2]]],
   ['crib', [[-69, 9, 2], [-69, 7, 2], [-69, 1.3, 0]]],
@@ -181,8 +181,9 @@ function drawPlan() {
     dot(...p, 1.25, '#0f181a', ICE, .5); dot(...p, .45, ICE); path([[p[0] + x * 1.5, p[1] + z * 1.5], [q[0] - x, q[1] - z]], ICE, .4);
     shape([q, [q[0] - x * 1.5 - z * .8, q[1] - z * 1.5 + x * .8], [q[0] - x * 1.5 + z * .8, q[1] - z * 1.5 - x * .8]], ICE);
   }
+  dot(4, -71.25, 1.2, '#0f181a', ICE, .4);
   dot(-69, 7, 1.5, '#0f181a', ICE, .6); dot(-69, 7, .6, ICE); path([[-71, 7.4], [-81, 8.6]], ICE, .25);
-  for (const [v, x, z] of [['0', 0, -70], ['−2', 10.4, -55], ['+2', -10, 1.8], ['+2', -19, 14.8], ['−3', -45, 22.4], ['+2', -76, 24.6], ['+2', -75, 3.4], ['0', -66, -27], ['−3', -52, -17.8], ['+2', -54, .9], ['+2', -28.6, -50.2], ['+6', -78.6, -43], ['+6', -78, -12.6], ['+6', -21, -30.4], ['+16', -71.2, -36.1], ['0', -103, -32], ['−3', -97.6, -51], ['+3', -113.6, -51], ['−3', -71.4, -118], ['−6', -41, -97], ['0', -31.5, -73.4]]) h(v, x, z, v === '+16' ? 1.5 : 2);
+  for (const [v, x, z] of [['−3', 0, -70], ['−2', 10.4, -55], ['+2', -10, 1.8], ['+2', -19, 14.8], ['−3', -45, 22.4], ['+2', -76, 24.6], ['+2', -75, 3.4], ['0', -66, -27], ['−3', -52, -17.8], ['+2', -54, .9], ['+2', -28.6, -50.2], ['+6', -78.6, -43], ['+6', -78, -12.6], ['+6', -21, -30.4], ['+16', -71.2, -36.1], ['0', -103, -32], ['−3', -97.6, -51], ['+3', -113.6, -51], ['−3', -71.4, -118], ['−6', -41, -97], ['0', -31.5, -73.4]]) h(v, x, z, v === '+16' ? 1.5 : 2);
   for (const r of rooms) text(`${r.n} ${r.name.toUpperCase()}`.trim(), r.at[0], r.at[1], 2.3, '#eef6f2', { 'font-weight': 750 });
   const turn = (a, x, z) => ({ transform: `rotate(${a} ${x} ${z})` });
   for (const [v, x, z, c, e] of [['OUT OF THE RISER', 5, -79, ICE], ['BLUE CARD', -69, 14.3, BLUE], ['TRENCH', -45, 19.8], ['RACK AISLE', -83, 24.4], ['QUENCH GUN', -89, 9.4, ICE], ['CASTING', H.x, H.z + .2, '#ffcfa0'], ['WHEEL', H.x, H.z + 2.2, '#ffcfa0'], ['FROZEN POUR ABOVE', H.x, -41.2], ['CRANE CAB', -71.2, -32.8, AMBER], ['BLUE DOOR', -81, -26.4, BLUE], ['AMBER GATE', -24.4, -57.6, AMBER], ['HUNG CHASSIS', -108.4, -62, '#ffcfa0', turn(-90, -108.4, -62)], ['PATTERN STORE', -116, -67, undefined, turn(-82, -116, -67)], ['LOW LANE', -98.4, -67, undefined, turn(-84, -98.4, -67)], ['UNDER THE TITAN’S BAY', -29, -88.4], ['SATELLITE', -65, -127, RED], ['AMBER CARD', -115.5, -98.4, AMBER], ['AMBER DOOR', -79, -112.6, AMBER]]) text(v, x, z, 1.6, c, e);
