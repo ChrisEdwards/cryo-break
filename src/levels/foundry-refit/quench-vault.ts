@@ -114,7 +114,7 @@ export function tide(dry: Part, wet: Part, u: Foot, v: Foot) {
     if (WATERLINE - foot(i) > 0.2 && hash(i, seed) > 0.37) strip(frost, l - 0.018 - 0.21 * a0 ** 5, l, h, h - 0.022 - 0.22 * a1 ** 6, [0.54, 0.92, 0.84, 0.4], 0.014);
   }
   if (!under.empty) wet.add('hallScorched', under.build());
-  dry.add('hallCeramic', upper.build());
+  dry.add('hallCeramic', upper.build(), { frost: 0.14 + 0.07 * hash(seed) });
   if (!frost.empty) dry.add('frost', frost.build());
   // Ice is left where the last of it lay, in the angle of the wall and the floor.
   if (Math.min(u.floor, v.floor) < WATERLINE) rime(dry, point(0, u.floor + 0.052, 0.086), point(n, v.floor + 0.052, 0.086), { cover: 0.71, r: 0.056, step: 0.136, needles: 0, seed });

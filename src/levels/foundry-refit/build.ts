@@ -6,6 +6,7 @@ import { toolCrib } from './tool-crib';
 import { terraceColliders } from './crib-terrace';
 import { ingotGallery } from './ingot-gallery';
 import { controlRoom } from './control-room';
+import { bendRadius, bendStart, returnX } from './quench-plant';
 import { quenchChannel } from './quench-channel';
 import { mouthFloor, mouthHole, MOUTH_FOOT, MOUTH_SPANS, quenchMouth } from './quench-mouth';
 import { THROAT } from '../shared/main-bore';
@@ -34,7 +35,9 @@ function approach(b: LevelBuilder) {
       blockBox(b, 'wall', [-1, 5.6, -9.69], [3, 10, -9.6]);
       for (let z = -38; z < -33.6; z += 0.4) blockBox(b, 'cover', [-2.5, 2, z], [9.5, 2.08, z + 0.1]);
       const [x, y, z] = L.pipeCollar;
-      blockMesh(b, 'main', between([-4, y, z], [10, y, z], 0.5));
+      blockMesh(b, 'main', between([-4, y, z], [x + bendStart, y, z], 0.5));
+      blockMesh(b, 'main', between([x + bendStart, y, z], [x + returnX, y + bendRadius, z], 0.5));
+      blockMesh(b, 'main', between([x + returnX, y + bendRadius, z], [x + returnX, 6, z], 0.5));
       blockMesh(b, 'interactive', between([x - 0.5, y, z], [x + 0.5, y, z], 0.75), false);
     });
     quenchChannel(b);

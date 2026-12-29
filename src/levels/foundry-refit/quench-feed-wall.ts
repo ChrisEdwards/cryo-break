@@ -33,7 +33,7 @@ export function feedKerb(p: Part, x: number, bay: number) {
 
 /** Reuse the film's noise so the oxidised streaks sit under the clear coat. */
 export function glazedTiles() {
-  const m = ringWet({ wet: 0.62, runs: 0, drops: 0, soak: 0.3, lines: [WATERLINE], crust: 0.78 });
+  const m = ringWet({ wet: 0.97, runs: 0.98, drops: 0.93, soak: 0.57, chips: 0.36, lines: [WATERLINE], crust: 0.78 });
   const prepare = m.onBeforeCompile;
   m.onBeforeCompile = function (shader, renderer) {
     prepare.call(this, shader, renderer);

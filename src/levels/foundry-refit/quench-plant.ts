@@ -10,33 +10,59 @@ import { Vent } from './quench-vent';
 const { PI, sin, cos } = Math;
 const circle = (i: number, n: number, r: number, y: number): V3 => [r * cos((2 * PI * i) / n), y, r * sin((2 * PI * i) / n)];
 
+// Dimensions relative to the burst collar. Bend away before the hoist sweep.
+export const bendStart = 0.61, bendRadius = 0.74, returnX = bendStart + bendRadius;
+
+function elbow(p: Part) {
+  const curve = Array.from({ length: 17 }, (_, i): V3 => {
+    const a = PI * i / 32;
+    return [bendStart + bendRadius * sin(a), bendRadius * (1 - cos(a)), 0];
+  });
+  p.add('castGrey', tube([[0.4, 0, 0], ...curve, [returnX, 1.1, 0]], 0.482, 28), { frost: 0.22 });
+  p.add('quiltBelly', tube([[returnX, 1, 0], [returnX, 3.61, 0]], 0.49, 24), { frost: 0.26 });
+  for (const h of [0.88, 3.22]) {
+    const r = h > 3 ? 0.76 : 0.655;
+    for (const [dy, radius, length] of [[-0.08, r, 0.07], [-0.01, r - 0.04, 0.028], [0.018, r, 0.085], [0.103, 0.536, 0.09]])
+      p.add(dy === -0.01 ? 'rubber' : 'railSteel', rod(radius, length, 32).translate(returnX, h + dy, 0), { frost: 0.16 });
+    for (let i = 0; i < 12; i++) {
+      const [x, , z] = circle(i, 12, r - 0.067, 0);
+      p.add('cutSteel', rod(0.05, 0.28, 6).translate(returnX + x, h - 0.13, z));
+    }
+  }
+  for (const h of [1.63, 2.57]) p.add('railSteel', rod(0.52, 0.066, 24).translate(returnX, h, 0));
+  rime(p, [returnX, 1.12, -0.48], [returnX, 3.08, -0.48], { seed: 73, r: 0.046 });
+}
+
 export function coldMain(b: LevelBuilder) {
   const p = new Part();
   for (const s of [-1, 1]) {
     const along = (x: number) => -s * x;
-    p.add(
-      'quiltBelly',
-      tube(
-        Array.from({ length: 85 }, (_, i): V3 => [0.012 * sin(i * 2.2), (i * 6.65) / 84, 0.012 * cos(i * 1.3)]),
-        (t) => 0.49 + 0.022 * sin(118 * t) + 0.012 * sin(255 * t),
-        24,
-      )
-        .rotateZ(along(PI / 2))
-        .translate(s * 0.4, 0, 0),
-      { frost: 0.19 },
-    );
-    for (let i = 1; i <= 5; i++) {
-      const x = s * i * 1.11;
+    if (s > 0) elbow(p);
+    else {
       p.add(
-        'railSteel',
-        rod(0.529, 0.069, 24)
-          .rotateZ(PI / 2)
-          .translate(x, 0, 0),
-        { frost: 0.13 },
+        'quiltBelly',
+        tube(
+          Array.from({ length: 85 }, (_, i): V3 => [0.012 * sin(i * 2.2), (i * 6.65) / 84, 0.012 * cos(i * 1.3)]),
+          (t) => 0.49 + 0.022 * sin(118 * t) + 0.012 * sin(255 * t),
+          24,
+        )
+          .rotateZ(along(PI / 2))
+          .translate(s * 0.4, 0, 0),
+        { frost: 0.19 },
       );
-      rime(p, [x, -0.04, -0.51], [x + s * 0.98, -0.04, -0.51], { r: 0.027, seed: i });
+      for (let i = 1; i <= 5; i++) {
+        const x = s * i * 1.11;
+        p.add(
+          'railSteel',
+          rod(0.529, 0.069, 24)
+            .rotateZ(PI / 2)
+            .translate(x, 0, 0),
+          { frost: 0.13 },
+        );
+        rime(p, [x, -0.04, -0.51], [x + s * 0.98, -0.04, -0.51], { r: 0.027, seed: i });
+      }
+      fringe(p, [s * 0.58, -0.47, -0.16], [s * 5.45, -0.47, -0.16], { max: 0.61, seed: s, cover: 0.95, density: 14 });
     }
-    fringe(p, [s * 0.58, -0.47, -0.16], [s * 5.45, -0.47, -0.16], { max: 0.61, seed: s, cover: 0.95, density: 14 });
     p.add(
       'cutSteel',
       rod(0.76, 0.128, 32)

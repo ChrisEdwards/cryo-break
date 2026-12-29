@@ -25,6 +25,8 @@ export function quenchChannel(b: LevelBuilder) {
   );
   const floor = steelDeck(b, {
     name: 'quench-deck',
+    film: 0.95,
+    wet: { film: 0.91, rough: 0.17 },
     outline: plan(channel),
     levels: [MOUTH.y, -2, 2],
     traffic: [{ path: channel.map((r) => [centre(r), r.left[1]]), width: 3, weight: 1 }],
@@ -108,7 +110,7 @@ export function quenchChannel(b: LevelBuilder) {
           ],
           shade,
         );
-        shell.add(paint, f.build());
+        shell.add(paint, f.build(), { frost: (lo === fine ? 0.24 : lo === bulge ? 0.38 : lo === crest ? 0.42 : 0) * (0.8 + 0.2 * hash(i, s)) });
       }
       for (const [h, k] of [[floor, 0.068], [(r: Rib) => datum(r) + 6.94, 0.087], [(r: Rib) => datum(r) + 7.27, 0.087]] as const) shell.add('railSteel', tube([at(a, h(a), 0.055), at(r, h(r), 0.055)], k, 8));
       const dx = r[side][0] - a[side][0],
@@ -228,7 +230,7 @@ export function quenchChannel(b: LevelBuilder) {
   shell.merge(bracket, 7.58, 4.4, -17.775);
   b.lamp([7.19, 4.18, -17.59], 0xe2edff, 118, 12, { spot: { dir: [-0.81, -0.45, 0.37], angle: 0.49, len: 12, beam: 0 } });
   shell.place(b, [0, 0, 0], 0, { shadow: false });
-  // Out of the water for minutes: a skin of clear ice over the tiles, and lime where it stood. Nothing still runs.
+  // The draining film ends at the old mineral line, even on the climbs. Nothing still runs.
   b.geo(b.derive('quench-tiles', 'steel', glazedTiles), under.bake(), { nativeUV: true, castShadow: false });
   rail.place(b, [0, 0, 0]);
   coldMain(b);
