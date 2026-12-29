@@ -6,23 +6,31 @@ The refit is still a blockout level. Start with `?level=foundry-refit`. The Crib
 
 The floor and raised decks share a plate material. The ramps use the collider triangles, including the diagonal at each bend. The control room owns the view behind the glazing. The hall owns the continuous sill, glass and head. The gate in CF1 sits partly behind the wheel because the built opening is farther west than in the concept.
 
-### Measurements
+### Casting walls · D3 first pass
 
-High quality, 1280 × 720, cold start, December 28. The original cast zone held 297,274 triangles including the ladle and ice. The ladle uses one 1024 skin (16 MB). The level's deck arrays and plan accounted for 33 MB together. The limit for the whole level is 1 GB.
+Five recesses replace complete sections of cladding behind the original collision outline. From the wheel, look northeast for the hood and 1.2 m duct, south for the maintenance stair, southwest for the mains, west for the mould cage and north for the patched refractory lining beside Freight 1. The stair belongs to the service crew behind the guard. It ends at 8 m. The flue goes to the 28 m roof. Each bay adds one lamp housing, lens, wash and contribution to the existing bounce volume.
 
-| View | Reference draws | Reference triangles | Settled draws | Settled triangles | Active points / spots |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| CF1 · Crib | 227 | 548,060 | 276 | 607,096 | 10 / 2 |
-| CF2 · east deck | 224 | 610,008 | 275 | 672,624 | 10 / 2 |
-| CF3 · trench | 147 | 386,187 | 196 | 441,605 | 10 / 2 |
-| CF4 · blue door | 186 | 512,697 | 227 | 558,275 | 10 / 2 |
-| CF5 · tunnel | 156 | 441,334 | 212 | 512,308 | 10 / 2 |
-| CF6 · lift | 151 | 413,124 | 203 | 473,562 | 10 / 2 |
-| CB1 · cab | 114 | 313,937 | 166 | 369,878 | 10 / 2 |
+High quality at 1280 × 720, regular field of view, shadow passes excluded. Both samples include the new freight gate closed. The first eight cameras share the wheel centre at 1.62 m above its top and turn clockwise in 45° steps. The rest use the named player spots. All used ten pooled points and four spots.
 
-Reference columns come from `npm run -s playtest -- foundry-refit compare`. Settled columns use the same cameras with 15 additional step/render pairs and the player's equipment visible. Both exclude lamp shadow passes. The original room alone peaked at 50 draws in `cost.js`. These are quiet views. Enemy attacks, drops and debris add work.
+| View | Before draws | Before triangles | After draws | After triangles |
+| --- | ---: | ---: | ---: | ---: |
+| North | 180 | 501,378 | 180 | 503,092 |
+| NE | 164 | 331,631 | 164 | 333,681 |
+| East | 144 | 291,434 | 144 | 292,682 |
+| SE | 115 | 255,021 | 116 | 256,639 |
+| South | 148 | 257,669 | 149 | 262,847 |
+| SW | 129 | 225,256 | 130 | 231,206 |
+| West | 133 | 415,053 | 134 | 420,299 |
+| NW | 146 | 523,621 | 147 | 526,023 |
+| CF1 · Crib | 220 | 520,154 | 220 | 523,372 |
+| CF2 · east deck | 270 | 682,762 | 270 | 689,862 |
+| CF3 · trench | 183 | 353,917 | 183 | 355,939 |
+| CF4 · blue door | 198 | 438,187 | 198 | 444,949 |
+| CF5 · tunnel | 190 | 384,388 | 190 | 386,600 |
+| CF6 · lift | 193 | 342,304 | 193 | 349,184 |
+| Cast entry | 209 | 513,966 | 209 | 517,184 |
 
-CF1's grayscale 10th, 50th and 90th percentiles were 5, 36 and 98 against the picture's 9, 39 and 117. The darkest side of the crane and the far wall still hold less light than in the picture. Review the trench from below as well as the long views when changing the wheel.
+Veteran Titan shortcut, cold trial 1, one active sample per simulated second. Before the wall pass, 100 samples gave median / p95 / peak of 235 / 324 / 341 draws and 391,806 / 712,486 / 738,478 triangles. Afterward, 102 samples gave 221 / 310 / 332 and 392,776 / 639,238 / 696,088. Both runs won. Enemy movement and effects varied. The fight still exceeds the 300 draw goal at p95. The paired CF2 cameras held at 270 draws with 1.04% more triangles.
 
 ## Quench channel
 

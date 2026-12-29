@@ -84,7 +84,7 @@ export function freightLeaf(span: number, h: number, side: number) {
   for (const s of [-1, 1]) {
     const size = s < 0 ? bottom : top;
     p.add('hullBlack', box(w, size, 0.169, 0.02).translate(cx, s * (H - size / 2), -0.024), { frost: s < 0 ? 0.24 : 0 });
-    p.add('steel', box(w, 0.153, 0.209, 0.018).translate(cx, s * (H - 0.085), -0.008), { shade: 0.68, frost: s < 0 ? 0.32 : 0 });
+    p.add('steel', box(w - 0.05, 0.153, 0.209, 0.018).translate(cx, s * (H - 0.112), -0.008), { shade: 0.68, frost: s < 0 ? 0.32 : 0 });
   }
   for (let i = 0; i < 6; i++) {
     const x = X(0.85 + (i * (w - 0.69)) / 5) - 0.307;

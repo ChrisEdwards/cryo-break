@@ -1,3 +1,4 @@
+import { castingBays } from './casting-bays';
 import { steelDeck } from './deck-steel';
 import { services } from './casting-services';
 import { Vector3 } from 'three';
@@ -124,7 +125,9 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     b.data.zones.find((z) => z.id === 'cast')!,
     { amb: 0.4, sky: 0xd9e0ef, ground: 0x79849b, fog: 0x192230, fogDensity: 0.0011 },
   );
+  const bays = castingBays(b);
   walls(b, {
+    skip: bays.skip,
     outline: L.shell,
     openings,
     floor: 0,
@@ -154,7 +157,9 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
       // Diffuse return from the lit slots and the shaft on both faces.
       const gate = 2.1 * Math.exp(-(((x + 36.45) / 6) ** 2 + ((z + 59.74) / 4) ** 2 + ((y - 3.8) / 5) ** 2));
       const work = 2.5 * Math.exp(-((r / 16) ** 2));
-      return { light: pit + crown + work + gate, from: [0.35, y > 23 ? -0.8 : 0.55, 0.28] };
+      let fittings = 0;
+      for (const [bx, by, bz] of bays.lights) fittings += 16 / (5 + (x - bx) ** 2 + (y - by) ** 2 + (z - bz) ** 2);
+      return { light: pit + crown + work + gate + fittings, from: [0.35, y > 23 ? -0.8 : 0.55, 0.28] };
     },
   });
   b.derive(RING, 'steel', () => field.apply(ringMaterial()));
