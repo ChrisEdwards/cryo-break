@@ -87,7 +87,7 @@
 - [ ] The tool chests sink into the wall. The tools are all exactly the same and look too simple. I think this room is not done, so mark this done when its fixed.
 
 ## Room: Casting Floor (first entry)
-- [ ] The walls look too uniform and plain. There are skills saying how to design or finish rooms that should help in how to handle this.
+- [x] The walls look too uniform and plain. There are skills saying how to design or finish rooms that should help in how to handle this.
 - [x] The blue door doesn't make much noise when you open or close it. I think it should have a really cool and satisfying sound. All doors should. Research the best type of sounds to use. Update the relevant skill with what you learned after implementing.
 
 ## Room: Repair Line
