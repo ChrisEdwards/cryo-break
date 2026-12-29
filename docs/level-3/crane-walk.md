@@ -9,7 +9,7 @@ This page is the home for the route, its rules and its views. The words are in [
 - The way on is a door that won't open, and you can see why. The Titan put its foot on the button.
 - The crane driver brought loads to that door, so the cab has a button of its own.
 - It is the quiet after the hall's fight. You climb above the place where you were just under attack and see how big it is.
-- It sets up the boss: from up there, and only from there, the Titan's footprints make one line across the floor.
+- It sets up the boss: something huge stepped on the button.
 
 Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s flat out.
 
@@ -53,7 +53,7 @@ x east, z south, metres. The hall is an oval, half-axes 37 × 33, middle [-52, -
 - **The beam's deck** is open grating you really see through, not a pattern painted on a plate.
 - **The winch** fills the beam from x = -57 to -47. The bay round it stands out over the south side, where the pour is, 1.6 m wide and 10 m long.
 - **The freight door** is the opening the code calls `blue`, 4.6 m wide and 5 m high at [-89, -30]. From the cab it is 18 m away and 47° below you, so the west glass runs down to the floor and some of the floor is glass. The west truck and the brackets must not hide it.
-- **The footprint** is the Titan's own sole, 1.3 × 2.1 m, pressed into the deck. More of them, fainter, lead from its bay to this door. They are easy to miss from the floor and plain from the crane.
+- **The footprint** is the Titan's own sole, 1.3 × 2.1 m, pressed into the deck. This one matters, because SPARK's line is about it. A fainter trail from the bay to this door is a small extra: a few simple marks, done last, no time spent perfecting them (Chris isn't worried about the footprints).
 
 ## The views
 
@@ -75,7 +75,7 @@ Six cameras, `CW1` to `CW6`, in [crane-plates.js](../../scripts/playtests/crane-
 | CW1 | The rail at your hands, the pour as the brightest thing, pools of light with real dark between, brown and grey tile walls | The dark cab: ours glows warm. The two trucks differ in size: ours are the same truck, mirrored |
 | CW2 | **The best of the six.** The polished rail on bolted chairs, the grating, the motor, gearbox and springs on the truck, the pipes and caged lamp on the near wall | The dark cab again |
 | CW3 | Grating you see the floor through, the roof as a deep web of icy steel, the winch in your way | The bay beside the winch bulges like a pond: ours is a straight side platform, 1.6 by 10 m |
-| CW4 | Cracked metal in the ladle, the pour as a frozen rope, hoar on the cable and rails | Boot soles on the floor. They are the Titan's prints, 1.3 by 2.1 m, the same print everywhere |
+| CW4 | Cracked metal in the ladle, the pour as a frozen rope, hoar on the cable and rails | The boot soles on the floor, if there is a trail at all |
 | CW5 | White light fanning out across the floor, the crushed post, the drag scars, the button on its box | The plain empty walls: keep the hall's frames, pipes and lamps |
 | CW6 | Slim chipped frames, clear glass with frost only at the edges, the seat, sticks and gauge | The second mouth in the ladle's side, and the stairs hung on a bare wall: they stand in their recess |
 
