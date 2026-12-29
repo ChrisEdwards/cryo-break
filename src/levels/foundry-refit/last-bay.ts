@@ -45,8 +45,8 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
       stain: (x, z) => -0.55 * Math.max(0, Math.min(1, (1.73 - Math.abs(x + 64)) * 3, (1.31 - Math.abs(z + 117)) * 4)),
       flecks: 0.24,
       finish(m) {
-        // Integrate the annulus as two broad lobes in the polished resin. At a
-        // grazing angle the near and far arcs blend into a single long streak.
+        // Mirror the ray into the plane of the hood. Its joints belong to
+        // the ring, never to the azimuth of the eye (undefined underfoot).
         const base = m.onBeforeCompile,
           key = m.customProgramCacheKey();
         m.customProgramCacheKey = () => key + ' inspection ring, lived in';
@@ -58,17 +58,18 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
             vec3 eye=normalize(cameraPosition-vDeckW);
             vec2 offset=vDeckW.xz+vec2(64.,117.);
             vec2 hit=offset-eye.xz*5.76/max(.035,eye.y);
-            vec2 longitudinal=normalize(eye.xz+vec2(.00001));
-            float along=dot(hit,longitudinal);
-            float across=length(hit-longitudinal*along);
-            float chord=sqrt(max(0.,20.43-across*across));
-            float blur=.62+1.2*(1.-eye.y);
-            float band=1.-smoothstep(4.2,4.52+blur,across);
-            float arc=1.-smoothstep(.08,blur*3.,abs(abs(along)-chord));
-            float tail=1.-smoothstep(0.,24.,abs(along));
-            float seam=.04+.96*smoothstep(.05,.7,abs(cos(12.*atan(across,max(.01,chord)))));
-            float farArc=1.-smoothstep(1.,20.,abs(along+chord));
-            outgoingLight+=vec3(.55,.56,.62)*band*(arc*.69+tail*tail*.24+farArc*.45)*seam;
+            float radius=length(hit);
+            // Foreshorten the radial blur along the view at grazing angles.
+            // The tangential component stays sharp, even across the room.
+            vec2 radial=hit/max(radius,2.);
+            float slope=dot(radial,eye.xz)/max(.035,eye.y);
+            float blur=.78*sqrt(1.+slope*slope);
+            float delta=abs(radius-4.52)/blur;
+            float arc=exp2(-delta*delta);
+            float tail=exp2(-.19*delta*delta);
+            float joint=abs(sin(12.*atan(hit.y,radius<1.?1.:hit.x)));
+            float seam=1.-.22*(1.-smoothstep(.0,.45,joint))*smoothstep(2.,4.,radius);
+            outgoingLight+=vec3(.55,.56,.62)*(.82*arc+.22*tail)*seam;
             vec2 footprint=abs(mat2(.887,-.462,.462,.887)*offset)/${inspectionScale};
             float shade=1.-smoothstep(.1,.88,length(max(footprint-vec2(.88,.61),vec2(0.))));
             float contact=1.-smoothstep(.04,.24,length(footprint-vec2(1.125,.788)));

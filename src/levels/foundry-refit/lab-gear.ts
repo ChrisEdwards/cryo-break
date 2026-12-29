@@ -1,6 +1,7 @@
 // The Last Bay's test racks and repair benches, at arm's length: every unit has its own job, and somebody was in the middle of one.
 import { hash, Part } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
+import { paper } from './lab-room';
 import { hangingTool } from './tools';
 
 type P3 = [number, number, number];
@@ -219,6 +220,8 @@ export function repairBench(n: number) {
     for (let j = 0; j < 9; j++) b.add((['railSteel', 'brass', 'charcoal', 'copper'] as const)[(k + (j % 5 ? 0 : 1)) % 4], rod(0.012 + 0.006 * hash(k, j), 0.03, 7).rotateX(hash(j, k) * 3).rotateY(j).translate((hash(k, j, 1) - 0.5) * 0.12, 0.025 + 0.012 * (j % 3), (hash(k, j, 2) - 0.5) * 0.14));
     p.merge(b, x, T + 0.77, -0.2, (hash(k, n, 3) - 0.5) * 0.16);
   }
+  if (n === 0) p.merge(paper('solder', 0.56), -0.77, 1.49, -0.045, 0, 0, -0.018);
+  else p.merge(paper('order', 0.54), -0.74, 1.68, -0.028, 0, 0, 0.013);
   // Upper shelf: manuals, spools of wire, a tin.
   for (let k = 0; k < 9; k++) p.add((['charcoal', 'red', 'cream', 'pvcBlue', 'charcoal', 'olive', 'cream', 'charcoal', 'leather'] as const)[k], box(0.035 + 0.02 * hash(k, n), 0.2 + 0.05 * hash(n, k), 0.17, 0.003).rotateZ(k === 8 ? 0.24 : 0).translate(-1.05 + k * 0.058 + (k === 8 ? 0.03 : 0), T + 1.225, -0.22), { shade: 0.8 });
   for (let k = 0; k < 4; k++) { const x = 0.05 + k * 0.15, c = (['tubeOrange', 'copper', 'pvcBlue', 'red'] as const)[k]; p.add(c, rod(0.042, 0.07, 16).translate(x, T + 1.13, -0.2)); for (const y of [0, 0.075]) p.add('pvcGrey', rod(0.058, 0.008, 18).translate(x, T + 1.122 + y, -0.2)); }

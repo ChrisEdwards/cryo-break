@@ -1,5 +1,5 @@
 // What fills the rest of the Last Bay: the vacuum chamber the satellite was tested in, the case it came in, its gas, spares, steps, and the crew's own corner.
-import { Quaternion, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, TextureLoader, Quaternion, Vector3 } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { hash, Part } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
@@ -113,6 +113,95 @@ function steps() {
   return p;
 }
 
+// Pixel rectangles in bay-papers.webp. The warning's torn margin is alpha.
+// The last cell carries only the red ink on the orbit plot's cream stock.
+const sheets = {
+  home: [16, 16, 720, 960],
+  solder: [1024, 16, 960, 640],
+  order: [1024, 720, 960, 1190],
+  plot: [16, 1024, 960, 920],
+} as const;
+
+function stock() {
+  const m = new MeshStandardMaterial({ roughness: 1, vertexColors: true, alphaTest: 0.48 });
+  if (typeof document !== 'undefined') {
+    const scan = new TextureLoader().load(`${import.meta.env.BASE_URL}textures/bay-papers.webp`);
+    scan.colorSpace = SRGBColorSpace;
+    scan.anisotropy = 8;
+    m.map = scan;
+    m.userData.owns = [scan];
+  }
+  return m;
+}
+
+/** Origin on the backing. A fold across the grain, slack under the fastener
+ * and a turned corner. Carry the printed UVs right around the cut edge. */
+export function paper(id: keyof typeof sheets, w: number) {
+  const p = new Part(), [left, top, width, height] = sheets[id], h = w * height / width;
+  const hand = id === 'home' || id === 'order' ? -1 : 1;
+  const page = new BoxGeometry(w, h, 0.0012, 12, 24, 1);
+  const { position, uv } = page.attributes;
+  // Unbleached bench stock under the task lamps. Shade the valley of
+  // each crease and the exposed cut edges independently of the print.
+  const albedo = { home: 1, plot: 1, solder: 0.64, order: 0.55 }[id];
+  const tint = new BufferAttribute(new Float32Array(position.count * 3), 3);
+  const fold = id === 'home' ? 8 : id === 'solder' ? 10 : 12;
+  for (let i = 0; i < position.count; i++) {
+    const u = position.getX(i) / w + 0.5, v = 0.5 - position.getY(i) / h;
+    uv.setXY(i, (left + 1 + u * (width - 2)) / 2048, 1 - (top + 1 + v * (height - 2)) / 2048);
+    const tip = Math.max(0, 1 - (1 - v + (hand > 0 ? 1 - u : u)) * 4.3);
+    position.setY(i, position.getY(i) + w * 0.032 * tip * tip);
+    position.setX(i, position.getX(i) - hand * w * 0.018 * tip * tip);
+    const crease = Math.max(0, 1 - Math.abs(v * 24 - fold));
+    const paperTone = albedo * (1 - 0.12 * crease - 0.17 * tip) * (page.attributes.normal.getZ(i) > 0 ? 1 : 0.6);
+    tint.setXYZ(i, paperTone, paperTone, paperTone);
+    const ripple = Math.sin(13 * u + 3 * v) * Math.sin(PI * v);
+    position.setZ(i, position.getZ(i) + 0.003 + 0.0014 * ripple + 0.002 * crease + w * 0.072 * tip * tip);
+  }
+  page.setAttribute('color', tint);
+  page.computeVertexNormals();
+  p.then((b, m) => {
+    // Both factories share one atlas, whichever the level builds first.
+    let material: MeshStandardMaterial;
+    const pageMaterial = () => (material ??= stock());
+    const face = b.derive('bay-paper', 'steel', pageMaterial);
+    // This decal sits on the support. Resolving it as a second solid
+    // advances it through the sheet and draws diamonds along the fold.
+    const shade = b.derive('decal-paper-shadow', 'steel', () => new MeshBasicMaterial({
+      name: 'decal-paper-shadow', polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+      map: pageMaterial().map, color: 0x17100c, transparent: true, depthWrite: false, opacity: 0.54, alphaTest: 0.25,
+    }));
+    const shadow = new PlaneGeometry(w, h);
+    const uv = shadow.attributes.uv;
+    for (let i = 0; i < 4; i++) {
+      uv.setXY(i, (left + width * uv.getX(i)) / 2048, 1 - (top + height * (1 - uv.getY(i))) / 2048);
+    }
+    const opts = { nativeUV: true, castShadow: false };
+    b.geo(shade, shadow.translate(-hand * 0.005, -0.008, 0).applyMatrix4(m), opts);
+    b.geo(face, page.applyMatrix4(m), opts);
+  });
+  if (id === 'home' || id === 'plot') {
+    for (const s of [-1, 1]) {
+      const strip = box(s < 0 ? 0.074 : 0.061, 0.017, 0.001, 0)
+        .rotateX(-0.05).rotateZ(s * (s < 0 ? 0.92 : 1.13));
+      p.add('cream', strip.translate(s * (w / 2 - 0.017), h / 2 - 0.002, 0.005), { shade: s < 0 ? 0.92 : 0.85 });
+    }
+  } else {
+    // Spring clip on a fibreboard hung off the lip of the shelf.
+    p.add('leatherDark', box(w + 0.032, h + 0.048, 0.012, 0.005).translate(0, 0.008, -0.006));
+    const y = h / 2 + 0.006;
+    for (const x of [-0.084, 0.084]) {
+      p.add('steelDark', tube([[x, y - 0.008, -0.009], [x, y + 0.04, -0.009],
+        [x, y + 0.04, -0.066], [x, y - 0.003, -0.066]], 0.004, 8));
+    }
+    p.add('charcoal', box(0.128, 0.046, 0.018, 0.004).translate(0, y, 0.009));
+    p.add('railSteel', rod(0.005, 0.146, 10).rotateZ(PI / 2).translate(0.073, y, 0.019));
+    p.add('stainless', tube([[-0.054, y, 0.022], [-0.058, y + 0.032, 0.016], [0.058, y + 0.032, 0.016], [0.054, y, 0.022]], 0.003, 7));
+    for (const s of [-1, 1]) p.add('brass', face(0.005, 0.005, 10).translate(s * 0.048, y, 0.022));
+  }
+  return p;
+}
+
 /** Five lockers, one left open on a hung coat, and a bench in front. */
 function lockers() {
   const p = new Part();
@@ -120,7 +209,8 @@ function lockers() {
     const x = (k - 2) * 0.42, open = k === 3;
     p.add('coldSage', box(0.4, 1.9, 0.04, 0.004).translate(x, 1.1, -0.22)); for (const e of [-1, 1]) p.add('coldSage', box(0.012, 1.9, 0.44, 0).translate(x + e * 0.2, 1.1, 0)); for (const y of [0.15, 1.78, 2.05]) p.add('coldSage', box(0.4, 0.012, 0.44, 0).translate(x, y, 0));
     const door = new Part(); door.add('coldSageLight', box(0.385, 1.86, 0.018, 0.005).translate(0.1925, 0, 0), { shade: 0.8 + 0.08 * (k % 2), wear: 1, slide: true }); for (let j = 0; j < 5; j++) for (const y of [0.72, -0.78]) door.add('black', box(0.2, 0.01, 0.004, 0).translate(0.1925, y + j * 0.028, 0.009)); door.add('railSteel', box(0.022, 0.12, 0.022, 0.004).translate(0.34, 0, 0.018)); door.add('cream', box(0.09, 0.035, 0.002, 0).translate(0.1925, 0.58, 0.0105));
-    p.merge(door, x - 0.1925, 1.1, 0.225, open ? -1.75 : 0);
+    if (open) door.merge(paper('home', 0.342), 0.1925, 0.4, -0.01, PI, 0, -0.017);
+    p.merge(door, x - 0.1925, 1.1, 0.225, open ? -2.46 : 0);
     if (open) { p.add('cream', turn([[0.03, 0.62], [0.06, 0.6], [0.135, 0.54], [0.15, 0.44], [0.125, 0.1], [0.14, -0.42], [0.13, -0.43], [0, -0.4]], 18, { flute: (a: number, i: number) => 1 + (i > 3 ? 0.1 : 0.03) * Math.sin(a * 7) }).scale(1, 1, 0.5).translate(x, 1.12, -0.03), { shade: 0.8 }); for (const e of [-1, 1]) p.add('cream', tube([[x + e * 0.12, 1.64, -0.02], [x + e * 0.15, 1.45, 0.02], [x + e * 0.14, 1.2, 0.05], [x + e * 0.12, 1.02, 0.09]], 0.042, 10), { shade: 0.72 }); p.add('red', box(0.05, 0.03, 0.004, 0).translate(x + 0.06, 1.55, 0.055)); p.add('railSteel', tube([[x, 1.72, -0.03], [x, 1.78, -0.03]], 0.004, 5)); p.add('charcoal', box(0.26, 0.1, 0.28, 0.02).translate(x, 0.21, 0.02)); p.add('yellow', turn([[0, 0.13], [0.09, 0.1], [0.125, 0.0], [0.15, -0.005], [0.15, 0.004], [0.125, 0.012]], 20).translate(x, 1.8, 0.02)); }
   }
   p.add('steelDark', box(2.12, 0.14, 0.42).translate(0, 0.07, 0)); p.add('leatherDark', box(1.5, 0.07, 0.32, 0.02).translate(-0.1, 0.45, 0.62)); for (const x of [-0.7, 0.5]) p.add('railSteel', tube([[x, 0.01, 0.5], [x, 0.41, 0.52], [x, 0.41, 0.72], [x, 0.01, 0.74]], 0.018, 8));
@@ -132,13 +222,18 @@ function lockers() {
 function board() {
   const p = new Part(), line = (a: P3, c: P3, r = 0.003) => p.add('ink', tube([a, c], r, 4));
   p.add('aluminiumDark', box(2.5, 1.36, 0.05, 0.006).translate(0, 1.72, 0)); p.add('leather', box(2.42, 1.28, 0.02, 0).translate(0, 1.72, 0.022), { shade: 1.1 }); p.add('aluminium', box(2.5, 0.03, 0.12, 0.004).translate(0, 1.03, 0.06));
-  p.add('cream', box(0.96, 0.92, 0.004, 0).translate(-0.62, 1.76, 0.036), { shade: 1.1 });
-  p.add('ink', turn([[0.095, 0], [0.1, 0], [0.1, 0.004], [0.095, 0.004], [0.095, 0]], 30).rotateX(PI / 2).translate(-0.62, 1.76, 0.038)); for (const [r, a, k] of [[0.2, 0.3, 0.5], [0.3, -0.5, 0.42], [0.4, 0.9, 0.7]] as const) { p.add(r === 0.3 ? 'red' : 'ink', turn([[r, 0], [r + 0.005, 0], [r + 0.005, 0.004], [r, 0.004], [r, 0]], 48).rotateX(PI / 2).scale(1, k, 1).rotateZ(a).translate(-0.62, 1.76, 0.038)); p.add('red', face(0.013, 0.006, 10).translate(-0.62 + Math.cos(a) * r, 1.76 + Math.sin(a) * r, 0.038)); }
+  p.merge(paper('plot', 0.96), -0.62, 1.76, 0.033);
+  p.add('ink', turn([[0.095, 0], [0.1, 0], [0.1, 0.004], [0.095, 0.004], [0.095, 0]], 30).rotateX(PI / 2).translate(-0.62, 1.905, 0.04)); for (const [r, a, k] of [[0.2, 0.3, 0.5], [0.3, -0.5, 0.42], [0.34, 0.78, 0.61]] as const) { p.add(r === 0.3 ? 'red' : 'ink', turn([[r, 0], [r + 0.005, 0], [r + 0.005, 0.004], [r, 0.004], [r, 0]], 48).rotateX(PI / 2).scale(1, k, 1).rotateZ(a).translate(-0.62, 1.905, 0.04)); p.add('red', face(0.013, 0.006, 10).translate(-0.62 + Math.cos(a) * r, 1.905 + Math.sin(a) * r, 0.04)); }
   for (const [k, [x, y, w, h, t]] of ([[0.12, 1.98, 0.42, 0.3, 0.02], [0.6, 2.0, 0.34, 0.42, -0.03], [1.0, 1.96, 0.26, 0.34, 0.04], [0.14, 1.55, 0.36, 0.44, -0.02], [0.62, 1.48, 0.44, 0.32, 0.03], [1.02, 1.5, 0.22, 0.3, -0.05]] as const).entries()) {
     p.add(k === 4 ? 'chalk' : 'cream', box(w, h, 0.003, 0).rotateZ(t).translate(x, y, 0.043), { shade: 1.05 - 0.06 * (k % 3) }); p.add('red', face(0.008, 0.01, 8).translate(x, y + h * 0.44, 0.044));
     for (let j = 0; j < 7; j++) p.add('ink', box(w * (0.35 + 0.4 * hash(k, j)), 0.004, 0.001, 0).rotateZ(t).translate(x - w * 0.08, y + h * (0.32 - j * 0.1), 0.0452));
   }
-  line([-0.62, 1.3, 0.04], [-0.62, 2.2, 0.04], 0.0015); line([-1.08, 1.76, 0.04], [-0.16, 1.76, 0.04], 0.0015);
+  line([-0.62, 1.611, 0.04], [-0.62, 2.2, 0.04], 0.0015); line([-1.08, 1.905, 0.04], [-0.16, 1.905, 0.04], 0.0015);
+  // The pencilled extrapolation ends just where the red arrow points.
+  const predicted = (t: number): P3 => [-0.82 - 0.245 * t, 1.72 - 0.19 * t - 0.047 * t * t, 0.041];
+  for (let j = 0; j < 12; j++) line(predicted(j / 12), predicted((j + 0.6) / 12), 0.0016);
+  p.add('ink', turn([[0.012, 0], [0.017, 0], [0.017, 0.002], [0.012, 0.002], [0.012, 0]], 18)
+    .rotateX(PI / 2).translate(...predicted(1)));
   for (let k = 0; k < 4; k++) p.add((['red', 'ink', 'charcoal', 'pvcBlue'] as const)[k], rod(0.008, 0.12, 8).rotateZ(PI / 2).translate(0.2 + k * 0.16, 1.055, 0.08));
   return p;
 }
