@@ -20,18 +20,18 @@ export const lines = {
     { who: 'spark', text: "Foundry loader. They call it Titan. Eight metres of 'please don't notice us.'" },
     { who: 'spark', text: "See the gate it just passed? That's the freight lift. It needs an amber card. Try the repair line." },
   ],
-  blue: [
-    { who: 'spark', text: "Blue card, in the crane booth. That opens the repair line." },
+  gallery: [
+    { who: 'spark', text: "Casting floor's through here. The lift's on the far side." },
   ],
   issue: [
     { who: 'spark', text: "Quench gun. Liquid nitrogen. Freeze them, then switch guns and shatter them." },
     { who: 'spark', text: "And it runs cold. Finally, a gun HALCYON won't complain about." },
   ],
   floor: [
-    { who: 'spark', text: "That's all of them. The blue door goes to the repair line. Our amber card should be in there." },
+    { who: 'spark', text: "That's all of them. The repair line's through that big door. Our amber card should be in there." },
   ],
-  booth: [
-    { who: 'spark', text: "That's all of them. We still need the blue card. It's back in the crane booth." },
+  crushed: [
+    { who: 'spark', text: "Something big stepped on the button. There's another one up in the crane cab." },
   ],
   amber: [
     { who: 'spark', text: "That's it. That's the key to the freight lift." },

@@ -684,12 +684,6 @@
    "file": "spark-78a63c32.mp3",
    "sig": "55d3e4d2"
   },
-  "f89c8d85": {
-   "who": "spark",
-   "text": "Blue card, in the crane booth. That opens the repair line.",
-   "file": "spark-f89c8d85.mp3",
-   "sig": "a8ba10ae"
-  },
   "5d56561b": {
    "who": "spark",
    "text": "Quench gun. Liquid nitrogen. Freeze them, then switch guns and shatter them.",
@@ -942,18 +936,6 @@
    "file": "spark-ca3f1b71.mp3",
    "sig": "28cee3b6"
   },
-  "3cae5d2b": {
-   "who": "spark",
-   "text": "That's all of them. The blue door goes to the repair line. Our amber card should be in there.",
-   "file": "spark-3cae5d2b.mp3",
-   "sig": "30ef27c1"
-  },
-  "423fc539": {
-   "who": "spark",
-   "text": "That's all of them. We still need the blue card. It's back in the crane booth.",
-   "file": "spark-423fc539.mp3",
-   "sig": "aed27b6b"
-  },
   "b3bb0b31": {
    "who": "spark",
    "text": "Use the quench gun! Freeze it solid, then hit it with a charged wrench.",
@@ -1007,6 +989,24 @@
    "text": "This was all underwater until you pulled the plug.",
    "file": "spark-e0357e45.mp3",
    "sig": "65874e6a"
+  },
+  "edfd4b64": {
+   "who": "spark",
+   "text": "Casting floor's through here. The lift's on the far side.",
+   "file": "spark-edfd4b64.mp3",
+   "sig": "78aee0d1"
+  },
+  "f244429d": {
+   "who": "spark",
+   "text": "That's all of them. The repair line's through that big door. Our amber card should be in there.",
+   "file": "spark-f244429d.mp3",
+   "sig": "a5ac6ed3"
+  },
+  "00483f18": {
+   "who": "spark",
+   "text": "Something big stepped on the button. There's another one up in the crane cab.",
+   "file": "spark-00483f18.mp3",
+   "sig": "f9973ae8"
   }
  }
 }

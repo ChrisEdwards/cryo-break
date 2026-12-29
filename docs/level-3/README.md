@@ -9,7 +9,7 @@ Quench channel → control room → ingot gallery → Tool Crib → casting floo
 | Your job | Read |
 |---|---|
 | **Build the blockout** | [blockout.md](blockout.md): decisions, units, handoffs. Then the room below, its lines and its shape on the map. Skill `room-blockout` |
-| **The crane, its stairs and cab, the freight door** | [crane-walk.md](crane-walk.md): agreed, not built. It replaces what this page says about the blue card, the blue door and the pad to the cab |
+| **The crane, its stairs and cab, the freight door** | [crane-walk.md](crane-walk.md): the route works, in plain shapes; its looks are still to do |
 | **Finish a room** | Its pictures in `reference-images/foundry-refit/` and [their prompts](../prompts/foundry-images.md), then [dressing.md](dressing.md). Skill `room-finish` |
 | Lines, triggers, a story scene | [script.md](script.md) |
 | Shapes and coordinates | [the published map](https://chrisedwards.github.io/cryo-break/level-3-map.html) (`public/level-3-map.html`), to scale, every room clickable. Once a room is built, its code wins |
@@ -29,10 +29,10 @@ Heights are metres above the casting floor; x east, z south.
 |---|---|---|---|---|---|
 | 1 | **Quench channel** | passage fight | 2 | An S-bend, uphill all the way: in at −3, the frozen trench at −2, up to +2. *The quench channel*, below | Out of the riser. The first robots stand under a coolant pipe you can shoot. After them, crawlers' feet cross a surviving ice span overhead |
 | 2 | **Control room** | quiet, overlook | 1 | +2, low ceiling (3.6 m), one long window following the hall's curve | The Titan walks past, chest at your eye level, then the lift's gate behind it |
-| 3 | **Ingot gallery** | gallery fight | 3 | A wide fan. In at +2, then the trench at −3 or the rack aisle at +2; both reach the booth at +2 | The blue card's booth is in plain sight from the door. You walk through it to leave |
+| 3 | **Ingot gallery** | gallery fight | 3 | A wide fan. In at +2, then the trench at −3 or the rack aisle at +2; both reach the booth at +2 | The checker's booth is in plain sight from the door. You walk through it to leave |
 | 4 | **Tool Crib** | quiet | 0 | A fan-shaped vault at +2, low, then a ramp down to the hall | The only way on. The quench gun fills the entrance |
-| 5 | **Casting floor, first visit** | arena | 4 | An oval, 74 × 66 m, very high. *The casting floor*, below | The first big fight. The blue door stays locked until the room is clear. A second threat and a refill on the east side draw you all the way round |
-| 6 | **Repair line** | gauntlet | 4 | A 90 m curve that splits round a hung chassis. In at 0; low lane −3, high lane +3; they rejoin at −3 | Blue card. Robots drop off the overhead hooks into the low lane. The high lane is the **pattern store**: giant wooden forms for the Titan's own grabs, supplies, no extra fight. A window across the bend shows the last bay's light |
+| 5 | **Casting floor, first visit** | arena | 4 | An oval, 74 × 66 m, very high. *The casting floor*, below | The first big fight. The freight door to the repair line has a crushed button. The other one is in the crane cab: [the crane walk](crane-walk.md). A second threat and a refill on the east side draw you all the way round |
+| 6 | **Repair line** | gauntlet | 4 | A 90 m curve that splits round a hung chassis. In at 0; low lane −3, high lane +3; they rejoin at −3 | The freight door jams shut behind you. Robots drop off the overhead hooks into the low lane. The high lane is the **pattern store**: giant wooden forms for the Titan's own grabs, supplies, no extra fight. A window across the bend shows the last bay's light |
 | 7 | **The last bay** | quiet, story | 0 | Round, −3, flat, under an inspection hood | Behind the amber door. The satellite in the middle, half taken apart |
 | | **Dispatch tunnel** | short ambush | 1 | −3 down to −6, a 17 × 15 m loading bay, then under the Titan's bay and up to 0 over the last 17 m | You step on the weighbridge: the plate drops, crates bang, and three robots come out of the cradles one after another. Then the Titan's footsteps overhead |
 | 8 | **Casting floor, second visit** | boss | 5 | As room 5 | The Titan, between you and the gate |
@@ -40,7 +40,7 @@ Heights are metres above the casting floor; x east, z south.
 
 **Allowances for the blockout** (Codex worked these out from the map, for 11 m/s and well under the 50° climb limit):
 - **Quench:** 6 m of ramp up 1, 12 m up 4. **Gallery trench:** 15 m down, 12 flat, 15 up. **Crib:** 6 m down, level again before the gate. **Repair:** 9 m for each first 3 m of change, 18 m from the store down to −3. **Tunnel:** down 3, level under the bay, then up 6 around a bend over about 19 m. The mouth flares after the turn.
-- **The two views must stay clear:** window to lift gate (gate lamp at +4 or higher, no walkway rail in the way), and control room door to blue booth (first jamb splayed 2 m, booth lit above +4).
+- **The two views must stay clear:** window to lift gate (gate lamp at +4 or higher, no walkway rail in the way), and control room door to the booth (first jamb splayed 2 m, booth lit above +4).
 - **Overhead:** a ramp never rises under a ceiling that a jump would hit. Hooks stay above +0.55 over the low lane.
 
 ## The quench channel
@@ -115,7 +115,7 @@ The level's one new weapon (decision 100). Foundries really use liquid nitrogen,
 **What it is made of:**
 - **Burnt-orange machines,** big ones, in worn enamel. **Soot-black moulds.** **Bright cut steel** wherever a tool or a casting has been machined. Bolted hull frames and overhead rails give the scale.
 - **Hard white work lights from the side,** so edges shine and shapes throw long shadows. No row of identical cones.
-- **Colours mean things.** Amber *light* is the way on; the orange is paint and never glows. Cyan is coolant. Blue is the repair line's card.
+- **Colours mean things.** Amber *light* is the way on; the orange is paint and never glows. Cyan is coolant. The one keycard is amber.
 - **Nothing is hot.** No glowing metal, no lit furnace: HALCYON keeps the station cold (decision 194). The heat is all in the shapes it left.
 - **The robots need their own colours** (decision 144) that stand out against orange machines. **[open]**
 

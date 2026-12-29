@@ -64,7 +64,7 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
   <section><h2>Progression</h2>
     <ol class="steps">
       <li>Out of the riser and through the quench channel. From the control room window you see the lift’s gate, then the Titan.</li>
-      <li>Take the blue card in the gallery’s booth and the quench gun in the Tool Crib. Clear the casting floor to unlock the blue door.</li>
+      <li>Pick up the quench gun in the Tool Crib and clear the casting floor. The freight door’s button is crushed, so run up the orange stairs, round the crane’s track and along the crane to its cab, and press the button there.</li>
       <li>Fight down the repair line. The amber card is in the pattern loft, off the high lane, and opens the last bay: the satellite.</li>
       <li>Return through the tunnel, under the Titan’s feet. Beat it, and the amber gate unlocks. Ride the lift up.</li>
     </ol>
@@ -77,7 +77,7 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
     <div class="panel note"><h2>To prove first, in the checkerboard build</h2><ul>
       <li>The Titan fight, from every height. No walk, deck or trench may be a safe place to stand.</li>
       <li>Both branches of the gallery and the repair line, at a full run, both ways.</li>
-      <li>The two long views: window to lift gate, gallery door to blue card.</li></ul></div>
+      <li>The two long views: window to lift gate, gallery door to the booth.</li></ul></div>
   </section>
 </main>
 <footer><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-3/README.md">Design notes</a><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-3/script.md">Script</a></footer>
@@ -103,9 +103,9 @@ const tunnel = smooth([[-58.4, -107.1], [-51, -101], [-45, -88], [-48, -76], [-5
 const rooms = [
   { id: 'channel', n: 1, name: 'Quench Channel', at: [23.5, -40], poly: band(channel, t => Math.min(11 + 3 * Math.sin(t * 9), 4 + Math.max(0, .9 - t) * 54)), size: 'About 67 m along an S-bend · 8–14 m wide · −3, −2, then +2', type: 'Passage fight', facts: [['What happens', 'You climb through the feed grate at −3. The deck rises to the frozen trench, where the first robots stand under a coolant pipe. Further on, crawlers’ feet cross a grating overhead.'], ['Learn', 'A coolant pipe over the first robots: shoot it.'], ['Remember', 'The broken ice shelf at +1.5 and the tipped basket above it.']] },
   { id: 'control', n: 2, name: 'Control Room', at: [-5, -2.6], poly: [...hallArc(14, 56, -.6, 16), [-29, 2], [-22, 7], [-3, 8], [4, 5], [6, -3], [4, -9], [-2, -10], [-7, -14], [-13, -20]], size: 'One long curved window · +2 · low 3.6 m ceiling', type: 'Quiet overlook', facts: [['What happens', 'Across the hall, the freight lift’s lit gate. Then the Titan walks past, its chest at your eye level.'], ['Learn', 'Where you are going, and what is in the way.']] },
-  { id: 'gallery', n: 3, name: 'Ingot Gallery', at: [-36, 33], poly: [...arc(G.R + 6, -27, 24), [-3, 16], [-3, 8], [-24, 8], [-56, 8], [-62.6, 10.6], [-76, 10.6], [-79, 13]], size: 'A fan about 75 m wide · +2, with a trench at −3', type: 'Gallery fight', facts: [['What happens', 'Take the trench for cover, or the rack aisle to see over it. Both reach the lit booth with the blue card, and you leave through it.'], ['Remember', 'Hundreds of bright sawn ingot ends, fanned along the curve.']] },
+  { id: 'gallery', n: 3, name: 'Ingot Gallery', at: [-36, 33], poly: [...arc(G.R + 6, -27, 24), [-3, 16], [-3, 8], [-24, 8], [-56, 8], [-62.6, 10.6], [-76, 10.6], [-79, 13]], size: 'A fan about 75 m wide · +2, with a trench at −3', type: 'Gallery fight', facts: [['What happens', 'Take the trench for cover, or the rack aisle to see over it. Both reach the lit checker’s booth, and you leave through it.'], ['Remember', 'Hundreds of bright sawn ingot ends, fanned along the curve.']] },
   { id: 'crib', n: 4, name: 'Tool Crib', at: [-91, 4.5], poly: [[-71.4, -1.6], ...ring(-69, -.7, 10.6, 164, 58, 20), [-66.4, .2]], size: 'A fan-shaped vault about 10 m deep · +2, then a ramp down to 0', type: 'The new weapon', facts: [['What happens', 'The only way on. The quench gun fills the entrance and goes into your hands as you walk through.'], ['Then', 'The ramp opens onto the whole casting floor.']] },
-  { id: 'cast', n: 5, name: 'Casting Floor', at: [-46, -1], poly: hallArc(0, 360, 0, 90).slice(0, -1), size: '74 × 66 m oval · 0, with −3, +2, +6 and +16', type: 'Arena, then the Titan', facts: [['The room', 'A casting wheel 18 m across, with a ladle above it stopped mid-pour, the metal frozen as it fell. A level ring runs round it.'], ['Heights', 'An open trench beside the wheel at −3, two walks along the wall at +2, three short decks at +6, and a crane cab with a secret at +16.'], ['First visit', 'The first big fight. The blue door unlocks when the room is clear.'], ['Second visit', 'The Titan, 8 m tall, comes out between you and the lift. The amber gate unlocks when it falls. It can reach every height.']] },
+  { id: 'cast', n: 5, name: 'Casting Floor', at: [-46, -1], poly: hallArc(0, 360, 0, 90).slice(0, -1), size: '74 × 66 m oval · 0, with −3, +2, +6 and +16', type: 'Arena, then the Titan', facts: [['The room', 'A casting wheel 18 m across, with a ladle above it stopped mid-pour, the metal frozen as it fell. A level ring runs round it.'], ['Heights', 'An open trench beside the wheel at −3, two walks along the wall at +2, three short decks at +6, a round crane track at +18, and the crane’s cab at +16.'], ['First visit', 'The first big fight. Then up to the crane’s cab, where a button opens the freight door.'], ['Second visit', 'The Titan, 8 m tall, comes out between you and the lift. The amber gate unlocks when it falls. It can reach every height.']] },
   { id: 'repair', n: 6, name: 'Repair Line', at: [-107, -103], poly: [...belly(L.r0, -5, 146, 247), ...belly(L.r1, 5, 247, 146)], size: 'About 97 m along a curve · 14–24 m wide · 0, then −3 or +3', type: 'Gauntlet', facts: [['What happens', 'Robots drop off the overhead hooks into the low lane, coming into view round the bend.'], ['The high lane', 'The pattern store: giant forms for the Titan’s own grabs, and supplies. The amber card is in a loft behind them, and taking it drops one more crew.'], ['Way out', 'The amber door, once you have the card and the line is clear.']] },
   { id: 'bay', n: 7, name: 'The Last Bay', at: [-88, -121], poly: ring(-65, -115, 10.5).slice(0, -1), size: '21 m across, round · −3', type: 'Quiet, story', facts: [['What happens', 'A satellite on the bench, half taken apart. A screen beside it shows the room as its sensor sees it: cold, with one warm shape. You.'], ['Way in', 'The amber door.']] },
   { id: 'tunnel', n: '', name: 'Tunnel', at: [-29, -91], poly: band(tunnel, t => 4.6 + Math.max(0, t - .85) * 6), size: 'About 75 m · −3, −6 under the Titan’s bay, up to 0', type: 'Quiet, dread', facts: [['What happens', 'Heavy steps overhead. Then a long shadow across the mouth.']] },
@@ -130,7 +130,7 @@ const goLegs = smoothLegs(go), backLegs = smoothLegs(back);
 const NS = 'http://www.w3.org/2000/svg', $ = id => document.getElementById(id);
 function el(parent, tag, attrs = {}, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; parent.append(e); return e; }
 const d = (pts, close) => 'M' + pts.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L') + (close ? 'Z' : '');
-const ICE = '#a4e7e1', AMBER = '#f0c68a', RED = '#ff9a7a', BLUE = '#5fe3f0', EDGE = '#6e9795', ORANGE = '#e08a4a', FLOOR = '#d8ff9e';
+const ICE = '#a4e7e1', AMBER = '#f0c68a', RED = '#ff9a7a', EDGE = '#6e9795', ORANGE = '#e08a4a', FLOOR = '#d8ff9e';
 const quiet = { 'pointer-events': 'none' };
 let sel = 'cast';
 
@@ -153,7 +153,7 @@ function drawPlan() {
   room('gallery');
   shape([...arc(G.R + 1, -18, 16), ...arc(G.R - 6, 14, -16)], '#101b1e', EDGE, { 'stroke-dasharray': '1 1' });
   for (let a = -16; a <= 16; a += 4) path([arcPt(G.R + 2.4, a), arcPt(G.R + 5.4, a - 1.5)], '#9fb0b2', .9, butt);
-  shape([[-75, 10.9], [-63.5, 10.9], [-63.5, 16.4], [-73, 16.4]], '#16343a', BLUE);
+  shape([[-75, 10.9], [-63.5, 10.9], [-63.5, 16.4], [-73, 16.4]], '#16343a', EDGE);
   room('channel'); path(channel.slice(6, 31), '#38606a', 4.2);
   room('tunnel');
   shape([hallPt(252), hallPt(272), [-50, -77], [-64, -77]], '#2a2f3acc', EDGE);
@@ -167,26 +167,29 @@ function drawPlan() {
   for (const [a, b] of [[146, 166], [196, 220], [340, 360]]) path(hallArc(a, b, 2.55), '#93aeb0', 4.9, butt);
   path(ring(H.x, H.z, 11.4, 20, 160), '#0b1214', 4.2, butt); path(ring(H.x, H.z, 11.4, -26, 20, 20), '#0b1214', 4.2, steps); path(ring(H.x, H.z, 11.4, 160, 206, 20), '#0b1214', 4.2, steps);
   dot(H.x, H.z, 9, '#3a2a1c', ORANGE); for (const [x, z] of ring(H.x, H.z, 6.6, 0, 330, 11)) dot(x, z, 1.2, '#0b1214', ORANGE, .25);
-  shape([[-75, -39.5], [-69, -39.5], [-69, -34.5], [-75, -34.5]], '#3a3320', AMBER);
+  // the crane, overhead: a round level track, one bridge straight across it, the cab under its west end; stairs and walk on the south and east
+  dot(H.x, H.z, 32, 'none', ORANGE, .5); path(ring(H.x, H.z, 30.7, 64, -4, 24), '#c9d8d4', 1.1, steps); path(hallArc(64, 91, 1.2), ORANGE, 1.6, steps);
+  shape([[-84, -31.9], [-20, -31.9], [-20, -28.1], [-84, -28.1]], '#e08a4a55', ORANGE);
+  shape([[-75, -32.5], [-69, -32.5], [-69, -27.5], [-75, -27.5]], '#3a3320', AMBER);
   // window, tool wall, satellite
   path(hallArc(14, 56, -.6), ICE, 1.1); path(ring(-69, -.7, 9.6, 160, 100, 16), '#9fb0b2', .9, steps); dot(-64, -117, 2.4, RED);
   const doors = [[[-1, -9.6], [3, -9.6]], [[-12, 8], [-7, 8]], [[-71, 10.6], [-67, 10.6]], [hallPt(114), hallPt(122)], [hallPt(229), hallPt(237)], [hallPt(289), hallPt(301)], [[-60.07, -105.73], [-56.73, -108.54]], [[-75.2, -109.4], [-72.4, -104.6]]];
   shape([[-111.3, -91.4], [-114.6, -96.4], [-121.4, -84.6], [-119.6, -79.4], [-115.4, -79.6], [-114.4, -83.2], [-116.4, -84.4]], '#34504f', AMBER); dot(-114, -92, .8, AMBER); // the pattern loft and its card
-  for (const p of doors) path(p, AMBER, 1.3, butt); path([[-88.6, -32], [-88.6, -28]], BLUE, 1.3, butt);
+  for (const p of doors) path(p, AMBER, 1.3, butt); path([[-88.6, -32], [-88.6, -28]], '#c9d8d4', 1.3, butt);
   path([[-19, -9.5], [-36, -59]], ICE, .25, { 'stroke-dasharray': '.6 1.2' }); path([[-9.5, 8.8], [-63.2, 13.4]], ICE, .25, { 'stroke-dasharray': '.6 1.2' });
   if ($('titan').checked) { path(smooth([[-27, -9], [-31, -22], [-32, -38], [-40, -50], [-52, -54], [-57, -68]]), RED, .7, { 'stroke-dasharray': '.1 1.5' }); dot(-55, -51, 2.2, 'none', RED, .6); text('8 TITAN', -62, -52.6, 2.1, RED, { 'font-weight': 800 }); text('TITAN’S BAY', -57, -79, 1.7, RED); }
   if ($('routes').checked) { const a = goLegs.flatMap(l => l.pts), b = backLegs.flatMap(l => l.pts); path(a, '#0f181a', 1.7); path(a, ICE, .7); path([[-65, -113], ...b], RED, .7, { 'stroke-dasharray': '2 1.4' }); }
-  if ($('pads').checked) for (const [p, q] of [[[-72, -48], hallPt(208, 2.6)], [[-28, -38], hallPt(350, 2.6)], [[-67, -20], hallPt(156, 2.6)], [hallPt(199, 2.6), [-72, -37]]]) {
+  if ($('pads').checked) for (const [p, q] of [[[-72, -48], hallPt(208, 2.6)], [[-28, -38], hallPt(350, 2.6)], [[-67, -20], hallPt(156, 2.6)]]) {
     const m = Math.hypot(q[0] - p[0], q[1] - p[1]), x = (q[0] - p[0]) / m, z = (q[1] - p[1]) / m;
     dot(...p, 1.25, '#0f181a', ICE, .5); dot(...p, .45, ICE); path([[p[0] + x * 1.5, p[1] + z * 1.5], [q[0] - x, q[1] - z]], ICE, .4);
     shape([q, [q[0] - x * 1.5 - z * .8, q[1] - z * 1.5 + x * .8], [q[0] - x * 1.5 + z * .8, q[1] - z * 1.5 - x * .8]], ICE);
   }
   dot(4, -71.25, 1.2, '#0f181a', ICE, .4);
   dot(-69, 7, 1.5, '#0f181a', ICE, .6); dot(-69, 7, .6, ICE); path([[-71, 7.4], [-81, 8.6]], ICE, .25);
-  for (const [v, x, z] of [['−3', 0, -70], ['−2', 10.4, -55], ['+2', -10, 1.8], ['+2', -19, 14.8], ['−3', -45, 22.4], ['+2', -76, 24.6], ['+2', -75, 3.4], ['0', -66, -27], ['−3', -52, -17.8], ['+2', -54, .9], ['+2', -28.6, -50.2], ['+6', -78.6, -43], ['+6', -78, -12.6], ['+6', -21, -30.4], ['+16', -71.2, -36.1], ['0', -103, -32], ['−3', -97.6, -51], ['+3', -113.6, -51], ['−3', -71.4, -118], ['−6', -41, -97], ['0', -31.5, -73.4]]) h(v, x, z, v === '+16' ? 1.5 : 2);
+  for (const [v, x, z] of [['−3', 0, -70], ['−2', 10.4, -55], ['+2', -10, 1.8], ['+2', -19, 14.8], ['−3', -45, 22.4], ['+2', -76, 24.6], ['+2', -75, 3.4], ['0', -66, -27], ['−3', -52, -17.8], ['+2', -54, .9], ['+2', -28.6, -50.2], ['+6', -78.6, -43], ['+6', -78, -12.6], ['+6', -21, -30.4], ['+16', -72, -29.4], ['0', -103, -32], ['−3', -97.6, -51], ['+3', -113.6, -51], ['−3', -71.4, -118], ['−6', -41, -97], ['0', -31.5, -73.4]]) h(v, x, z, v === '+16' ? 1.5 : 2);
   for (const r of rooms) text(`${r.n} ${r.name.toUpperCase()}`.trim(), r.at[0], r.at[1], 2.3, '#eef6f2', { 'font-weight': 750 });
   const turn = (a, x, z) => ({ transform: `rotate(${a} ${x} ${z})` });
-  for (const [v, x, z, c, e] of [['OUT OF THE RISER', 5, -79, ICE], ['BLUE CARD', -69, 14.3, BLUE], ['TRENCH', -45, 19.8], ['RACK AISLE', -83, 24.4], ['QUENCH GUN', -89, 9.4, ICE], ['CASTING', H.x, H.z + .2, '#ffcfa0'], ['WHEEL', H.x, H.z + 2.2, '#ffcfa0'], ['FROZEN POUR ABOVE', H.x, -41.2], ['CRANE CAB', -71.2, -32.8, AMBER], ['BLUE DOOR', -81, -26.4, BLUE], ['AMBER GATE', -24.4, -57.6, AMBER], ['HUNG CHASSIS', -108.4, -62, '#ffcfa0', turn(-90, -108.4, -62)], ['PATTERN STORE', -116, -67, undefined, turn(-82, -116, -67)], ['LOW LANE', -98.4, -67, undefined, turn(-84, -98.4, -67)], ['UNDER THE TITAN’S BAY', -29, -88.4], ['SATELLITE', -65, -127, RED], ['AMBER CARD', -115.5, -98.4, AMBER], ['AMBER DOOR', -79, -112.6, AMBER]]) text(v, x, z, 1.6, c, e);
+  for (const [v, x, z, c, e] of [['OUT OF THE RISER', 5, -79, ICE], ['CHECKER’S BOOTH', -69, 14.3], ['TRENCH', -45, 19.8], ['RACK AISLE', -83, 24.4], ['QUENCH GUN', -89, 9.4, ICE], ['CASTING', H.x, H.z + .2, '#ffcfa0'], ['WHEEL', H.x, H.z + 2.2, '#ffcfa0'], ['FROZEN POUR ABOVE', H.x - 6, -24.6], ['CRANE CAB', -72, -33.6, AMBER], ['CRANE TRACK, OVERHEAD', H.x + 8, -55.5, ORANGE], ['FREIGHT DOOR', -81, -26.4], ['AMBER GATE', -24.4, -57.6, AMBER], ['HUNG CHASSIS', -108.4, -62, '#ffcfa0', turn(-90, -108.4, -62)], ['PATTERN STORE', -116, -67, undefined, turn(-82, -116, -67)], ['LOW LANE', -98.4, -67, undefined, turn(-84, -98.4, -67)], ['UNDER THE TITAN’S BAY', -29, -88.4], ['SATELLITE', -65, -127, RED], ['AMBER CARD', -115.5, -98.4, AMBER], ['AMBER DOOR', -79, -112.6, AMBER]]) text(v, x, z, 1.6, c, e);
   path([[4, 30], [26, 30]], '#edf2e9', .5); path([[4, 29], [4, 31]], '#edf2e9', .5); path([[26, 29], [26, 31]], '#edf2e9', .5);
   text('22 m = 2 s at full run', 13, 27.4, 1.9);
 }

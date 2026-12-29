@@ -50,8 +50,6 @@
 
 ## 5. Casting floor, and 6. Repair line
 
-**Not built until [the crane walk](crane-walk.md) is; the game still has the blue card and its old lines.**
-
 **When the last robot on the casting floor falls.** The marker goes to the freight door.
 - SPARK: *"That's all of them. The repair line's through that big door. Our amber card should be in there."*
 

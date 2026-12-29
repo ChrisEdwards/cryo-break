@@ -66,11 +66,10 @@ export function story(g: Game) {
         talk('open', lines.open, () => g.zone?.id === 'channel');
       if (id === 'pipe_seen')
         talk('pipe', lines.pipe, () => !g.flags.has('pipe_burst') && !g.flags.has('channel_clear'));
-      if (id === 'in_gallery') talk('blue', lines.blue, () => !g.cards.has('cyan'));
+      if (id === 'in_gallery') talk('gallery', lines.gallery, () => g.zone?.id === 'gallery');
       if (id === 'quench_issued') talk('issue', lines.issue);
-      if (id === 'casting_clear') g.after(1.2, () => g.cards.has('cyan')
-        ? talk('floor', lines.floor, () => g.zone?.id === 'cast')
-        : talk('booth', lines.booth, () => !g.cards.has('cyan')));
+      if (id === 'casting_clear') g.after(1.2, () => talk('floor', lines.floor, () => !g.flags.has('freight_open')));
+      if (id === 'button_crushed') talk('crushed', lines.crushed, () => !g.flags.has('freight_open'));
       if (id === 'cache_open') g.after(0.8, () => talk('amber', lines.amber, () => !g.flags.has('bay_clear'))); // after the card's chime
       if (id === 'titan_dead') g.after(1, () => talk('fallen', lines.fallen));
     },
