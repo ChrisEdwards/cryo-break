@@ -3,7 +3,7 @@
 Paused 2026-12-28 at Chris's request, to free up credits. Delete this file when the job lands.
 
 - **Where:** branch `quench-join`, worktree `.claude/worktrees/quench-join`, from `main` at `ead1f6e`. Not merged, not pushed.
-- **What to build:** `docs/level-3/README.md`, *The quench channel*; steps in `TODO.md`, *Room: Quench Channel*; decisions 271-275.
+- **What to build:** `docs/level-3/README.md`, *The quench channel*; steps in `TODO.md`, *Room: Quench Channel*; decisions 271-276.
 - **State: it does not compile.** `build.ts` and `quench-channel.ts` import `./quench-mouth`, which isn't written. Those were the only two type errors. No tests, walks or pictures have been run on any of this.
 
 ## Done in code, unseen
@@ -24,7 +24,7 @@ Paused 2026-12-28 at Chris's request, to free up credits. Delete this file when 
    - `quenchMouth(b)`: `boreMouth(p, MOUTH.y - MOUTH_RISE)`, lining down to about -8.5 with a dark disc, one `innerRing` with a cold white lamp, a studded floor flange (r 1.42-1.74), ladder on the +z side (yaw pi, rungs about 0.95 m off the axis, `ties` at 90 degrees), a QUENCH FEED stencil, icicles and rime at the rim.
    - The drawn ladder stands about 0.4 m above its top: stop it below the grate.
 2. Typecheck, `tests/foundry-refit.test.ts`; in `playtest.json` move the start of route `channel-control` and spots `qc1`-`qc2`; walk it and look.
-3. **Ice.** See the open question below.
+3. **Ice.** See *The fallen lid* below.
 4. **Baskets** (`quench-plant.ts`): chain hoist on each carrier, bottoms just above 1.5. Lift about -3.1 for the tipped one (slipped chain), about -1.9 - seed * 0.12 for the others.
 5. **Opening:** letterboxed climb of about 3 s with `lines.arrival`, skippable; SPARK drops the grate, which is then solid. A skip, a respawn and `?titan` end at `L.start` with it shut. It needs scripted climbing input in `game.ts` (a guide holds the player at `STILL`) and a faster climb pace. `scripts/playtest.ts` must skip it too.
 6. Move `lines.open` to `channel_clear`; skip it if the player is already in the control room.
@@ -33,9 +33,9 @@ Paused 2026-12-28 at Chris's request, to free up credits. Delete this file when 
 
 **Separate:** Level 2's cold white light at the top of the last climb lands only with the change that puts the new Foundry in the campaign.
 
-## Open: why wasn't the water frozen?
+## The fallen lid (decision 276)
 
-Chris asked this on 2026-12-28. My proposal, **not yet confirmed by Chris** and not in `DECISIONS.md`: it was frozen over, not solid. A thick lid of ice kept the water under it liquid; when the plug was pulled the water ran out, and the lid cracked and fell.
+Why the water wasn't frozen: `README.md`, *The quench channel*. Chris agreed on 2026-12-28.
 
 - Shows as: a broken shelf of ice along the walls at 1.5, tilted slabs of lid along the sides, fresh glaze below the line, old heavy frost above it.
 - Nothing in either level's script contradicts it, and the Pump Hall already has a frozen-over pool.

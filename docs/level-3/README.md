@@ -44,13 +44,14 @@ Heights are metres above the casting floor; x east, z south.
 
 ## The quench channel
 
-**A drained tank, and you climb out of its lowest point.** Agreed with Chris on 2026-12-28 (decisions 271–275). **Not built yet:** the room still starts at 0, goes down to the trench and has no pipe. The steps are in `TODO.md`, *Room: Quench Channel*.
+**A drained tank, and you climb out of its lowest point.** Agreed with Chris on 2026-12-28 (decisions 271–276). **Not built yet:** the room still starts at 0, goes down to the trench and has no pipe. The steps are in `TODO.md`, *Room: Quench Channel*.
 
 - **What it was for:** red-hot steel castings were lowered into water to harden them. The baskets ride the overhead rail, and a chain hoist on each carrier let them down. The coolant pipe kept the water cold. People walked here only when it was drained.
 - **Where the water went:** Level 2's main fed the tank from below. Draining the main emptied it back down the pipe, so the pipe's mouth is the lowest point.
+- **Why it wasn't frozen solid:** it was frozen over, like a lake (276). The lid of ice kept the water under it liquid, and fell in when the water ran out. A broken shelf of it still grips the walls at the old waterline, and tilted slabs lie along the sides, clear of the lane.
 - **Heights:** start −3, trench −2, door +2. The water stood at +1.5: 4.5 m deep at the start, 3.5 m in the trench, 0.5 m below the door. The roof over the start stays at +8.
 - **The opening:** you fade in on the ladder inside the pipe and climb out facing the channel, about 3 s, automatic and skippable. SPARK drops the grate shut behind you, so nobody backs into a hole in a fight.
-- **It emptied minutes ago and is freezing:** a clear glaze on the walls below the waterline, ice in the low spots, nothing that looks like running water. The baskets are parked above the waterline and stay dry (262).
+- **It emptied minutes ago and is freezing:** a clear glaze on the walls below the waterline, old heavy frost above it, ice in the low spots, nothing that looks like running water. The baskets are parked above the waterline and stay dry (262).
 - **Where the pictures are wrong:** QC1 slopes down from the start, and none of the three shows the pipe's mouth.
 
 ## The casting floor

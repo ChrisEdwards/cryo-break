@@ -380,3 +380,4 @@ The full set of grilling rounds, with Chris's reasoning.
 273. **SPARK explains the empty tank:** *"This was all underwater until you pulled the plug."* Chris approved it as long as it can't interfere with the coolant line, so it is letterboxed with the climb.
 274. **"There's a control room ahead" moves to after the channel's fight,** when you are heading for that door. Over the fade-in it would crowd the two lines beside it.
 275. **The quench baskets get chain hoists and hang above the waterline.** Chris asked what they were for: hot castings were lowered into the water to harden. Without a hoist nothing could have lowered them.
+276. **The quench channel was frozen over, not frozen solid.** Chris asked how it held water when the rest of the level is frozen. A thick lid of ice kept the water under it liquid; when you pulled the plug the water ran out, and the lid cracked and fell.
