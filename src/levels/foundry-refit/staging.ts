@@ -122,7 +122,12 @@ export function crossing(g: Game) {
       if(previous<5.96&&d>=5.96)audio.play('gate_bolt',{pos:plug});
       if(previous<6.62&&d>=6.62){
         audio.play('gate_stop',{pos:plug,pitch:.82});
-        g.fx.flash(plug,0x98dfff,480,9,.29);
+        // The casing masks the pins from the glass. Light escaping either side catches the tower webs.
+        for(const side of [-1,1]){
+          const edge=plug.clone().add(new V(2.85*side,.58,.85));
+          g.fx.flash(edge,0x83ccff,760,12,.36);
+          g.fx.sparkBurst(edge,{x:side,y:.4,z:1},19,0x90dbff,7);
+        }
         g.fx.sparkBurst(plug,{x:1,y:.3,z:0},32,0xb8e9ff,10);
       }
       const glow=1-.97*ease(d,6.62,6.9);

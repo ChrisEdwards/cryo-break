@@ -181,7 +181,7 @@ export function station(w: number, i: number) {
     const x = s * w * 0.245;
     p.add((i + s) % 4 ? 'warmGrey' : 'foundryOrange', box(w * 0.476, 0.687, 0.041, 0.012).translate(x, 0.45, 0.909), {
       wear: 1,
-      shade: 0.71 + hash(i, s) * 0.31,
+      shade: 0.48 + hash(i, s) * 0.36,
       slide: true,
     });
     p.add('black', box(0.19, 0.046, 0.018).translate(x, 0.712, 0.938));
@@ -189,9 +189,23 @@ export function station(w: number, i: number) {
     for (const y of [0.22, 0.64]) p.add('steel', rod(0.014, 0.08, 8).translate(x + s * w * 0.224, y, 0.934));
   }
   const q = new Part();
-  q.add('warmGreyDark', box(w - 0.025, 0.39, 0.121, 0.021), { wear: 1 });
+  q.add(i % 3 === 1 ? 'steelDark' : 'warmGreyDark', box(w - 0.025, 0.39, 0.121, 0.021), { wear: 1, shade: 0.64, slide: true });
+  for (const s of [-1, 1]) {
+    for (const y of [-0.158, 0.138]) q.add('stainless', face(0.012, 0.013, 6).translate(s * (w / 2 - 0.066), y, 0.058));
+    p.decal({ kind: 'drip', w: 0.22, h: 0.512, seed: (i + s + 3) % 3, strength: 0.53 }, s * w * 0.266, 0.383, 0.933);
+  }
+  if (i === 3) {
+    for (let k = 0; k < 3; k++)
+      q.decal({ kind: 'plate', title: ['FREIGHT', 'CRANE', 'FLOOR'][k], lines: ['DIRECT'], w: 0.216, h: 0.094 }, -0.5 + k * 0.46, 0.058, 0.064);
+    const pad = new Part();
+    pad.add('leather', box(0.295, 0.019, 0.287, 0.005));
+    pad.add('cream', box(0.267, 0.006, 0.265, 0).translate(0, 0.013, 0));
+    for (let k = 0; k < 7; k++) pad.add('ink', box(0.14 + hash(k) * 0.056, 0.001, 0.002, 0).translate(-0.014, 0.017, -0.081 + k * 0.025));
+    pad.add('brass', box(0.112, 0.016, 0.023).translate(0, 0.02, -0.119));
+    p.merge(pad, -0.861, 0.931, 0.817, -0.21);
+  }
   q.add('steel', box(w, 0.041, 0.17).translate(0, 0.188, 0));
-  q.decal({ kind: 'stencil', text: trades[i], size: 0.044 }, -0.78, 0.114, 0.064);
+  q.decal({ kind: 'stencil', text: trades[i], size: 0.044 }, -0.919, -0.134, 0.064);
   const count = [4, 3, 1, 0, 2, 0, 1, 3, 2, 4, 5][i];
   for (let k = 0; k < count; k++) {
     const x = (i === 4 ? -0.82 : i === 2 || i === 6 ? 0.72 : -(count - 1) * 0.162) + k * 0.324;
@@ -221,8 +235,42 @@ export function station(w: number, i: number) {
   }
   p.merge(q, 0, 1.092, 0.38, 0, -0.53);
   if (i === 3) for (let j = 0; j < 3; j++) p.merge(phone(j), -0.5 + j * 0.46, 0.921, 0.67, 0.08 - j * 0.09);
-  else if (i === 4) p.merge(recorder(), 0.29, 0.922, 0.456);
-  else if (i === 2) p.merge(scope(), -0.16, 0.92, 0.94);
+  else if (i === 4) {
+    p.merge(recorder(), 0.26, 0.922, 0.456);
+    for (let k = 0; k < 3; k++) {
+      const x = -0.874 + k * 0.212,
+        a = -0.26 + k * 0.28;
+      p.add(
+        'castDark',
+        rod(0.142, 0.192, 24)
+          .rotateZ(PI / 2)
+          .translate(x + 0.096, 0.92, 0.778),
+      );
+      p.add(
+        'black',
+        rod(0.145, 0.039, 24)
+          .rotateZ(PI / 2)
+          .translate(x + 0.02, 0.92, 0.778),
+      );
+      p.add('stainless', rod(0.014, 0.371, 10).rotateX(a).translate(x, 0.92, 0.778));
+      p.add(
+        'black',
+        turn(
+          [
+            [0, 0],
+            [0.034, 0.013],
+            [0.04, 0.04],
+            [0.033, 0.064],
+            [0, 0.08],
+          ],
+          14,
+        )
+          .translate(0, 0.339, 0)
+          .rotateX(a)
+          .translate(x, 0.92, 0.778),
+      );
+    }
+  } else if (i === 2) p.merge(scope(), -0.519, 0.92, 0.838, -0.52);
   else if (i === 6 || i === 8) {
     for (let k = 0; k < (i === 6 ? 3 : 2); k++) {
       const x = -0.37 + k * 0.245;

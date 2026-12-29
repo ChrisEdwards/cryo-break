@@ -259,7 +259,7 @@ export class Casting {
     const returning = this.inbound || !!this.titan || flags.has('titan_dead');
     const close = !this.unlocked && !returning && (this.dock.closed || this.g.zone?.id === 'cast' || flags.has('casting_live'));
     if (returning && this.dock.closed) { this.dock.pose(0, 0); this.dock.closed = false; }
-    this.bayLeaf.set(close, (close && this.g.zone?.id === 'cast') || returning);
+    this.bayLeaf.set(close, (close && !this.bayLeaf.shut && this.g.zone?.id === 'cast') || (returning && this.bayLeaf.shut));
     this.mouth.set(!this.unlocked && (this.inside || !(this.inbound || flags.has('titan_dead'))));
   }
   private remaining() {
