@@ -94,8 +94,8 @@
 - [x] There is an iron border around the room with the amber keycard. You can walk through the border. It should be solid.
 
 ## Room: The Last Bay
-- [ ] I am still not real happy with how the satellite looks. The thruster should have ribs on it like a real thruster, not just smooth and grey. 
-- [ ] The room this satellite is in is too plain. Maybe it needs a computer terminal/station, some tool benches, testing equipment.... make it look like a test/repair lab for this thing.
+- [x] I am still not real happy with how the satellite looks. The thruster should have ribs on it like a real thruster, not just smooth and grey. 
+- [x] The room this satellite is in is too plain. Maybe it needs a computer terminal/station, some tool benches, testing equipment.... make it look like a test/repair lab for this thing.
 - [x] I think the dialog should start with Spark saying "What is that?" Then the player saying, "Oh my, I know this...this is one of mine!".. then continue. You can make the wording sound better if you like. But I want the player (person playing the game) to realize that this is a new memory. Engineer hasn't been holding back information...seeing this jogged his memory and its coming back now. Should it be "I know this" or "Now I remember" or what? Do your best!
 
 ## Room: Dispatch Tunnel

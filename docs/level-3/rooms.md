@@ -157,6 +157,12 @@ LB1 luma p10 / p50 / p90 reached 105 / 167 / 204 against 117 / 168 / 199. LB2 re
 
 `tool-board.ts`: twelve kinds of tool in five sets, socket shelves, bench tops with a vice, tins or dies, dark drawers in mixed depths, one empty peg with a tag on every other board. Each chest stands level on a plinth that follows the sloping floor, 36 cm out so the lining's ribs stay behind it; colliders match. TL2 went from 159,027 to about 167,500 triangles at 60 draws. The room isn't finished: TL1 and TL2 still want the arched ribbed roof, cleated ramp, boards along the bare wall by the ramp, a darker lining and a slimmer cradle without its big coil.
 
+## Last bay · a working test lab
+
+Chris found it plain, then unrealistic, then empty; this is the answer. `lab-gear.ts`: two three-bay test racks (scopes, tape decks, patch bays with hanging cords, a unit pulled out on its slides, tagged HOLD) and two repair benches with a job half done under the lamp. `lab-room.ts`: a thermal vacuum chamber with its door open, the transit case, gas bottles, spares shelving, rolling steps, lockers with one open, a drawing board, trays and mains round the walls. `lab-wall.ts` places the racks and benches, runs their leads to the stand and draws the floor's shading (`labShade`): soft shadows under everything that stands there, worn paths, trolley marks. Colliders match; `FIT` in `lab-room.ts` is the list. The thruster's bell has hoops.
+
+Light: fill 1.79 to 0.62, four ring lamps for six, one small lamp at each bench and one in the chamber, walls graded from the ring's band to the roof and foot. LB1 is 271,957 triangles at 73 draws (177,276 at 73 before), LB3 261,201 at 56. Darker than the pictures on purpose (LB1's median 125 against 168): the even white was what looked fake. The papers on the board and benches have lines but no words yet: wording waits for Chris.
+
 ## Return tunnel · first pass
 
 The roof impressions use the Titan’s 1.24 × 2 m sole, three toes and heel spur. Six rib lights trip in sequence when the player rounds the bend. The warning silhouette and the route through the mouth remain the script’s.

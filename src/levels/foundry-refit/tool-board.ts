@@ -154,3 +154,10 @@ export function toolBoard(w: number, h: number, n: number, drop: number) {
   p.lens(box(w * 0.82, 0.018, 0.05).translate(0, h - 0.092, 0.24), 0xffd09a, 1.35);
   return p;
 }
+
+/** One tool by itself, hanging from its origin, for another room's board. */
+export function hangingTool(kind: string, length: number, v = 0) {
+  const t = new Part();
+  TOOLS[kind](t, length, v);
+  return t;
+}

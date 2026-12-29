@@ -2,11 +2,13 @@ import { MeshStandardMaterial } from 'three';
 import { glint } from '../kit/glints';
 import { inspectionScale, terminal, screenYaw, wingRack, clearance } from './inspection-layout';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { Part } from '../kit/paint';
-import { box, rod, tube, turn, plate } from '../kit/shape';
+import { hash, Part } from '../kit/paint';
+import { box, Faces, rod, tube, turn, plate } from '../kit/shape';
 import { deck, floorPlan } from '../kit/floor';
 import { runs, type Opening } from '../kit/run';
 import { backing, shadowShell } from '../kit/casting';
+import { labShade, labWall } from './lab-wall';
+import { labRoom } from './lab-room';
 import { bench, last } from './layout';
 const { PI } = Math;
 
@@ -15,7 +17,7 @@ function solar(w: number, d: number) {
   p.add('aluminium', box(w, 0.075, d, 0.015));
   for (let j = 0; j < 12; j++)
     for (let k = 0; k < 4; k++)
-      p.add('ink', box(w / 12 - 0.012, 0.016, d / 4 - 0.011, 0.002).translate((w * (j - 5.5)) / 12, 0.043, (d * (k - 1.5)) / 4), {
+      p.add('ink', box(w / 12 - 0.012, 0.034, d / 4 - 0.011, 0.002).translate((w * (j - 5.5)) / 12, 0.05, (d * (k - 1.5)) / 4), {
         shade: 0.63 + 0.12 * ((k + j) % 3),
       });
   for (const s of [-1, 1]) p.add('gold', box(0.032, 0.082, d).translate((s * w) / 2, 0, 0));
@@ -26,7 +28,7 @@ function solar(w: number, d: number) {
 export function lastBay(b: LevelBuilder, openings: Opening[]) {
   Object.assign(
     b.data.zones.find((z) => z.id === 'last')!,
-    { amb: 1.79, sky: 0xe3ecff, ground: 0xdce4f6, exposure: 1.32, fogDensity: 0 },
+    { amb: 0.62, sky: 0xe3ecff, ground: 0xdce4f6, exposure: 1.32, fogDensity: 0 },
   );
   const room = { outline: last, floor: -3, roof: 7, openings };
   backing(b, room);
@@ -47,7 +49,7 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
         // grazing angle the near and far arcs blend into a single long streak.
         const base = m.onBeforeCompile,
           key = m.customProgramCacheKey();
-        m.customProgramCacheKey = () => key + ' inspection ring';
+        m.customProgramCacheKey = () => key + ' inspection ring, lived in';
         m.onBeforeCompile = (shader, renderer) => {
           base.call(m, shader, renderer);
           shader.fragmentShader = shader.fragmentShader.replace(
@@ -70,7 +72,8 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
             vec2 footprint=abs(mat2(.887,-.462,.462,.887)*offset)/${inspectionScale};
             float shade=1.-smoothstep(.1,.88,length(max(footprint-vec2(.88,.61),vec2(0.))));
             float contact=1.-smoothstep(.04,.24,length(footprint-vec2(1.125,.788)));
-            outgoingLight*=1.-.42*shade-.38*contact;
+            outgoingLight*=1.-.52*shade-.42*contact;
+            ${labShade}
             #include <opaque_fragment>`,
           );
         };
@@ -105,15 +108,23 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
         [Math.max(low, 2.48), 7],
       ]) {
         if (y1 <= y0) continue;
-        q.add(
-          (r.edge + i) % 3 ? 'pearlCool' : 'pearl',
-          box(width - (r.gaps.length ? 0.018 : 0.066), y1 - y0 - 0.019, 0.127, 0.005, { border: 0.27 }).translate(
-            x,
-            (y0 + y1) / 2,
-            -0.015,
-          ),
-          { slide: true, shade: 1.25 },
-        );
+        const wide = width - (r.gaps.length ? 0.018 : 0.066),
+          paint = y1 < -1.9 ? 'whiteCool' : (r.edge + i) % 3 ? 'pearlCool' : 'pearl',
+          own = 1 + 0.05 * (hash(r.edge, i, y0) - 0.5);
+        q.add(paint, box(wide, y1 - y0 - 0.019, 0.112, 0.005, { border: 0.27 }).translate(x, (y0 + y1) / 2, -0.021), { slide: true, shade: 0.8 });
+        // The ring lights a band at head height. Above it the wall falls away, and the foot is in the furniture's shade.
+        const tone = (y: number) => own * (y1 < -1.9 ? 1.28 : 1) * (y < 0.5 ? 0.66 + 0.46 * Math.min(1, (y + 3) / 3) ** 0.7 : 1.12 - 0.62 * ((y - 0.5) / 6.5) ** 0.8);
+        const face = new Faces(), cuts = y1 - y0 > 2 ? 4 : 2, u = hash(r.edge, i, 1) * 9, v = hash(y0, r.edge) * 9;
+        for (let k = 0; k < cuts; k++) {
+          const a = y0 + 0.012 + ((y1 - y0 - 0.024) * k) / cuts, c = y0 + 0.012 + ((y1 - y0 - 0.024) * (k + 1)) / cuts, l = x - wide / 2 + 0.004, m = x + wide / 2 - 0.004;
+          face.flat([l, a, 0.0485], [m, a, 0.0485], [m, c, 0.0485], [l, c, 0.0485], [[u, v + a], [u + wide, v + a], [u + wide, v + c], [u, v + c]], [tone(a), tone(a), tone(c), tone(c)]);
+        }
+        q.add(paint, face.build());
+        const luck = hash(r.edge, i, y0, 5);
+        // Cover strips. The bare joints were 2 cm wide and broke into dashes across the room.
+        if (y1 < 6.9) q.add('aluminiumDark', box(wide, 0.05, 0.02, 0.004).translate(x, y1, 0.052), { shade: 0.9 });
+        if (!r.gaps.length && y1 < -1.9) q.decal({ kind: 'scuff', w: 1.5, h: 0.5, seed: r.edge % 3, strength: 0.6 }, x + (luck - 0.5) * 0.6, -2.25, 0.0485);
+        if (!r.gaps.length && y0 > -2 && y1 < 3 && luck > 0.45) q.decal({ kind: 'leak', w: 0.5, h: 1.7, seed: r.edge % 3, strength: 0.4 }, x + (luck - 0.72) * 2.4, 1.55, 0.0485);
         for (const sign of [-1, 1])
           for (const y of [y0 + 0.096, y1 - 0.096])
             q.add(
@@ -123,6 +134,7 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
                 .translate(x + sign * (width / 2 - 0.103), y, 0.049),
             );
       }
+      if (!r.gaps.length) q.add('aluminiumDark', box(0.06, 7 - low, 0.022, 0.004).translate(x - width / 2, (low + 7) / 2, 0.056), { shade: 0.8 });
       if (!r.gaps.length) {
         q.add('rubber', box(width - 0.027, 0.315, 0.113, 0.029).translate(x, -2.683, 0.098));
         q.add('aluminiumDark', box(width - 0.018, 0.106, 0.114).translate(x, -2.941, 0.074));
@@ -223,7 +235,7 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
     p.lens(segment(4.266, 4.784, 2.764, 0.062, 0.006), 0xf7f8ff, 0.81);
     const point = (a: number, r: number, y: number): V3 => [-64 + Math.cos(a) * r, y, -117 - Math.sin(a) * r];
     glint(p, point(a + 0.01, 4.52, 2.76), point(a + arc - 0.01, 4.52, 2.76), 0xf7f6ff, 38);
-    if (j % 4 === 1) p.lamp(...point(a, 4.51, 1.61), 0xf3f7ff, 12, 13);
+    if (j % 6 === 1) p.lamp(...point(a, 4.51, 1.61), 0xf3f7ff, 19, 14);
     if (j === 15 || j === 22) {
       const [x, y, z] = point(a + arc / 2, 4.52, 2.23);
       b.lamp([x, y, z], 0xfffaf3, j === 15 ? 154 : 97, 9, {
@@ -336,6 +348,8 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
     p.lamp(x + target * 0.22, -1.055, z + 0.19, 0xfff3dd, 4, 4.2);
   }
   p.place(b, [0, 0, 0]);
+  labWall(b);
+  labRoom(b);
 }
 function wireLead(q: Part) {
   q.add(

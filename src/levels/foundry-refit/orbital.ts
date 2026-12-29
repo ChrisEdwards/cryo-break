@@ -699,6 +699,9 @@ export function orbital() {
       -PI / 2,
     ),
   );
+  // Stiffening hoops down the bell, closer together toward the throat.
+  for (const [x, r] of [[1.262, 0.096], [1.29, 0.107], [1.322, 0.125], [1.357, 0.146], [1.395, 0.17], [1.436, 0.195], [1.48, 0.224], [1.524, 0.243]])
+    add(steel, at(torus(r, 0.0075, 6, 48), x, 1.68, 0, 0, PI / 2));
   // The last gimbal ends at x=1.2025. Recess the drilled injector
   // against that face and return the throat liner over its edge.
   add(rubber, at(cyl(0.068, 0.006, 48), 1.207, 1.68, 0, 0, 0, PI / 2));
