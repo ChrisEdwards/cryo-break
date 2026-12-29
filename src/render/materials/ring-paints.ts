@@ -177,6 +177,10 @@ export const RING_PAINTS = p({
   patternTimber: { layer: 'patternWood', tint: 0xb06f34, metal: 0, wear: 'chalk' },
   // a tool board's punched sheet. Lay its uv at 2 to the metre: 17 mm holes on a 26 mm pitch
   pegSteel: { layer: 'steel', tint: 0x35363a, metal: 0.16, rough: 0.12, relief: 0.15, wear: 'slots' },
+  dispatchSteel: { layer: 'steel', tint: 0x747575, metal: 0.32, rough: 0.08, relief: 0.09, wear: 'chipped', tile: 0.38 },
+  dispatchLino: { layer: 'rubber', tint: 0x393b39, metal: 0.02, rough: 0.03, relief: 0.08, wear: 'polish', tile: 0.42 },
+  dispatchHide: { layer: 'rubber', tint: 0x372f28, metal: 0, rough: 0.16, relief: 0.16, tile: 0.32 },
+  dispatchCream: { layer: 'enamel', tint: 0x94897a, metal: 0.11, rough: 0.09, relief: 0.19, wear: 'chipped' },
 });
 export type RingPaintName = keyof typeof RING_PAINTS;
 export const RING_PAINT_NAMES = Object.keys(RING_PAINTS) as RingPaintName[];

@@ -40,26 +40,26 @@ export function shade() {
   p.add('aluminium', ring(0.355, 0.018, 0.045).translate(0, -0.006, 0));
   p.add('railSteel', rod(0.036, 0.62).translate(0, 0.305, 0));
   p.add('steel', rod(0.119, 0.077).translate(0, 0.816, 0));
-  p.lens(rod(0.31, 0.017, 26).translate(0, -0.011, 0), 0xffe9ce, 1.1);
+  p.lens(rod(0.31, 0.017, 26).translate(0, -0.011, 0), 0xffe9ce, 0.57);
   p.lamp(0, -0.27, 0, 0xffe0bd, 11, 9);
   return p;
 }
 
 export function model(p: Part) {
-  p.add('steel', box(2.93, 0.065, 2.93, 0.028).translate(0, 0.944, 0));
-  p.add('warmGreyDark', rod(1.318, 0.018, 72).translate(0, 0.977, 0));
-  p.lens(ring(1.266, 0.012, 0.024, 80).translate(0, 0.995, 0), 0xffae35, 2.7);
+  p.add('dispatchLino', box(2.93, 0.065, 2.93, 0.028).translate(0, 0.944, 0));
+  p.add('dispatchSteel', rod(1.318, 0.018, 72).translate(0, 0.977, 0));
+  p.lens(ring(1.266, 0.012, 0.024, 80).translate(0, 0.995, 0), 0xffae35, 1.79);
   p.add('black', ring(1.116, 0.061, 0.34, 64).translate(0, 1, 0));
-  p.add('railSteel', ring(1.119, 0.013, 0.36, 64).translate(0, 1.058, 0));
+  p.add('brass', ring(1.119, 0.013, 0.36, 64).translate(0, 1.058, 0));
   p.add('stainless', rod(0.208, 0.096, 32).translate(0, 0.995, 0));
   p.add('steelDark', ring(0.185, 0.024, 0.03).translate(0, 1.09, 0));
   for (let i = 0; i < 12; i++) {
     const a = (i * PI) / 6;
     const q = new Part();
-    q.add('cutSteel', box(0.094, 0.049, 0.72).translate(0, 1.029, 0.468));
+    q.add('brass', box(0.094, 0.049, 0.72).translate(0, 1.029, 0.468));
     q.add('steelDark', box(0.028, 0.016, 0.55, 0.003).translate(0, 1.056, 0.484));
     q.add(
-      'castPale',
+      'dispatchSteel',
       turn(
         [
           [0.111, 0],
@@ -73,6 +73,11 @@ export function model(p: Part) {
         16,
       ).translate(0, 1.072, 0.941),
     );
+    q.add('railSteel', ring(0.165, 0.008, 0.039, 24).translate(0, 1.2, 0.941), { wear: 0.65, shade: 0.68 });
+    for (const sign of [-1, 1]) {
+      q.add('brass', rod(0.017, 0.116, 8).translate(0.146 * sign, 1.08, 0.94));
+      q.add('black', rod(0.021, 0.014, 6).translate(0.146 * sign, 1.19, 0.94));
+    }
     if (i < 6) q.add('stainless', rod(0.11, 0.082, 16).translate(0, 1.072, 0.941));
     for (const x of [-0.162, 0.162]) q.add('steel', box(0.03, 0.093, 0.045, 0.005).translate(x, 1.146, 0.94));
     q.add('cream', box(0.148, 0.079, 0.012, 0.002).translate(0, 1.056, 1.124));
@@ -321,7 +326,7 @@ export function kitBench(w: number) {
     );
     for (const z of [0.23, 0.649]) p.add('rubber', rod(0.05, 0.033, 10).translate(x, 0, z));
   }
-  for (const z of [0.27, 0.51]) p.add('leather', box(w, 0.064, 0.228, 0.017).translate(w / 2, 0.469, z), { slide: true, wear: 1 });
+  for (const z of [0.27, 0.51]) p.add('dispatchHide', box(w, 0.064, 0.228, 0.017).translate(w / 2, 0.469, z), { slide: true, wear: 1 });
   p.add('steel', box(w, 0.039, 0.038).translate(w / 2, 0.424, 0.625));
   for (const [i, x] of [0.39, 0.59, 1.22, 1.49, 2.04].entries()) {
     const q = new Part(),

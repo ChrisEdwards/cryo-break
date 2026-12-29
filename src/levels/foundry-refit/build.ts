@@ -59,7 +59,6 @@ function approach(b: LevelBuilder) {
         slab(b, L.control, 2);
         ceiling(b, L.control, 5.6);
         gaps = walls(b, L.control, 2, 5.6, [[L.stock, 2, 5.6], [L.intake, 2, 5.6]], 'control');
-        blockBox(b, 'cover', [-13, 2, -5], [-10, 3, -2]);
       });
       controlRoom(b, gaps);
     },
