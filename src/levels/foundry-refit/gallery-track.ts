@@ -85,11 +85,63 @@ function incline(t: number, d = 0, radial = false): V3 {
   const u = (r + d * (radial ? 1 : Math.hypot(1, dr / r)) - 66) / 6;
   const mix = (k: number) =>
     a.left[k] * (1 - u) * (1 - f) + a.right[k] * u * (1 - f) + b.left[k] * (1 - u) * f + b.right[k] * u * f;
-  const g = f * (72 - 6 * u) <= 66 * (1 - u) ? (f * (72 - 6 * u)) / 66 : 1 - ((1 - f) * (72 - 6 * u)) / 72;
+  const across = 66 + 6 * u;
+  const g = f * across <= 66 * (1 - u) ? (f * across) / 66 : 1 - ((1 - f) * across) / 72;
   return [mix(0), a.y + (b.y - a.y) * g, mix(1)];
 }
 
-function stop() {
+// Leave the walk collider continuous over the narrow rope channel.
+export function trenchDeck(b: LevelBuilder, floor: string) {
+  const deck: Quad[] = [],
+    channel: Quad[] = [];
+  const section = (t: number) => {
+    const a = incline(t, -0.144),
+      c = incline(t, 0.144);
+    const lower = ([x, y, z]: V3): V3 => [x, y - 0.084, z];
+    const edge = (r: number) => {
+      const i = Math.min(Math.floor(t), last - 1),
+        f = t - i;
+      const k = r === 66 ? 'left' : 'right';
+      const p = trench[i],
+        q = trench[i + 1];
+      return [p[k][0] * (1 - f) + q[k][0] * f, p.y * (1 - f) + q.y * f, p[k][1] * (1 - f) + q[k][1] * f] as V3;
+    };
+    return [edge(66), a, lower(a), lower(c), c, edge(72)];
+  };
+  let prev = section(0);
+  for (let k = 1; k <= last * 6; k++) {
+    const row = section(k / 6);
+    for (let i = 0; i < 5; i++) (i === 0 || i === 4 ? deck : channel).push([prev[i], prev[i + 1], row[i + 1], row[i]]);
+    prev = row;
+  }
+  b.geo(floor, quads(deck), { floor: true });
+  b.geo('gallery-flangeway', toRing(quads(channel)), { castShadow: false, batch: 'gallery-grooves' });
+}
+
+// Oriented hulls leave the aisle and doorway corners clear.
+export function galleryHull(
+  b: LevelBuilder,
+  at: V3,
+  angle: number,
+  start: number,
+  end: number,
+  z: number,
+  half: number,
+  h: number,
+) {
+  const points = [];
+  for (const x of [start, end])
+    for (const d of [z - half, z + half])
+      for (const y of [0, h])
+        points.push(
+          at[0] + x * Math.cos(angle) + d * Math.sin(angle),
+          at[1] + y,
+          at[2] - x * Math.sin(angle) + d * Math.cos(angle),
+        );
+  b.physics.addStaticHull(new Float32Array(points));
+}
+function stop(b: LevelBuilder, root: Part, at: V3, angle: number) {
+  galleryHull(b, at, angle, -0.16, 0.52, 0, 0.59, 0.64);
   const p = new Part();
   for (const s of [-1, 1]) {
     const z = s * GAUGE;
@@ -106,7 +158,7 @@ function stop() {
   }
   p.add('foundryOrange', box(0.17, 0.23, 1.19, 0.022).translate(0, 0.525, 0), { wear: 1 });
   p.decal({ kind: 'hazard', w: 1.08, h: 0.08 }, -0.086, 0.59, 0, -Math.PI / 2);
-  return p;
+  root.merge(p, ...at, angle);
 }
 
 const toe = 14 * rad,
@@ -123,9 +175,9 @@ function turnout(b: LevelBuilder, p: Part) {
   rail(b, p, sample(parallel(through, -GAUGE), 0, end, 116));
   rail(b, p, sample(parallel(branch, GAUGE), 0, park, 106));
   // The closed point kisses its stock rail. The other stands a flange clear.
-  // The normal offset on the curved line also moves its head back along
+  // The normal offset on the curved line also moves its head forward along
   // the straight. The two chainages below coincide to within 1 mm.
-  const frog = 3.634,
+  const frog = 3.886,
     branchFrog = 3.76,
     halfAngle = 0.1595;
   for (const s of [-1, 1]) {
@@ -160,20 +212,20 @@ function turnout(b: LevelBuilder, p: Part) {
     rail(b, p, sample(check, crossing - 0.87, crossing + 0.87, 20));
   }
   const nose = new Part();
-  nose.add('castDark', box(1.46, 0.016, 0.54, 0.006).translate(0, 0, 0));
+  nose.add('castDark', box(1.46, 0.016, 0.54, 0.004).translate(0, -0.005, 0));
   for (const s of [-1, 1]) {
     for (const x of [-0.58, -0.36, 0.36, 0.58]) nose.add('steel', rod(0.024, 0.014, 6).translate(x, 0.008, s * 0.212));
   }
   p.merge(nose, ...straight(frog), yaw(through, frog) - halfAngle);
   p.merge(lever(), ...through(0.48), yaw(through, 0.48) + Math.PI);
-  p.merge(stop(), ...through(end), yaw(through, end));
-  p.merge(stop(), ...branch(park), yaw(branch, park));
+  stop(b, p, through(end), yaw(through, end));
+  stop(b, p, branch(park), yaw(branch, park));
 }
 
 function lever() {
   const p = new Part();
-  p.add('hullBlack', box(0.34, 0.014, 2.08).translate(0, 0.002, -0.5));
-  p.add('railSteel', box(0.083, 0.016, 1.82).translate(0, 0.004, -0.54), { wear: 1 });
+  p.add('hullBlack', box(0.34, 0.014, 2.08).translate(0, -0.004, -0.5));
+  p.add('railSteel', box(0.083, 0.016, 1.82).translate(0, 0.005, -0.54), { wear: 1 });
   for (const z of [-0.32, 0.28, -1.34]) {
     p.add('castGrey', box(0.12, 0.018, 0.068).translate(0, 0.018, z));
     p.add('brass', rod(0.023, 0.01, 8).translate(0, 0.027, z), { shade: 0.52 });
@@ -216,7 +268,13 @@ function haulage(b: LevelBuilder, p: Part, side: number) {
     angle = side > 0 ? crest : Math.PI - crest;
   const q = new Part(),
     z = -1.58 * side;
-  q.add('castDark', box(1.24, 0.105, 0.84, 0.02).translate(0.58, 0.064, z));
+  galleryHull(b, incline(end), angle, 0, 1.96, z, 0.43, 0.82);
+  const base = box(1.99, 0.105, 0.88, 0.022).rotateY(angle);
+  const [bx, by, bz] = shift(incline(end), angle, z, 0.064);
+  b.geo('gallery-flangeway', base.translate(bx + 0.97 * Math.cos(angle), by, bz - 0.97 * Math.sin(angle)), {
+    castShadow: false,
+    batch: 'gallery-grooves',
+  });
   for (const x of [0.25, 0.85]) {
     q.add('foundryOrange', box(0.096, 0.52, 0.51, 0.046).translate(x, 0.312, z), { wear: 1 });
     q.add(
@@ -234,48 +292,136 @@ function haulage(b: LevelBuilder, p: Part, side: number) {
   q.add('castDark', drum(0.26, 0.245, 0.58));
   for (const x of [0.3, 0.754]) q.add('rustChip', drum(x, 0.329, 0.046), { wear: 1 });
   for (let i = 0; i < 13; i++) q.add('railSteel', drum(0.35 + i * 0.031, 0.26, 0.029), { shade: 0.44 });
-  q.add('foundryOrange', drum(0.92, 0.22, 0.31), { wear: 1 });
-  for (let i = 0; i < 5; i++) q.add('hullBlack', drum(0.96 + i * 0.046, 0.235, 0.019));
-  q.add('steel', drum(1.226, 0.14, 0.035));
-  q.add('castDark', box(0.46, 0.014, 1.46).translate(0.38, 0.001, -0.67 * side));
-  q.add('railSteel', rod(0.21, 0.012, 24).translate(0.32, 0.007, -0.21 * side), { shade: 0.46 });
-  q.add('brass', rod(0.064, 0.014, 12).translate(0.32, 0.019, -0.21 * side), { shade: 0.48 });
-  const lead: V3[] = [[0, 0.014, 0]];
+  // Reduction case and keyed cover, finned motor with a fan guard.
+  q.add('foundryOrange', box(0.31, 0.61, 0.61, 0.075).translate(1.046, 0.413, z), { wear: 1 });
+  q.add('castGrey', drum(1.19, 0.245, 0.055));
+  q.add('steel', drum(1.235, 0.138, 0.1));
+  q.add('castDark', drum(1.3, 0.195, 0.54));
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8;
+    q.add('railSteel', box(0.42, 0.055, 0.016, 0.004).translate(0, 0.196, 0).rotateX(a).translate(1.56, 0.47, z), {
+      shade: 0.54,
+    });
+    if (i % 2 === 0)
+      q.add(
+        'steel',
+        rod(0.023, 0.023, 6)
+          .rotateZ(-Math.PI / 2)
+          .translate(1.24, 0.47 + 0.207 * Math.cos(a), z + 0.207 * Math.sin(a)),
+      );
+  }
+  q.add('rustChip', drum(1.79, 0.222, 0.139), { wear: 1 });
+  q.add('rubber', drum(1.925, 0.177, 0.024));
+  for (let k = -3; k <= 3; k++)
+    q.add('steel', box(0.014, 0.016, 2 * Math.sqrt(0.029 - (k * 0.044) ** 2), 0.004).translate(1.951, 0.47 + k * 0.044, z));
+  q.add('castGrey', box(0.39, 0.21, 0.32, 0.025).translate(1.54, 0.213, z));
+  // Band around the free end. One end pinned to the bed, one to the arm.
+  q.add('railSteel', drum(0.018, 0.226, 0.18), { shade: 0.52 });
+  q.add('steel', drum(0.002, 0.085, 0.025));
+  q.add('rustChip', box(0.085, 0.32, 0.08).translate(0.113, 0.265, z - side * 0.22));
+  const band: V3[] = [];
+  for (let k = 0; k <= 25; k++) {
+    const a = -0.45 + k * 0.215;
+    band.push([0.113, 0.47 + 0.243 * Math.sin(a), z - side * 0.243 * Math.cos(a)]);
+  }
+  for (const dx of [-0.022, 0, 0.022]) q.add('hullBlack', tube(band, 0.017, 8).translate(dx, 0, 0));
+  q.add('foundryOrange', tube([band[25], [0.11, 0.34, z + side * 0.25], [0.11, 0.87, z + side * 0.34]], 0.027));
+  q.add(
+    'rubber',
+    tube(
+      [
+        [0.11, 0.84, z + side * 0.335],
+        [0.11, 1.014, z + side * 0.367],
+      ],
+      0.044,
+    ),
+  );
+  q.add(
+    'steel',
+    rod(0.053, 0.15)
+      .rotateZ(-Math.PI / 2)
+      .translate(0.038, 0.34, z + side * 0.25),
+  );
+  q.add('castGrey', box(0.075, 0.24, 0.08).translate(0.11, 0.219, z + side * 0.25));
+  // Reversing contactor, two dead buttons and an armoured feed into the slab.
+  q.add('hullBlack', box(0.303, 0.174, 0.26, 0.026).translate(1.048, 0.79, z));
+  q.add('rustChip', box(0.32, 0.028, 0.28).translate(1.048, 0.882, z));
+  for (const s of [-1, 1]) {
+    q.add('steel', rod(0.049, 0.023).translate(1.048 + s * 0.072, 0.895, z));
+    q.add(s > 0 ? 'rustChip' : 'coldSage', rod(0.036, 0.026).translate(1.048 + s * 0.072, 0.914, z));
+  }
+  q.add(
+    'rubber',
+    tube(
+      [
+        [1.048, 0.8, z],
+        [1.048, 0.8, z - side * 0.31],
+        [1.048, 0.72, z - side * 0.38],
+        [1.048, 0.26, z - side * 0.38],
+        [1.048, 0.2, z - side * 0.51],
+        [1.048, 0.14, z - side * 0.55],
+        [1.048, 0, z - side * 0.55],
+      ],
+      0.033,
+    ),
+  );
+  q.add('steel', rod(0.074, 0.082, 8).translate(1.048, 0, z - side * 0.55));
+  q.add(
+    'railSteel',
+    tube(
+      [
+        [1.17, 0.81, z],
+        [1.4, 0.81, z],
+        [1.51, 0.73, z],
+        [1.51, 0.61, z],
+      ],
+      0.022,
+    ),
+  );
+  // Both lips of the sheave fit within 280 mm of centre. Slot starts at 321 mm.
+  q.add('castDark', rod(0.143, 0.01, 28).translate(0.39, 0.001, -0.14 * side));
+  q.add('railSteel', rod(0.126, 0.009, 24).translate(0.39, 0.007, -0.14 * side), { shade: 0.46 });
+  q.add('brass', rod(0.046, 0.009, 12).translate(0.39, 0.012, -0.14 * side), { shade: 0.48 });
+  const lead: V3[] = [[0, 0.008, 0]];
   for (let i = 0; i <= 8; i++)
-    lead.push([0.32 + 0.21 * Math.sin((i * Math.PI) / 16), 0.014, -side * 0.21 * (1 - Math.cos((i * Math.PI) / 16))]);
+    lead.push([0.39 + 0.14 * Math.sin((i * Math.PI) / 16), 0.008, -side * 0.14 * (1 - Math.cos((i * Math.PI) / 16))]);
   lead.push(
     [0.53, -0.026, -side * 0.31],
     [0.53, -0.026, -side * 0.5],
     [0.53, 0.014, -side * 0.61],
-    [0.53, 0.014, -side * 1.04],
+    [0.53, 0.014, -side * 0.94],
+    [0.53, 0.152, -side * 1.115],
     [0.53, 0.21, z],
   );
   // The transverse return passes underneath the running face.
   q.add('steel', tube(lead, 0.014, 8), { shade: 0.58 });
   p.merge(q, ...incline(end), angle);
-  const start = last / 2 + side * 1.82;
-  const rope = sample((t) => incline(t), start, end, 64);
-  b.geo('gallery-flangeway', tube(rope, 0.075, 8).translate(0, -0.066, 0), { castShadow: false, batch: 'gallery-grooves' });
-  const hook = rope[0];
-  p.add(
-    'railSteel',
-    tube([[-43 + side * 1.43, hook[1] + 0.37, 20.6], ...rope.map(([x, y, z]): V3 => [x, y + 0.011, z])], 0.014, 8),
-    { shade: 0.74 },
-  );
-  for (let k = 1; k <= 9; k++) {
-    const t = end - side * k * 1.5,
+  const start = last / 2 + side * 2;
+  const rope = sample((t) => incline(t), start, end, 90).map(([x, y, z], i): V3 => [
+    x,
+    y - 0.021 + 0.029 * smooth((i - 86) / 4),
+    z,
+  ]);
+  p.add('railSteel', tube([[-43 + side * 1.43, -2.63, 20.6], ...rope], 0.014, 9), { shade: 0.8 });
+  for (let k = 1; k <= 10; k++) {
+    const t = end - side * (k * 1.5 - 0.02),
       a = yaw(incline, t),
       at = incline(t);
+    const prev = incline(t - 0.03),
+      next = incline(t + 0.03);
+    const pitch = Math.atan2(next[1] - prev[1], Math.hypot(next[0] - prev[0], next[2] - prev[2]));
     const roller = new Part();
-    roller.add('castDark', box(0.23, 0.016, 0.275).translate(0, 0.001, 0));
     roller.add(
       'railSteel',
-      rod(0.03, 0.18)
+      rod(0.029, 0.184, 14)
         .rotateX(Math.PI / 2)
-        .translate(0, -0.011, -0.09),
+        .translate(0, -0.061, -0.092),
     );
-    for (const dz of [-0.107, 0.107]) roller.add('rustChip', box(0.142, 0.04, 0.044).translate(0, 0.009, dz));
-    p.merge(roller, ...at, a);
+    for (const dz of [-0.107, 0.107]) {
+      roller.add('rustChip', box(0.152, 0.078, 0.045).translate(0, -0.044, dz), { wear: 1 });
+      roller.add('steel', rod(0.015, 0.01, 6).translate(0.047, -0.015, dz));
+    }
+    p.merge(roller, ...at, a, 0, pitch);
   }
 }
 
@@ -299,6 +445,8 @@ export function galleryTrack(b: LevelBuilder, p: Part) {
     return dark;
   });
   const radius = (main - approach) / 2;
+  // Ease the final half metre sideways to leave the booth throat open.
+  const west: Line = (t) => point(-crest - t * 2.8 * rad, approach - 0.52 * smooth(t));
   const bend: Line = (t) => shift(point(crest, (main + approach) / 2), -t + crest, -radius);
   for (const s of [-1, 1]) {
     rail(
@@ -312,11 +460,7 @@ export function galleryTrack(b: LevelBuilder, p: Part) {
       p,
       sample((t) => point(t, main - s * GAUGE), crest, toe, 12),
     );
-    rail(
-      b,
-      p,
-      sample((t) => point(t, approach + s * GAUGE), -crest, -20.3 * rad, 10),
-    );
+    rail(b, p, sample(parallel(west, -s * GAUGE), 0, 1, 20));
     haulage(b, p, s);
     for (let j = 0; j < 13; j++)
       for (let k = 0; k < 3; k++) {
@@ -328,16 +472,25 @@ export function galleryTrack(b: LevelBuilder, p: Part) {
           if (Math.abs(d) < 0.91) continue;
           const [x, y, z] = incline(t, d, true);
           p.add(
-            'railSteel',
-            box(0.068, 0.033, 0.83, 0.007)
+            'cutSteel',
+            box(0.047, 0.01, 0.31 + 0.05 * Math.cos(k + j), 0.004)
+              .translate(0, 0.018, 0.04 * Math.sin(j))
               .rotateZ(s * 0.32)
               .rotateY(a)
               .translate(x, y, z),
-            { shade: 0.5, shadow: false },
+            { wear: 1, shadow: false },
+          );
+          p.add(
+            'railSteel',
+            box(0.068, 0.038, 0.83, 0.007)
+              .rotateZ(s * 0.32)
+              .rotateY(a)
+              .translate(x, y, z),
+            { shade: 0.36, shadow: false },
           );
         }
       }
   }
-  p.merge(stop(), ...point(-20.3 * rad, approach), Math.PI - 20.3 * rad);
+  stop(b, p, west(1), yaw(west, 1));
   turnout(b, p);
 }

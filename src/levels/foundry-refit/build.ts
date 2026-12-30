@@ -65,10 +65,10 @@ function approach(b: LevelBuilder) {
     },
   );
   zone(b, 'gallery', 'INGOT GALLERY', L.gallery, -3, 14, [-10, 2, 11], 1.72, ['control', 'crib', 'cast', 'channel', 'lift', 'loader', 'tunnel'], () => {
-    let gaps: Opening[] = [], surface!: ReturnType<typeof strip>;
+    let gaps: Opening[] = [];
     collidersOnly(b, () => {
       slab(b, L.gallery, 2, 'floor', 5.25, [L.plan(L.trench)]);
-      surface = strip(b, L.trench, -3.3);
+      strip(b, L.trench, -3.3);
       ceiling(b, L.gallery, 14);
       gaps = walls(b, L.gallery, 2, 14, [
         [L.stock, 2, 5.6],
@@ -83,7 +83,7 @@ function approach(b: LevelBuilder) {
       blockBox(b, 'main', [-75, 5, 10.7], [-63, 5.35, 16.8]);
       blockBox(b, 'interactive', [-63.8, 4.35, 10.8], [-63.3, 4.98, 16.4]);
     });
-    ingotGallery(b, gaps, surface);
+    ingotGallery(b, gaps);
   });
   zone(b, 'crib', 'TOOL CRIB', L.crib, 0, 6, [-69, 2, 9], 0, ['gallery', 'cast', 'control', 'repair', 'lift', 'loader', 'tunnel'], () => {
     let gaps: Opening[] = [], surface!: ReturnType<typeof strip>;

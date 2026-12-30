@@ -1,3 +1,4 @@
+import { clearFooting } from '../src/levels/hydroponics/ground-navigation';
 import { ring } from '../src/levels/foundry-refit/pursuit';
 import { it, expect } from 'vitest';
 import { CatmullRomCurve3, Mesh, Vector3 } from 'three';
@@ -41,6 +42,16 @@ it('keeps the views, overhead clearance and continuous routes from the riser to 
     foundryRefit.build(b);
     expect(b.materialNames().filter(name => name.startsWith('blockout-'))).toEqual([]);
     physics.step();
+    for (const path of L.galleryPaths) {
+      for (let i = 1; i < path.length; i++) {
+        const a = new Vector3(...path[i - 1]), c = new Vector3(...path[i]);
+        expect(clearFooting(physics, a, c) && clearFooting(physics, c, a), path.slice(i - 1, i + 1).join()).toBe(true);
+      }
+    }
+    // The whole four-metre approach to the booth stays clear at buffer height.
+    for (let x = -70.98; x < -67; x += 0.08) {
+      expect(physics.ray(new Vector3(x, 2.42, 15), new Vector3(0, 0, -1), 3.9, Q_WORLD), String(x)).toBeNull();
+    }
     // At both end trucks a standing runner must fit under the bridge.
     for (const angle of [0, 180]) for (const offset of [-4,-2,0,2,4]) {
       const foot = new Vector3(...L.feet(L.wheel(angle + offset, 30.725), 18.42));

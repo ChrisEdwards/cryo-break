@@ -1,4 +1,4 @@
-import { galleryTrack } from './gallery-track';
+import { galleryTrack, trenchDeck } from './gallery-track';
 import { galleryLining } from './gallery-wall';
 import { cleared, loaded, stockRun } from './stock-rack';
 import { stockFinish } from './stock-finish';
@@ -9,15 +9,13 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, rod, tube } from '../kit/shape';
 import { deck } from '../kit/floor';
-import { quads } from '../shared/blockout-round';
 import type { Opening } from '../kit/run';
 import { lining } from './lining';
 import { CART, trenchCart } from './trench-cart';
-import type { strip } from './shell';
 import { gallery, ingot, plan, trench } from './layout';
 const { PI } = Math;
 
-export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnType<typeof strip>) {
+export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
   galleryLining(b, () => lining(b, 'gallery', gallery, -3, 14, gaps, 'scorched', 0.4));
   const floor = steelDeck(b, {
     name: 'stock-floor',
@@ -49,10 +47,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
  diffuseColor.rgb*=1.-.62*rackShade;
  rackShadow=vec2(rackShade,dust);
  rough=mix(rough,.73,grit);
- float phase=stockAngle*230.;
- float width=max(.001,fwidth(phase));
- float ridge=(1.-smoothstep(.06,.06+width,abs(fract(phase)-.5)))*(1.-smoothstep(.18,.55,width));
- diffuseColor.rgb+=vec3(.16)*ridge*(1.-step(.99,vDeckN.y));`,
+`,
         );
         s.fragmentShader = s.fragmentShader.replace(
           '#include <opaque_fragment>',
@@ -64,7 +59,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
     },
   });
   deck(b, floor, gallery, 2, 5.25, [plan(trench)]);
-  b.geo(floor, quads([...surface.top, ...surface.ramps]), { floor: true });
+  trenchDeck(b, floor);
   const p = new Part(),
     bars = new Group();
   // Static workers discard live geometry.
