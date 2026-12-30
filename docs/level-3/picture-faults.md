@@ -14,27 +14,21 @@ Found on 2026-12-30 with the skill page [realism.md](../../.claude/skills/level-
 - **FL2**: the deck has its guard rail on every side but the loading side.
 
 ## Ingot Gallery
-- **IG6**
-  1. Three rails run on past the switch. There must be two at the toe, two blades joined by a bar, one frog further on, and check rails opposite it.
-  2. The rails run over the pit's square edge. They go down the ramp.
-  3. The left track passes under the racks' feet. Keep a loaded car's width clear, on the curve too.
-  4. The lever stands in the walkway. It lies low beside the track, moves parallel to it, and clears a passing car.
-- **IG5**
-  1. A wall pillar passes through the bench and in front of the bar.
-  2. The bar is shut in at both ends. The infeed end is open, over rollers, with room for a full bar.
-  3. The vice is far from the cut. It grips right beside the blade.
-  4. The offcuts are fatter than the bar.
-  5. The blade is nearly bare. Give it a full guard.
-- **IG1-v2**
-  1. The switch lever stands between the rails.
-  2. The bench, stool and bare saw stand inside the cars' swing. The saw goes to its own bay, as in IG5.
-  3. The floor scale has a raised lip in the doorway's path. Set it flush, beside the route.
-  4. The lifting magnet has no cable.
-- **IG2-v2**
-  1. The rails climb a flight of stairs. It is a smooth ramp, with cleats for feet beside the rails and a winch cable between them.
-  2. The ladders end at a closed guard rail. Leave a gap at the top.
-  3. The right ladder stops above the floor.
-  4. The puddle is ice.
+- **IG6-v2** (for the metal, the grease and the low lever; NOT for the track, which has lost a rail)
+  1. The switch, from its toe: two outer rails run through unbroken, one to each track. Two inner blades start against them, joined by a bar, and run on as the two inner rails. Those two cross once, at the frog. So there are two rails before the blades and four after the frog, at one gauge everywhere.
+  2. A check rail lies INSIDE each outer rail, level with the frog, one wheel flange away from it.
+  3. Both rails of the pit track go down the ramp. No edge, no drop.
+  4. Keep a loaded car's width clear of the racks' feet, on the curve too.
+  5. The lever lies low beside the track, moves parallel to it, and clears a passing car.
+- **IG5-v2**: the saw's hinge post stands behind the bar, so the cut piece can slide past it.
+- **IG1-v3**
+  1. The lever's handle lies parallel to the rails.
+  2. The switch and the second track are missing: see IG6-v2.
+- **IG2-v3**
+  1. The winch stands between the rails at the top, where cars must pass. Put it beside the track, its cable led round a pulley let into the floor.
+  2. The cable's rollers sit in a shallow slot, flush, so nobody trips and cars clear them.
+  3. The lamp hangs behind the right ladder's rungs. Move it beside the ladder.
+  4. The car stands off its rails.
 
 ## Repair Line
 - **RL6**
