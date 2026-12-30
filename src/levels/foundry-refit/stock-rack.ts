@@ -348,7 +348,8 @@ export function rackGeometry(bay: number, close: boolean) {
       wire(turns, 0.006, false, 152, Finish.Tie);
       return;
     }
-    // Flattened, thumb out, the gauntlet cuff still holding its shape.
+    // Flattened, thumb out, the gauntlet cuff still holding its shape. It lies across the shelf: end on, fingers read as buns.
+    const first = pieces.length;
     const palm = new T.SphereGeometry(1, close ? 16 : 8, close ? 10 : 5).scale(0.077, 0.023, 0.082);
     put(palm, Finish.Hide, [-0.218, deck + 0.022, -0.898]);
     const cuff = lathe(
@@ -392,6 +393,7 @@ export function rackGeometry(bay: number, close: boolean) {
       10,
       Finish.Hide,
     );
+    for (const g of pieces.slice(first)) g.translate(0.2, 0, 0.9).rotateY(-1.15).translate(-0.24, 0, -0.93);
     put(
       cyl(0.012, 0.096, 10)
         .rotateZ(PI / 2)

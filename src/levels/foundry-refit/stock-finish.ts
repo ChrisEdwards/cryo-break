@@ -199,7 +199,7 @@ const finish = `
  }else if(kind==${Finish.Tie}){
    coat=steel*(.26+.18*pits);metalStock=.64;roughStock=.41;
  }else if(kind==${Finish.Hide}||kind==${Finish.Cord}||kind==${Finish.Chalk}){
-   coat=(kind==${Finish.Chalk}?vec3(.79,.74,.61):kind==${Finish.Hide}?vec3(.34,.145,.039):vec3(.179,.102,.039))*(.57+.77*flake);
+   coat=(kind==${Finish.Chalk}?vec3(.79,.74,.61):kind==${Finish.Hide}?vec3(.15,.088,.046):vec3(.179,.102,.039))*(.57+.77*flake);
    roughStock=.91;metalStock=.0;relief+=.00025*grain;
  }else if(kind==${Finish.Wire}){
    coat=steel*(.91+.43*pits);metalStock=.67;roughStock=.33;
