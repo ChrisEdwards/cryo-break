@@ -214,7 +214,9 @@ export function freight(g: Game) {
   g.scene.add(deck, weight);
   // The control pedestal and its button ride with the deck. The script holds you still through the ride, so the pedestal's body stays below.
   const [x, y, z] = FREIGHT.pedestal, at = new THREE.Vector3(x, y + 0.55, z);
-  g.physics.addStaticBox(at, new THREE.Vector3(0.28, 0.55, 0.19), new THREE.Quaternion());
+  g.physics.addStaticBox(at, new THREE.Vector3(0.28, 0.55, 0.19), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), FREIGHT.yaw));
+  const [start, end, r] = FREIGHT.rail, post = (deg: number) => new THREE.Vector3(cx + r * Math.cos((deg * Math.PI) / 180), 0.1, cz + r * Math.sin((deg * Math.PI) / 180));
+  for (let deg = start; deg < end; deg += 12.5) g.physics.addRail(post(deg), post(deg + 12.5), 1.08);
   g.handGear.carry(FREIGHT.signal, deck);
   weight.position.set(-31.5, 19, -78);
   return (height: number) => {

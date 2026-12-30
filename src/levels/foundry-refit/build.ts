@@ -199,7 +199,7 @@ function casting(b: LevelBuilder) {
     });
     freightShaft(b, gaps);
     const [x, y, z] = L.FREIGHT.pedestal;
-    b.handGear(startButton(L.FREIGHT.signal, { x, y, z, yaw: 0 }, { at: [0, 1.1, 0.06], tilt: Math.PI / 2 }));
+    b.handGear(startButton(L.FREIGHT.signal, { x, y, z, yaw: L.FREIGHT.yaw }, { at: [0, 1.1, 0.06], tilt: Math.PI / 2 }));
   });
 }
 

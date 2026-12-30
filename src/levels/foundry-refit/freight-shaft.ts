@@ -53,9 +53,12 @@ function deckSkin() {
     p.add('foundryOrange', rod(0.086, 0.19).translate(...arc(i, 0.28)));
   }
   const [x, , z] = FREIGHT.pedestal;
-  p.add('foundryOrange', box(0.584, 1.09, 0.409, 0.044).translate(x + 31.5, 0.79, z + 70.5));
-  p.add('railSteel', box(0.703, 0.14, 0.54, 0.031).translate(x + 31.5, 0.348, z + 70.5));
-  for (let j = 0; j < 5; j++) p.add('hullBlack', box(0.37, 0.038, 0.02).translate(x + 31.5, 0.53 + j * 0.08, z + 70.71));
+  const desk = (g: ReturnType<typeof box>) => g.rotateY(FREIGHT.yaw).translate(x + 31.5, 0, z + 70.5);
+  p.add('foundryOrange', desk(box(0.584, 1.09, 0.409, 0.044).translate(0, 0.79, 0)));
+  p.add('railSteel', desk(box(0.703, 0.14, 0.54, 0.031).translate(0, 0.348, 0)));
+  for (let j = 0; j < 5; j++) p.add('hullBlack', desk(box(0.37, 0.038, 0.02).translate(0, 0.53 + j * 0.08, 0.21)));
+  // Two clamps hold its back to the rail's post.
+  for (const y of [0.62, 1.12]) p.add('steel', desk(box(0.2, 0.09, 0.19, 0.014).translate(0, y, -0.28)));
   return p;
 }
 function slabStack() {

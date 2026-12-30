@@ -164,7 +164,7 @@ export function story(g: Game) {
         g.flags.has(FREIGHT.signal) &&
         idle &&
         fade < 0 &&
-        Math.hypot(p.x + 31.5, p.z + 70.5) < 4.5 &&
+        Math.hypot(p.x + 31.5, p.z + 70.5) < 5.1 &&
         !g.dialogue.pending('fallen')
       ) {
         const origin = p.clone();
