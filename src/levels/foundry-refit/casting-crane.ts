@@ -72,105 +72,217 @@ export function castingCrane(b: LevelBuilder) {
     );
   }
   // Panel points include the hoist feet, flood hangers and the four cab rods.
-  const nodes = [-84,-81,-78,-76.6,-73.8,-71,-70.2,-67,-65,-62.66,-60.88,-58.15,-55.12,-53.36,-51,-49,-46,-43,-40,-37.35,-34.65,-32,-29,-26,-23,-20];
-  const bottom = (x:number) => 21.09 - 0.93*Math.min(1,(32-Math.abs(x+52))/22);
-  for (const side of [-1,1]) {
-    const z = -30+side*1.62;
+  const nodes = [
+    -84, -81, -78, -76.6, -73.8, -71, -70.2, -67, -65, -62.66, -60.88, -58.15, -55.12, -53.36, -51, -49, -46, -43, -40,
+    -37.35, -34.65, -32, -29, -26, -23, -20,
+  ];
+  const bottom = (x: number) => 21.09 - 0.93 * Math.min(1, (32 - Math.abs(x + 52)) / 22);
+  for (const side of [-1, 1]) {
+    const z = -30 + side * 1.62;
     // Drop the chord to bed height across the hoist and both approaches to the bypass.
-    const high = (x:number) => x>=-65 && x<=-51 ? 23 : 23+1.47*Math.min(1,(32-Math.abs(x+52))/10);
-    for(const [i,x] of nodes.entries()) {
-      const lo=bottom(x),hi=high(x);
-      const web = (a:number,h:number,c:number,k:number,w:number,d:number,dz=0,paint:'foundryOrange'|'steel'='foundryOrange') =>
-        frame.add(paint,box(Math.hypot(c-a,k-h),w,d,0).rotateZ(Math.atan2(k-h,c-a)).translate((a+c)/2,(h+k)/2,z+dz));
-      const angles = (a:number,h:number,c:number,k:number) => {
-        for(const face of [-1,1]){
-          web(a,h,c,k,0.17,0.038,face*0.126);
-          web(a,h+0.062,c,k+0.062,0.046,0.108,face*0.181,'steel');
+    const high = (x: number) => (x >= -65 && x <= -51 ? 23 : 23 + 1.47 * Math.min(1, (32 - Math.abs(x + 52)) / 10));
+    for (const [i, x] of nodes.entries()) {
+      const lo = bottom(x),
+        hi = high(x);
+      const web = (
+        a: number,
+        h: number,
+        c: number,
+        k: number,
+        w: number,
+        d: number,
+        dz = 0,
+        paint: 'foundryOrange' | 'steel' = 'foundryOrange',
+      ) =>
+        frame.add(
+          paint,
+          box(Math.hypot(c - a, k - h), w, d, 0)
+            .rotateZ(Math.atan2(k - h, c - a))
+            .translate((a + c) / 2, (h + k) / 2, z + dz),
+        );
+      const angles = (a: number, h: number, c: number, k: number) => {
+        for (const face of [-1, 1]) {
+          web(a, h, c, k, 0.17, 0.038, face * 0.126);
+          web(a, h + 0.062, c, k + 0.062, 0.046, 0.108, face * 0.181, 'steel');
         }
       };
-      angles(x,lo,x,hi);
-      for(const y of [lo,hi]){
-        web(x-0.33,y,x+0.33,y,0.44,0.056,side*0.256);
-        for(const dx of [-0.21,0,0.21]) for(const dy of [-0.125,0.125])
-          detail.add('steelDark',rod(0.032,0.044,6).rotateX(side*Math.PI/2).translate(x+dx,y+dy,z+side*0.282));
+      angles(x, lo, x, hi);
+      for (const y of [lo, hi]) {
+        web(x - 0.33, y, x + 0.33, y, 0.44, 0.056, side * 0.256);
+        for (const dx of [-0.21, 0, 0.21])
+          for (const dy of [-0.125, 0.125])
+            detail.add(
+              'steelDark',
+              rod(0.032, 0.044, 6)
+                .rotateX((side * Math.PI) / 2)
+                .translate(x + dx, y + dy, z + side * 0.282),
+            );
       }
-      if(!i) continue;
-      const a=nodes[i-1], width=x-a, mid=(x+a)/2;
-      for(const level of [bottom,high]){
-        const h=level(a), k=level(x);
-        web(a,h,x,k,0.22,0.12,0,'steel');
-        for(const sign of [-1,1]) {
-          web(a,h+sign*0.107,x,k+sign*0.107,0.052,0.60);
-          web(a,h,x,k,0.18,0.035,sign*0.2);
+      if (!i) continue;
+      const a = nodes[i - 1],
+        width = x - a,
+        mid = (x + a) / 2;
+      for (const level of [bottom, high]) {
+        const h = level(a),
+          k = level(x);
+        web(a, h, x, k, 0.22, 0.12, 0, 'steel');
+        for (const sign of [-1, 1]) {
+          web(a, h + sign * 0.107, x, k + sign * 0.107, 0.052, 0.6);
+          web(a, h, x, k, 0.18, 0.035, sign * 0.2);
         }
       }
-      if(i===1 || i===nodes.length-1){
-        web(a,22.04,x,22.04,1.94,0.35);
-        for(const dx of [-0.65,0,0.65]) web(mid+dx,21.09,mid+dx,23,0.12,0.55);
-      } else if(x<=-52) angles(a,high(a),x,lo);
-      else angles(a,bottom(a),x,hi);
+      if (i === 1 || i === nodes.length - 1) {
+        web(a, 22.04, x, 22.04, 1.94, 0.35);
+        for (const dx of [-0.65, 0, 0.65]) web(mid + dx, 21.09, mid + dx, 23, 0.12, 0.55);
+      } else if (x <= -52) angles(a, high(a), x, lo);
+      else angles(a, bottom(a), x, hi);
       // Keep the two passages out to the winch bay clear above deck.
-      b.physics_box([mid,22.04,z],[width/2,1.04,0.29]);
-      if(Math.min(hi,high(a))>23.25) b.physics_box([mid,(hi+high(a)+46)/4,z],[width/2,(hi+high(a)-46)/4,0.21]);
-      if(side<0 && (x<=-76.6 || a>=-73.8 && x<=-23)){
-        frame.add('steel',box(0.155,0.21,3.25,0).translate(x,22.91,-30));
-        frame.add('steelDark',box(0.16,0.17,3.25,0).translate(x,lo,-30));
-        for(const sign of [-1,1]){
-          frame.add('steel',tube([[x,lo,-30+sign*1.6],[x,22.91,-30-sign*1.6]],0.055,5));
+      b.physics_box([mid, 22.04, z], [width / 2, 1.04, 0.29]);
+      if (Math.min(hi, high(a)) > 23.25)
+        b.physics_box([mid, (hi + high(a) + 46) / 4, z], [width / 2, (hi + high(a) - 46) / 4, 0.21]);
+      if (side < 0 && (x <= -76.6 || (a >= -73.8 && x <= -23))) {
+        frame.add('steel', box(0.155, 0.21, 3.25, 0).translate(x, 22.91, -30));
+        frame.add('steelDark', box(0.16, 0.17, 3.25, 0).translate(x, lo, -30));
+        for (const sign of [-1, 1]) {
+          frame.add(
+            'steel',
+            tube(
+              [
+                [x, lo, -30 + sign * 1.6],
+                [x, 22.91, -30 - sign * 1.6],
+              ],
+              0.055,
+              5,
+            ),
+          );
         }
-        if(x < -63 || a > -53)
-          frame.add('steelDark',tube([[a,bottom(a),-30+1.55*(i%2?1:-1)],[x,lo,-30-1.55*(i%2?1:-1)]],0.068,5));
+        if (x < -63 || a > -53)
+          frame.add(
+            'steelDark',
+            tube(
+              [
+                [a, bottom(a), -30 + 1.55 * (i % 2 ? 1 : -1)],
+                [x, lo, -30 - 1.55 * (i % 2 ? 1 : -1)],
+              ],
+              0.068,
+              5,
+            ),
+          );
       }
     }
   }
-  for (const [x,y,z] of bridge) {
+  for (const [x, y, z] of bridge) {
     const end = new Part();
     // Origin at the rail head, +x outboard. The equaliser cheeks straddle
     // each tyre. Only the axle passes through both the wheel and its carrier.
-    end.add('foundryOrange',box(0.58,0.93,6.32,0.025).translate(-0.06,1.87,0));
-    for(const h of [1.42,2.355])
-      end.add('steel',box(0.87,0.106,6.42,0.01).translate(-0.06,h,0));
-    for(const side of [-1,1]){
-      const centre=side*1.66;
-      for (const dz of [-0.36,0.36])
-        end.add('foundryOrange',box(0.81,0.91,0.083,0).translate(-0.06,1.87,centre+dz));
-      end.add('steelDark',box(0.45,0.42,0.55,0.045).translate(-0.04,1.24,centre));
-      end.add('railSteel',rod(0.148,0.97,16).rotateZ(-Math.PI/2).translate(-0.53,1.09,centre));
-      for(const face of [-1,1]){
-        const radial=-0.05+face*0.299;
-        end.add('foundryOrange',box(0.092,0.27,2.08,0.04).translate(radial,0.9,centre));
-        end.add('steel',box(0.112,0.38,0.54,0.05).translate(radial,1.065,centre));
-        end.add('hullBlack',rod(0.19,0.07,16).rotateZ(-Math.PI/2).translate(radial-0.035+face*0.081,1.09,centre));
-        for(const offset of [-0.7,0.7])
-          end.add('foundryOrange',box(0.092,0.44,0.31,0.02).translate(radial,0.67,centre+offset));
+    end.add('foundryOrange', box(0.58, 0.93, 6.32, 0.025).translate(-0.06, 1.87, 0));
+    for (const h of [1.42, 2.355]) end.add('steel', box(0.87, 0.106, 6.42, 0.01).translate(-0.06, h, 0));
+    for (const side of [-1, 1]) {
+      const centre = side * 1.66;
+      for (const dz of [-0.36, 0.36])
+        end.add('foundryOrange', box(0.81, 0.91, 0.083, 0).translate(-0.06, 1.87, centre + dz));
+      end.add('steelDark', box(0.45, 0.42, 0.55, 0.045).translate(-0.04, 1.24, centre));
+      end.add(
+        'railSteel',
+        rod(0.148, 0.97, 16)
+          .rotateZ(-Math.PI / 2)
+          .translate(-0.53, 1.09, centre),
+      );
+      for (const face of [-1, 1]) {
+        const radial = -0.05 + face * 0.299;
+        end.add('foundryOrange', box(0.092, 0.27, 2.08, 0.04).translate(radial, 0.9, centre));
+        end.add('steel', box(0.112, 0.38, 0.54, 0.05).translate(radial, 1.065, centre));
+        end.add(
+          'hullBlack',
+          rod(0.19, 0.07, 16)
+            .rotateZ(-Math.PI / 2)
+            .translate(radial - 0.035 + face * 0.081, 1.09, centre),
+        );
+        for (const offset of [-0.7, 0.7])
+          end.add('foundryOrange', box(0.092, 0.44, 0.31, 0.02).translate(radial, 0.67, centre + offset));
       }
-      for(const dz of [centre-0.7,centre+0.7]){
-        const wheel=new Part();
-        wheel.add('dispatchSteel',turn([[0,-0.085],[0.34,-0.085],[0.36,-0.134],[0.51,-0.134],[0.51,-0.10],[0.45,-0.10],[0.45,0.10],[0.51,0.10],[0.51,0.134],[0.36,0.134],[0.34,0.085],[0,0.085]],32).rotateZ(-Math.PI/2));
-        wheel.add('railSteel',rod(0.095,0.98,16).rotateZ(-Math.PI/2).translate(-0.49,0,0));
-        for(const face of [-1,1]){
-          wheel.add('railSteel',rod(0.17,0.13,16).rotateZ(-face*Math.PI/2).translate(face*0.081,0,0));
-          wheel.add('steelDark',box(0.147,0.35,0.41,0.04).translate(face*0.31,0,0));
-          wheel.add('galvDark',rod(0.133,0.085,16).rotateZ(-face*Math.PI/2).translate(face*0.378,0,0));
-          for(const dy of [-0.119,0.119]) for(const du of [-0.148,0.148])
-            wheel.add('railSteel',rod(0.027,0.045,6).rotateZ(-face*Math.PI/2).translate(face*0.38,dy,du));
+      for (const dz of [centre - 0.7, centre + 0.7]) {
+        const wheel = new Part();
+        wheel.add(
+          'dispatchSteel',
+          turn(
+            [
+              [0, -0.085],
+              [0.34, -0.085],
+              [0.36, -0.134],
+              [0.51, -0.134],
+              [0.51, -0.1],
+              [0.45, -0.1],
+              [0.45, 0.1],
+              [0.51, 0.1],
+              [0.51, 0.134],
+              [0.36, 0.134],
+              [0.34, 0.085],
+              [0, 0.085],
+            ],
+            32,
+          ).rotateZ(-Math.PI / 2),
+        );
+        wheel.add(
+          'railSteel',
+          rod(0.095, 0.98, 16)
+            .rotateZ(-Math.PI / 2)
+            .translate(-0.49, 0, 0),
+        );
+        for (const face of [-1, 1]) {
+          wheel.add(
+            'railSteel',
+            rod(0.17, 0.13, 16)
+              .rotateZ((-face * Math.PI) / 2)
+              .translate(face * 0.081, 0, 0),
+          );
+          wheel.add('steelDark', box(0.147, 0.35, 0.41, 0.04).translate(face * 0.31, 0, 0));
+          wheel.add(
+            'galvDark',
+            rod(0.133, 0.085, 16)
+              .rotateZ((-face * Math.PI) / 2)
+              .translate(face * 0.378, 0, 0),
+          );
+          for (const dy of [-0.119, 0.119])
+            for (const du of [-0.148, 0.148])
+              wheel.add(
+                'railSteel',
+                rod(0.027, 0.045, 6)
+                  .rotateZ((-face * Math.PI) / 2)
+                  .translate(face * 0.38, dy, du),
+              );
         }
-        const angle=Math.asin(dz/32);
-        end.merge(wheel,32*(Math.cos(angle)-1),0.45,dz,-angle);
+        const angle = Math.asin(dz / 32);
+        end.merge(wheel, 32 * (Math.cos(angle) - 1), 0.45, dz, -angle);
       }
-      end.add('steel',box(0.11,1.36,0.1,0).translate(-0.15,0.71,side*3.04));
-      end.add('hullBlack',box(0.31,0.14,0.081,0).translate(-0.15,0.10,side*3.04));
-      end.add('rubber',rod(0.23,0.29,12).rotateX(side*Math.PI/2).translate(-0.08,1.91,side*3.15));
+      end.add('steel', box(0.11, 1.36, 0.1, 0).translate(-0.15, 0.71, side * 3.04));
+      end.add('hullBlack', box(0.31, 0.14, 0.081, 0).translate(-0.15, 0.1, side * 3.04));
+      end.add(
+        'rubber',
+        rod(0.23, 0.29, 12)
+          .rotateX((side * Math.PI) / 2)
+          .translate(-0.08, 1.91, side * 3.15),
+      );
     }
     // The outboard gearbox drops to the axle. Motor, brake and coupling lie along the truck.
-    end.add('steel',box(0.36,0.8,0.56,0.08).translate(0.54,0.71,0.96));
-    for(const [start,length,radius,paint] of [[-1.6,2.4,0.07,'railSteel'],[-1.55,1.06,0.27,'galvDark'],[-0.38,0.11,0.29,'railSteel'],[0.29,0.24,0.14,'hullBlack']] as const)
-      end.add(paint,rod(radius,length,16).rotateX(Math.PI/2).translate(0.55,0.96,start));
-    end.add('foundryOrange',box(0.32,0.23,0.23,0.03).translate(0.55,1.21,-0.33));
-    end.add('steelDark',box(0.43,0.29,0.6,0).translate(0.49,1.31,-1.04));
-    frame.merge(end,x,y,z,x < -52 ? Math.PI : 0);
-    b.physics_box([x,y+1.91,z],[0.44,0.49,3.19]);
-    b.physics_box([x,y+0.67,z],[0.52,0.66,3.08]);
+    end.add('steel', box(0.36, 0.8, 0.56, 0.08).translate(0.54, 0.71, 0.96));
+    for (const [start, length, radius, paint] of [
+      [-1.6, 2.4, 0.07, 'railSteel'],
+      [-1.55, 1.06, 0.27, 'galvDark'],
+      [-0.38, 0.11, 0.29, 'railSteel'],
+      [0.29, 0.24, 0.14, 'hullBlack'],
+    ] as const)
+      end.add(
+        paint,
+        rod(radius, length, 16)
+          .rotateX(Math.PI / 2)
+          .translate(0.55, 0.96, start),
+      );
+    end.add('foundryOrange', box(0.32, 0.23, 0.23, 0.03).translate(0.55, 1.21, -0.33));
+    end.add('steelDark', box(0.43, 0.29, 0.6, 0).translate(0.49, 1.31, -1.04));
+    frame.merge(end, x, y, z, x < -52 ? Math.PI : 0);
+    b.physics_box([x, y + 1.91, z], [0.44, 0.49, 3.19]);
+    b.physics_box([x, y + 0.67, z], [0.52, 0.66, 3.08]);
   }
   // Double-ended hoist. The east end carries the disc brake and reduction case.
   for (const z of [-31.46, -28.54]) frame.add('hullBlack', box(9.96, 0.28, 0.45, 0.04).translate(-58, 23.25, z));

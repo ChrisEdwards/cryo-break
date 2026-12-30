@@ -231,7 +231,7 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
   surface(-4, 356, 31.2, 31.9);
   // The shallow rail head catches a drift away from the open edge.
   for (let t = -4; t < 356; t += 1.5) {
-    if(t>=59 && t<65) continue; // cross at the stair landing
+    if (t >= 59 && t < 65) continue; // cross at the stair landing
     b.physics.addRail(new Vector3(...at(t, 32)), new Vector3(...at(t + 1.5, 32)), 0.2, 0.086);
   }
   for (const [a, c] of [
@@ -268,7 +268,14 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     const angles = span(a, c, Math.ceil((c - a) / 4.5));
     for (let i = 1; i < angles.length; i++) wire(b, p, at(angles[i - 1], 30.25), at(angles[i], 30.25), posts);
   }
-  for (const t of [...span(-4, 12, 5), ...span(15, 39, 8), 41.5, 44, ...span(46.5, 65, 6), ...span(65,356,97).slice(1,-1)]) {
+  for (const t of [
+    ...span(-4, 12, 5),
+    ...span(15, 39, 8),
+    41.5,
+    44,
+    ...span(46.5, 65, 6),
+    ...span(65, 356, 97).slice(1, -1),
+  ]) {
     const shoe = new Part();
     shoe.add('steelDark', box(1.64, 0.08, 0.075, 0).translate(-0.56, -0.115, 0));
     shoe.add('steel', box(1.51, 0.055, 0.047, 0).rotateZ(-0.44).translate(-0.45, -0.47, 0));
@@ -392,26 +399,41 @@ export function craneWalk(b: LevelBuilder) {
       p.add('steel', box(0.07, 1, 0.07, 0).translate(a[0] + (c[0] - a[0]) * t, a[1] + 0.5, a[2] + (c[2] - a[2]) * t));
   };
   const flight = (direction: number, base: number, depth: number, width: number) => {
-    const run = 13.7, rise = 8.2, length = Math.hypot(run,rise);
-    const end = (sign:number, offset=0) => stair(sign*direction*run/2,base+(sign+1)*rise/2,depth+offset);
-    b.ramp(end(-1),end(1),width,null,0.22,false,false);
+    const run = 13.7,
+      rise = 8.2,
+      length = Math.hypot(run, rise);
+    const end = (sign: number, offset = 0) =>
+      stair((sign * direction * run) / 2, base + ((sign + 1) * rise) / 2, depth + offset);
+    b.ramp(end(-1), end(1), width, null, 0.22, false, false);
     const steel = new Part();
-    const pitch = direction*Math.atan2(rise,run);
-    for(const side of [-1,1]){
-      const z = side*(width/2-0.025);
-      const inset = direction===1 && side===1 ? 0.84 : 0;
-      guard(stair(direction*(-run/2+inset),base+rise*inset/run,depth+z),end(1,z));
-      steel.add('foundryOrange',box(length,0.24,0.036,0).rotateZ(pitch).translate(0,rise/2-0.07,z));
-      for(const lip of [-1,1]) steel.add('foundryOrange',box(length,0.032,0.1,0).rotateZ(pitch).translate(0,rise/2-0.07+lip*0.13,z+side*0.023));
+    const pitch = direction * Math.atan2(rise, run);
+    for (const side of [-1, 1]) {
+      const z = side * (width / 2 - 0.025);
+      const inset = direction === 1 && side === 1 ? 0.84 : 0;
+      guard(stair(direction * (-run / 2 + inset), base + (rise * inset) / run, depth + z), end(1, z));
+      steel.add(
+        'foundryOrange',
+        box(length, 0.24, 0.036, 0)
+          .rotateZ(pitch)
+          .translate(0, rise / 2 - 0.07, z),
+      );
+      for (const lip of [-1, 1])
+        steel.add(
+          'foundryOrange',
+          box(length, 0.032, 0.1, 0)
+            .rotateZ(pitch)
+            .translate(0, rise / 2 - 0.07 + lip * 0.13, z + side * 0.023),
+        );
     }
-    const step = run/46;
-    const tread = lattice(width,step);
-    for(let i=0;i<46;i++){
-      const x = direction*((i+0.5)*step-run/2), y=(i+1)*rise/46;
-      steel.merge(tread,x,y,0,Math.PI/2);
-      steel.add('foundryOrange',box(0.04,0.055,width,0).translate(x-direction*(step/2-0.02),y-0.02,0));
+    const step = run / 46;
+    const tread = lattice(width, step);
+    for (let i = 0; i < 46; i++) {
+      const x = direction * ((i + 0.5) * step - run / 2),
+        y = ((i + 1) * rise) / 46;
+      steel.merge(tread, x, y, 0, Math.PI / 2);
+      steel.add('foundryOrange', box(0.04, 0.055, width, 0).translate(x - direction * (step / 2 - 0.02), y - 0.02, 0));
     }
-    p.merge(steel,...stair(0,base,depth),stairYaw);
+    p.merge(steel, ...stair(0, base, depth), stairYaw);
   };
   // The lower flight runs west behind the upper. The east landing doubles as the doorway on both levels.
   const panel = (u: number, y: number, d: number, w: number, h: number, depth: number, paint: Paint = 'steelDark') =>
@@ -419,32 +441,40 @@ export function craneWalk(b: LevelBuilder) {
   panel(0, 11.5, -3.9, 17.2, 20, 0.12);
   for (const s of [-1, 1]) panel(8.51 * s, 11.5, -1.75, 0.14, 20, 4.5);
   const tower = new Part();
-  for(const u of [-8.43,-6.78,0,6.78,8.43]){
-    for(const depth of [0.22,-3.77]) {
-      if(u===-6.78 && depth>0) continue;
-      tower.add('steel',box(0.16,19.5,0.15,0).translate(u,11.75,depth));
-      for(const side of [-1,1]) tower.add('foundryOrange',box(0.22,19.5,0.032,0).translate(u,11.75,depth+side*0.084));
+  for (const u of [-8.43, -6.78, 0, 6.78, 8.43]) {
+    for (const depth of [0.22, -3.77]) {
+      if (u === -6.78 && depth > 0) continue;
+      tower.add('steel', box(0.16, 19.5, 0.15, 0).translate(u, 11.75, depth));
+      for (const side of [-1, 1])
+        tower.add('foundryOrange', box(0.22, 19.5, 0.032, 0).translate(u, 11.75, depth + side * 0.084));
     }
-    for(const y of [2,10.2,18.4]){
-      tower.add('steelDark',box(0.18,0.19,4.2,0).translate(u,y-0.13,-1.79));
-      tower.add('steel',box(0.47,0.58,0.13,0).translate(u,y,-3.79));
+    for (const y of [2, 10.2, 18.4]) {
+      tower.add('steelDark', box(0.18, 0.19, 4.2, 0).translate(u, y - 0.13, -1.79));
+      tower.add('steel', box(0.47, 0.58, 0.13, 0).translate(u, y, -3.79));
     }
   }
-  for(const u of [-3.39,3.39]) for(const y of [6.1,14.3]) for(const sign of [-1,1])
-    tower.add('steel',box(Math.hypot(6.78,8.2),0.13,0.06,0).rotateZ(sign*Math.atan2(8.2,6.78)).translate(u,y,-3.69+sign*0.04));
+  for (const u of [-3.39, 3.39])
+    for (const y of [6.1, 14.3])
+      for (const sign of [-1, 1])
+        tower.add(
+          'steel',
+          box(Math.hypot(6.78, 8.2), 0.13, 0.06, 0)
+            .rotateZ(sign * Math.atan2(8.2, 6.78))
+            .translate(u, y, -3.69 + sign * 0.04),
+        );
   // Keep the foot inaccessible from the hall even at a running jump.
-  for(let i=0;i<=68;i++) tower.add('steel',box(0.038,3.4,0.045,0).translate(-6.15+i*0.214,3.7,0.15));
-  for(const y of [2.08,5.36]) tower.add('foundryOrange',box(14.7,0.13,0.1,0).translate(1.16,y,0.15));
-  b.physics.addRail(new Vector3(...stair(-6.18,2,0.15)),new Vector3(...stair(8.46,2,0.15)),3.4);
-  p.merge(tower,...stair(0,0,0),stairYaw);
+  for (let i = 0; i <= 68; i++) tower.add('steel', box(0.038, 3.4, 0.045, 0).translate(-6.15 + i * 0.214, 3.7, 0.15));
+  for (const y of [2.08, 5.36]) tower.add('foundryOrange', box(14.7, 0.13, 0.1, 0).translate(1.16, y, 0.15));
+  b.physics.addRail(new Vector3(...stair(-6.18, 2, 0.15)), new Vector3(...stair(8.46, 2, 0.15)), 3.4);
+  p.merge(tower, ...stair(0, 0, 0), stairYaw);
   panel(0, 21.5, -1.8, 17.2, 0.18, 4);
   panel(-7.65, 1.87, -1.32, 1.8, 0.26, 5.02);
   panel(7.67, 10.07, -1.85, 1.68, 0.26, 4);
   panel(-7.65, 18.27, 0.1, 1.8, 0.26, 7.9);
-  flight(1,2,-2.87,1.92);
-  flight(-1,10.2,-0.85,1.94);
-  guard(stair(6.85,10.2,0.095),stair(8.4,10.2,0.095));
-  guard(stair(-8.4,18.4,-1.79),stair(-6.85,18.4,-1.79));
+  flight(1, 2, -2.87, 1.92);
+  flight(-1, 10.2, -0.85, 1.94);
+  guard(stair(6.85, 10.2, 0.095), stair(8.4, 10.2, 0.095));
+  guard(stair(-8.4, 18.4, -1.79), stair(-6.85, 18.4, -1.79));
   for (const u of [-8.45, -6.35]) guard(stair(u, 18.4, 0.18), stair(u, 18.4, 2.44));
   for (const [x, y, z] of workLamps) {
     const cage = new Part();
@@ -507,24 +537,35 @@ export function craneWalk(b: LevelBuilder) {
   // A short spur off the fixed ring reaches the hanging ladder. The grab plane
   // starts at deck height even though the steel stops 30 cm clear of it.
   grate(-22.9, -21.75, -30.98, -29.02, deck);
-  const ladder = b.ladder([-22.85, deck+0.35, -30],[-22.85,top,-30],Math.PI/2);
+  const ladder = b.ladder([-22.85, deck + 0.35, -30], [-22.85, top, -30], Math.PI / 2);
   ladder.base.y = deck;
-  grate(-24.8,-22.95,-30.72,-29.28);
-  for(const side of [-1,1]){
-    const z=-30+0.98*side;
-    wire(b,p,[-21.75,deck,z],[-22.9,deck,z],posts);
-    const edge=-30+side*0.68;
-    guard([-24.8,top,edge],[-22.98,top,edge]);
-    p.add('foundryOrange',tube([[-22.85,23.35,-30+side*0.52],[-22.85,24,edge],[-23.16,24.08,edge]],0.042,8));
-    p.add('steelDark',box(0.12,4.41,0.09,0).translate(-23,20.92,-30+side*0.52));
-    p.add('foundryOrange',box(3.15,0.21,0.14,0).translate(-21.52,21.1,-30+side*0.52));
+  grate(-24.8, -22.95, -30.72, -29.28);
+  for (const side of [-1, 1]) {
+    const z = -30 + 0.98 * side;
+    wire(b, p, [-21.75, deck, z], [-22.9, deck, z], posts);
+    const edge = -30 + side * 0.68;
+    guard([-24.8, top, edge], [-22.98, top, edge]);
+    p.add(
+      'foundryOrange',
+      tube(
+        [
+          [-22.85, 23.35, -30 + side * 0.52],
+          [-22.85, 24, edge],
+          [-23.16, 24.08, edge],
+        ],
+        0.042,
+        8,
+      ),
+    );
+    p.add('steelDark', box(0.12, 4.41, 0.09, 0).translate(-23, 20.92, -30 + side * 0.52));
+    p.add('foundryOrange', box(3.15, 0.21, 0.14, 0).translate(-21.52, 21.1, -30 + side * 0.52));
   }
-  p.add('steel',box(0.23,0.2,3.24,0).translate(-23.2,22.89,-30));
+  p.add('steel', box(0.23, 0.2, 3.24, 0).translate(-23.2, 22.89, -30));
 
   // Two square bends on each side of the drum. No floor beneath the machine or across the slots.
   grate(-52.45, -24.8, -30.45, -29.55);
   grate(-68, -63.55, -30.45, -29.55);
-  grate(-84, -73.5, -30.45, -29.55);
+  grate(-84, -76.6, -30.45, -29.55);
   for (const x of [-64, -52]) grate(x - 0.45, x + 0.45, -29.55, -27.85);
   grate(-64.45, -51.55, -27.85, -26.95);
   for (const [a, c, z] of [
@@ -534,8 +575,8 @@ export function craneWalk(b: LevelBuilder) {
     [-68, -64.45, -29.55],
     [-64.45, -51.55, -26.95],
     [-63.55, -52.45, -27.85],
-    [-84, -73.5, -30.45],
-    [-84, -73.5, -29.55],
+    [-84, -76.6, -30.45],
+    [-84, -76.6, -29.55],
   ])
     wire(b, p, [a, top, z], [c, top, z], posts);
   for (const x of [-64.45, -51.55]) wire(b, p, [x, top, -29.55], [x, top, -26.95], posts);
@@ -546,28 +587,46 @@ export function craneWalk(b: LevelBuilder) {
   }
   // The grating and cables share the hall's non-casting steel batch.
   p.place(b, [0, 0, 0], 0, { shadow: false });
-  solid([-69, 23.02, -30], [2, 0.16, 2.66], 'steel');
-  solid([-73, 23.02, -30], [1, 0.16, 2.66], 'steel');
-  b.ladder([-70.12, 16, -30], [-70.12, 23.1, -30], -Math.PI / 2);
-
-  // The floor glazing continues into the west screen. The north-west door leads onto the jumping step.
-  b.box([-75, 15.77, -32.5], [-72, 16, -27.5], 'casting-window');
-  solid([-70.5, 15.88, -30], [3, 0.24, 5], 'steel');
-  b.box([-75, 16, -30.8], [-74.94, 21, -27.5], 'casting-window');
-  b.box([-69.06, 16, -32.5], [-69, 21, -27.5], 'casting-window');
-  for (const z of [-32.5, -27.5]) {
-    b.box([-75, 16, z - 0.03], [-69, 21, z + 0.03], 'casting-window');
-    for (const x of [-74.92, -69.08]) solid([x, 18.5, z], [0.14, 5, 0.14], 'foundryOrange');
+  solid([-71.45, 23.02, -30], [6.9, 0.16, 1.82], 'steel');
+  b.ladder([-75.04, 16, -30], [-75.04, 23.1, -30], -Math.PI / 2);
+  solid([-75.39, 15.89, -31.22], [3.18, 0.22, 1.62], 'steel');
+  solid([-75.39, 15.89, -29.85], [3.18, 0.22, 1.12], 'steel');
+  for (const z of [-32.03, -29.29]) {
+    guard([-76.98, 16, z], [-73.8, 16, z]);
+    p.add('steelDark', box(3.26, 0.19, 0.15, 0).translate(-75.39, 15.75, z));
+    p.add(
+      'steel',
+      tube(
+        [
+          [-76.6, 15.73, z],
+          [-76.6, 20.91, z < -30 ? -31.62 : -28.38],
+        ],
+        0.07,
+        6,
+      ),
+    );
   }
-  for (const x of [-73.75, -69.5]) solid([x, 20.9, -30], [x < -72 ? 2.5 : 1, 0.2, 5], 'steelDark');
-  for (const z of [-31.92, -28.08]) solid([-71.25, 20.9, z], [2.5, 0.2, 1.16], 'steelDark');
-  solid([-75.94, 15.88, -31.65], [1.88, 0.24, 1.94], 'steel');
-  for (const z of [-32.62, -30.68]) guard([-76.88, 16, z], [-75, 16, z]);
-  p.lens(box(1.2, 0.08, 0.26).translate(-73.5, 20.74, -30), 0xffbd64, 2.5);
-  p.lamp(-73.5, 19.75, -30, 0xffb35e, 40, 8);
-  b.data.pickups.push({ kind: 'overcharge', pos: [-71.4, 16.8, -30] });
+  for (const z of [-30.52, -29.48]) {
+    p.add('steelDark', box(0.11, 7.1, 0.09, 0).translate(-74.91, 19.55, z));
+    p.add('steel', box(1.26, 0.12, 0.12, 0).translate(-74.34, 18.34, z));
+  }
+  for (const z of [-30.91, -29.09]) guard([-74.9, top, z], [-68, top, z]);
+  cabInterior(b, p);
+  b.data.pickups.push({ kind: 'overcharge', pos: [-72.08, 16.82, -30.96] });
   const [x, y, z] = cabSwitch;
-  cabInterior(p);
+  p.add('steelDark', box(0.16, 1.2, 0.65, 0).translate(-73.74, 16.6, z));
+  p.add(
+    'railSteel',
+    tube(
+      [
+        [x, 16.72, z],
+        [x, 16.59, z - 0.24],
+        [-73.76, 16.59, z - 0.24],
+      ],
+      0.041,
+      6,
+    ),
+  );
   b.physics_box([x, y + 0.58, z], [0.28, 0.58, 0.31]);
   p.add('dispatchSteel', box(0.52, 0.112, 0.58, 0.021).translate(x, y + 0.053, z));
   p.add('hullBlack', box(0.294, 0.86, 0.34, 0.027).translate(x, y + 0.516, z));
@@ -655,7 +714,7 @@ export function craneWalk(b: LevelBuilder) {
     );
   p.merge(wreck, u + 0.36, 0, v - 0.35, -1.25);
   b.lamp([u + 0.72, h + 0.36, v + 0.13], 0xff8620, 0.52, 2.2, { flicker: 'faulty', seed: 17 });
-  p.lens(box(0.3, 0.06, 0.16).translate(-69.6, 23.22, -31.52), 0xffab42, 2);
+  p.lens(box(0.3, 0.06, 0.16).translate(-70.2, 23.22, -31.52), 0xffab42, 2);
   p.lamp(-69.6, 23.65, -31.5, 0xffbc68, 18, 5);
   p.place(b, [0, 0, 0]);
 }

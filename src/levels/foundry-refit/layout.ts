@@ -383,4 +383,4 @@ export const castPlan = [...shell.slice(0,13), ...[-8.6,8.6].map(u => {
   return [x,z] as Point;
 }), ...shell.slice(19)];
 export const crushed: V3 = [-87.65,0.2,-33.1];
-export const cabSwitch: V3 = [-74.56,16,-28.63];
+export const cabSwitch: V3 = [-73.46,16,-29.11];

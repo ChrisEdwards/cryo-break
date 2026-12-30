@@ -278,7 +278,7 @@ export class Casting {
   private freightCheckpoint(jammed: boolean) {
     const { checkpoint } = this.g;
     if (jammed) checkpoint.pos.set(-97,0.08,-32);
-    else checkpoint.pos.set(-73.3,16.08,-30.2);
+    else checkpoint.pos.set(-72.95,16.08,-29.89);
     checkpoint.yaw = jammed ? 0.4 : Math.PI/2;
   }
   private checkpoint() {

@@ -21,7 +21,7 @@ export function cross(g,p,V,r) {
   for(let i=0;i<240 && (pl.pos.y>16.1 || pl.climb.active);i++){run(); grabbed ||= pl.climb.active;}
   check(grabbed && pl.pos.y<16.1,'descend');
   run([],0.2);
-  go(r['cab-approach'].slice(1));
+  go(r['cab-approach']);
   const button=g.level.handGear.find(d=>d.signal==='freight_open');
   const d=new V(...button.pos).sub(pl.eye());
   pl.yaw=Math.atan2(-d.x,-d.z); pl.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));

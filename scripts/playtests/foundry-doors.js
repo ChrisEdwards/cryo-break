@@ -22,7 +22,7 @@ front(5);walk(1.2);
 need(asked.at(-1)?.includes('LEFT ON THE FLOOR') && S.blue.shut, 'robots left: ' + asked.at(-1));
 at(-37.25,2.05,-1.812,-36.17,3.55); walk(0.85);
 need(S.steps.shut && pl.pos.z<0.3,'stair shutter during first fight');
-at(-73.7,16.04,-28.8,-74.56,-28.63);p.step(0.2);
+at(-72.95,16.04,-29.89,-73.46,-29.11);p.step(0.2);
 need(!p.work('freight_open',1.2) && S.blue.shut,'early tap refused');
 reset('fight');
 for (const e of [...g.enemies]) if (!e.wave || e.wave.def.id === 'casting') g.removeEnemy(e);
@@ -40,13 +40,13 @@ for(const offset of [-0.48,0,0.48]){
   need(pl.pos.y>23 && !pl.climb.active,'east ladder up '+offset);
   pl.yaw=-Math.PI/2;pl.pitch=-1;walk(1.47);
   need(pl.pos.y<18.5 && pl.pos.y>18.3 && !pl.climb.active,'east ladder down '+offset);
-  at(-72,16.05,-30+offset,-69,-30+offset);
+  at(-76.4,16.05,-30+offset,-74,-30+offset);
   walk(1.95);
   need(pl.pos.y>23 && !pl.climb.active,'ladder up '+offset);
   pl.yaw=Math.PI/2;pl.pitch=-1;walk(2.6);
   need(pl.pos.y<16.1 && !pl.climb.active,'ladder down '+offset);
 }
-at(-73.7,16.05,-28.8,-74.56,-28.63);p.step(0.2);
+at(-72.95,16.05,-29.89,-73.46,-29.11);p.step(0.2);
 need(p.work('freight_open',1.2),'button opens');
 reset('opening');
 need(pl.pos.y>15.9 && !S.blue.shut,'cab checkpoint');
