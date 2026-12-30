@@ -78,8 +78,8 @@
   - [x] One level waterline through the whole room, at +1.5: 4.5 m up the wall at the start, 3.5 m in the trench, gone just before the top of the last ramp. Now it wrongly follows the floor up and down the ramps.
   - [x] Signs it just emptied: a thin clear glaze on the walls below the waterline, ice in the low spots, a frozen trickle at the pipe's rim. Nothing that looks like running water.
   - [x] Baskets: a small chain hoist on every carrier, with the baskets parked just above the waterline. The tipped one has a slipped chain, and stays dry and frosted. It hangs about 0.3 m too low now; check the ones in the trench.
-  - [ ] Level 2's side, in the same change that puts the new Foundry in the campaign: most of the last climb looks forge-orange, but this Foundry is cold. Make the top and the upper half the channel's cold white, and keep the small amber lamps.
-  - [ ] After that change, play the end of Level 2 into the start of Level 3 and compare both sides of the join.
+  - [x] Level 2's side, in the same change that puts the new Foundry in the campaign: most of the last climb looks forge-orange, but this Foundry is cold. Make the top and the upper half the channel's cold white, and keep the small amber lamps.
+  - [x] After that change, play the end of Level 2 into the start of Level 3 and compare both sides of the join.
 - [ ] Check Level 3's end (the freight lift) against Level 4's planned start in `docs/STORY.md`. Level 4 isn't built, so compare with the script.
 - [x] The Quench channel needs to look more wet, and the upper parts frosting. It does't look like a room that was jsut drained of water. Also, the ice crusted rim sho0uld go across the walkway where it is at the surface lvel, just like it does on the walls.
 - [x] Have some ice hanging much farther out so it is obvious where the water level was. There should be dripping sounds as well as it should look very wet. you could even have some parts of it where ice at the surface level still goes all the way across. (maybe instead of the bridge the spiderws jump off, its an ice bridge where it didnt' collapse.) There should also be far more ice on the ground where it all collapsed.
