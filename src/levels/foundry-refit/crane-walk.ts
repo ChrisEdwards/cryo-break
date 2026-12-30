@@ -228,15 +228,17 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     }));
     collidersOnly(b, () => strip(b, ribs, 18.3, 'floor', true));
   };
-  surface(-4, 65, 31.2, 31.9);
+  surface(-4, 356, 31.2, 31.9);
   // The shallow rail head catches a drift away from the open edge.
-  for (let t = -4; t < 65; t += 1.5) {
+  for (let t = -4; t < 356; t += 1.5) {
+    if(t>=59 && t<65) continue; // cross at the stair landing
     b.physics.addRail(new Vector3(...at(t, 32)), new Vector3(...at(t + 1.5, 32)), 0.2, 0.086);
   }
   for (const [a, c] of [
     [-4, 12],
     [15, 39],
     [46.5, 65],
+    [65, 356],
   ]) {
     surface(a, c, 30.25, 31.2);
     const grates = new Part();
@@ -261,11 +263,12 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     [-4, -0.86],
     [0.86, 39],
     [46.5, 65],
+    [65, 356],
   ]) {
     const angles = span(a, c, Math.ceil((c - a) / 4.5));
     for (let i = 1; i < angles.length; i++) wire(b, p, at(angles[i - 1], 30.25), at(angles[i], 30.25), posts);
   }
-  for (const t of [...span(-4, 12, 5), ...span(15, 39, 8), 41.5, 44, ...span(46.5, 65, 6)]) {
+  for (const t of [...span(-4, 12, 5), ...span(15, 39, 8), 41.5, 44, ...span(46.5, 65, 6), ...span(65,356,97).slice(1,-1)]) {
     const shoe = new Part();
     shoe.add('steelDark', box(1.64, 0.08, 0.075, 0).translate(-0.56, -0.115, 0));
     shoe.add('steel', box(1.51, 0.055, 0.047, 0).rotateZ(-0.44).translate(-0.45, -0.47, 0));
