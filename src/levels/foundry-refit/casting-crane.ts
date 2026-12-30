@@ -1,54 +1,51 @@
 import type { LevelBuilder } from '../../game/level';
 import { Part, hash } from '../kit/paint';
-import { box, rod, tube, turn, Faces, type Vert } from '../kit/shape';
+import { box, rod, tube, turn } from '../kit/shape';
 import { bridge, railHead } from './layout';
 
 import { ringBar, rect } from '../kit/round';
 
-// Scars beside the trolley track. The ragged primer and bare centres
-// share a boundary so there are no stacked decals along the grazing view.
-function flangeWear(p: Part, z: number, side: number) {
-  const primer = new Faces(),
-    steel = new Faces(),
-    oil = new Faces();
-  for (let i = 0; i < 256; i++) {
-    const x = -83.875 + i * 0.25;
-    for (const edge of [-1, 1]) {
-      const seed = hash(i, side, edge);
-      if (seed < 0.26 + 0.18 * Math.sin(x * 2 + edge)) continue;
-      const dz = edge * (0.155 + 0.06 * hash(i, edge)) + 0.025 * (seed - 0.5);
-      const half = 0.035 + 0.086 * seed,
-        width = 0.024 + 0.058 * hash(i, side);
-      const point = (j: number, scale: number): Vert => {
-        const a = (j * Math.PI) / 4,
-          r = scale * (0.42 + 0.58 * hash(i, j % 8, edge));
-        const u = x + half * r * Math.cos(a),
-          v = dz - width * r * Math.sin(a);
-        return { p: [u, 23.116, z + v], n: [0, 1, 0], uv: [u, v], shade: 0.5 + seed * 0.69 };
-      };
-      for (let j = 0; j < 8; j++) {
-        const k = 0.47 + 0.4 * seed;
-        primer.quad(point(j, k), point(j, 1), point(j + 1, 1), point(j + 1, k));
-        steel.tri(point(j, 0), point(j, k), point(j + 1, k));
-      }
-    }
-    const film = (j: number, d: number): Vert => {
-      const u = -84 + j * 0.25,
-        v = 0.037 * d + 0.012 * hash(j, side, d);
-      return {
-        p: [u, 23.113, z + v],
-        n: [0, 1, 0],
-        uv: [u * 0.21, v * 6],
-        shade: (d === 0 ? 0.75 : 0.42) * (0.49 + hash(j, side, d) * 1.28),
-      };
-    };
-    for (const d of [-1, 0]) oil.quad(film(i, d), film(i, d + 1), film(i + 1, d + 1), film(i + 1, d));
-  }
-  p.add('rustChip', primer.build());
-  p.add('railSteel', steel.build());
-  p.add('runwaySteel', oil.build(), { wet: 0.43 });
-  for (const edge of [-1, 1])
-    p.add('railSteel', box(63.94, 0.022, 0.035, 0).translate(-52, 23.103, z + edge * 0.295), { frost: 0.45, shade: 1.12 });
+// Use the casting hall's existing steel batch. All dimensions on the
+// flange are in metres, including the bolt pattern laid out below.
+export function bridgeFinish(m: import('three').MeshStandardMaterial) {
+  const prepare = m.onBeforeCompile,
+    key = m.customProgramCacheKey.bind(m);
+  m.customProgramCacheKey = () => key() + '-bridge';
+  m.onBeforeCompile = function (shader, renderer) {
+    prepare.call(this, shader, renderer);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      'if (chip > 0.5) {',
+      `
+      float track=abs(abs(W.z+30.)-1.62);
+      if(chip>.5 && up>.55 && abs(W.y-23.105)<.018 && track<.32 && abs(W.x+52.)<32.01){
+        vec4 grain=texture2D(uRingMacro,pl*3.8);
+        vec4 flake=texture2D(uRingMacro,pl*1.23+.14);
+        float edge=.318-track;
+        float bolt=length(vec2(mod(mod(W.x+84.,3.2)-.28+.265,.53)-.265,track-.234));
+        float damage=1.-smoothstep(.008,.098,min(edge, min(bolt,abs(track-.045))));
+        float flaked=.48*flake.r+.29*grain.g+.23*M2.b+.18*(M1.r-.5);
+        float gritFine=texture2D(uRingMacro,pl*9.3).g;
+        float sheltered=1.-smoothstep(.30,.47,M1.b*.6+M2.g*.4);
+        float loss=flaked+damage*.106+.19*(grain.r-.5)+.34*(gritFine-.5)-.16*sheltered;
+        float bareSteel=smoothstep(.618,.648,loss);
+        float undercoat=smoothstep(.605,.624,loss)*smoothstep(.43,.63,grain.b);
+        albedo=mix(albedo,vec3(.135,.052,.022),undercoat);
+        albedo=mix(albedo,vec3(.18,.19,.204)*(.52+grain.b),bareSteel);
+        float grease=1.-smoothstep(.009,.035,track+.041*(grain.b-.5)+.017*(M2.r-.5));
+        grease*=smoothstep(.16,.51,flake.g)*(1.-.68*sheltered);
+        albedo=mix(albedo,vec3(.078,.067,.059)*(.23+flake.a+grain.g),grease);
+        rough=mix(rough,.39,bareSteel);
+        rough=mix(rough,.22+.19*grain.a,grease);
+        metal=mix(metal,.61,max(bareSteel,grease));
+        float rime=(1.-smoothstep(.0,.057,edge+.09*(gritFine-.56)))*smoothstep(.414,.61,flake.b*.51+M2.g*.49);
+        albedo=mix(albedo,vec3(.59,.66,.71),rime);
+        rough=mix(rough,.81,rime);
+        metal*=1.-rime;
+      } else if (chip > 0.5) {
+    `,
+    );
+  };
+  return m;
 }
 
 export function castingCrane(b: LevelBuilder) {
@@ -77,15 +74,16 @@ export function castingCrane(b: LevelBuilder) {
   const [[west], [east]] = bridge;
   for (const s of [-1, 1]) {
     const z = -30 + s * 1.62;
-    frame.add('foundryOrange', box(east - west, 2.1, 0.58, 0.04).translate((west + east) / 2, 22.05, z));
-    flangeWear(detail, z, s);
+    frame.add('foundryOrange', box(east - west, 2.07, 0.58, 0.04).translate((west + east) / 2, 22.035, z));
+
     const face = z + s * 0.29;
     for (const y of [21.06, 23.04]) {
-      detail.add('foundryOrange', box(64, 0.13, 0.636, 0.014).translate(-52, y, z), { shade: 0.82, wear: 1.8 });
-      detail.add('railSteel', box(63.94, 0.025, 0.029, 0).translate(-52, y + 0.055, face + s * 0.028), {
-        frost: y > 22 ? 0.4 : 0.05,
-        shade: 0.6,
-      });
+      detail.add('foundryOrange', box(64, 0.13, 0.636, 0.014).translate(-52, y, z), { shade: 0.82, wear: y > 22 ? 0 : 1.8 });
+      if (y < 22)
+        detail.add('railSteel', box(63.94, 0.025, 0.029, 0).translate(-52, y + 0.055, face + s * 0.028), {
+          frost: 0.05,
+          shade: 0.6,
+        });
     }
     for (let i = 0; i < 20; i++) {
       const x = west + 1.6 + i * 3.2;
@@ -112,7 +110,7 @@ export function castingCrane(b: LevelBuilder) {
             );
       for (let j = 0; j < 6; j++) {
         const u = x - 1.32 + j * 0.53;
-        for (const side of [-1, 1]) detail.add('galvDark', rod(0.034, 0.023, 6).translate(u, 23.099, z + side * 0.234), { frost: 0.18 });
+        for (const side of [-1, 1]) detail.add('galvDark', rod(0.034, 0.052, 6).translate(u, 23.079, z + side * 0.234), { frost: 0.18 });
       }
     }
     detail.decal(

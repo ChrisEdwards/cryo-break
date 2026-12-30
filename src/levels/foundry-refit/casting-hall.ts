@@ -1,4 +1,5 @@
-import { icicle } from '../kit/ice';
+import { icicleRow } from '../../render/icicles';
+import { makeRng } from '../../render/materials/noise';
 import { castingBays } from './casting-bays';
 import { steelDeck } from './deck-steel';
 import { services } from './casting-services';
@@ -7,7 +8,7 @@ import { buildBeam } from '../../render/lighting';
 import { lastShift } from './casting-shift';
 import { bounceVolume } from '../../render/materials/bounce-volume';
 import { RING, ringMaterial } from '../../render/materials/ring';
-import { castingCrane } from './casting-crane';
+import { castingCrane, bridgeFinish } from './casting-crane';
 import { castingPorts } from './casting-ports';
 import { deck } from '../kit/floor';
 import { glint } from '../kit/glints';
@@ -50,23 +51,51 @@ function vault(b: LevelBuilder) {
       // The service stair and manifold have their own full-height jambs.
       if (!(a > 64 && a < 91) && !(a > 122 && a < 145))
         hullFrame(28 - base, 3.5, 3.5, 1.84).place(b, [x, base, z], yaw - Math.PI / 2, { shadow: false });
-      if (Math.abs(z + 30) < 16)
-        for (let j = 0; j < 9; j++) {
-          const r = 4 + ((j + hash(a, j) * 0.6) * (length - 8)) / 9,
-            side = j % 3 ? 1 : -1;
-          const reach = 0.21 + 0.46 * hash(j, a);
-          const count = 6 + Math.floor(hash(j, 7, a) * 11);
-          for (let k = 0; k < count; k++) {
-            const t = k / count,
-              seed = hash(j, k, a);
-            const h = 0.07 + reach * (1 - Math.abs(2 * t - 1)) * (0.24 + 0.76 * seed);
-            const drip = icicle(h, 0.024 + 0.041 * seed, seed, 4, 2)
-              .translate(r + t * count * 0.059, 27.105, side * (0.178 + hash(k, a) * 0.09))
-              .rotateY(yaw)
-              .translate(-52, 0, -30);
-            roof.add(k % 3 ? 'railSteel' : 'whiteCool', drip, { frost: 0.44, shade: 0.56 + seed * 0.47, shadow: false });
-          }
+      // The crane-facing lower flange gathers melt in runs between dry spans.
+      if (Math.abs(z + 30) < 10.7) {
+        const random = makeRng(Math.round(137 * a)),
+          side = (z < -30 ? 1 : -1) * (x < -52 ? -1 : 1);
+        const frozen = new Part(),
+          lip = side * 0.235;
+        const wet = (r: number) => Math.sin(r * 1.28 + a) + 0.65 * Math.sin(3.9 * r - a) + 0.28 * Math.cos(9 * r);
+        const drops = icicleRow([4, 27.084, lip], [length - 4, 27.084, lip], random, {
+          gap: [0.042, 0.097],
+          length: [0.061, 0.235],
+          big: 0.032,
+          bigLength: [0.26, 0.54],
+          skip: (r) => wet(r) < -0.36 + random() * 0.47,
+        });
+        for (const { at, length: h, radius: r, yaw: spin } of drops) {
+          const drip = turn(
+            [
+              [0, -h],
+              [r * 0.38, -h * 0.71],
+              [r * 0.64, -h * 0.51],
+              [r * 0.93, -h * 0.19],
+              [r * 1.56, 0],
+            ],
+            5,
+            { soft: true, shade: [0.82, 0.52, 0.76, 1.42], flute: (angle, j) => 1 + 0.12 * Math.sin(3 * angle + j + spin) },
+          );
+          frozen.add('chalk', drip.rotateY(spin).translate(...at), { shadow: false, wear: 0 });
         }
+        for (let r = 3.85; r < length - 4; r += 0.38) {
+          if (wet(r + 0.19) < -0.51) continue;
+          frozen.add(
+            'frost',
+            tube(
+              [
+                [r, 27.081, lip],
+                [r + 0.39, 27.081, lip],
+              ],
+              0.013 + 0.019 * random(),
+              5,
+            ),
+            { shade: 0.3 + random() * 0.34, shadow: false },
+          );
+        }
+        roof.merge(frozen, -52, 0, -30, yaw);
+      }
       for (const y of [27.13, 27.94])
         roof.add(
           'steel',
@@ -78,7 +107,7 @@ function vault(b: LevelBuilder) {
         );
       roof.add(
         'hullBlack',
-        box(length - 6.5, 0.81, 0.15, 0)
+        box(length - 6.56, 0.81, 0.15, 0)
           .translate((length - 0.5) / 2, 27.54, 0)
           .rotateY(yaw)
           .translate(-52, 0, -30),
@@ -189,7 +218,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
       };
     },
   });
-  b.derive(RING, 'steel', () => field.apply(ringMaterial()));
+  b.derive(RING, 'steel', () => bridgeFinish(field.apply(ringMaterial())));
   const floor = steelDeck(
     b,
     {
