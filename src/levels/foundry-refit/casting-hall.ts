@@ -8,7 +8,7 @@ import { buildBeam } from '../../render/lighting';
 import { lastShift } from './casting-shift';
 import { bounceVolume } from '../../render/materials/bounce-volume';
 import { RING, ringMaterial } from '../../render/materials/ring';
-import { castingCrane, bridgeFinish } from './casting-crane';
+import { castingCrane } from './casting-crane';
 import { castingPorts } from './casting-ports';
 import { deck } from '../kit/floor';
 import { glint } from '../kit/glints';
@@ -218,7 +218,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
       };
     },
   });
-  b.derive(RING, 'steel', () => bridgeFinish(field.apply(ringMaterial())));
+  b.derive(RING, 'steel', () => field.apply(ringMaterial()));
   const floor = steelDeck(
     b,
     {

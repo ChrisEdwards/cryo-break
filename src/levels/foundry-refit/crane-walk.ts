@@ -204,7 +204,7 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     };
     for (let j = 1; j < bands.length; j++) crown.quad(v(j - 1, i), v(j - 1, i + 1), v(j, i + 1), v(j, i));
   }
-  p.add('runwaySteel', crown.build(), { wet: 0.29 });
+  p.add('dispatchSteel', crown.build(), { shade: 0.9 });
   for (const r of [31.21, 32.17])
     p.add(
       'railSteel',
@@ -483,26 +483,13 @@ export function craneWalk(b: LevelBuilder) {
   for (const u of [-8.45, -6.35]) guard(stair(u, 18.4, 0.18), stair(u, 18.4, 2.44));
   for (const [x, y, z] of workLamps) {
     const cage = new Part();
-    cage.lens(rod(0.079, 0.245, 12).translate(0, -0.12, 0), 0xff820e, 1.15);
-    for (const h of [-0.15, 0.13]) cage.add('hullBlack', rod(0.118, 0.035, 12).translate(0, h, 0));
-    for (const h of [-0.055, 0.05])
-      cage.add(
-        'black',
-        turn(
-          [
-            [0.099, h],
-            [0.099, h + 0.011],
-          ],
-          12,
-        ),
-      );
-    for (let i = 0; i < 6; i++)
-      cage.add(
-        'black',
-        rod(0.009, 0.29, 5)
-          .translate(0.1, -0.14, 0)
-          .rotateY((i * Math.PI) / 3),
-      );
+    // A glass jar in a steel basket, hung under a spun hood.
+    cage.lens(turn([[0, -0.128], [0.05, -0.126], [0.071, -0.108], [0.076, -0.07], [0.076, 0.1], [0.06, 0.122]], 20, { soft: true }), 0xffa040, 1.15);
+    cage.add('hullBlack', turn([[0.064, 0.108], [0.112, 0.112], [0.15, 0.106], [0.155, 0.112], [0.118, 0.14], [0.06, 0.168], [0.045, 0.2], [0, 0.205]], 26, { soft: true }), { wear: 1.6 });
+    cage.add('hullBlack', turn([[0.03, -0.168], [0.062, -0.162], [0.066, -0.148], [0.03, -0.14]], 18), { wear: 1.5 });
+    for (const h of [-0.085, 0, 0.082]) cage.add('steelDark', turn([[0.093, h - 0.005], [0.099, h], [0.093, h + 0.005]], 22));
+    for (let i = 0; i < 8; i++)
+      cage.add('steelDark', tube([[0.096, 0.12, 0], [0.096, -0.1, 0], [0.085, -0.135, 0], [0.055, -0.155, 0]], 0.0046, 6).rotateY((i * Math.PI) / 4));
     const height = y > 23 ? 1.03 : y === 19.43 ? 1.09 : 0.25;
     cage.add('hullBlack', box(0.049, height + 0.18, 0.055, 0.005).translate(0, 0.09 - height / 2, 0.138));
     cage.add('galvDark', box(0.19, 0.06, 0.33, 0.009).translate(0, -height, 0.14));
