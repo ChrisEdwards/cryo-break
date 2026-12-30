@@ -177,6 +177,7 @@ export const RING_PAINTS = p({
   patternTimber: { layer: 'patternWood', tint: 0xb06f34, metal: 0, wear: 'chalk' },
   // a tool board's punched sheet. Lay its uv at 2 to the metre: 17 mm holes on a 26 mm pitch
   pegSteel: { layer: 'steel', tint: 0x35363a, metal: 0.16, rough: 0.12, relief: 0.15, wear: 'slots' },
+  runwaySteel: { layer: 'steel', clean: true, tint: 0x65686a, metal: 0.52, rough: -0.11, relief: 0.07, wear: 'polish', tile: 0.46 },
   dispatchSteel: { layer: 'steel', clean: true, tint: 0x414648, metal: 0.46, rough: 0.05, relief: 0.09, wear: 'polish', tile: 0.38 },
   visorSmoke: { layer: 'plastic', tint: 0x151914, metal: 0.4, rough: -0.21, relief: 0.05, clean: true },
   lockerBlue: { layer: 'enamel', tint: 0x8497ab, metal: 0, rough: 0.32, relief: 0.04, clean: true, wear:'chalk' },

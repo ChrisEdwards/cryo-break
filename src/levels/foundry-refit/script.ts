@@ -108,7 +108,7 @@ export class Casting {
     this.lock(false);
   }
   start() {
-    this.workLights = workLamps.map(([x,y,z])=>this.g.addLamp({pos:[x,y-0.18,z],color:0xffcf98,intensity:26,dist:7}));
+    this.workLights = workLamps.map(([x,y,z])=>this.g.addLamp({pos:[x,y+0.46,z],color:0xffbc76,intensity:y>18?3.4:14,dist:7}));
     this.spill = this.g.addLamp({
       pos: [-91,3.7,-30], color: 0xfff9ec, intensity: 0, dist: 22,
       spot: {dir:[1,-0.53,0],angle:0.54,len:20,beam:0},

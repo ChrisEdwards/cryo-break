@@ -6,8 +6,8 @@ import { loose } from '../kit/live';
 import { grating, rect, ringBar } from '../kit/round';
 import { Mesh, Quaternion, Vector3 } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { Part, collidersOnly, type Paint } from '../kit/paint';
-import { box, rod, tube } from '../kit/shape';
+import { Part, hash, collidersOnly, type Paint } from '../kit/paint';
+import { box, Faces, rod, tube, turn } from '../kit/shape';
 import { startButton } from '../shared/start-button';
 import { strip } from './shell';
 import { cabSwitch, crushed, feet, span, stairPoint as stair, stairYaw, wheel } from './layout';
@@ -37,9 +37,9 @@ function lattice(width: number, length: number) {
   for (let i = 0; i <= n; i++) {
     const end = i === 0 || i === n;
     part.add(
-      end ? 'railSteel' : 'galv',
-      box(width - 0.048, 0.042, end ? 0.024 : 0.013, 0).translate(0, -0.021, (length - 0.024) * (i / n - 0.5)),
-      { shadow: false },
+      end ? 'railSteel' : 'dispatchSteel',
+      box(width - 0.048, 0.026, end ? 0.024 : 0.013, 0).translate(0, -0.013, (length - 0.024) * (i / n - 0.5)),
+      { shadow: false, frost: 0.07 + hash(i, length) * 0.16, wear: 1.8 },
     );
   }
   for (const s of [-1, 1]) {
@@ -151,7 +151,9 @@ function loosePanel(b: LevelBuilder) {
     const tip = 0.22 * Math.sin(swing * Math.PI);
     mesh.rotation.x = tip + fall * 2.3;
     mesh.rotation.z = 1.76 * swing * swing + fall * 3.1;
-    mesh.position.set(...at(angle, 31.2 - 1.35 * fall, deck - 0.79 * tip - 2 * fall - (T.player.gravity * fall * fall) / 2));
+    mesh.position.set(
+      ...at(angle, 31.2 - 1.35 * fall, deck - 0.79 * tip - 2 * fall - (T.player.gravity * fall * fall) / 2),
+    );
     if (mesh.position.y <= landing) {
       mesh.visible = false;
       audio.play('gate_stop', { pos: mesh.position.clone(), pitch: 1.24, volume: 3 });
@@ -162,12 +164,55 @@ function loosePanel(b: LevelBuilder) {
 function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
   // The flange runs up to the rail's foot. Its inner 70 cm remain clear even where the brackets are empty.
   for (const [r0, r1, y0, y1, paint] of [
-    [31.2, 32.18, 18.31, deck, 'steel'],
+    [31.2, 32.18, 18.31, deck - 0.012, 'dispatchSteel'],
     [31.81, 31.93, 17.44, 18.31, 'steelDark'],
     [31.49, 32.2, 17.35, 17.44, 'steel'],
     [31.9, 32.1, deck, 18.45, 'hullBlack'],
   ] as const)
     p.add(paint, ringBar(rect(r0, r1, y0, y1), 0, 360, { step: 1.5, bevel: 0 }).translate(-52, 0, -30));
+  // Roll the crown in one piece. The mill grain runs across the flange, the grease follows the track.
+  const crown = new Faces();
+  const bands = [
+    [31.2, 1.4],
+    [31.222, 0.94],
+    [31.39, 0.85],
+    [31.52, 0.78],
+    [31.68, 0.81],
+    [31.79, 0.96],
+    [31.88, 0.31],
+    [32.18, 0.5],
+  ];
+  for (let i = 0; i < 240; i++) {
+    const v = (j: number, k: number) => {
+      const [r, tone] = bands[j];
+      return {
+        p: at(1.5 * k, r),
+        n: [0, 1, 0] as V3,
+        uv: [r * 0.6, k * 2.7],
+        shade: tone * (0.91 + hash(k % 240, j) * 0.16),
+        wear: 0,
+      };
+    };
+    for (let j = 1; j < bands.length; j++) crown.quad(v(j - 1, i), v(j - 1, i + 1), v(j, i + 1), v(j, i));
+  }
+  p.add('runwaySteel', crown.build(), { wet: 0.29 });
+  for (const r of [31.21, 32.17])
+    p.add(
+      'railSteel',
+      ringBar(rect(r - 0.01, r + 0.01, 18.38, 18.405), 0, 360, { step: 1.5, bevel: 0 }).translate(-52, 0, -30),
+      { frost: 0.35 },
+    );
+  for (let i = 0; i < 170; i++) {
+    const t = hash(i, 7) * 68 - 3,
+      r = 31.23 + hash(i, 3) * 0.55;
+    p.add(
+      i % 4 ? 'dispatchSteel' : 'railSteel',
+      box(0.001 + hash(i) * 0.002, 0.009, 0.04 + hash(i, 9) * 0.31, 0)
+        .rotateY(-t * rad + 0.24 * hash(i, 12))
+        .translate(...at(t, r, deck + 0.002)),
+      { shade: 0.94 },
+    );
+  }
   const surface = (lo: number, hi: number, inside: number, outside: number) => {
     const ribs = span(lo, hi, Math.ceil((hi - lo) / 1.5)).map((t) => ({
       left: wheel(t, inside),
@@ -188,7 +233,14 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
   ]) {
     surface(a, c, 30.25, 31.2);
     const grates = new Part();
-    grating(grates, 30.25, 31.2, a, c, deck, { pitch: 0.103, cross: 0.22, depth: 0.045, panel: 3, frame: 'railSteel' });
+    grating(grates, 30.25, 31.2, a, c, deck, {
+      pitch: 0.082,
+      paint: 'galv',
+      cross: 0.22,
+      depth: 0.045,
+      panel: 3,
+      frame: 'galv',
+    });
     p.merge(grates, -52, 0, -30);
     p.add('foundryOrange', ringBar(rect(31.16, 31.19, deck, deck + 0.058), a, c, { bevel: 0 }).translate(-52, 0, -30), {
       shadow: false,
@@ -212,7 +264,11 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     shoe.add('steel', box(1.51, 0.055, 0.047, 0).rotateZ(-0.44).translate(-0.45, -0.47, 0));
     shoe.add('steel', box(0.14, 0.59, 0.14, 0).translate(0.205, -0.45, 0));
     if (t >= 39 && t <= 46.5) {
+      shoe.add('railSteel', box(1.32, 0.016, 0.083, 0.004).translate(-0.69, -0.07, 0), { frost: 0.36 });
       for (const x of [-1.24, -0.44]) {
+        shoe.add('hullBlack', rod(0.044, 0.015, 10).translate(x, -0.064, 0));
+        if (t === 41.5 && x === -0.44) continue;
+        shoe.add('railSteel', rod(0.024, 0.026, 6).translate(x, -0.012, 0), { frost: 0.23 });
         shoe.add('cutSteel', rod(0.029, 0.064, 6).translate(x, -0.073, 0));
         shoe.add(
           'railSteel',
@@ -232,11 +288,63 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
   }
   // One band is still caught on the angle at 44 degrees.
   p.merge(lattice(0.95, 1.22), ...at(44.31, 30.75, 17.69), -44 * rad, 1.29, -0.12);
-  for (const t of span(37, 48, 8)) {
+  for (let i = 0; i < 22; i++) {
+    const [x, , z] = at(44.31 + i * 0.024, 30.34 + i * 0.04);
+    p.add(
+      'whiteCool',
+      turn(
+        [
+          [0, -0.04 - 0.16 * hash(i, 17)],
+          [0.014, 0],
+          [0, 0],
+        ],
+        5,
+      ).translate(x, 17.13, z),
+      { frost: 0.42 },
+    );
+  }
+  for (const [x, y, z] of [at(41.5, 30.36), at(39, 30.27)]) {
+    p.add(
+      'steel',
+      tube(
+        [
+          [x, y - 0.08, z],
+          [x - 0.09, y, z],
+          [x - 0.16, y - 0.11, z],
+          [x - 0.21, y - 0.42, z],
+        ],
+        0.014,
+        6,
+      ),
+      { frost: 0.25 },
+    );
+    for (let j = -2; j <= 2; j++)
+      p.add(
+        'railSteel',
+        tube(
+          [
+            [x - 0.21, y - 0.42, z],
+            [x - 0.22 + j * 0.015, y - 0.49 - hash(j) * 0.06, z + j * 0.01],
+          ],
+          0.004,
+          4,
+        ),
+      );
+  }
+  for (const [i, t] of span(-4, 65, 53).entries()) {
     const clamp = new Part();
-    clamp.add('steelDark', box(0.16, 0.025, 0.15, 0).translate(0, 0.013, 0));
-    clamp.add('cutSteel', box(0.11, 0.035, 0.074, 0).rotateZ(0.25).translate(0.04, 0.045, 0));
-    clamp.add('railSteel', rod(0.032, 0.048, 6).translate(-0.027, 0.025, 0));
+    clamp.add('hullBlack', box(0.17, 0.032, 0.15, 0.006).translate(0, 0.015, 0));
+    clamp.add('rubber', rod(0.028, 0.009, 10).translate(-0.027, 0.031, 0));
+    if (i !== 17 && i !== 35 && i !== 45) {
+      clamp.add('rubber', box(0.045, 0.024, 0.073, 0).translate(0.084, 0.057, 0));
+      clamp.add('galvDark', box(0.16, 0.037, 0.097, 0.007).rotateZ(0.23).translate(0.025, 0.057, 0), {
+        frost: hash(i) * 0.28,
+        wear: 1.6,
+      });
+      clamp.add('steelDark', rod(0.045, 0.018, 12).translate(-0.027, 0.067, 0));
+      clamp.add('railSteel', rod(0.032, 0.033, 6).translate(-0.027, 0.083, 0), { shade: 0.68, frost: 0.13 });
+      clamp.add('steel', rod(0.018, 0.009, 8).translate(-0.027, 0.116, 0));
+    }
     p.merge(clamp, ...at(t, 31.84), -t * rad);
   }
   loosePanel(b);
@@ -304,13 +412,49 @@ export function craneWalk(b: LevelBuilder) {
   flight(stair(6.85, 10.2, -0.85), stair(-6.85, 18.4, -0.85), 1.94, stairYaw);
   for (const u of [-8.45, -6.35]) guard(stair(u, 18.4, 0.18), stair(u, 18.4, 2.44));
   for (const [x, y, z] of workLamps) {
-    p.lens(box(0.54, 0.08, 0.16).translate(x, y, z), 0xffce87, 1.6);
-    if (y > 19 && z < -3) {
-      p.add('steelDark', box(0.61, 0.065, 0.21, 0.01).translate(x, y + 0.069, z), { shadow: false });
-      const postX = y > 23 ? x + 0.29 : x - 0.27;
-      p.add('steel', box(0.045, 1.08, 0.045, 0).translate(postX, y - 0.49, z), { shadow: false });
-      if (y < 23) p.add('steelDark', box(0.49, 0.065, 0.38, 0).translate(x - 0.06, 18.34, z), { shadow: false });
+    const cage = new Part();
+    cage.lens(rod(0.079, 0.245, 12).translate(0, -0.12, 0), 0xff820e, 1.15);
+    for (const h of [-0.15, 0.13]) cage.add('hullBlack', rod(0.118, 0.035, 12).translate(0, h, 0));
+    for (const h of [-0.055, 0.05])
+      cage.add(
+        'black',
+        turn(
+          [
+            [0.099, h],
+            [0.099, h + 0.011],
+          ],
+          12,
+        ),
+      );
+    for (let i = 0; i < 6; i++)
+      cage.add(
+        'black',
+        rod(0.009, 0.29, 5)
+          .translate(0.1, -0.14, 0)
+          .rotateY((i * Math.PI) / 3),
+      );
+    const height = y > 23 ? 1.03 : y === 19.43 ? 1.09 : 0.25;
+    cage.add('hullBlack', box(0.049, height + 0.18, 0.055, 0.005).translate(0, 0.09 - height / 2, 0.138));
+    cage.add('galvDark', box(0.19, 0.06, 0.33, 0.009).translate(0, -height, 0.14));
+    cage.add(
+      'rubber',
+      tube(
+        [
+          [0, 0.16, 0],
+          [0, 0.23, 0.06],
+          [0, 0.2, 0.19],
+          [0, -height, 0.19],
+        ],
+        0.016,
+        6,
+      ),
+    );
+    if (y !== 19.43 && y < 23) {
+      const depth = y < 14 ? 3.92 : 1.9;
+      const reach = depth + [-2.6, -2.7, -2.1, -1, -1][workLamps.findIndex((v) => v[1] === y)];
+      cage.add('hullBlack', box(0.08, 0.08, reach).translate(0, -height, reach / 2));
     }
+    p.merge(cage, x, y, z, y === 19.43 ? Math.atan2(-52 - x, -30 - z) : y < 23 ? stairYaw + Math.PI : 0);
   }
 
   p.place(b, [0, 0, 0]);
@@ -336,7 +480,10 @@ export function craneWalk(b: LevelBuilder) {
   for (const z of [-30.45, -29.55]) {
     wire(b, p, [-21.75, deck, z], [-23.5, deck, z], posts);
     wire(b, p, [-23.5, deck, z], [-31.4, top, z], posts);
-    p.add('steel', box(Math.hypot(7.9, 4.7), 0.14, 0.056, 0).rotateZ(-Math.atan2(4.7, 7.9)).translate(-27.45, 20.62, z));
+    p.add(
+      'steel',
+      box(Math.hypot(7.9, 4.7), 0.14, 0.056, 0).rotateZ(-Math.atan2(4.7, 7.9)).translate(-27.45, 20.62, z),
+    );
   }
 
   // Two square bends on each side of the drum. No floor beneath the machine or across the slots.
@@ -404,7 +551,8 @@ export function craneWalk(b: LevelBuilder) {
     [u, h, v],
   ]) {
     p.add('steel', box(0.56, 0.09, 0.62).translate(cx, cy - 0.04, cz));
-    for (let i = 0; i < 3; i++) p.add('hullBlack', box(0.03, 0.01, 0.24, 0).translate(cx - 0.2 + i * 0.05, cy + 0.013, cz));
+    for (let i = 0; i < 3; i++)
+      p.add('hullBlack', box(0.03, 0.01, 0.24, 0).translate(cx - 0.2 + i * 0.05, cy + 0.013, cz));
   }
   p.add('foundryOrange', box(0.18, 0.06, 0.18).translate(u + 0.11, h + 0.03, v));
   p.add('steelDark', box(0.84, 0.13, 0.44).translate(u - 0.16, 0.125, v));
