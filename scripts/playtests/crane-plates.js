@@ -108,18 +108,20 @@ try {
       p.render();
     }
     if (k === 'BT2') {
+      // Catch the button's spark by its flash.
       let fired = false;
-      const spark = () => {
+      const flash = g.fx.flash;
+      g.fx.flash = (...a) => {
         fired = true;
+        return flash.apply(g.fx, a);
       };
-      window.addEventListener('spark_short', spark);
       try {
         for (let i = 0; !fired && i < 370; i++) p.step(1 / 60);
-        if (!fired) throw Error('No spark_short in six seconds');
+        if (!fired) throw Error('No spark in six seconds');
         p.step(0.07);
         p.render();
       } finally {
-        window.removeEventListener('spark_short', spark);
+        g.fx.flash = flash;
       }
     }
     const { calls, triangles } = c.renderer.info.render;

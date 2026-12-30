@@ -382,8 +382,7 @@ export class Casting {
       const pos = new Vector3(L.crushed[0]+0.33,0.79,L.crushed[2]);
       g.fx.sparkBurst(pos, new Vector3(0.8,0.6,0), 31, 0xffbe62, 7);
       g.fx.flash(pos,0xffcf8a,95,4.6,0.14);
-      // A repeatable positional cue. Game.emit would latch it as a story flag.
-      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('spark_short',{detail:{pos}}));
+      audio.play('spark_short', { pos, volume: 1.6 });
     }
     if (g.flags.has('casting_clear') && !g.flags.has('freight_open') && p.distanceTo(new Vector3(...L.crushed)) < 4.5) g.emit('button_crushed');
     if (g.flags.has('freight_open') && !g.flags.has('freight_jammed') && g.zone?.id === 'repair' && p.x < -95) g.emit('freight_jammed');
