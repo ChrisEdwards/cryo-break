@@ -807,18 +807,21 @@ function stockGroup(material: T.Material, bays: number[]) {
   mesh.name = 'Gallery stock';
   const frustum = new T.Frustum(),
     projection = new T.Matrix4();
-  mesh.onBeforeRender = (_r, _s, camera) => {
-    frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const choose = (camera: T.Camera, seen: boolean) => {
+    if (seen) frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     let mask = 0;
     for (let i = 0; i < centres.length; i++) {
       const centre = centres[i];
       const dx = centre.x - camera.position.x,
         dz = centre.z - camera.position.z;
       // 9 m clear of the footprint, including the projecting front plates.
-      if (dx * dx + dz * dz < 10.6 ** 2 && frustum.intersectsBox(bounds[i])) mask |= 1 << i;
+      if (dx * dx + dz * dz < 10.6 ** 2 && (!seen || frustum.intersectsBox(bounds[i]))) mask |= 1 << i;
     }
     const { start, count } = ranges[mask];
     geometry.setDrawRange(start, count);
   };
+  mesh.onBeforeRender = (_r, _s, camera) => choose(camera, true);
+  // A shadow goes by distance alone. Left to the last view's choice, it changed as the player turned.
+  mesh.onBeforeShadow = (_r, _o, camera) => choose(camera, false);
   return mesh;
 }
