@@ -1,3 +1,4 @@
+import { cabInterior, switchPlate } from './crane-cab';
 import { audio } from '../../audio';
 import { Q_WORLD } from '../../game/physics';
 import { T } from '../../tuning';
@@ -542,7 +543,27 @@ export function craneWalk(b: LevelBuilder) {
   p.lamp(-73.5, 19.75, -30, 0xffb35e, 40, 8);
   b.data.pickups.push({ kind: 'overcharge', pos: [-71.4, 16.8, -30] });
   const [x, y, z] = cabSwitch;
-  solid([x, y + 0.58, z], [0.56, 1.16, 0.62], 'steelDark');
+  cabInterior(p);
+  b.physics_box([x, y + 0.58, z], [0.28, 0.58, 0.31]);
+  p.add('dispatchSteel', box(0.52, 0.112, 0.58, 0.021).translate(x, y + 0.053, z));
+  p.add('hullBlack', box(0.294, 0.86, 0.34, 0.027).translate(x, y + 0.516, z));
+  p.add('foundryOrange', box(0.539, 0.208, 0.594, 0.032).translate(x, y + 0.978, z), { wear: 1.93, shade: 0.69 });
+  for (const side of [-1, 1]) {
+    p.add(
+      'railSteel',
+      tube(
+        [
+          [x + 0.114, y + 0.15, z + side * 0.12],
+          [x + 0.21, y + 0.26, z + side * 0.12],
+          [x + 0.21, y + 0.88, z + side * 0.12],
+        ],
+        0.021,
+        7,
+      ),
+    );
+    for (let i = 0; i < 8; i++)
+      p.add('steelDark', rod(0.027, 0.016, 8).translate(x + 0.21, y + 0.66 + i * 0.025, z + side * 0.12));
+  }
   const def = startButton('freight_open', { x, y, z, yaw: Math.PI / 2 }, { at: [0, 1.17, 0.11], tilt: Math.PI / 2 });
   b.handGear({ ...def, label: 'OPEN FREIGHT DOOR' });
   const [u, h, v] = crushed;
@@ -552,14 +573,8 @@ export function craneWalk(b: LevelBuilder) {
       .rotateZ(0.08)
       .translate(u - 0.26, 0.06, v),
   );
-  for (const [cx, cy, cz] of [
-    [x, y + 1.16, z],
-    [u, h, v],
-  ]) {
-    p.add('steel', box(0.56, 0.09, 0.62).translate(cx, cy - 0.04, cz));
-    for (let i = 0; i < 3; i++)
-      p.add('hullBlack', box(0.03, 0.01, 0.24, 0).translate(cx - 0.2 + i * 0.05, cy + 0.013, cz));
-  }
+  switchPlate(p, x, y + 1.16, z);
+  switchPlate(p, u, h, v);
   p.add('foundryOrange', box(0.18, 0.06, 0.18).translate(u + 0.11, h + 0.03, v));
   p.add('steelDark', box(0.84, 0.13, 0.44).translate(u - 0.16, 0.125, v));
   b.lamp([u + 0.18, h + 0.26, v], 0xffa347, 4, 2.2, { flicker: 'faulty', seed: 17 });
