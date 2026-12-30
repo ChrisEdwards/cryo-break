@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { cbox, cyl, front, lathe, taper } from '../../render/models';
+import { cbox, cyl, front, lathe } from '../../render/models';
 import { hash } from '../kit/paint';
 import type { G, V3 } from '../kit/shape';
 import { ingot } from './layout';
@@ -38,7 +38,7 @@ export function rackGeometry(bay: number, close: boolean) {
   }
   for (const x of [-0.742, 0.742]) {
     for (const z of [-1.174, 1.124]) {
-      block(Finish.Frame, [x, 3.52, z], [0.11, 6.96, 0.122], 0.009);
+      block(Finish.Upright, [x, 3.52, z], [0.11, 6.96, 0.122], 0.009);
       block(Finish.Frame, [x, 0.025, z], [0.212, 0.05, 0.214]);
       if (!close) continue;
       for (const s of sides) {
@@ -139,7 +139,8 @@ export function rackGeometry(bay: number, close: boolean) {
           const r = hash(i, s, j),
             l = 0.033 + 0.156 * r;
           put(
-            taper(0.02, l, 0.011, 0.001, 0.002, 0.001)
+            new T.ConeGeometry(0.009, l, 3)
+              .translate(0, l * 0.39, 0)
               .rotateZ(s * (1.32 + r * 0.49))
               .rotateY(s * (-0.31 - r * 0.4)),
             Finish.Splinter,

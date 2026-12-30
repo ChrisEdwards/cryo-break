@@ -6,6 +6,7 @@ export enum Finish {
   Oak,
   Splinter,
   Frame,
+  Upright,
   Orange,
   Bed,
   Ghost,
@@ -143,17 +144,16 @@ const finish = `
      float low=halfSize.y+p.y, high=halfSize.y-p.y;
      float top=1.-smoothstep(.0,.039,high+.033*(flake-.5));
      float oxide=1.-smoothstep(.009,.055,low+.103*(flake-.5));
-     float temper=smoothstep(.61,.84,bloom)*smoothstep(.33,.63,pits);
-     coat=mix(vec3(.049,.046,.042),vec3(.043,.055,.071),temper)*(.71+.66*seed+.58*layer);
-     coat+=vec3(.056)*curled*(.36+top)*pits;
-     coat=mix(coat,rust*1.31,oxide*(.51+.46*grain));
+     float tone=sNoise(q*3.2);
+     float temper=1.-smoothstep(.0,.155,length(vec2(halfSize.x-end.x,high))+.037*(bloom-.5));
+     coat=mix(vec3(.059,.056,.054),vec3(.044,.057,.073),temper*.65)*(.78+.32*tone+.13*seed);
+     coat=mix(coat,rust,oxide*(.46+.49*grain));
      coat*=.48+.52*smoothstep(0.,.029,low);
-     relief+=.00063*layer+(.00031+.001*top)*curled;
-     roughStock=.62+.11*(grain-.5)-.17*curled+.14*top;
+     relief+=crisp*(.00023*layer+(.00016+.00039*top)*curled);
+     roughStock=.65+.06*(grain-.5)-.06*curled+.09*top;
    }
    vec2 stamp=end-vec2(.03*(seed-.5),-.046+.018*seed);
    float ink=heatStamp(stamp)*face;
-   if(!roundBar) coat+=vec3(.088,.078,.065)*(1.-smoothstep(.0,.013,length(max(abs(stamp)-vec2(.036,.01),vec2(0)))))*face;
    coat=mix(coat,vec3(.004),ink);
    relief-=ink*.00021;roughStock=mix(roughStock,.75,ink);
    if(roundBar && abs(vBay.x-p.x)>.47 && vBay.y>1.8){
@@ -187,6 +187,11 @@ const finish = `
    float grime=1.-smoothstep(.002,.041,lower+.012*(runoff-.5));
    float bleed=1.-smoothstep(.012,.107,gap.x+.06*(runoff-.5));
    float chip=(1.-smoothstep(.001,.024,edge+.018*(bloom-.5)))*smoothstep(.36,.72,flake);
+   if(kind==${Finish.Upright}){
+     float strike=min(abs(vBay.y-.51-.14*seed),abs(vBay.y-1.29+.19*seed));
+     float cluster=1.-smoothstep(.035,.155,strike+.076*(bloom-.5));
+     chip*=cluster*smoothstep(.31,.62,sNoise(q*vec2(23.,8.)));
+   }
    if(paint){
      coat=vec3(.269,.062,.006)*(.71+.37*bloom+.21*pits);
      float rub=(1.-smoothstep(.004,.035,halfSize.y-p.y))*smoothstep(.42,.74,runoff);

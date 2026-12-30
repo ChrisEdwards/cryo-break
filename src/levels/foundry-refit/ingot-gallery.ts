@@ -68,7 +68,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
         key = m.customProgramCacheKey();
       m.onBeforeCompile = function (s, r) {
         prepare.call(this, s, r);
-        s.fragmentShader = s.fragmentShader.replace(
+        s.fragmentShader = 'vec2 rackShadow;\n' + s.fragmentShader.replace(
           'diffuseColor.rgb = albedo;',
           `diffuseColor.rgb = albedo;
  vec2 stockLocal = vDeckW.xz - vec2(-43., -50.6);
@@ -84,12 +84,19 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
  rough=mix(rough,.165+.06*dust,filmRack);
  diffuseColor.rgb*=1.+.27*filmRack;
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.162,.078,.031),grit*(.36+.42*dust));
- diffuseColor.rgb*=.39+.61*smoothstep(-.095,.065,pad);
+ float rackShade=1.-smoothstep(-.19,.36,pad+.11*(dust-.5)+.08*(deckNoise(stockLocal*2.)-.5));
+ diffuseColor.rgb*=1.-.62*rackShade;
+ rackShadow=vec2(rackShade,dust);
  rough=mix(rough,.73,grit);
  float phase=stockAngle*230.;
  float width=max(.001,fwidth(phase));
  float ridge=(1.-smoothstep(.06,.06+width,abs(fract(phase)-.5)))*(1.-smoothstep(.18,.55,width));
  diffuseColor.rgb+=vec3(.16)*ridge*(1.-step(.99,vDeckN.y));`,
+        );
+        s.fragmentShader = s.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `outgoingLight=mix(outgoingLight,vec3(.008,.0068,.006)*(.76+.42*rackShadow.y),rackShadow.x*.83);
+           #include <opaque_fragment>`,
         );
       };
       m.customProgramCacheKey = () => key + '-stock';
