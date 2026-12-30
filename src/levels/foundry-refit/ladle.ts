@@ -79,7 +79,7 @@ const shell = new ModelSkin(
           64,
         ),
         spec(
-          soot,
+          paintFin('#88827a', { rough: 0.86, grain: 0.04, wear: 0.68, dirt: 0.36 }),
           (p) => {
             for (let i = 0; i < 32; i++) p.seam((p.w * i) / 32, 0, (p.w * i) / 32, p.h, 0.028);
             for (let y = 0.36; y < p.h; y += 0.42) p.seam(0, y, p.w, y, 0.018);
@@ -216,9 +216,9 @@ function pouring() {
   const points: number[] = [],
     colors: number[] = [],
     indices: number[] = [];
-  const n = 96;
-  for (let j = 0; j <= 78; j++) {
-    const t = j / 84,
+  const n = 48;
+  for (let j = 0; j <= 52; j++) {
+    const t = j / 56,
       y = 9.16 * t;
     const fold = Math.sin(y * 10) * Math.exp(-y * 1.4);
     for (let i = 0; i < n; i++) {
@@ -243,34 +243,31 @@ function pouring() {
   }
   // Turn the stream back over the runner, then widen it to the horizontal
   // section of the tipped refractory. Every ring shares the previous rim.
-  const { sin, cos, abs, exp, sqrt } = Math;
-  const rand = makeRng(357);
-  for (let j = 1; j <= 128; j++) {
-    const turn = Math.min(1, j / 18),
-      u = 4.25 - Math.max(0, j - 18) * 0.076;
+  const { sin, cos, sqrt } = Math;
+
+  for (let j = 1; j <= 72; j++) {
+    const turn = Math.min(1, j / 10),
+      u = 4.25 - Math.max(0, j - 10) * 0.136;
     const width = Math.max(0.71, sqrt(Math.max(0, (2.72 + 0.107 * u) ** 2 - (0.725 * u - 0.21) ** 2)) + 0.045);
     for (let i = 0; i < n; i++) {
       const a = (tau * i) / n,
         x = width * cos(a),
         z = u - 2.4;
       const edge = Math.hypot(x, 0.725 * u - 0.21) - (2.72 + 0.107 * u);
-      const grain = rand() - 0.5;
+      const throat = THREE.MathUtils.smoothstep(u, 1.15, 4.1);
+      const flow = (x + 0.065 * sin(2.2 * u + x)) / (1.03 + 0.69 * (4.25 - u));
+      const folds = sin(13 * flow) + 0.42 * sin(24 * flow + 1.6) + 0.31 * sin(32 * flow - 0.6);
       const slag =
-        THREE.MathUtils.smoothstep(edge + 0.12 * sin(7 * z + 3 * x) + grain * 0.19, -0.63, -0.12) *
-        THREE.MathUtils.smoothstep(4.1 - u, 0, 1);
-      const flow = x / (1.25 + 0.25 * (4.25 - u)) + 0.036 * sin(4 * u + 2 * x);
-      const ridge = sin(16 * flow + sin(6 * u + x)) + 0.55 * cos(37 * flow + u) + 0.37 * sin(19 * u + 9 * x);
-      const crack = abs(sin(1.48 * u + 1.16 * x + 0.48 * sin(2 * u + x) + 0.34 * sin(4 * x + u) + 0.13 * sin(11 * x) + 0.1 * grain));
-      const split = crack < 0.092 && sin(x * 2 - u) > -0.45;
-      const h = 9.47 - 0.22 * exp(-((u - 2.6) ** 2)) + 0.033 * ridge + 0.045 * grain + slag * (0.13 + grain * 0.24) - (split ? 0.06 : 0);
-      const v = split ? 0.042 : (0.56 + 0.19 * ridge + 0.21 * grain) * (1 - 0.89 * slag);
+        THREE.MathUtils.smoothstep(edge + 0.082 * sin(11 * x + 6 * z) + 0.044 * cos(21 * z - 17 * x), -0.31, -0.02) * (1 - throat);
+      const h = 9.47 + 0.004 * sin(2 * x + z) + 0.003 * cos(3 * z - x) + throat * (0.051 * folds - 0.17) + slag * 0.046;
+      const v = (0.49 + 0.024 * sin(x * 2 + z) + 0.035 * throat * folds) * (1 - 0.77 * slag);
       const k = points.length / 3,
-        prev = 78 * n + i;
+        prev = 52 * n + i;
       const t = turn * turn * (3 - 2 * turn);
       const blend = (c: number, target: number) => points[prev * 3 + c] * (1 - t) + target * t;
       points.push(
         blend(0, x),
-        blend(1, h - 0.33 * (1 - sin(a))) + sin(turn * Math.PI) * 0.2,
+        blend(1, h - (0.31 * (1 - sin(a)) ** 7) / 64) + sin(turn * Math.PI) * 0.2,
         blend(2, z) + sin(turn * Math.PI) * (0.4 + 0.32 * sin(a)),
       );
       colors.push(v, v * (1.02 - 0.17 * slag), v * (1.06 - 0.29 * slag));
@@ -278,44 +275,103 @@ function pouring() {
       indices.push(k - n, k, l - n, l - n, k, l);
     }
   }
-  // Frozen high-water marks follow gravity across the sloping brickwork.
-  for (const [height, radius] of [
-    [0.52, 0.064],
-    [0.73, 0.026],
-    [1.18, 0.043],
-    [1.24, 0.018],
-  ]) {
-    let last = -1;
-    for (let i = 0; i <= 100; i++) {
-      const a = -Math.PI + (tau * i) / 100,
-        level = height + 0.023 * sin(18 * a) + 0.016 * rand();
-      const y = (level + 0.689 * 2.685 * cos(a)) / (0.725 - 0.107 * cos(a));
-      if (y > 3.05) {
-        last = -1;
-        continue;
+  // Brittle accretions on the refractory. The inner return bites into
+  // the lining, leaving open scars between broken sections of the rim.
+  const rimStart = points.length / 3;
+  const rand = makeRng(357);
+  for (let cursor = 0.26; cursor < tau - 0.29;) {
+    const a = cursor,
+      span = Math.min(0.055 + rand() * 0.24, tau - 0.26 - a);
+    cursor += span + 0.003 + rand() ** 4 * 0.049;
+    const start = points.length / 3,
+      height = 0.065 + rand() * 0.21;
+    for (let j = 0; j < 4; j++) {
+      const angle = a + (span * j) / 3,
+        h = height * (0.5 + rand() * 0.62);
+      for (const [r, y, tone] of [
+        [3.67, 3.16, 0.13],
+        [3.56, 3.22 + h, 0.42],
+        [3.22, 3.19 + h, 0.32],
+        [3.09, 3.03 + h, 0.2],
+        [3.27, 2.67, 0.09],
+      ]) {
+        const radius = r + 0.21 * (rand() - 0.5),
+          dy = y + 0.125 * (rand() - 0.5);
+        points.push(radius * sin(angle), 9.1 + 0.725 * dy - 0.689 * radius * cos(angle), -2.4 + 0.689 * dy + 0.725 * radius * cos(angle));
+        const v = tone * (0.65 + 0.55 * rand());
+        colors.push(v, v * 0.96, v * 0.91);
       }
-      const start = points.length / 3;
-      for (let j = 0; j <= 4; j++) {
-        const b = (j * Math.PI) / 4,
-          r = 2.685 + 0.155 * y - radius * sin(b) * (0.7 + rand()),
-          dy = y + radius * cos(b);
-        points.push(r * sin(a), 9.1 + 0.725 * dy - 0.689 * r * cos(a), -2.4 + 0.689 * dy + 0.725 * r * cos(a));
-        const v = (0.11 + rand() * 0.26) * (j === 1 ? 2 : 0.7);
-        colors.push(v, v * 1.09, v * 1.21);
-        if (last >= 0 && j) indices.push(last + j - 1, start + j - 1, start + j, last + j - 1, start + j, last + j);
-      }
-      last = start;
     }
+    for (let j = 0; j < 3; j++)
+      for (let q = 0; q < 4; q++) {
+        const k = start + j * 5 + q;
+        indices.push(k, k + 5, k + 1, k + 1, k + 5, k + 6);
+      }
+    for (const end of [start, start + 15]) for (let q = 1; q < 4; q++) indices.push(end, end + q, end + q + 1);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  const crust = new Float32Array(points.length / 3);
+  crust.fill(1, rimStart);
+  g.setAttribute('crust', new THREE.BufferAttribute(crust, 1));
   g.setIndex(indices);
   g.computeVertexNormals();
-  return new THREE.Mesh(
-    g,
-    new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.32, side: THREE.DoubleSide }),
-  );
+  const metal = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.34, side: THREE.DoubleSide });
+  metal.customProgramCacheKey = () => 'ladle-skin';
+  metal.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'attribute float crust; varying float vCrust; varying vec3 vCast;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCrust=crust; vCast=position;');
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <roughnessmap_fragment>',
+      '#include <roughnessmap_fragment>\n roughnessFactor+=.49*vCrust;',
+    );
+    shader.fragmentShader =
+      `
+      varying float vCrust; varying vec3 vCast;
+      float splitDistance(vec2 p, vec2 a, vec2 b){
+        vec2 d=b-a;
+        return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));
+      }
+    ` +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      vec2 p=vCast.xz+vec2(0.,2.4);
+      float px=max(.001,length(fwidth(p))*.38);
+      // Narrow glints follow the same converging folds as the surface.
+      if(vCrust>.5){
+        vec3 rock=floor(vCast*85.);
+        float fleck=fract(sin(dot(rock,vec3(13.7,51.2,31.1)))*548.7);
+        diffuseColor.rgb*=.46+.87*fleck+.23*sin(31.*p.x+13.*sin(6.*p.y));
+      }else if(vCast.y>9.13 && p.y>1.15 && p.y<4.85){
+        float flow=(p.x+.065*sin(2.2*p.y+p.x))/(1.03+.69*(4.25-min(4.25,p.y)));
+        float glint=.5+.5*cos(28.*flow+1.5*sin(9.*flow)+.44*sin(3.*p.y+7.*flow)+.16*sin(17.*p.y+17.*flow));
+        float neck=smoothstep(1.15,3.65,p.y)*(1.-smoothstep(4.21,4.82,p.y));
+        diffuseColor.rgb+=vec3(.58,.59,.61)*pow(max(0.,glint),7.)*neck*(.72+.28*cos(17.*flow+p.y));
+      }
+      if(vCrust<.5 && vCast.y>9.30 && vCast.y<9.62 && p.y<2.){
+        vec2 q=p+ .059*sin(p.yx*9.+p*3.)+.021*sin(p.yx*27.-p*7.)+.008*sin(p.yx*69.);
+        float d=splitDistance(q,vec2(-2.76,-.8),vec2(-1.3,-.28));
+        d=min(d,splitDistance(q,vec2(-1.3,-.28),vec2(-.46,1.84)));
+        d=min(d,splitDistance(q,vec2(-1.3,-.28),vec2(-.7,-2.6))+.004);
+        d=min(d,splitDistance(q,vec2(.6,1.5),vec2(1.3,.32)));
+        d=min(d,splitDistance(q,vec2(1.3,.32),vec2(1.03,-1.03)));
+        d=min(d,splitDistance(q,vec2(1.03,-1.03),vec2(2.43,-2.2)));
+        d=min(d,splitDistance(q,vec2(1.3,.32),vec2(2.68,.85))+.005);
+        float edge=length(vec2(p.x,.725*p.y-.21))-(2.72+.107*p.y);
+        float grit=fract(sin(dot(floor(p*115.),vec2(41.7,16.1)))*3549.7);
+        float scale=smoothstep(-.33,-.04,edge+.094*sin(23.*q.x+16.*q.y)+.12*(grit-.5));
+        diffuseColor.rgb*=1.-scale*.63;
+        diffuseColor.rgb+=vec3(.24,.29,.32)*scale*step(.81,grit)*smoothstep(.6,2.4,-p.x);
+        diffuseColor.rgb*=.051+.949*smoothstep(.014-px,.014+px,d);
+      }
+    `,
+      );
+  };
+  return new THREE.Mesh(g, metal);
 }
 
 export function castingLadle() {
@@ -328,7 +384,6 @@ export function castingLadle() {
   for (const m of [paint, frame]) if (!m.userData.hoar) hoarfrost(m, { cover: 0.04, up: 0.38, scale: 1.2 });
   shell.build(root, { armor: paint, dark: frame, steel: frame, rubber: frame, eye: frame });
   const stream = pouring();
-  hoarfrost(stream.material, { cover: 0.025, up: 0.09, scale: 1.3 });
   root.add(stream);
   const skin = new THREE.MeshStandardMaterial({ color: 0x67656a, metalness: 0.76, roughness: 0.38 });
   const splash = new Kit();
