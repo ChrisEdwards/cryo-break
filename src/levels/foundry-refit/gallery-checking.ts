@@ -2,6 +2,7 @@ import { CanvasTexture, CircleGeometry, DoubleSide, MeshBasicMaterial, MeshStand
 import type { LevelBuilder, V3 } from '../../game/level';
 import { hash, Part, type Paint } from '../kit/paint';
 import { box, plate, rod, tube, turn, type V2 } from '../kit/shape';
+import { sling } from './gallery-sling';
 import { placeGalleryPlates } from './gallery-plates';
 import { coat } from './heat-coat';
 
@@ -31,7 +32,7 @@ export function checking(b: LevelBuilder) {
       boss('dispatchSteel', x + 0.926, y, 0.291 + (i % 2 ? 0.012 : 0), 0.019, 0.016, 6);
     for (const y of [0.31, 1.067]) {
       bar('hullBlack', x, y, 0.268, 1.984, 0.167, 0.08);
-      bar('castGrey', x, y, 0.309, 1.96, 0.096, 0.047, 0.011);
+      bar('dispatchSteel', x, y, 0.309, 1.96, 0.096, 0.047, 0.011);
       for (const dx of [-0.873, 0.873]) boss('steel', x + dx, y, 0.328, 0.024, 0.021, 6);
       for (let k = 0; k < 4; k++)
         p.add(
@@ -352,7 +353,7 @@ export function checking(b: LevelBuilder) {
     for (const dx of [-1.73, 1.73])
       for (let i = 0; i < 8; i++) boss('steel', x + dx, 0.319 + i * 0.503, 0.391, 0.036, 0.042, 6);
   }
-  for (const x of [-53.833, -50, -46.167]) bar('steel', x, 2.144, 0.431, 0.137, 4.301, 0.133);
+  for (const x of [-53.833, -50, -46.167]) bar('dispatchSteel', x, 2.144, 0.431, 0.137, 4.301, 0.133);
   for (const y of [0.622, 1.403]) {
     const half = y < 1 ? 1.569 : 1.221;
     for (const dx of [-0.81, 0.81])
@@ -389,7 +390,7 @@ export function checking(b: LevelBuilder) {
       );
     }
   }
-  for (const x of [-49.68, -48.12, -46.56]) bar('steel', x, 1.868, 0.613, 0.108, 0.132, 0.494);
+  for (const x of [-49.68, -48.12, -46.56]) bar('dispatchSteel', x, 1.868, 0.613, 0.108, 0.132, 0.494);
   bar('dispatchSteel', -48.12, 1.868, 0.856, 3.52, 0.178, 0.19);
   for (let j = 0; j < 10; j++) {
     const x = -49.644 + j * 0.338;
@@ -409,19 +410,8 @@ export function checking(b: LevelBuilder) {
         }
         p.add('railSteel', tube(path, 0.013, 6), { shade: 0.47 });
       }
-    } else
-      for (const dx of [-0.023, 0.023])
-        line(
-          j === 9 ? 'rustChip' : 'yellow',
-          0.031,
-          [x, 1.883, 1.01 + dx],
-          [x - 0.089, 1.787, 1.01 + dx],
-          [x - 0.078, h + 0.097, 1.01 + dx],
-          [x, h, 1.01 + dx],
-          [x + 0.071, h + 0.075, 1.01 + dx],
-          [x + 0.091, 1.791, 1.01 + dx],
-          [x, 1.883, 1.01 + dx],
-        );
+    } else sling(b, p, x, h, j);
+
   }
   solid(-50, 8, 1.224, 2.05);
   b.physics_box([-50, 5.17, 8.25], [4, 1.123, 0.25]);
