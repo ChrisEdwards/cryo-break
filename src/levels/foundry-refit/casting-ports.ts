@@ -16,10 +16,20 @@ export function castingPorts(b: LevelBuilder) {
       w = Math.hypot(dx, dz);
     const p = foundryDoorFrame(w, h, kind);
     if (kind === 'freight') {
+      const y = h + 3.68;
+      p.add('hullBlack', box(w + 0.72, 1.78, 0.24, 0.06).translate(0, y, 0.48), { wear: 1.64 });
+      for (const s of [-1, 1]) {
+        p.add('steelDark', box(0.21, 2.26, 0.53, 0.018).translate(s * (w / 2 - 0.31), y - 0.31, 0.18));
+        p.add('railSteel', box(w + 0.61, 0.047, 0.076, 0.009).translate(0, y + s * 0.786, 0.605));
+        for (const dy of [-0.62, 0.62])
+          p.add('galv', box(0.08, 0.08, 0.065, 0.014).translate(s * (w / 2 + 0.19), y + dy, 0.609));
+      }
+      p.decal({ kind: 'stencil', text: 'FREIGHT LIFT', size: 1.16, color: 0xffffff, worn: 0.03 }, 0, y, 0.606);
       p.add('hullBlack', box(0.68, 0.94, 1.03, 0.04).translate(-1.21, h + 1.86, 0.49));
       p.merge(foundryLamp(), -1.21, h + 1.86, 1);
       p.lens(box(0.34, 0.58, 0.13, 0.055).translate(-1.21, h + 1.86, 1.11), 0xff7508, 2.1);
-      for (const y of [-0.29, -0.12, 0.12, 0.29]) p.add('steel', box(0.48, 0.039, 0.28).translate(-1.21, h + 1.86 + y, 1.088));
+      for (const y of [-0.29, -0.12, 0.12, 0.29])
+        p.add('steel', box(0.48, 0.039, 0.28).translate(-1.21, h + 1.86 + y, 1.088));
       for (const x of [-0.17, 0, 0.17]) p.add('railSteel', box(0.026, 0.67, 0.04).translate(-1.21 + x, h + 1.86, 1.23));
       p.lamp(-1.21, h + 1.86, 1.65, 0xff6508, 16, 5);
       p.wash(0xff7416, 0.41, 2.35, 2.1, -1.21, h + 1.86, 1.21);
@@ -28,7 +38,8 @@ export function castingPorts(b: LevelBuilder) {
       for (const s of [-1, 1]) p.lamp(s * 2.05, h * 0.54, 2.14, 0xb7daff, 11, 9);
     }
     if (kind === 'open') {
-      for (const s of [-1, 1]) p.add('hullBlack', box(0.6, h + 0.8, 0.32).translate(s * (w / 2 + 0.76), h / 2 + 0.4, 0.24));
+      for (const s of [-1, 1])
+        p.add('hullBlack', box(0.6, h + 0.8, 0.32).translate(s * (w / 2 + 0.76), h / 2 + 0.4, 0.24));
       p.add('steel', box(w + 2.1, 0.45, 0.44).translate(0, h + 0.69, 0.33));
     }
     p.place(b, [(a[0] + c[0]) / 2, 0, (a[1] + c[1]) / 2], -Math.atan2(dz, dx));
@@ -55,7 +66,9 @@ export function castingPorts(b: LevelBuilder) {
       dz = L.windowEdge[i][1] - z;
     const yaw = -Math.atan2(dz, dx),
       w = Math.hypot(dx, dz);
-    b.geo(glass, new PlaneGeometry(w, 2.65).rotateY(yaw).translate(x + dx / 2, 4.025, z + dz / 2), { castShadow: false });
+    b.geo(glass, new PlaneGeometry(w, 2.65).rotateY(yaw).translate(x + dx / 2, 4.025, z + dz / 2), {
+      castShadow: false,
+    });
     const casing = new Part();
     for (const y of [2.69, 5.36]) {
       casing.add('steel', box(w + 0.02, 0.11, 0.68, 0.009).translate(w / 2, y, 0));
@@ -72,9 +85,29 @@ export function castingPorts(b: LevelBuilder) {
 
 export function loaderBay(b: LevelBuilder) {
   const plan = L.bay.map(([x, z]): V2 => [x, -z]);
-  const deck = steelDeck(b, { name: 'loader-deck', outline: L.bay, levels: [0], traffic: [{ path: [[-57, -76], [-57, -62]], width: 5, weight: 1 }] });
+  const deck = steelDeck(b, {
+    name: 'loader-deck',
+    outline: L.bay,
+    levels: [0],
+    traffic: [
+      {
+        path: [
+          [-57, -76],
+          [-57, -62],
+        ],
+        width: 5,
+        weight: 1,
+      },
+    ],
+  });
   b.geo(deck, quads([[L.bay[0], L.bay[3], L.bay[2], L.bay[1]].map((c) => L.feet(c)) as Quad]), { floor: true });
-  put(b, 'hullBlack', plate(plan, 0.24, { c: 0 }).rotateX(-Math.PI / 2).translate(0, -0.03, 0));
+  put(
+    b,
+    'hullBlack',
+    plate(plan, 0.24, { c: 0 })
+      .rotateX(-Math.PI / 2)
+      .translate(0, -0.03, 0),
+  );
   put(
     b,
     'hullBlack',
@@ -106,7 +139,8 @@ export function loaderBay(b: LevelBuilder) {
       p.add('foundryOrange', box(w - 0.3, 0.36, 0.14, 0.03).translate(w / 2, 1.75, -0.24), { wear: 1 });
       p.add('hullBlack', box(w - 0.3, 0.09, 0.2, 0.02).translate(w / 2, 1.52, -0.25));
       p.add('steel', box(w - 0.3, 0.62, 0.62, 0.05).translate(w / 2, 8.75, -0.46), { shade: 0.6 });
-      for (let j = 0; j < 9; j++) p.add('railSteel', box(0.09, 0.7, 0.7, 0.01).translate(0.5 + (j * (w - 1)) / 8, 8.75, -0.46));
+      for (let j = 0; j < 9; j++)
+        p.add('railSteel', box(0.09, 0.7, 0.7, 0.01).translate(0.5 + (j * (w - 1)) / 8, 8.75, -0.46));
     }
     p.place(b, L.feet(a), -Math.atan2(dz, dx));
   }
