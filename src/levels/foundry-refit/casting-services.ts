@@ -10,7 +10,8 @@ export function services(b: LevelBuilder) {
   const route = new Part();
   for (const [a, c] of [
     [273.5, 287.5],
-    [302.5, 610.5],
+    [302.5, 422],
+    [453, 610.5],
   ]) {
     const stations = L.span(a, c, Math.ceil((c - a) / 5));
     for (const [y, r] of [
