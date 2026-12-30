@@ -8,7 +8,10 @@ const eye = 1.62,
   walk = 18.4 + eye,
   beam = 23.1 + eye,
   cab = 16 + eye;
+const { stairPoint: st } = await import('/src/levels/foundry-refit/layout.ts');
 const review = {
+  ST3: [st(7.6, 11.82, -1.4), st(-5, 12.2, -1.2)],
+  ST4: [st(-7.7, 3.62, 2.6), st(2, 6.2, -2.2)],
   ST1: [
     [-48, 1.62, -19.5],
     [-43, 11.8, 3.8],
@@ -40,6 +43,10 @@ const review = {
   CB2: [
     [-73.83, cab, -29.96],
     [-71.44, 16.94, -28.68],
+  ],
+  BT3: [
+    [-85.3, 1.62, -32.9],
+    [-87.45, 0.6, -33.0],
   ],
   BT1: [
     [-85.49, 1.62, -31.85],
@@ -129,7 +136,7 @@ try {
       p.step(1 / 60);
       p.render();
     }
-    if (k === 'BT2') {
+    if (k === 'BT2' || k === 'BT3') {
       // Catch the button's spark by its flash.
       let fired = false;
       const flash = g.fx.flash;

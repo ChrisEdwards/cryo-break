@@ -4,6 +4,7 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { fringe, rime } from '../kit/ice';
 import { Part, hash } from '../kit/paint';
 import { barX, box, plate, rod, tube, turn, type V2 } from '../kit/shape';
+import { keepLonger } from '../../render/tiers';
 import { armoured, bolt } from './crane-cab-gear';
 import { bent } from './soft-shapes';
 
@@ -19,7 +20,8 @@ export const topChord = (x: number) => (x >= -65 && x <= -51 ? 23 : 23 + 1.47 * 
 
 /** A length of section along x, centred. */
 const bar = (section: V2[], long: number) => barX(section, long).translate(-long / 2, 0, 0);
-const rivet = (r: number) => turn([[r, 0], [r * 0.7, r * 0.55], [0, r * 0.75]], 7, { soft: true });
+/** (Thousands of them, six faces apiece: each goes at half the distance other small things do.) */
+const rivet = (r: number) => { const g = turn([[r, 0], [0, r * 0.7]], 6, { soft: true }); keepLonger(g, 0.55); return g; };
 /** A head on the face looking along z. */
 const head = (p: Part, r: number, x: number, y: number, z: number, s: number, paint: 'craneOrange' | 'dispatchSteel' = 'craneOrange') =>
   p.add(paint, rivet(r).rotateX((s * PI) / 2).translate(x, y, z), { wear: 1.4, shade: 0.9, shadow: false });

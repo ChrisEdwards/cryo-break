@@ -1,5 +1,7 @@
+import { craneStairs } from './crane-stairs';
 import { cabLanding, craneCab } from './crane-cab';
-import { BUTTON_SEAT, doorPlate } from './crane-cab-gear';
+import { BUTTON_SEAT } from './crane-cab-gear';
+import { craneWreck } from './crane-wreck';
 import { audio } from '../../audio';
 import { Q_WORLD } from '../../game/physics';
 import { T } from '../../tuning';
@@ -401,86 +403,7 @@ export function craneWalk(b: LevelBuilder) {
     for (const t of span(0, 1, n).slice(0, -1))
       p.add('steel', box(0.07, 1, 0.07, 0).translate(a[0] + (c[0] - a[0]) * t, a[1] + 0.5, a[2] + (c[2] - a[2]) * t));
   };
-  const flight = (direction: number, base: number, depth: number, width: number) => {
-    const run = 13.7,
-      rise = 8.2,
-      length = Math.hypot(run, rise);
-    const end = (sign: number, offset = 0) =>
-      stair((sign * direction * run) / 2, base + ((sign + 1) * rise) / 2, depth + offset);
-    b.ramp(end(-1), end(1), width, null, 0.22, false, false);
-    const steel = new Part();
-    const pitch = direction * Math.atan2(rise, run);
-    for (const side of [-1, 1]) {
-      const z = side * (width / 2 - 0.025);
-      const inset = direction === 1 && side === 1 ? 0.84 : 0;
-      guard(stair(direction * (-run / 2 + inset), base + (rise * inset) / run, depth + z), end(1, z));
-      steel.add(
-        'foundryOrange',
-        box(length, 0.24, 0.036, 0)
-          .rotateZ(pitch)
-          .translate(0, rise / 2 - 0.07, z),
-      );
-      for (const lip of [-1, 1])
-        steel.add(
-          'foundryOrange',
-          box(length, 0.032, 0.1, 0)
-            .rotateZ(pitch)
-            .translate(0, rise / 2 - 0.07 + lip * 0.13, z + side * 0.023),
-        );
-    }
-    const step = run / 46;
-    for (let i = 0; i < 46; i++) {
-      const x = direction * ((i + 0.5) * step - run / 2),
-        y = ((i + 1) * rise) / 46;
-      steel.merge(lattice(width - 0.077, step - 0.046), x + direction * 0.021, y, 0, Math.PI / 2);
-      steel.add(
-        'foundryOrange',
-        box(0.044, 0.066, width - 0.04, 0).translate(x - direction * (step / 2 - 0.02), y - 0.026, 0),
-      );
-    }
-    p.merge(steel, ...stair(0, base, depth), stairYaw);
-  };
-  // The lower flight runs west behind the upper. The east landing doubles as the doorway on both levels.
-  const panel = (u: number, y: number, d: number, w: number, h: number, depth: number, paint: Paint = 'steelDark') =>
-    solid(stair(u, y, d), [w, h, depth], paint, stairYaw);
-  panel(0, 11.5, -3.9, 17.2, 20, 0.12);
-  for (const s of [-1, 1]) panel(8.51 * s, 11.5, -1.75, 0.14, 20, 4.5);
-  const tower = new Part();
-  for (const u of [-8.43, -6.78, 0, 6.78, 8.43]) {
-    for (const depth of [0.22, -3.77]) {
-      if (u === -6.78 && depth > 0) continue;
-      tower.add('steel', box(0.16, 19.5, 0.15, 0).translate(u, 11.75, depth));
-      for (const side of [-1, 1])
-        tower.add('foundryOrange', box(0.22, 19.5, 0.032, 0).translate(u, 11.75, depth + side * 0.084));
-    }
-    for (const y of [2, 10.2, 18.4]) {
-      tower.add('steelDark', box(0.18, 0.19, 4.2, 0).translate(u, y - 0.13, -1.79));
-      tower.add('steel', box(0.47, 0.58, 0.13, 0).translate(u, y, -3.79));
-    }
-  }
-  for (const u of [-3.39, 3.39])
-    for (const y of [6.1, 14.3])
-      for (const sign of [-1, 1])
-        tower.add(
-          'steel',
-          box(Math.hypot(6.78, 8.2), 0.13, 0.06, 0)
-            .rotateZ(sign * Math.atan2(8.2, 6.78))
-            .translate(u, y, -3.69 + sign * 0.04),
-        );
-  // Keep the foot inaccessible from the hall even at a running jump.
-  for (let i = 0; i <= 68; i++) tower.add('steel', box(0.038, 3.4, 0.045, 0).translate(-6.15 + i * 0.214, 3.7, 0.15));
-  for (const y of [2.08, 5.36]) tower.add('foundryOrange', box(14.7, 0.13, 0.1, 0).translate(1.16, y, 0.15));
-  b.physics.addRail(new Vector3(...stair(-6.18, 2, 0.15)), new Vector3(...stair(8.46, 2, 0.15)), 3.4);
-  p.merge(tower, ...stair(0, 0, 0), stairYaw);
-  panel(0, 21.5, -1.8, 17.2, 0.18, 4);
-  panel(-7.65, 1.87, -1.32, 1.8, 0.26, 5.02);
-  panel(7.67, 10.07, -1.85, 1.68, 0.26, 4);
-  panel(-7.65, 18.27, 0.1, 1.8, 0.26, 7.9);
-  flight(1, 2, -2.87, 1.92);
-  flight(-1, 10.2, -0.85, 1.94);
-  guard(stair(6.85, 10.2, 0.095), stair(8.4, 10.2, 0.095));
-  guard(stair(-8.4, 18.4, -1.79), stair(-6.85, 18.4, -1.79));
-  for (const u of [-8.45, -6.35]) guard(stair(u, 18.4, 0.18), stair(u, 18.4, 2.44));
+  craneStairs(b);
   for (const [x, y, z] of workLamps) {
     const cage = new Part();
     // A glass jar in a steel basket, hung under a spun hood.
@@ -588,161 +511,14 @@ export function craneWalk(b: LevelBuilder) {
   }
   for (const z of [-30.91, -29.09]) guard([-74.9, top, z], [-68, top, z]);
   craneCab(b);
-  b.data.pickups.push({ kind: 'overcharge', pos: [-72.08, 16.82, -29.78] });
+  b.data.pickups.push({ kind: 'overcharge', pos: [-76.4, 16.82, -29.95] });
   const [x, y, z] = cabSwitch;
   const def = startButton('freight_open', { x, y, z, yaw: Math.PI / 2 }, BUTTON_SEAT);
   b.handGear({ ...def, label: 'OPEN FREIGHT DOOR' });
   const [u, h, v] = crushed;
-  // Splayed base, buckled post and an open switch case. The loose lid carries
-  // the same door relief as the switch upstairs.
-  const wreck = new Part();
-  wreck.add(
-    'steel',
-    turn(
-      [
-        [0.93, 0.005],
-        [0.79, 0.115],
-        [0.58, 0.04],
-        [0, 0.038],
-      ],
-      10,
-      { flute: (a) => 1 + 0.12 * Math.sin(3 * a) },
-    ).translate(-0.32, 0, 0),
-  );
-  wreck.add('steelDark', box(0.69, 0.12, 0.74, 0.03).rotateZ(-0.14).translate(-0.44, 0.118, 0));
-  wreck.add('foundryOrange', box(0.31, 0.51, 0.36, 0.024).rotateZ(0.33).translate(-0.49, 0.39, 0));
-  wreck.add('foundryOrange', box(0.88, 0.28, 0.34, 0.016).rotateZ(0.23).translate(-0.19, 0.68, 0));
-  wreck.add('hullBlack', box(0.82, 0.129, 0.37, 0).rotateZ(0.23).translate(-0.19, 0.68, 0));
-  for (const sign of [-1, 1]) {
-    wreck.add(
-      'railSteel',
-      tube(
-        [
-          [-0.38, 0.13, sign * 0.19],
-          [-0.62, 0.53, sign * 0.23],
-          [-0.38, 0.61, sign * 0.22],
-          [0.15, 0.73, sign * 0.16],
-        ],
-        0.033,
-        6,
-      ),
-    );
-    wreck.add(
-      'foundryOrange',
-      box(0.47, 0.12, 0.29, 0.018)
-        .rotateX(sign * (sign > 0 ? 0.81 : 0.4))
-        .rotateZ(sign > 0 ? -1.02 : -0.57)
-        .translate(0.22, 0.71, sign * 0.244),
-    );
-    wreck.add(
-      'steelDark',
-      box(0.46, 0.056, 0.28, 0)
-        .rotateX(sign * (sign > 0 ? 0.81 : 0.4))
-        .rotateZ(sign > 0 ? -1.02 : -0.57)
-        .translate(0.27, 0.79, sign * 0.244),
-    );
-    wreck.add(
-      sign > 0 ? 'foundryOrange' : 'rubber',
-      tube(
-        [
-          [0.19, 0.79, sign * 0.14],
-          [0.48, 0.65, sign * 0.15],
-          [0.63, 0.49, sign * 0.083],
-          [0.59, 0.31, 0.07 + sign * 0.025],
-        ],
-        0.021,
-        7,
-      ),
-    );
-    const half = turn(
-      [
-        [0, -0.051],
-        [0.142, -0.051],
-        [0.142, 0.043],
-        [0, 0.043],
-      ],
-      14,
-      { from: sign > 0 ? 0 : Math.PI, arc: Math.PI },
-    );
-    wreck.add('foundryOrange', half.rotateZ(-1.23).translate(0.63, 0.321, 0.08 + sign * 0.026));
-  }
-  wreck.add('black', rod(0.175, 0.09, 16).rotateZ(-1.23).translate(0.51, 0.28, 0.08));
-  wreck.lens(rod(0.082, 0.04, 12).rotateZ(-1.23).translate(0.67, 0.34, 0.08), 0xff6008, 2.6);
-  wreck.add(
-    'black',
-    tube(
-      [
-        [0.68, 0.43, 0.052],
-        [0.705, 0.368, 0.105],
-        [0.72, 0.33, 0.061],
-        [0.747, 0.264, 0.095],
-      ],
-      0.014,
-      5,
-    ),
-  );
-  const cover = new Part().merge(doorPlate(), 0, 0.097, 0);
-  wreck.merge(cover, 0.91, 0, 0.61, 0.58);
-  // One corner of the anchor tray has peeled up with the post.
-  wreck.add('foundryOrange', box(0.71, 0.045, 0.48, 0.01).rotateX(0.68).rotateY(-0.23).translate(-0.32, 0.19, -0.64));
-  wreck.add('steelDark', box(0.59, 0.073, 0.16, 0.012).rotateZ(-0.68).translate(0.24, 0.68, 0));
-  wreck.add(
-    'railSteel',
-    tube(
-      [
-        [-0.94, 0.2, 0.06],
-        [-0.87, 0.56, 0.27],
-        [-0.28, 0.47, 0.44],
-        [0.1, 0.56, 0.22],
-      ],
-      0.036,
-      6,
-    ),
-  );
-  // Conduit torn clear of the wall saddles, conductors hanging out of the break.
-  wreck.add(
-    'steel',
-    tube(
-      [
-        [-1.08, 3.46, -0.51],
-        [-1.08, 2.48, -0.51],
-        [-0.82, 1.93, -0.54],
-        [-0.69, 1.68, -0.34],
-      ],
-      0.093,
-      9,
-    ),
-  );
-  wreck.add(
-    'steel',
-    tube(
-      [
-        [-0.67, 0.26, -0.14],
-        [-1.02, 0.41, -0.43],
-        [-1.04, 0.91, -0.49],
-      ],
-      0.087,
-      9,
-    ),
-  );
-  for (const height of [2.58, 3.41])
-    wreck.add('steelDark', box(0.43, 0.14, 0.31, 0.026).translate(-1.19, height, -0.51));
-  for (const sign of [-1, 1])
-    wreck.add(
-      sign === 1 ? 'rubber' : 'foundryOrange',
-      tube(
-        [
-          [-0.69, 1.69, -0.34],
-          [-0.55, 1.48, -0.34 + sign * 0.07],
-          [-0.39, 1.18, -0.39 + sign * 0.21],
-          [-0.26, 0.87, -0.17 + sign * 0.1],
-        ],
-        0.025,
-        6,
-      ),
-    );
-  p.merge(wreck, u, 0, v);
-  b.lamp([u + 0.72, h + 0.36, v + 0.13], 0xff8620, 0.52, 2.2, { flicker: 'faulty', seed: 17 });
+  p.merge(craneWreck(), u, h - 0.2, v);
+  // The short never quite dies: a cold stutter on the wreck that shows from across the hall between sparks.
+  b.lamp([u + 0.45, h + 1.05, v + 0.75], 0xbfd6ff, 5, 4.2, { flicker: 'faulty', seed: 17 });
   p.lens(box(0.3, 0.06, 0.16).translate(-70.2, 23.22, -31.52), 0xffab42, 2);
   p.lamp(-69.6, 23.65, -31.5, 0xffbc68, 18, 5);
   p.place(b, [0, 0, 0]);

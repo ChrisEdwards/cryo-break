@@ -25,7 +25,7 @@ Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s f
 | 6 | The crane's east end | climb the ladder bolted to the crane's own end | The crane's wheels standing on the rail, close enough to touch |
 | 7 | The beam, +23.1, about 50 m | run it | **View 3.** Dead straight to the lit cab, with the floor showing through the grating |
 | 8 | The winch | go round it on a bay that hangs out over the south side | **View 4.** Straight down into the ladle and along the frozen pour |
-| 9 | Ladder down to the cab's landing at +16, in by the door | take the shield (`overcharge`), slap the button on the wall panel | **View 5.** The freight door rolls up below, and light spreads across the floor toward you |
+| 9 | Ladder down to the cab's landing at +16, in by the door | take the shield (`overcharge`) from the landing's corner, slap the button on the wall panel | **View 5.** The freight door rolls up below, and light spreads across the floor toward you |
 | 10 | The cab's west side door | jump from a small platform, or walk back | Clear floor, straight at the open door |
 
 ## How it must feel

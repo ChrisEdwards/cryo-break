@@ -1,3 +1,4 @@
+import { ARC } from './crane-wreck';
 import { workLamps } from './crane-walk';
 import { arrival } from './quench-arrival';
 import { story } from './story';
@@ -379,9 +380,11 @@ export class Casting {
     if (this.unlocked || g.player.dead) return;
     if (g.zone?.id === 'cast' && (this.arcDelay -= dt) <= 0) {
       this.arcDelay = 2 + Math.random()*4;
-      const pos = new Vector3(L.crushed[0]+0.33,0.79,L.crushed[2]);
-      g.fx.sparkBurst(pos, new Vector3(0.8,0.6,0), 31, 0xffbe62, 7);
-      g.fx.flash(pos,0xffcf8a,95,4.6,0.14);
+      const pos = new Vector3(...L.crushed).add(new Vector3(...ARC)).setY(ARC[1]);
+      g.fx.sparkBurst(pos, new Vector3(0.7,0.7,0.35), 44, 0xcfe2ff, 7.5);
+      g.fx.flash(pos,0xaecbff,150,6.5,0.13);
+      // Sometimes it strikes twice.
+      if (Math.random()<0.45) g.after(0.17,()=>{ g.fx.sparkBurst(pos,new Vector3(0.3,0.9,0.2),20,0xe6f0ff,5.5); g.fx.flash(pos,0xaecbff,95,5,0.1); });
       audio.play('spark_short', { pos, volume: 1.6 });
     }
     if (g.flags.has('casting_clear') && !g.flags.has('freight_open') && p.distanceTo(new Vector3(...L.crushed)) < 4.5) g.emit('button_crushed');

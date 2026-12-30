@@ -16,8 +16,9 @@ function workLight(p: Part, x: number, y: number, z: number, color: number) {
   return [x, y, z + 0.26] as const;
 }
 
-function stair(p: Part, w: number) {
-  return workLight(p, -w/2+1.3, 5.9, 0.22, 0xff982c);
+/** The crane's stairs stand in this bay with lamps of their own (crane-stairs.ts). */
+function stair(_: Part, w: number) {
+  return [-w / 2 + 1.3, 5.9, 0.48] as const;
 }
 
 function hood(p: Part, w: number) {
