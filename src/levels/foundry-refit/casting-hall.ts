@@ -150,7 +150,8 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
       const gate = 2.1 * Math.exp(-(((x + 36.45) / 6) ** 2 + ((z + 59.74) / 4) ** 2 + ((y - 3.8) / 5) ** 2));
       const work = 2.5 * Math.exp(-((r / 16) ** 2));
       let fittings = 0;
-      for (const [bx, by, bz] of bays.lights) fittings += 66 / (6 + (x - bx) ** 2 + (y - by + 1.1) ** 2 + (z - bz) ** 2);
+      for (const [bx, by, bz] of bays.lights)
+        fittings += 66 / (6 + (x - bx) ** 2 + (y - by + 1.1) ** 2 + (z - bz) ** 2);
       // The service rail grazes the two skins. Measure from the ellipse
       // so that a steel bay gets the same reach along either axis.
       const u = (x + 52) / 37,
@@ -194,12 +195,26 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
       tube(
         [
           [-21.5, 14.55, z],
-          [-21.5, 27.9, z],
+          [-21.5, 17.82, z],
         ],
         0.12,
         8,
       ),
     );
+  for (const z of [-12.8, -11.2]) {
+    const r = Math.hypot(30.5, z + 30);
+    bank.add(
+      'steelDark',
+      tube(
+        [
+          [-21.5, 17.8, z],
+          [-52 + (30.5 * 31.86) / r, 17.8, -30 + ((z + 30) * 31.86) / r],
+        ],
+        0.145,
+        6,
+      ),
+    );
+  }
   for (const dz of [-0.7, 0, 0.7]) bank.merge(foundryFlood(0.24), -22, 15.1, -12 + dz, -2.29);
   glint(bank, [-22, 15, -12.8], [-22, 15, -11.2], 0xfff7ed, 280);
   for (const a of [134, 198, 335, 254, 297]) {
@@ -239,7 +254,18 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
   }
   for (const x of [-71, -49, -32]) {
     bank.add('steel', box(0.66, 0.14, 0.82).translate(x, 22.87, -32.14));
-    bank.add('railSteel', box(0.12, 5.21, 0.16).translate(x, 25.44, -32.36));
+    bank.add('hullBlack', box(0.27, 0.16, 0.95).translate(x, 22.95, -32.02));
+    bank.add(
+      'steelDark',
+      tube(
+        [
+          [x, 22.38, -31.84],
+          [x, 22.91, -32.37],
+        ],
+        0.055,
+        6,
+      ),
+    );
     bank.merge(foundryFlood(-0.64), x, 23.4, -32.32, Math.PI);
     bank.lamp(x, 24.5, -34.4, 0xe2edff, 136, 18);
   }
@@ -251,13 +277,22 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
   }
   // A louvred work light on the hall side casts bars through the unbroken glass.
   const dispatch = foundryFlood(0.28);
-  dispatch.add('hullBlack', box(0.16, 18.2, 0.16).translate(0, 8.95, -0.36));
+  // The flood travels with the bridge. Keep its suspension entirely below the southern web.
+  for (const side of [-1, 1]) {
+    const lug: [number, number, number] = [-36.29 + side * 0.18, 9.32, -25.21 - side * 0.21];
+    const pin: [number, number, number] = [-36 + side * 1.35, 21.09, -28.32];
+    bank.add('rubber', tube([lug, pin], 0.011, 5), { wear: 0 });
+    bank.add('steelDark', box(0.28, 0.43, 0.26, 0.035).translate(...pin));
+    bank.add('railSteel', box(0.09, 0.15, 0.084).translate(...lug));
+  }
   dispatch.add('steel', box(0.54, 0.14, 0.7).translate(0, -0.54, -0.18));
   for (let i = -2; i <= 2; i++) dispatch.add('hullBlack', box(0.065, 1.4, 0.28, 0).translate(i * 0.14, -0.5, 2));
   for (const y of [-1.22, 0.22]) dispatch.add('steel', box(1.92, 0.08, 0.31).translate(0, y, 2));
   for (const x of [-0.24, 0.24]) dispatch.add('steel', box(0.054, 0.06, 2.3).translate(x, 0.22, 0.84));
   dispatch.place(b, [-36, 9.8, -25], 0.91);
-  b.lamp([-35.61, 9.66, -24.7], 0xdceaff, 3300, 38, { spot: { dir: [0.76, -0.24, 0.59], angle: 0.43, len: 36, beam: 0 } });
+  b.lamp([-35.61, 9.66, -24.7], 0xdceaff, 3300, 38, {
+    spot: { dir: [0.76, -0.24, 0.59], angle: 0.43, len: 36, beam: 0 },
+  });
   bank.place(b, [0, 0, 0]);
   // Light still reaches the far wall. Only the first 20 metres catch dust.
   const beam = buildBeam(new Vector3(-22.7, 15, -12.5), new Vector3(-0.75, -0.18, -0.63), 0.25, 20, 0xc8e1ff, 0.16);
@@ -265,5 +300,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
   b.live(beam, [-23, 15, -13], (dt) => {
     beam.material.uniforms.time.value += dt;
   });
-  b.lamp([-22.7, 15, -12.5], 0xf6f8ff, 10400, 92, { spot: { dir: [-0.75, -0.18, -0.63], angle: 0.35, len: 76, beam: 0 } });
+  b.lamp([-22.7, 15, -12.5], 0xf6f8ff, 10400, 92, {
+    spot: { dir: [-0.75, -0.18, -0.63], angle: 0.35, len: 76, beam: 0 },
+  });
 }
