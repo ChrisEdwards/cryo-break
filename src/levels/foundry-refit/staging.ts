@@ -8,25 +8,10 @@ import type { Game } from '../../game/game';
 import { TitanMotor } from '../../game/titan';
 import { setLevelMeshShadows } from '../../render/lampshadows';
 import { buildTitan, titanSkin } from '../../render/titan';
-import { blockoutMaterial, checkerUV, type BlockoutSurface } from '../shared/blockout';
+import { freightParts } from './freight-shaft';
 import { T } from '../../tuning';
 
 const V = THREE.Vector3;
-function part(
-  g: Game,
-  root: THREE.Object3D,
-  geo: THREE.BufferGeometry,
-  role: BlockoutSurface,
-  x: number,
-  y: number,
-  z: number,
-) {
-  const mesh = new THREE.Mesh(checkerUV(geo), g.mats[blockoutMaterial(role)]);
-  mesh.position.set(x, y, z);
-  root.add(mesh);
-  return mesh;
-}
-
 // The window looks down the east aisle. Cross the sightline to the gate before turning north into the bay.
 export function crossing(g: Game) {
   const root = new THREE.Group();
@@ -223,16 +208,14 @@ function workOrder(g: Game, mount: THREE.Object3D) {
 }
 
 export function freight(g: Game) {
-  const deck = part(g, g.scene, new THREE.CylinderGeometry(5.6, 5.6, 0.5, 32), 'stair', -31.5, -0.16, -70.5);
+  const { deck, weight } = freightParts(g);
+  const [cx, cz] = FREIGHT.centre;
+  deck.position.set(cx, -0.16, cz);
+  g.scene.add(deck, weight);
   // The control pedestal and its button ride with the deck. The script holds you still through the ride, so the pedestal's body stays below.
   const [x, y, z] = FREIGHT.pedestal, at = new THREE.Vector3(x, y + 0.55, z);
-  part(g, deck, new THREE.BoxGeometry(0.56, 1.1, 0.38), 'interactive', x + 31.5, at.y + 0.16, z + 70.5);
   g.physics.addStaticBox(at, new THREE.Vector3(0.28, 0.55, 0.19), new THREE.Quaternion());
   g.handGear.carry(FREIGHT.signal, deck);
-  const weight = new THREE.Group();
-  g.scene.add(weight);
-  for (let i = 0; i < 6; i++)
-    part(g, weight, new THREE.BoxGeometry(7, 0.62, 1.5), i % 2 ? 'drum' : 'cover', 0, i * 0.69, 0);
   weight.position.set(-31.5, 19, -78);
   return (height: number) => {
     deck.position.y = height - 0.16;

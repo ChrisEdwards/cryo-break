@@ -20,7 +20,7 @@ import type { Opening } from '../kit/run';
 import { T } from '../../tuning';
 import { BoxGeometry, CylinderGeometry } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { blockBox, blockMesh, registerBlockout, type Outline } from '../shared/blockout';
+import { blockBox, blockMesh, type Outline } from '../shared/blockout';
 import { startButton } from '../shared/start-button';
 import { between, railing, sweep } from '../shared/blockout-round';
 import { floor } from './floor';
@@ -296,7 +296,6 @@ function repair(b: LevelBuilder) {
   );
 }
 export function build(b: LevelBuilder) {
-  registerBlockout(b);
   b.data.start = L.start;
   b.data.startYaw = Math.PI + 0.25;
   approach(b);

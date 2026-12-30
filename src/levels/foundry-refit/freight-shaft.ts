@@ -1,5 +1,4 @@
 import { steelDeck } from './deck-steel';
-import { Mesh } from 'three';
 import type { Game } from '../../game/game';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part } from '../kit/paint';
@@ -90,13 +89,9 @@ function slabStack() {
   return p;
 }
 
-// The script owns both transforms. Fit over its original moving solids once, before the ride.
-export function fitFreight(g: Game) {
-  const [cx, cz] = FREIGHT.centre;
-  const deck = g.scene.children.find((o) => o instanceof Mesh && o.position.x === cx && o.position.z === cz && o.position.y === -0.16);
-  const weight = g.scene.children.find((o) => o.position.x === cx && o.position.z === -78 && o.children.length === 6);
-  if (deck) deck.add(liveGroup(deckSkin(), g.mats));
-  if (weight) weight.add(liveGroup(slabStack(), g.mats));
+// The drive moves these two groups, including the pedestal on the deck.
+export function freightParts(g: Game) {
+  return { deck: liveGroup(deckSkin(), g.mats), weight: liveGroup(slabStack(), g.mats) };
 }
 
 export function freightShaft(b: LevelBuilder, openings: Opening[]) {

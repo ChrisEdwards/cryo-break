@@ -39,6 +39,7 @@ it('keeps the views, overhead clearance and continuous routes from the riser to 
   try {
     const b = new LevelBuilder(physics);
     foundryRefit.build(b);
+    expect(b.materialNames().filter(name => name.startsWith('blockout-'))).toEqual([]);
     physics.step();
     for (const [from, to] of L.views) {
       const eye = new Vector3(...from);

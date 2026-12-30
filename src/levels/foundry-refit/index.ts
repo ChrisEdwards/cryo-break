@@ -1,5 +1,4 @@
 import { foundryCard } from './card';
-import { fitFreight } from './freight-shaft';
 import { TripLight } from './dispatch-tunnel';
 import { StrippedLoaders } from './repair-line';
 import { Cradle } from './tool-crib';
@@ -25,7 +24,6 @@ export const foundryRefit: LevelDef = {
       g.spark.position.z -= Math.sin(g.player.yaw) * 1.25;
       g.spark.position.y += 0.55;
       g.idle(0.35);
-      fitFreight(g);
       for (const { object } of g.level.live) {
         if (object instanceof StrippedLoaders) object.dress();
         if (object instanceof TripLight) object.lamp = g.lamps.find(l => l.def === g.level.lamps[object.source]);
