@@ -214,6 +214,11 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
   for (const x of [-15, -32, -47, -60]) {
     for (const dx of [-0.87, 0.87]) p.add('steel', box(0.09, 5, 0.1).translate(x + dx, 11.5, 8.32));
     p.add('steel', box(2.35, 0.26, 0.47).translate(x, 9, 8.32));
+    if (x === -47 || x === -32) {
+      const pin = x + (x === -47 ? -0.87 : 0.87);
+      p.add('steel', box(0.28, 0.34, 0.09, 0.015).translate(pin, 9, 8.048));
+      p.add('rustChip', box(0.15, 0.17, 0.26, 0.009).translate(pin, 9, 8.19));
+    }
     p.lens(box(2.14, 0.1, 0.31).translate(x, 8.845, 8.38), 0xf0f6ff, 2.1);
     p.lamp(x, 7.15, 11.2, 0xfffaff, 105, 17);
   }

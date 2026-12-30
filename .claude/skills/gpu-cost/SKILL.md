@@ -38,3 +38,4 @@ Measurements and what is built: `docs/performance.md`. This is how to get them r
 - `movingShadows.update()` turns `active[i].world` into view space.
 - Never take a derivative of a derivative in GLSL: it is undefined. To drop a pixel early but keep its 2x2 neighbours, make one looser test, widened by the pixel's size. Testing all four places cost 3 ms at 4K (`hw1` 14.0 to 16.6).
 - Group repeated machines by fitted assemblies before instancing. Eight hanging frames, six sets of rams and three pairs of jaws use three batches with one 269 px/m skin (chassis.ts). The original stripped Titan used 17 by joint.
+- A nearest-only detail tier put solid slabs 4 m from IG4. Select each visible bay independently and retain the folded front and open channels in both tiers. At 10.57 and 10.63 m the profile held while the frame dropped from 88,987 to 69,501 triangles.

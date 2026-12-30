@@ -5,6 +5,10 @@ export enum Finish {
   Hex,
   Tube,
   Canvas,
+  Tie,
+  Hide,
+  Chalk,
+  Cord,
   Cast,
   Oak,
   Splinter,
@@ -192,6 +196,11 @@ const finish = `
    float plank=1.-step(.015,halfSize.y);
    coat=mix(coat,vec3(.216,.116,.051),plank*.73);
    roughStock=.86;metalStock=.0;relief+=mix(.00091,.00012,plank)*fibre;
+ }else if(kind==${Finish.Tie}){
+   coat=steel*(.26+.18*pits);metalStock=.64;roughStock=.41;
+ }else if(kind==${Finish.Hide}||kind==${Finish.Cord}||kind==${Finish.Chalk}){
+   coat=(kind==${Finish.Chalk}?vec3(.79,.74,.61):kind==${Finish.Hide}?vec3(.34,.145,.039):vec3(.179,.102,.039))*(.57+.77*flake);
+   roughStock=.91;metalStock=.0;relief+=.00025*grain;
  }else if(kind==${Finish.Wire}){
    coat=steel*(.91+.43*pits);metalStock=.67;roughStock=.33;
  }else if(kind==${Finish.Contact}){
@@ -237,10 +246,10 @@ const finish = `
      float pool=smoothstep(.43,.76,.48*bloom+.21*pits+.31*trapped);
      coat=mix(coat,rust*.66,pool);
      coat*=.76+.24*smoothstep(.0,.012,lower);
-     if(kind==${Finish.Ghost}){
-       float bar=abs(fract((vBay.x+.014*bloom)*4.35)-.5);
+     if(kind==${Finish.Ghost}||kind==${Finish.Scar}){
+       float bar=abs(fract((vBay.x+.014*bloom+.005*vBay.z)*4.35)-.5);
        float trace=(1.-smoothstep(.03,.12,abs(bar-.37)))*smoothstep(.2,.67,flake);
-       coat=mix(coat,rust,trace*(1.-smoothstep(.88,1.06,abs(vBay.z))));
+       coat=mix(coat,rust,(trace+.19*(1.-smoothstep(.32,.43,bar)))*(1.-smoothstep(.88,1.06,abs(vBay.z))));
      }
      if(kind==${Finish.Scar}){
        float track=abs(vBay.x+.095+vBay.z*.26+.004*(grain-.5));

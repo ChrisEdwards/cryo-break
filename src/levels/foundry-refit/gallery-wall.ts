@@ -2,8 +2,7 @@ import { RING, ringMaterial } from '../../render/materials/ring';
 import type { LevelBuilder } from '../../game/level';
 import { casting } from '../kit/casting';
 
-// Keep the ring kit's joint UVs and shade. Rust begins at the grout above
-// each block. The long stains continue down the wall in station space.
+// Keep the kit joints, but register every run to its support in station space.
 function stockLining() {
   const m = ringMaterial(),
     prepare = m.onBeforeCompile;
@@ -11,20 +10,30 @@ function stockLining() {
   m.customProgramCacheKey = () => m.name;
   m.onBeforeCompile = function (shader, renderer) {
     prepare.call(this, shader, renderer);
-    shader.fragmentShader = shader.fragmentShader.replace(
+    shader.fragmentShader = shader.fragmentShader.replace(/float run = clean <[^;]+;/, 'float run = 0.;').replace(
       'ringOpen = joint * 0.7;',
       `
       ringOpen = joint * 0.7;
-      vec2 tile = fract(vRingUv/1.2);
       vec2 track = vec2(W.x+.51*W.z, W.y);
-      vec3 drips=texture2D(uRingMacro,track*vec2(3.25,.083)).rgb;
-      float heightLeft=1.-tile.y;
-      float streak=smoothstep(.47,.68,drips.b*.76+drips.g*.24+M2.r*.26-heightLeft*.20);
-      float edgeDirt=1.-smoothstep(.014,.15,gap.x+.07*(drips.r-.5));
-      float base=1.-smoothstep(2.,2.57,W.y+.18*(M2.r-.5));
-      float tarnish=clamp((.47+.48*edgeDirt)*streak+base*.37+edgeDirt*.14,0.,1.);
-      albedo*=mix(vec3(1.),vec3(.56,.24,.093),tarnish);
-      albedo*=1.-base*(.26+.44*M2.g);
+      vec2 radial=W.xz-vec2(-43.,-50.6);
+      float arc=degrees(atan(radial.x,radial.y));
+      float outer=step(77.9,length(radial));
+      // Outer rear frame shoes at the top of bays 05, 17 and 33.
+      // Inside, the flood brackets at x=-47 and -32 touch the lining.
+      float shoe=min(abs(arc+14.46),min(abs(arc+3.54),abs(arc-13.54)))*1.37;
+      float bracket=min(abs(W.x+47.87),abs(W.x+31.13));
+      float dx=mix(bracket,shoe,outer);
+      float drop=9.03-W.y;
+      vec3 drips=texture2D(uRingMacro,track*vec2(2.63,.077)).rgb;
+      float reach=1.-smoothstep(.14,.81+.12*max(0.,drop),dx+.23*(M2.r-.5));
+      float streak=smoothstep(.29,.69,drips.b*.68+drips.g*.32+.28*M2.r-.065*drop);
+      float leak=reach*smoothstep(-.07,.07,drop)*(1.-smoothstep(2.8,6.7,drop));
+      float tarnish=leak*(.14+.86*streak);
+      albedo*=mix(vec3(1.),vec3(.49,.188,.054),tarnish);
+      float base=1.-smoothstep(2.,3.07,W.y+.42*(M2.r-.5));
+      float behind=1.-smoothstep(.39,1.22,abs(mod(arc+21.,4.)-2.)+.34*(M1.g-.5));
+      float soot=outer*behind*(1.-smoothstep(2.17,4.63,W.y+.68*(M2.g-.5)))*step(abs(arc+1.),19.);
+      albedo*=1.-base*(.19+.29*M2.g)-soot*(.19+.21*M1.r);
       rough=mix(rough,.31+.23*M2.b,.65*(1.-joint));
       // Impact fracture in a single block beside the loaded rack.
       vec2 hit=W.xy-vec2(-50.55,3.31);
