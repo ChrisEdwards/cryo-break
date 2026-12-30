@@ -240,13 +240,15 @@ export function craneStairs(b: LevelBuilder) {
   platform(b, p, -8.55, -6.75, -3.83, 1.19, LOW);
   platform(b, p, -6.75, 8.4, -3.83, 0.1, LOW - 0.02);
   platform(b, p, 6.83, 8.42, -3.83, 0.13, MID);
-  platform(b, p, -8.4, -6.75, -3.83, 4.05, HIGH);
+  platform(b, p, -8.55, -6.75, -3.83, 4.05, HIGH);
+  platform(b, p, -6.72, -6.3, 0.34, 2.5, HIGH);
   // A ledge along the frame at the turn, for whoever greased the sheaves.
   platform(b, p, -8.1, 0.1, -1.05, 0.08, MID);
   const rail = (a: V3, c: V3, frost = 0, seen: [V3, V3] = [a, c]) => { b.physics.addRail(new Vector3(...stair(...a)), new Vector3(...stair(...c)), 0.98); rails(p, ...seen, { frost }); };
   rail([6.85, MID, 0.095], [8.4, MID, 0.095], 7, [[6.92, MID, 0.045], [8.07, MID, 0.045]]);
-  rail([-8.36, HIGH, -1.79], [-6.85, HIGH, -1.79]);
-  for (const u of [-8.36, -6.8]) rail([u, HIGH, 0.18], [u, HIGH, 2.44], 4);
+  rail([-8.4, HIGH, -1.79], [-6.85, HIGH, -1.79]);
+  // (The width between these two is what lets a runner swing onto the track: 45 cm less cost 6 crossings in 20.)
+  for (const u of [-8.45, -6.35]) rail([u, HIGH, 0.18], [u, HIGH, 2.44], 4);
   rail([-8.05, MID, 0.04], [0.06, MID, 0.04], 9);
   // The cage at the foot, too tall to jump from the hall.
   b.physics.addRail(new Vector3(...stair(-6.18, LOW, 0.15)), new Vector3(...stair(8.46, LOW, 0.15)), 3.4);
