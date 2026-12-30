@@ -39,7 +39,8 @@ const shell = new ModelSkin(
           oxide,
           (p) => {
             if (p.axis === '-y') {
-              for (let i = 0; i < 20; i++) p.bolt(p.w / 2 + 2.26 * Math.cos((tau * i) / 20), p.h / 2 + 2.26 * Math.sin((tau * i) / 20), 0.074);
+              for (let i = 0; i < 20; i++)
+                p.bolt(p.w / 2 + 2.26 * Math.cos((tau * i) / 20), p.h / 2 + 2.26 * Math.sin((tau * i) / 20), 0.074);
             }
             if (p.axis !== 'wrap') return;
             for (let i = 0; i < 16; i++) {
@@ -97,7 +98,21 @@ const shell = new ModelSkin(
     ]) {
       k.add(m.steel, at(torus(r, t, 6, 48), 0, y, 0, half));
     }
-    k.add(m.dark, P(cyl(3.39, 0.76, 56), steel));
+    k.add(
+      m.dark,
+      P(
+        lathe(
+          [
+            [3.12, -0.38],
+            [3.39, -0.38],
+            [3.39, 0.38],
+            [3.12, 0.38],
+          ],
+          56,
+        ),
+        steel,
+      ),
+    );
     k.add(m.dark, at(P(cyl(1.97, 0.18, 40), steel), 0, -3.07, 0));
     k.add(m.steel, at(torus(1.76, 0.1, 8, 40), 0, -3.17, 0, half));
     for (let i = 0; i < 32; i++) {
@@ -188,8 +203,8 @@ const shell = new ModelSkin(
     frame.add(m.dark, at(P(cyl(0.35, 9.2, 32), steel), 0, 7.54, 0, 0, 0, half));
     // The stopped bowl is rigid with its hanger. Bake its tilt before batching
     // so the two icicle sizes fit in the same six draws as the dry study.
-    for (const mesh of k.into()) frame.add(mesh.material as THREE.Material,mesh.geometry.rotateX(bowl.rotation.x));
-    bowl.rotation.x=0;
+    for (const mesh of k.into()) frame.add(mesh.material as THREE.Material, mesh.geometry.rotateX(bowl.rotation.x));
+    bowl.rotation.x = 0;
     root.add(bowl);
     frame.into(bowl);
   },
@@ -201,8 +216,8 @@ function pouring() {
   const points: number[] = [],
     colors: number[] = [],
     indices: number[] = [];
-  const n = 42;
-  for (let j = 0; j <= 84; j++) {
+  const n = 96;
+  for (let j = 0; j <= 78; j++) {
     const t = j / 84,
       y = 9.16 * t;
     const fold = Math.sin(y * 10) * Math.exp(-y * 1.4);
@@ -210,8 +225,13 @@ function pouring() {
       const a = (tau * i) / n,
         u = a + 0.44 * Math.sin(y * 1.21) + 0.36 * y;
       const ridge = Math.sin(6 * u + 0.38 * Math.sin(4 * y)) + 0.52 * Math.cos(11 * u + y);
-      const r = 0.46 + 0.64 * t ** 5 + 0.75 * Math.exp(-y * 1.9) + 0.17 * fold + (0.063 + 0.13 * t ** 6) * ridge + 0.06 * Math.cos(3 * a - y);
-      points.push(Math.cos(a) * r + 0.055 * Math.sin(y * 2), y - 0.09 + 0.07 * Math.sin(4 * a + y) * Math.exp(-y), r * Math.sin(a) + 2.56 * t ** 6);
+      const r =
+        0.46 + 0.64 * t ** 5 + 0.75 * Math.exp(-y * 1.9) + 0.17 * fold + (0.063 + 0.13 * t ** 6) * ridge + 0.06 * Math.cos(3 * a - y);
+      points.push(
+        Math.cos(a) * r + 0.055 * Math.sin(y * 2),
+        y - 0.09 + 0.07 * Math.sin(4 * a + y) * Math.exp(-y),
+        r * Math.sin(a) + 2.56 * t ** 6,
+      );
       const v = 0.26 + 0.08 * ridge + 0.9 * THREE.MathUtils.smoothstep(ridge, 0.74, 1.39);
       colors.push(v, v * 1.04, v * 1.12);
       if (j) {
@@ -221,28 +241,97 @@ function pouring() {
       }
     }
   }
+  // Turn the stream back over the runner, then widen it to the horizontal
+  // section of the tipped refractory. Every ring shares the previous rim.
+  const { sin, cos, abs, exp, sqrt } = Math;
+  const rand = makeRng(357);
+  for (let j = 1; j <= 128; j++) {
+    const turn = Math.min(1, j / 18),
+      u = 4.25 - Math.max(0, j - 18) * 0.076;
+    const width = Math.max(0.71, sqrt(Math.max(0, (2.72 + 0.107 * u) ** 2 - (0.725 * u - 0.21) ** 2)) + 0.045);
+    for (let i = 0; i < n; i++) {
+      const a = (tau * i) / n,
+        x = width * cos(a),
+        z = u - 2.4;
+      const edge = Math.hypot(x, 0.725 * u - 0.21) - (2.72 + 0.107 * u);
+      const grain = rand() - 0.5;
+      const slag =
+        THREE.MathUtils.smoothstep(edge + 0.12 * sin(7 * z + 3 * x) + grain * 0.19, -0.63, -0.12) *
+        THREE.MathUtils.smoothstep(4.1 - u, 0, 1);
+      const flow = x / (1.25 + 0.25 * (4.25 - u)) + 0.036 * sin(4 * u + 2 * x);
+      const ridge = sin(16 * flow + sin(6 * u + x)) + 0.55 * cos(37 * flow + u) + 0.37 * sin(19 * u + 9 * x);
+      const crack = abs(sin(1.48 * u + 1.16 * x + 0.48 * sin(2 * u + x) + 0.34 * sin(4 * x + u) + 0.13 * sin(11 * x) + 0.1 * grain));
+      const split = crack < 0.092 && sin(x * 2 - u) > -0.45;
+      const h = 9.47 - 0.22 * exp(-((u - 2.6) ** 2)) + 0.033 * ridge + 0.045 * grain + slag * (0.13 + grain * 0.24) - (split ? 0.06 : 0);
+      const v = split ? 0.042 : (0.56 + 0.19 * ridge + 0.21 * grain) * (1 - 0.89 * slag);
+      const k = points.length / 3,
+        prev = 78 * n + i;
+      const t = turn * turn * (3 - 2 * turn);
+      const blend = (c: number, target: number) => points[prev * 3 + c] * (1 - t) + target * t;
+      points.push(
+        blend(0, x),
+        blend(1, h - 0.33 * (1 - sin(a))) + sin(turn * Math.PI) * 0.2,
+        blend(2, z) + sin(turn * Math.PI) * (0.4 + 0.32 * sin(a)),
+      );
+      colors.push(v, v * (1.02 - 0.17 * slag), v * (1.06 - 0.29 * slag));
+      const l = k + (i === n - 1 ? 1 - n : 1);
+      indices.push(k - n, k, l - n, l - n, k, l);
+    }
+  }
+  // Frozen high-water marks follow gravity across the sloping brickwork.
+  for (const [height, radius] of [
+    [0.52, 0.064],
+    [0.73, 0.026],
+    [1.18, 0.043],
+    [1.24, 0.018],
+  ]) {
+    let last = -1;
+    for (let i = 0; i <= 100; i++) {
+      const a = -Math.PI + (tau * i) / 100,
+        level = height + 0.023 * sin(18 * a) + 0.016 * rand();
+      const y = (level + 0.689 * 2.685 * cos(a)) / (0.725 - 0.107 * cos(a));
+      if (y > 3.05) {
+        last = -1;
+        continue;
+      }
+      const start = points.length / 3;
+      for (let j = 0; j <= 4; j++) {
+        const b = (j * Math.PI) / 4,
+          r = 2.685 + 0.155 * y - radius * sin(b) * (0.7 + rand()),
+          dy = y + radius * cos(b);
+        points.push(r * sin(a), 9.1 + 0.725 * dy - 0.689 * r * cos(a), -2.4 + 0.689 * dy + 0.725 * r * cos(a));
+        const v = (0.11 + rand() * 0.26) * (j === 1 ? 2 : 0.7);
+        colors.push(v, v * 1.09, v * 1.21);
+        if (last >= 0 && j) indices.push(last + j - 1, start + j - 1, start + j, last + j - 1, start + j, last + j);
+      }
+      last = start;
+    }
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   g.setIndex(indices);
   g.computeVertexNormals();
-  return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.32, side: THREE.DoubleSide }));
+  return new THREE.Mesh(
+    g,
+    new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.32, side: THREE.DoubleSide }),
+  );
 }
 
 export function castingLadle() {
   const root = new THREE.Group(),
     // Headless physics builds may provide a text-only canvas.
     { paint, frame } =
-      typeof window === 'undefined' ? { paint: new THREE.MeshStandardMaterial(), frame: new THREE.MeshStandardMaterial() } : shell.materials();
+      typeof window === 'undefined'
+        ? { paint: new THREE.MeshStandardMaterial(), frame: new THREE.MeshStandardMaterial() }
+        : shell.materials();
   for (const m of [paint, frame]) if (!m.userData.hoar) hoarfrost(m, { cover: 0.04, up: 0.38, scale: 1.2 });
   shell.build(root, { armor: paint, dark: frame, steel: frame, rubber: frame, eye: frame });
   const stream = pouring();
+  hoarfrost(stream.material, { cover: 0.025, up: 0.09, scale: 1.3 });
   root.add(stream);
   const skin = new THREE.MeshStandardMaterial({ color: 0x67656a, metalness: 0.76, roughness: 0.38 });
-  // A level surface behind the lip and a meniscus curling over the refractory.
   const splash = new Kit();
-  splash.add(skin, at(new THREE.SphereGeometry(1, 40, 16), 0, 9.07, -1.88, 0, 0, 0, [2.7, 0.19, 3.74]));
-  splash.add(skin, at(new THREE.SphereGeometry(1, 24, 12), 0, 9.21, 2.19, 0, 0, 0, [0.77, 0.48, 1.28]));
   splash.add(skin, at(new THREE.SphereGeometry(1, 32, 12), 0, -0.02, 0, 0, 0, 0, [1.26, 0.2, 1.21]));
   for (let i = 0; i < 13; i++) {
     const a = (tau * i) / 13,
@@ -275,7 +364,12 @@ export function castingLadle() {
   ])
     for (const a of [0.24, 0.96, 2.04, 2.86, 3.75]) {
       fringe.push(
-        ...icicleRow(rim(a, r, y), rim(a + 0.19, r, y), rand, { gap: [0.09, 0.21], length: [0.09, 0.33], big: 0.08, bigLength: [0.36, 0.64] }),
+        ...icicleRow(rim(a, r, y), rim(a + 0.19, r, y), rand, {
+          gap: [0.09, 0.21],
+          length: [0.09, 0.33],
+          big: 0.08,
+          bigLength: [0.36, 0.64],
+        }),
       );
     }
   root.add(icicles(fringe));
