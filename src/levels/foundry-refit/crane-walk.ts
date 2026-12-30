@@ -171,7 +171,7 @@ function loosePanel(b: LevelBuilder) {
 function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
   // The flange runs up to the rail's foot. Its inner 70 cm remain clear even where the brackets are empty.
   for (const [r0, r1, y0, y1, paint] of [
-    [31.2, 32.18, 18.31, deck - 0.012, 'dispatchSteel'],
+    [31.2, 32.18, 18.31, deck - 0.03, 'dispatchSteel'],
     [31.81, 31.93, 17.44, 18.31, 'steelDark'],
     [31.49, 32.2, 17.35, 17.44, 'steel'],
     [31.9, 32.1, deck, 18.45, 'hullBlack'],
@@ -193,7 +193,7 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     const v = (j: number, k: number) => {
       const [r, tone] = bands[j];
       return {
-        p: at(1.5 * k, r),
+        p: at(1.5 * k, r, deck - 0.009), // clear of the grating's top, which lies flush with the deck
         n: [0, 1, 0] as V3,
         uv: [r * 0.6, k * 2.7],
         shade: tone * (0.91 + hash(k % 240, j) * 0.16),
@@ -206,17 +206,17 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
   for (const r of [31.21, 32.17])
     p.add(
       'railSteel',
-      ringBar(rect(r - 0.01, r + 0.01, 18.38, 18.405), 0, 360, { step: 1.5, bevel: 0 }).translate(-52, 0, -30),
+      ringBar(rect(r - 0.01, r + 0.01, 18.38, 18.414), 0, 360, { step: 1.5, bevel: 0 }).translate(-52, 0, -30),
       { frost: 0.35 },
     );
-  for (let i = 0; i < 170; i++) {
+  for (let i = 0; i < 70; i++) {
     const t = hash(i, 7) * 68 - 3,
       r = 31.23 + hash(i, 3) * 0.55;
     p.add(
       i % 4 ? 'dispatchSteel' : 'railSteel',
       box(0.001 + hash(i) * 0.002, 0.009, 0.04 + hash(i, 9) * 0.31, 0)
         .rotateY(-t * rad + 0.24 * hash(i, 12))
-        .translate(...at(t, r, deck + 0.002)),
+        .translate(...at(t, r, deck - 0.012)),
       { shade: 0.94 },
     );
   }

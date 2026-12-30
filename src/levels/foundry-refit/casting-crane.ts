@@ -71,7 +71,7 @@ export function castingCrane(b: LevelBuilder) {
         if (hash(i, j) > 0.48)
           detail.add(
             'steel',
-            box(0.09 + hash(i, j) * 0.22, 0.013, 0.052, 0)
+            box(0.09 + hash(i, j) * 0.22, 0.03, 0.052, 0)
               .rotateY(hash(i, j) * 0.34)
               .translate(u, 23.106, z + 0.17 * Math.sin(i + j)),
             { frost: 0.27, wear: 1.8 },
