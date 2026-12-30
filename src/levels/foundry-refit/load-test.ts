@@ -140,10 +140,11 @@ export function loadTest(b: LevelBuilder) {
     p.add('railSteel', rod(0.069, 0.115, 8).translate(x - 0.09, -0.18, 1.04));
   }
   p.add('steel', box(0.67, 2.4, 0.43, 0.05).translate(-2.29, -0.68, 0.59));
+  // Load on the claw, pressure behind it, and how far it has opened.
   for (let i = 0; i < 3; i++) {
     const y = 0.24 - i * 0.46;
     p.add('cutSteel', rod(0.19, 0.14, 20).rotateX(Q).translate(-2.29, y, 0.79));
-    p.decal({ kind: 'dial', unit: 'bar', w: 0.32, max: 300, at: [0.04, 0.61, 0.92][i] }, -2.29, y, 0.94);
+    p.decal({ kind: 'dial', unit: ['kN', 'MPa', 'mm'][i], w: 0.32, max: [160, 25, 600][i], at: [0, 0.31, 0.72][i] }, -2.29, y, 0.94);
   }
   // Burst return line, frozen across the pressure cabinet.
   p.add(
@@ -191,11 +192,23 @@ export function loadTest(b: LevelBuilder) {
   const origin = feet(repair(angle, 58 - widthAt(angle) + 0.16), -3);
   desk.add('charcoal', box(1.32, 1.01, 0.57, 0.05).translate(0, 0.51, 0.39));
   desk.add('steel', box(1.47, 0.14, 0.77, 0.035).translate(0, 1.04, 0.46));
-  desk.add('foundryOrange', box(1.32, 0.37, 0.18).translate(0, 1.26, 0.32));
-  for (const x of [-0.44, -0.15, 0.15, 0.44]) {
-    desk.decal({ kind: 'dial', unit: 'bar', w: 0.22, max: 300, at: 0.04 }, x, 1.27, 0.42);
-    desk.add('rubber', rod(0.064, 0.058).translate(x, 1.1, 0.69));
+  desk.add('foundryOrange', box(1.32, 0.47, 0.18).translate(0, 1.31, 0.32), { shade: 0.8 });
+  // Each dial reads its own thing, and the control under it works that thing: a pump lever, a flow wheel, a heater switch.
+  const dials = [[-0.42, 'LOAD', 'kN', 160, 0, 0.25], [-0.08, 'PRESSURE', 'MPa', 25, 0.31, 0.21], [0.2, 'FLOW', 'L/min', 60, 0, 0.16], [0.46, 'OIL TEMP', '\u00b0C', 120, 0, 0.18]] as const;
+  for (const [x, title, unit, max, at, w] of dials) {
+    desk.add('castSteel', rod(w / 2 + 0.014, 0.012, 28).rotateX(Q).translate(x, 1.375, 0.405), { shade: 0.6 });
+    desk.decal({ kind: 'dial', unit, w, max, at }, x, 1.375, 0.42);
+    desk.decal({ kind: 'plate', title, w: 0.2, h: 0.042 }, x, 1.185, 0.413);
   }
+  desk.add('steelDark', box(0.11, 0.016, 0.2, 0.004).translate(-0.42, 1.118, 0.66));
+  desk.add('railSteel', tube([[-0.42, 1.11, 0.62], [-0.42, 1.25, 0.72]], 0.011, 8));
+  desk.add('red', rod(0.026, 0.05, 14).translate(-0.42, 1.24, 0.72), { shade: 0.7 });
+  desk.add('steelDark', rod(0.02, 0.07, 10).translate(-0.08, 1.11, 0.66));
+  desk.add('castDark', rod(0.075, 0.024, 6).translate(-0.08, 1.17, 0.66));
+  desk.add('steelDark', rod(0.014, 0.05, 10).translate(0.2, 1.11, 0.66));
+  desk.add('pipeBlue', rod(0.048, 0.02, 20).translate(0.2, 1.155, 0.66), { shade: 0.8 });
+  desk.add('castDark', box(0.09, 0.02, 0.12, 0.004).translate(0.46, 1.12, 0.66));
+  desk.add('dispatchCream', box(0.022, 0.05, 0.034, 0.004).rotateX(0.4).translate(0.46, 1.145, 0.66));
   desk.add('railSteel', rod(0.067, 0.63).translate(0, 0, 1.36));
   desk.add('steel', rod(0.26, 0.07).translate(0, 0, 1.36));
   desk.add('leather', rod(0.27, 0.11, 24).translate(0, 0.62, 1.36));

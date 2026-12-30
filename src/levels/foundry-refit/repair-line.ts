@@ -11,6 +11,7 @@ import { StrippedLoaders } from './chassis';
 export { StrippedLoaders } from './chassis';
 import type { LevelBuilder } from '../../game/level';
 import { patterns } from './patterns';
+import { repairStations } from './repair-stations';
 import { repairTrack } from './repair-track';
 import { Part } from '../kit/paint';
 import { box, Faces, rod, tube, plate } from '../kit/shape';
@@ -149,6 +150,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     }
   loadTest(b);
   repairTrack(b);
+  repairStations(b);
   patterns(b);
   for (const a of [163, 178, 196, 212, 229]) {
     const r = 58 + L.widthAt(a) - 1.35;
