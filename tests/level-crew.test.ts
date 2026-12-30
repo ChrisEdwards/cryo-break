@@ -20,8 +20,8 @@ it('is hired by name before the levels are read: the names are right', () => {
 });
 
 // Without a crew the page makes every mesh by itself: Level 3's refit took 5.5 s to load where 2.9 would do, for weeks.
-it('builds every level there is, but for the old Foundry, which the refit replaces', () => {
-  expect(EVERY_LEVEL.map((l) => l.id).filter((id) => id !== 'foundry').sort(), 'add a new level to CREWED (src/levels/crewed.ts) and CREW_LEVELS (src/game/crew-staff.ts)').toEqual([...CREW_LEVELS].sort());
+it('builds every level there is', () => {
+  expect(EVERY_LEVEL.map((l) => l.id).sort(), 'add a new level to CREWED (src/levels/crewed.ts) and CREW_LEVELS (src/game/crew-staff.ts)').toEqual([...CREW_LEVELS].sort());
 });
 
 describe('a shape made later', () => {
@@ -83,7 +83,7 @@ describe.each(Object.keys(CREWED))('%s', (id) => {
   }, SLOW);
 
   it('comes out of the crew as the page would build it', () => {
-    const HANDS = 5, shares = shareOut(bake, HANDS), all = shares.flat(), got = new Map<number, Load[]>(); shapes.of = shapesOf(id);
+    const HANDS = 5, shares = shareOut(bake, HANDS), all = shares.flat(), got = new Map<number, Load[]>(); shapes.of = shapesOf(CREWED[id]!);
     // Every run of every lot is dealt out, once.
     for (const [i, { marks }] of bake.lots!.entries()) { let at = 0; const own = all.filter((t) => t.lot === i).sort((p, q) => p.part - q.part); own.forEach((t, k) => { expect([t.from, t.part, t.parts]).toEqual([at, k, own.length]); at = t.to; }); expect(at).toBe(marks.length); }
     // (one worker's share will do, and all that is made in parts)

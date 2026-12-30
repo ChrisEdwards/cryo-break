@@ -1,6 +1,6 @@
 # Handoff for the quench channel join
 
-Branch `quench-join` remains local. Play `?level=foundry-refit`. The campaign still loads the old Foundry.
+Continue from Hydroponics to play the join. For the climb alone use `?level=foundry-refit`.
 
 ## Built and checked
 

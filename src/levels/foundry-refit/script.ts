@@ -18,11 +18,12 @@ import * as L from './layout';
 
 export const approach = new Vector3(-75.425, -2.37, -63.721);
 const yaw = -2.89;
-// Only a browser reload of this history entry resumes the dev blockout. Restart Level builds a fresh script.
-let resume = typeof window !== 'undefined' && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload'
+// The freight shortcut belongs to preview reloads. Campaign Continue always restores the saved entry gear.
+const preview = typeof window !== 'undefined' && new URLSearchParams(location.search).has('level');
+let resume = preview && (performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming)?.type === 'reload'
   ? history.state?.foundryFreight : undefined;
 function saveFreight(stage?: 'open'|'jammed') {
-  if (typeof window !== 'undefined') history.replaceState({...history.state,foundryFreight:stage},'');
+  if (preview) history.replaceState({...history.state,foundryFreight:stage},'');
 }
 export class Casting {
   titan?: Titan;

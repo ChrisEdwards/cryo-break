@@ -2,12 +2,12 @@ import { Vector3 } from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { LevelBuilder } from '../src/game/level';
 import { Physics } from '../src/game/physics';
-import { LEVELS } from '../src/levels';
+import { EVERY_LEVEL as LEVELS } from '../src/dev/every-level';
 import { foundryRefit } from '../src/levels/foundry-refit';
 import { lone } from './lone-player';
 
 describe('Grav-Lift destinations', () => {
-  for (const level of [...LEVELS, foundryRefit])
+  for (const level of LEVELS)
     it(
       level.id,
       async () => {
@@ -23,7 +23,6 @@ describe('Grav-Lift destinations', () => {
           physics.step();
           const { body, player } = lone(physics);
           if (level === foundryRefit) expect(b.data.lifts).toHaveLength(3);
-          let legacy = 0;
           for (const { from, to } of b.data.lifts) {
             body.place(new Vector3(...from));
             body.frame(0, []);
@@ -35,17 +34,10 @@ describe('Grav-Lift destinations', () => {
               frame++;
             } while (!body.grounded && frame < 180);
             const error = player.pos.distanceTo(target);
-            // Known failure in the campaign Foundry. The west pad hits its low roof at z = -26.
-            if (level.id === 'foundry' && from[0] === -78.8 && to[1] === 16.3) {
-              legacy++;
-              expect(error, 'remove this exception if the old roof changes').toBeGreaterThan(1);
-              continue;
-            }
             expect.soft(error, level.id + ' ' + from + ' landed at ' + player.pos.toArray()).toBeLessThanOrEqual(1);
             for (let i = 0; i < 30; i++) body.frame(0, []);
             expect.soft(body.grounded && Math.abs(body.pos.y - target.y) < 0.5, 'ran off ' + to).toBe(true);
           }
-          if (level.id === 'foundry') expect(legacy).toBe(1);
         } finally {
           vi.unstubAllGlobals();
           physics.world.free();

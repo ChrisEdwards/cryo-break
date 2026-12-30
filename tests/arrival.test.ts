@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { LevelBuilder } from '../src/game/level';
 import { Physics } from '../src/game/physics';
-import { LEVELS } from '../src/levels';
+import { EVERY_LEVEL as LEVELS } from '../src/dev/every-level';
 import { DECAL } from '../src/render/materials/ring-extras';
 
 // The kit's skins are drawn on a graphics card. What matters here is whose they are.
@@ -38,7 +38,7 @@ async function arrive(def: (typeof LEVELS)[number], mats: Mats) {
 }
 
 describe('one session, level after level', () => {
-  beforeAll(() => { vi.stubGlobal('document', { createElement: page }); });
+  beforeAll(() => { vi.stubGlobal('document', { createElement: page, createElementNS: () => new EventTarget() }); });
   afterAll(() => { vi.unstubAllGlobals(); });
   it('gives each level its own labels and skins, never the last one\u2019s', async () => {
     const mats = session(), sheets: THREE.Texture[] = [];

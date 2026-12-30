@@ -1,6 +1,6 @@
 # Level 3: Foundry
 
-**Start here.** Designed with Chris on 2026-12-26. **Playable blockout from the riser to the report** at `?level=foundry-refit`. The campaign still has the old Foundry (*What exists today*, below).
+**Start here.** Designed with Chris on 2026-12-26. **Playable in the campaign** after Hydroponics and from level select. The id is `foundry-refit`. Saves and preview links using `foundry` still work.
 
 **Get the amber card, beat the Titan, ride the lift.** If a detail doesn't serve that, cut it. Chris cut a missing counterweight, a crane ride, the Titan's wreck as the counterweight and dropping a ladle on it, all for being too complicated or forced. Climbing is fine. Only going back into the Spire Lift's shaft is out (decision 227).
 
@@ -13,7 +13,7 @@ Quench channel → control room → ingot gallery → Tool Crib → casting floo
 | **Finish a room** | Its pictures in `reference-images/foundry-refit/` and [their prompts](../prompts/foundry-images.md), then [dressing.md](dressing.md). Skill `room-finish` |
 | Lines, triggers, a story scene | [script.md](script.md) |
 | Shapes and coordinates | [the published map](https://chrisedwards.github.io/cryo-break/level-3-map.html) (`public/level-3-map.html`), to scale, every room clickable. Once a room is built, its code wins |
-| What the game has now | [the as-built map](as-built-map.html), `src/levels/foundry/`. Both go when the redesign replaces them |
+| Archived layout | [the as-built map](as-built-map.html), `src/levels/foundry/`. Retained for reference |
 | Music | skill `music` |
 | Method | skills `level-design`, `room-blockout`, `level-refit`, `new-enemy` |
 
@@ -45,7 +45,7 @@ Heights are metres above the casting floor; x east, z south.
 
 ## The quench channel
 
-**A drained tank, and you climb out of its lowest point.** Agreed with Chris on 2026-12-28 (decisions 271–276). Playable in `?level=foundry-refit`. The campaign still uses the old Foundry. The [room measurements](rooms.md#quench-channel) include the broken lid and the walkable grate.
+**A drained tank, and you climb out of its lowest point.** Agreed with Chris on 2026-12-28 (decisions 271–276). The [room measurements](rooms.md#quench-channel) include the broken lid and the walkable grate.
 
 - **What it was for:** red-hot steel castings were lowered into water to harden them. The baskets ride the overhead rail, and a chain hoist on each carrier let them down. The coolant pipe kept the water cold. People walked here only when it was drained.
 - **Where the water went:** Level 2's main fed the tank from below. Draining the main emptied it back down the pipe, so the pipe's mouth is the lowest point.
@@ -74,7 +74,7 @@ Chris: "There are some jump pads that go nowhere... maybe they can be incorporat
 - **Why today's pad fails** (ridden in the game, 2026-12-26): it aims at the crane cab at +16.3, and your head hits the roof's low point (17.5 m) on the way up.
 - **Clear height:** a launch peaks 2.5 m above its landing (`Player.launch`). Allow 10.3 m for a pad to +6 and 20.3 m for the cab.
 - **The arrow** points from the centre of each pad to its landing.
-- **[Landing test](../../tests/grav-lift.test.ts)** checks each pad within 1 m of its target and half a second later. The old Foundry roof strike is the one known failure.
+- **[Landing test](../../tests/grav-lift.test.ts)** checks each pad within 1 m of its target and half a second later.
 
 ## The quench gun
 
@@ -121,7 +121,7 @@ The level's one new weapon (decision 100). Foundries really use liquid nitrogen,
 
 **[proposal]** [Room-by-room dressing direction](dressing.md) carries the agreed frozen pour and the proposed landmarks, materials, light and protected views for the rest of the plant. Chris plays the blockout first.
 
-## What exists today, and what happens to it
+## Original Foundry and redesign plan
 
 | Part of the build | Plan |
 |---|---|
@@ -145,4 +145,4 @@ None of our levels has heat squads configured, so the *Whenever you run hot* lin
 3. **Refit every room** to the standard of Levels 1 and 2 (skill `level-refit`). See *The look*.
 4. **Music** (`TODO.md`, Level 3).
 
-Until this is built, Hydroponics leads into the old Foundry, arriving on its lift.
+Par is eight minutes. The high and low routes reached the report in 481 and 458 seconds. The crane cab is on the required route and its shield is in plain sight. No secret triggers award credit.

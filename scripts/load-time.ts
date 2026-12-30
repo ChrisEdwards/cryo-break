@@ -37,6 +37,10 @@ for (let i = 0; i <= runs; i++) {
   if (last) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
   await page.goto(`${server.resolvedUrls!.local[0]}${resume ? '' : `?level=${level}`}`);
   await page.waitForFunction(up, undefined, { timeout: 300000 });
+  if (!i) {
+    const scripts = await page.evaluate(() => Object.fromEntries((performance.getEntriesByType('resource') as PerformanceResourceTiming[]).filter(e => e.name.endsWith('.js')).map(e => [e.name.split('/').pop()!, e.decodedBodySize])));
+    console.log(resume ? 'Title' : level, Object.values(scripts).reduce((a, b) => a + b, 0), 'unique JS bytes (unpacked)', scripts);
+  }
   let from = 0, answered = 0;
   if (resume) {
     await page.waitForTimeout(think * 1000);

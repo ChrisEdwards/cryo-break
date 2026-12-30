@@ -9,7 +9,7 @@ description: Screenshot, walk, profile or script the running game. Load before r
 npm run -s playtest -- <level> [info] [shots[=a,b]] [walk[=a,b]] [vault[=a,b]] [profile=a,b] [-e 'js']
 ```
 
-It starts its own dev server and headless Chrome (about 5 s), so put everything you want into one call. Don't playtest `foundry`: `foundry-refit` is being built to replace it ([plan](../../../docs/level-3/blockout.md)).
+It starts its own dev server and headless Chrome (about 5 s), so put everything you want into one call. Use `foundry-refit` for Level 3. The old URL is an alias.
 
 ## Use the cheapest check that answers the question
 
@@ -40,6 +40,8 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 | Is the level-select card out of date? | `--run scripts/playtests/level-card.js` | the card, gun in hand, no prompts. Reshoot after a refit; show an early room, never a surprise |
 
 For atrium lockdown, add `--purge` to `wake-cycle` shots or profiles. It verifies full mist density and keeps combat running. Use `--size 3840x2160 profile=atrium-mist-deck,atrium-mist-well,atrium-mist-under` for 4K. Each profile also times the same held frame with and without mist. See the `volumetric-mist` skill for interpretation.
+
+After a campaign change, run `npm run build && node scripts/campaign-check.ts <out>` for the built game at `/cryo-break/`, including six carried and fresh views. Check the workers in `npm run load-time -- foundry-refit --continue` too. The title worker bundled Deck 6 even with a lazy page import. Splitting it took the worker from 2.48 to 2.06 MB unpacked.
 
 How long does a level take to load, and why? `npm run load-time -- hydroponics --profile` (built game, several runs; `--continue` times the title's Continue). A playtest's own first load after you change a level is about 10 s slower than the next. "Planes searched for" there means the build's bake was refused: some name or shape differs between Node and Chrome. One unrounded number in a paint's name cost Level 1 2.3 s. What fills the GPU's memory? `--run scripts/playtests/memory.js`.
 

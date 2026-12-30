@@ -27,7 +27,7 @@ export function entry(b: LevelBuilder) {
       { type: 'crawler', pos: [-40, -3, 18] },
       { type: 'crawler', pos: [-38, 2, 23] },
     ], [
-      { type: 'strider', pos: [-62.5, 2, 18.5] },
+      { type: 'strider', pos: [-62.5, 1.4, 18.5] },
       { type: 'torch', pos: [-64.5, 2, 16.8] },
       { type: 'crawler', pos: [-60, 2, 20] },
       { type: 'wasp', pos: [-59, 5, 20] },

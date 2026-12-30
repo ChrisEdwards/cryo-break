@@ -33,7 +33,7 @@ import type { Bake } from './game/level-bake';
 import { LevelCrew, Refused } from './game/level-crew';
 import { bakedAt } from './game/crew-staff';
 import { CREW_LEVELS } from './game/crew-staff';
-import { LEVELS, levelById, nextLevel, upcoming, reachable } from './levels';
+import { LEVELS, type LevelCard, resolveLevel, levelById, nextLevel, upcoming, reachable } from './levels';
 import type { LevelDef, Loadout } from './levels/types';
 import { newRun, advance, saveRun, loadRun, heatReadoutOnEntry, type RunState, type LevelResult } from './game/campaign';
 
@@ -45,7 +45,7 @@ const dev = params.has('dev') || params.has('level');
 /** driven by scripts/playtest.ts: the game only advances when the script steps it (src/dev/playtest.ts) */
 const playtest = params.has('playtest');
 /** still partly blockout art: the menus say so */
-const unfinished = (l: LevelDef) => l.status === 'blockout';
+const unfinished = (l: LevelCard) => l.status === 'blockout';
 const mmss = (t: number) => `${Math.floor(t / 60)}:${Math.floor(t % 60).toString().padStart(2, '0')}`;
 
 const baked = (id: string): Promise<Bake | null> => fetch(bakedAt(id)).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -68,15 +68,14 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
   const trial = requested === 'foliage-lab' ? await import('./dev/foliage-lab') : null;
   const garden = requested === 'garden-lab' ? await import('./dev/garden-lab') : null;
   const kit = requested === 'kit-lab' ? await import('./dev/kit-lab') : null;
-  const refit = requested === 'foundry-refit' ? await import('./levels/foundry-refit') : null;
-  const course = refit?.foundryRefit ?? shaft?.climbCourse ?? range?.heatRange ?? trial?.foliageLab ?? garden?.gardenLab ?? kit?.kitLab ?? null;
+  const course = shaft?.climbCourse ?? range?.heatRange ?? trial?.foliageLab ?? garden?.gardenLab ?? kit?.kitLab ?? null;
   const asked = course ?? levelById(requested);
   // ?level=<id> is a preview: it never writes the campaign save (`asked` is checked before every saveRun)
   const first = asked && reachable(asked, true) ? asked : LEVELS[0]!;
 
   /** the crew's work can start before anyone asks for the level: at page open, behind the title, on the report screen */
   let early: { id: string; crew: LevelCrew | null } | null = null;
-  function startAhead(def: LevelDef) { early?.crew?.dismiss(); early = CREW_LEVELS.includes(def.id) ? { id: def.id, crew: LevelCrew.hire(def.id) } : null; }
+  function startAhead(def: LevelCard) { early?.crew?.dismiss(); early = CREW_LEVELS.includes(def.id) ? { id: def.id, crew: LevelCrew.hire(def.id) } : null; }
   openStudio(); startAhead(first);
 
   graphics.canvas.style.display = 'block';
@@ -114,10 +113,11 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
 
   const list = fileList();
   /** Have a level's files and picture here before it is asked for. */
-  const fetchAhead = (def: LevelDef) => { const { here } = preparePicture(def.id); if (list) void fetchAll(list, missing(list, def.id), () => {}, here); };
+  const fetchAhead = (def: LevelCard) => { const { here } = preparePicture(def.id); if (list) void fetchAll(list, missing(list, def.id), () => {}, here); };
 
   /** tear down the current level (if any) and build `def`, carrying `loadout`. `thorough`: play starts right after, so the shaders with moving shadows are waited for as well */
-  async function loadLevel(def: LevelDef, loadout: Loadout, thorough: boolean) {
+  async function loadLevel(card: LevelCard, loadout: Loadout, thorough: boolean) {
+    const def = await resolveLevel(card);
     if (early?.id !== def.id) startAhead(def);
     const crew = early?.crew ?? null; early = null;
     try { await tryLevel(def, loadout, crew, thorough); }
@@ -314,10 +314,10 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     void lock().catch(() => { if (!document.pointerLockElement) setPaused(true); });
   }
   /** load a level and go straight into it (next level, restart, continue) */
-  async function play(def: LevelDef, r: RunState) {
+  async function play(def: LevelCard, r: RunState) {
     if (loading) return;
     run = r; pickDifficulty(r.difficulty);
-    const built = !game.started && game.def === def;
+    const built = !game.started && game.def.id === def.id;
     if (built && (!warming || warming.done)) { begin(); return; }
     loading = true;
     // take the mouse while the click still counts: a browser forgets it after a few seconds
@@ -368,7 +368,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     c.querySelector('small')!.textContent = `Level ${d.number} · ${d.name[0]}${d.name.slice(1).toLowerCase()}`;
     startBtn.classList.remove('primary'); startBtn.querySelector('b')!.textContent = 'New game';
     pickDifficulty(saved.difficulty);
-    startAhead(d); void firstFiles.then(() => fetchAhead(d));
+    if (!('load' in d)) { startAhead(d); void firstFiles.then(() => fetchAhead(d)); }
     c.addEventListener('click', () => void play(d, saved));
   }
   startBtn.addEventListener('click', () => void play(first, newRun(first.id, difficulty, first.coldLoadout)));
@@ -419,7 +419,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
       const st = game.stats, t = game.time.now - st.start;
       $('p-zone').textContent = game.zone ? game.zone.name : 'PAUSED';
       $('p-obj').textContent = game.objectiveText();
-      $('p-stats').innerHTML = [['Time', mmss(t)], ['Robots', st.kills], ['Cryo-breaks', st.cryo], ['Secrets', `${st.secrets.size}/${game.def.secrets}`]].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
+      $('p-stats').innerHTML = [['Time', mmss(t)], ['Robots', st.kills], ['Cryo-breaks', st.cryo], ...(game.def.secrets ? [['Secrets', `${st.secrets.size}/${game.def.secrets}`]] : [])].map(([a, b]) => `<div><b>${b}</b>${a}</div>`).join('');
     }
   }
   document.addEventListener('pointerlockchange', () => setPaused(document.pointerLockElement !== renderer.domElement));
@@ -440,7 +440,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     $('grade').textContent = grade;
     $('stats').innerHTML = [
       ['TIME', `${mmss(t)}  (PAR ${mmss(def.par)})`], ['ROBOTS DESTROYED', s.kills], ['CRYO-BREAKS', s.cryo], ['BEST CHAIN', `×${s.bestChain}`],
-      ['SECRETS', `${s.secrets.size} / ${def.secrets}`], ['DAMAGE TAKEN', Math.round(s.damageTaken)], ['DEATHS', s.deaths],
+      ...(def.secrets ? [['SECRETS', `${s.secrets.size} / ${def.secrets}`]] : []), ['DAMAGE TAKEN', Math.round(s.damageTaken)], ['DEATHS', s.deaths],
     ].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
     const next = nextLevel(def.id, dev), later = upcoming(def.id), nextBtn = $('nextBtn');
     entry = run;
@@ -450,7 +450,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
       if (!asked) saveRun(run);
       nextBtn.style.display = ''; nextBtn.textContent = `CONTINUE — LEVEL ${next.number} · ${next.name}`;
       $('r-next').textContent = unfinished(next) ? 'WORK IN PROGRESS: PLAYABLE START TO FINISH, ROOMS STILL IN BLOCKOUT' : '';
-      startAhead(next); fetchAhead(next);
+      startAhead(next); fetchAhead(next); void resolveLevel(next).catch(() => {});
       nextBtn.onclick = () => void play(next, run!);
     } else {
       if (run) { run = { ...run, results: { ...run.results, [def.id]: result } }; if (!asked) saveRun(run); }

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Sway, Wobble, planBrownout, brownoutGain, type LampPlan } from '../src/game/impact';
 import { Physics } from '../src/game/physics';
 import { LevelBuilder } from '../src/game/level';
-import { LEVELS } from '../src/levels';
+import { EVERY_LEVEL as LEVELS } from '../src/dev/every-level';
 import { T } from '../src/tuning';
 
 const K = T.impact;

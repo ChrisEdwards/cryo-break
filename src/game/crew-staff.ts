@@ -11,7 +11,12 @@ export const bakedAt = (id: string) => new URL(`${import.meta.env.BASE_URL}baked
 function hireCrew(id: string) {
   // The painters are at work too, and so is the page.
   const hands = Math.max(2, Math.min(5, (navigator.hardwareConcurrency || 4) - 3));
-  return Array.from({ length: hands }, (_, hand) => hire(new Worker(new URL('./level.worker.ts', import.meta.url), { type: 'module', name: JSON.stringify({ id, bake: bakedAt(id), hand, hands } satisfies Orders) })));
+  return Array.from({ length: hands }, (_, hand) => {
+    const name = JSON.stringify({ id, bake: bakedAt(id), hand, hands } satisfies Orders);
+    return hire(id === 'foundry-refit'
+      ? new Worker(new URL('./foundry.worker.ts', import.meta.url), { type: 'module', name })
+      : new Worker(new URL('./level.worker.ts', import.meta.url), { type: 'module', name }));
+  });
 }
 let ahead: { id: string; hands: Hired[] } | null = null;
 /** For the level that is about to be asked for, by the page's address. */

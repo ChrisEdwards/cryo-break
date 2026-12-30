@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Physics, Q_WORLD, RAPIER } from '../src/game/physics';
 import { Wasp } from '../src/game/enemies';
 import { LevelBuilder, type LevelData, type V3 } from '../src/game/level';
-import { LEVELS } from '../src/levels';
+import { EVERY_LEVEL as LEVELS } from '../src/dev/every-level';
 import { T } from '../src/tuning';
 import { SPIRE } from '../src/levels/wake-cycle/build';
 import { createCraneCabBody } from '../src/levels/wake-cycle/coldstorage';
@@ -105,7 +105,7 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
     for (const d of level.doors) if (d.openOn) expect(ids.has(d.openOn), `open ${d.id} on ${d.openOn}`).toBe(true);
   });
   // Hydroponics ends by script at the top of the last climb; the others end at the button that starts their lift, or an exit trigger
-  it('has an exit', () => expect(level.handGear.some((h) => h.signal === 'exit') || level.triggers.some((t) => t.id === 'exit') || level.zones.some((z) => z.id === LAST_CLIMB)).toBe(true));
+  it('has an exit', () => expect(level.handGear.some((h) => h.signal === 'exit' || h.signal === 'freight_go') || level.triggers.some((t) => t.id === 'exit') || level.zones.some((z) => z.id === LAST_CLIMB)).toBe(true));
   it('sound emitters that follow a lamp point at a real lamp', () => {
     for (const s of level.sounds) if (s.lamp !== undefined) expect(level.lamps[s.lamp]).toBeDefined();
   });

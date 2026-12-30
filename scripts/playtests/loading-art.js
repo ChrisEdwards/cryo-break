@@ -5,7 +5,7 @@
 const VIEWS = {
   'wake-cycle': { spot: 'at1', turn: 0.24, rise: 0.02 },
   hydroponics: { spot: 'tower-hall-entry', turn: 0.3, rise: 0.04 },
-  foundry: { from: [-70, 0, 1.5], yaw: 0, turn: 0.18, rise: 0.12 },
+  'foundry-refit': { spot: 'qc1', turn: 0.18, rise: 0.02 },
 };
 const view = globalThis.AT ?? VIEWS[g.def.id], { spots = {} } = await (await fetch(`/src/levels/${g.def.id}/playtest.json`)).json().catch(() => ({}));
 const s = view.spot ? spots[view.spot] : view;

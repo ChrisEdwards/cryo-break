@@ -6,8 +6,6 @@ import { EVERY_LEVEL } from '../src/dev/every-level';
 import { T } from '../src/tuning';
 
 interface Way { id: string; pos: V3; size: V3; axis: 'x' | 'z' }
-/** The Foundry is due for a rework: a wall there covers the edge of this door. */
-const KNOWN = ['dCE:'];
 const down = new Vector3(0, -1, 0), REACH = 1.5, STEP = 0.05;
 
 // Rooms are built one by one, each with its own floor. Chris fell out of the station between two of them, on the
@@ -40,6 +38,6 @@ for (const def of EVERY_LEVEL) describe(`Level ${def.number} (${def.id}): doorwa
   });
 
   it('there is a floor all the way through every one', () => expect(worst(doors, 0.6, (rise) => rise < -0.35)).toEqual([]));
-  it('nothing stands in the way of one', () => expect(worst(doors, 1.8, (rise) => rise > 0.3).filter((w) => def.id !== 'foundry' || !KNOWN.some((k) => w.startsWith(k)))).toEqual([]));
+  it('nothing stands in the way of one', () => expect(worst(doors, 1.8, (rise) => rise > 0.3)).toEqual([]));
   it('the ways you break open have something under them too', () => expect(worst(broken, 0.6, (rise) => rise < -3)).toEqual([]));
 });

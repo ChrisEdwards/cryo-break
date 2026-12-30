@@ -1,5 +1,6 @@
 // The run across levels: which level you're on, what you carry, how each finished level went, and the save slot.
 // Pure data and functions (no three.js, no DOM except the injected storage) so it can be unit-tested.
+import { campaignId } from '../levels/ids';
 import type { Difficulty } from '../tuning';
 import type { HeatReadoutEntry, Loadout } from '../levels/types';
 
@@ -54,8 +55,15 @@ export function loadRun(known: (id: string) => boolean, store: Store = localStor
   if (!raw) return null;
   try {
     const r = JSON.parse(raw) as RunState;
-    if (r?.v !== 1 || typeof r.level !== 'string' || !known(r.level) || !r.loadout || !Array.isArray(r.loadout.weapons)) return null;
-    return { ...r, loadout: cloneLoadout(r.loadout), results: r.results ?? {} };
+    if (r?.v !== 1 || typeof r.level !== 'string' || !r.loadout || !Array.isArray(r.loadout.weapons)) return null;
+    const level = campaignId(r.level);
+    if (!known(level)) return null;
+    const results = r.results ?? {};
+    if (results.foundry) {
+      results[campaignId('foundry')] ??= results.foundry;
+      delete results.foundry;
+    }
+    return { ...r, level, loadout: cloneLoadout(r.loadout), results };
   } catch { return null; }
 }
 

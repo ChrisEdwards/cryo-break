@@ -98,7 +98,7 @@ About **1,200 km up**, where an orbit lasts centuries without engine burns. (At 
 ### AEGIS strikes in play **[locked]**
 A satellite rams the station at orbital speed: a huge impact, the structure lurches, a section is torn away. No beams. Satellites take a few minutes to arrive after spotting heat, so a strike lands minutes after its cause.
 
-**[implemented — the Foundry build, today's Level 3; it moves to Level 5 with the furnace hall]** The strike is a reusable Director event (`src/game/strike.ts`): impact, lurch, swinging lights, alarms, a hull section blown out, decompression that drags loose debris and small robots out, then breach curtains seal it. In the Foundry build it lands 2–3 minutes after the furnace is lit; it moves with the furnace hall to the Reactor (Level 5).
+**[implemented — the archived Foundry build; it moves to Level 5 with the furnace hall]** The strike is a reusable Director event (`src/game/strike.ts`): impact, lurch, swinging lights, alarms, a hull section blown out, decompression that drags loose debris and small robots out, then breach curtains seal it. In the archived build it lands 2–3 minutes after the furnace is lit; it moves with the furnace hall to the Reactor (Level 5).
 
 ### Time
 Cycle 0447. A cycle is about 9 days; the station has been frozen about **eleven years** (435 cycles past the scheduled wake at cycle 12).
@@ -117,7 +117,7 @@ Cycle 0447. A cycle is about 9 days; the station has been frozen about **eleven 
 - **How memories surface [locked]:** mostly through the player's own short lines, triggered by something they see. Chris is open to voices from the past, or in-world video footage, where one really makes a difference to the story; propose it when it does. Still no cutscenes.
 - **Level 4 is the exception to "speaks rarely" [locked]:** the player says more there (distress, comforting SPARK, resolve) than anywhere else. Lines kept short.
 - **No name, no callsign: just the title [locked].** Everyone calls the player "Engineer". The rescuers can read it off the pod, and the scanner greets the player by the job that started the war.
-- **The hardsuit [locked as background; needn't be explained in the game]:** the player wears a hardsuit from waking (helmet, visor HUD, thrusters for the Thruster Dash; already in Level 1). Everyone aboard sleeps suited, because a station that could be hit at any moment freezes its people ready for a breach, and the station runs too cold for anyone to go without one. It's why the Foundry's decompression doesn't kill you: the danger is being dragged out. **[implemented — Levels 1–2]**
+- **The hardsuit [locked as background; needn't be explained in the game]:** the player wears a hardsuit from waking (helmet, visor HUD, thrusters for the Thruster Dash; already in Level 1). Everyone aboard sleeps suited, because a station that could be hit at any moment freezes its people ready for a breach, and the station runs too cold for anyone to go without one. It's why decompression doesn't kill you: the danger is being dragged out. **[implemented — Levels 1–2]**
 - **Worked in the military half, lived in the civilian half [locked]:** the player's quarters, with family, are in Habitation.
 - **The family [locked]: his wife and daughter** (Chris), asleep in the vault in pods 2-08 and 2-09, beside his own, among the 2,184. The player doesn't know whether they were among the 712 until HALCYON says so.
 - **The family thread [locked]:** three beats. Level 4: something of theirs in your quarters brings them back, and the question lands: *where are they?* The ending: back in the vault, HALCYON tells you they're alive, asleep beside your pod, and you lie down near them (moved from Level 5, Chris 2026-12-09; Part 8).
@@ -185,7 +185,7 @@ Humans from Earth, possibly years after the ending. The first stranger heard in 
 ## 6. Station heat (the mechanic) **[locked unless marked]**
 
 - A **station heat** meter, separate from weapon Heat (the gun's overheat bar), shows how visible Aegis-9 is from orbit. In Level 1 it's scenery only: a **HULL ΔT** (hull temperature change) readout on wall screens.
-- **Built so far:** `game.stationHeat` drives live **HULL ΔT** screens in Level 1 and the Foundry. The HUD readout is built, with SPARK's reveal playable in the service shaft preview ahead of the Hydroponics lift scene. Foundry starts with the readout unlocked and its strike stays scripted. The HUD shows heat only (decision 145). Once it reads HIGH, HALCYON sends squads through visible, telegraphed ports, announcing each one (the heat Director; playable at `?level=heat-range`). **[implemented — NOT LOCKED]**
+- **Built so far:** `game.stationHeat` drives live **HULL ΔT** screens in Level 1 and the Foundry. The HUD readout is built, with SPARK's reveal playable in the service shaft preview ahead of the Hydroponics lift scene. Foundry starts with the readout unlocked and the scripted furnace strike remains in the archived build. The HUD shows heat only (decision 145). Once it reads HIGH, HALCYON sends squads through visible, telegraphed ports, announcing each one (the heat Director; playable at `?level=heat-range`). **[implemented — NOT LOCKED]**
 - **Raises it:** gunfire, explosions, power-cell overloads, lit furnaces, restored power.
 - **Lowers it:** freezing, Cryo-Breaks, coolant, quiet time.
 - HALCYON on cold kills **[locked]:** *"At least that one made no heat."* and, as a variant, *"Hull temperature unchanged."* Used rarely. (Replaces the brainstorm's *"Thank you. That one was quiet,"* rejected: *quiet* reads as volume, and thanking you for killing her robot is odd.)
@@ -214,7 +214,7 @@ Where the game takes the camera, letterboxed and skippable (Part 5), because the
 ### Level 1 — WAKE CYCLE: the script **[locked unless marked]** **[implemented — Level 1]**
 Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teaches the controls in character, including the wrench, Pulse Repeater, dash, canisters, and frozen tips.
 
-**1. The cold open (the thaw holds you in place).** You can look around but can't move or swing until the thaw finishes; the camera stays yours, so it isn't a cutscene (the Foundry's lift arrival already works this way).
+**1. The cold open (the thaw holds you in place).** You can look around but can't move or swing until the thaw finishes; the camera stays yours, so it isn't a cutscene.
 - Black. A heartbeat. Frost on the glass; the pod screen: *COOLANT FAULT · THAW IN PROGRESS*.
 - SPARK: *"Engineer? Engineer, can you hear me? Your pod's coolant has failed."* (kept; a lie: he cut it himself, which pays off in his Level 2 confession)
 - Player, hoarse: *"…Yeah. I hear you."*
@@ -260,7 +260,7 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teache
 **8. The Spire Lift.**
 - SPARK: *"Up we go. Get you to the transmitter, call Earth — and everybody goes home."*
 - HALCYON: ***"There is no one to call, Engineer."*** (true; the hull apology in Level 6 depends on it)
-- The car climbs toward the sealed *DECK 3 · HYDROPONICS* landing. Fade to black after HALCYON's line, with the car still rising. The report currently continues into the existing Foundry level. Hydroponics will open with the lift's stop when that level is built.
+- The car climbs toward the sealed *DECK 3 · HYDROPONICS* landing. Fade to black after HALCYON's line, with the car still rising. The report continues into Hydroponics, which opens with the lift stopping.
 
 **What the player understands leaving Level 1:** heat draws strikes from outside; 712 died for it; HALCYON's warnings were true. From Level 2 on, staying cold is part of play.
 
@@ -664,7 +664,7 @@ The full script is in Part 7. Build and verification notes are in [the Level 1 c
 - **Fix the sleeper count screens:** *RESIDENTS IN CRYOSLEEP 2,184* contradicts *AWAKE 1*. Show residents (everyone aboard) and awake separately (Part 7, The count).
 - **1,204 queued wake requests:** residents who asked to be woken "when it's safe." It never was.
 - **No Earth anywhere.**
-- **End screen:** the report continues into Level 2 — Hydroponics. The Foundry is renumbered Level 3 now, not after its refit (decision 143). Until that refit, Hydroponics' report continues into the Foundry build as it stands, arriving on its lift: temporary.
+- **End screen:** the report continues into Level 2 — Hydroponics. Hydroponics’ report continues up the main into the Foundry’s quench channel.
 - **The Spire Lift:** one short climb straight to Hydroponics (*DECK 3 · HYDROPONICS*), passing no other decks; the Foundry landing and the loader in it go. Level 1 fades out mid-climb after *"There is no one to call, Engineer."*; HALCYON stops the car at the start of Level 2.
 - **Pods 2-08 and 2-09, beside yours, hold your wife and daughter**, frosted over and unlabelled, so a replay shows your family was right there (the ending).
 - **Rename Okafor to Briggs** on the roster and crew log (`src/render/materials/atlas.ts`).
@@ -680,13 +680,13 @@ Both are in [`DECISIONS.md`](DECISIONS.md). Read it before proposing a change.
 
 ### Where we are (2026-12-16)
 - **The story is complete and written:** every level's dialogue (Part 7; Level 2's is in [`level-2/script.md`](level-2/script.md)) and the ending (Part 8), locked unless marked. The station's layout and the decoy finale are in Part 3.
-- **Wake Cycle's story refit is implemented.** The thaw, crane fireball, atrium strike, coolant purge and Bulwark Prime lead into a short Hydroponics ascent. The story ends mid-climb. The report carries the loadout into Hydroponics, and Hydroponics' into the old Foundry.
-- **Level 3 is redesigned with Chris, not built** (decisions 225–237).
+- **Wake Cycle's story refit is implemented.** The thaw, crane fireball, atrium strike, coolant purge and Bulwark Prime lead into a short Hydroponics ascent. Both reports carry the loadout forward.
+- **Level 3 is playable through the freight lift** (decisions 225–237).
 
 ### What's next
 1. **Read-through done (2026-12-10);** its fixes are in. The reading copy, `docs/SCRIPT-READTHROUGH.md`, can be deleted.
 2. **Hydroponics:** every room and line is reviewed with Chris (decisions 145–151). Where it stands and what's next: [`level-2/README.md`](level-2/README.md).
-3. **Foundry and beyond:** build Level 3 from its design ([`level-3/README.md`](level-3/README.md)). Pull the furnace hall out of the Foundry into the Reactor level (Level 5), where it becomes the reactor room, and review Level 5 without the Titan. Build the station's exterior reference model before Level 6.
+3. **Foundry and beyond:** finish the remaining rooms of Level 3 ([`level-3/README.md`](level-3/README.md)). Bring the archived furnace hall into the Reactor level (Level 5), where it becomes the reactor room, and review Level 5 without the Titan. Build the station's exterior reference model before Level 6.
 
 ### To fix later
 Found in the story review of 2026-12-16. Chris: "We'll fix these later." None of the suggestions is approved.

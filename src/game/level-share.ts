@@ -1,5 +1,4 @@
 // What one of a level's crew does (level.worker.ts), without the worker round it.
-import { CREWED } from '../levels/crewed';
 import { cook } from '../render/later';
 import { move, type Move, type Piece } from './coplanar';
 import { LevelBuilder } from './level';
@@ -12,7 +11,7 @@ export type Report = { task: Task; load: Load } | { refused: string };
 /** Takes every call and answers with itself: the colliders are the page's business. */
 const nothing: unknown = new Proxy(function () {}, { get: (_, key) => (key === Symbol.toPrimitive ? () => 0 : nothing), apply: () => nothing, construct: () => nothing as object, set: () => true });
 /** The level's shapes, most of them not made yet. */
-export function shapesOf(id: string): Piece[] { const b = new LevelBuilder(nothing as Physics); CREWED[id]!(b); return b.staticPieces(); }
+export function shapesOf(build: (b: LevelBuilder) => void): Piece[] { const b = new LevelBuilder(nothing as Physics); build(b); return b.staticPieces(); }
 
 /** Make these meshes of the level, or parts of them, one at a time; or say that the bake is of another level than this. */
 export function* makeShare(pieces: readonly Piece[], bake: Bake | null, tasks: readonly Task[]): Generator<Report> {
