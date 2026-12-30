@@ -1,4 +1,4 @@
-import { MeshStandardMaterial } from 'three';
+import { CanvasTexture, MeshStandardMaterial } from "three";
 
 export enum Stock {
   Tee,
@@ -13,26 +13,57 @@ export enum Stock {
   Brass,
   Deck,
   Lip,
-  Back,
 }
 
-const varyings = 'varying vec4 vBlank, vStock; varying vec3 vRack;\n';
+const varyings = "varying vec4 vBlank, vStock; varying vec3 vRack;\n";
 export function patternFinish() {
   const m = new MeshStandardMaterial();
+  // Same condensed face and stencil bridges as kit/labels. Build only on the renderer.
+  let digits: CanvasTexture | undefined;
   m.onBeforeCompile = (s) => {
+    if (!digits) {
+      const sheet = document.createElement("canvas");
+      sheet.width = 640;
+      sheet.height = 96;
+      const ctx = sheet.getContext("2d")!;
+      ctx.font =
+        '700 96px "DIN Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif';
+      ctx.textBaseline = "middle";
+      ctx.textAlign = "center";
+      for (let i = 0; i < 10; i++) {
+        ctx.fillText(String(i), i * 64 + 32, 52, 53);
+        ctx.clearRect(i * 64 + 31, 40, 2, 18);
+      }
+      digits = new CanvasTexture(sheet);
+      m.addEventListener("dispose", () => digits?.dispose());
+    }
+    s.uniforms.jobs = { value: digits };
     s.vertexShader =
       varyings +
-      'attribute vec4 grain, info;\n' +
-      s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBlank=grain; vStock=info; vRack=position;');
+      "attribute vec4 grain, info;\n" +
+      s.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nvBlank=grain; vStock=info; vRack=position;",
+      );
     s.fragmentShader =
       varyings +
       helpers +
       s.fragmentShader
-        .replace('#include <color_fragment>', finish)
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=polish;')
-        .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metal;')
+        .replace("#include <color_fragment>", finish)
         .replace(
-          '#include <normal_fragment_maps>',
+          "#include <lights_physical_fragment>",
+          "#include <lights_physical_fragment>\nmaterial.specularColor *= mix(.48,1.,metal);",
+        )
+        .replace(
+          "#include <roughnessmap_fragment>",
+          "float roughnessFactor=polish;",
+        )
+        .replace(
+          "#include <metalnessmap_fragment>",
+          "float metalnessFactor=metal;",
+        )
+        .replace(
+          "#include <normal_fragment_maps>",
           `
       vec3 Sx=dFdx(-vViewPosition), Sy=dFdy(-vViewPosition);
       vec3 A=cross(Sy,normal), B=cross(normal,Sx);
@@ -55,122 +86,124 @@ float grainNoise(vec2 p){
 float pad(vec2 p,vec2 w){
  return 1.-smoothstep(0.,.046,length(max(abs(p)-w,vec2(0))));
 }
-// Five by seven punched figures on the small brass tickets.
+uniform sampler2D jobs;
 float stamp(vec2 p,float job){
- p=p*vec2(70.,-48.)+vec2(1.5,.5);
- int i=int(floor(p.x));
- if(i<0||i>2||p.y<0.||p.y>=1.)return 0.;
- int digit=int(mod(floor((job+.5)/(i==0?100.:i==1?10.:1.)),10.));
- const int rows[70]=int[70](14,17,19,21,25,17,14,4,12,4,4,4,4,14,14,17,1,2,4,8,31,30,1,1,14,1,1,30,2,6,10,18,31,2,2,31,16,16,30,1,1,30,14,16,16,30,17,17,14,31,1,2,4,8,8,8,14,17,17,14,17,17,14,14,17,17,15,1,1,14);
- return float((rows[digit*7+int(p.y*7.)]>>(5-int(fract(p.x)*6.)))&1);
+ vec2 t=p*vec2(69.,41.)+vec2(1.5,.5);
+ float i=floor(t.x);
+ float digit=mod(floor((job+.5)/(i==0.?100.:i==1.?10.:1.)),10.);
+ vec2 uv=vec2((digit+.5+(fract(t.x)-.5)*.66)*.1,t.y);
+ float ink=textureGrad(jobs,uv,dFdx(t)*vec2(.1,1.),dFdy(t)*vec2(.1,1.)).a;
+ return i<0.||i>2.||abs(t.y-.5)>.5?0.:ink;
 }
 `;
 const finish = `
  vec3 p=vBlank.xyz;
  int type=int(vStock.x+.5);
- // The branch and box stiles were cut along the fibres before glue-up.
- bool upright=(type==0&&p.y>.151)||(type==1&&abs(p.x)>.187&&abs(p.y-.067)<.154);
+ bool upright=(type==0&&p.y>.105&&abs(p.x)<.15)||(type==1&&abs(p.x)>.187&&abs(p.y-.067)<.154);
  vec3 plank=upright?p.yxz:p;
- vec2 g=plank.xy+vec2(.43,.76)*plank.z+vStock.y;
- if(type==4)plank=vec3(p.x,p.z+.04*sin(p.x*16.),p.y);
  if(type==6||type==7)plank=p.zyx;
- if(type==4)g=vec2(p.x,p.z+.43*p.y)+vStock.y;
- float longWave=grainNoise(g*vec2(13.,36.));
- float fleck=grainNoise(g*390.);
- float mottle=grainNoise(g*55.)*.46+grainNoise(g*139.)*.33+fleck*.21;
+ vec2 g=p.xy+vec2(.72,-.57)*p.z+vStock.y;
+ float fleck=grainNoise(g*490.);
+ float cloud=grainNoise(g*18.);
+ float mottle=grainNoise(g*57.)*.47+grainNoise(g*142.)*.32+fleck*.21;
  float edge=max(0.,vBlank.w), dirt=max(0.,-vBlank.w);
- float r=length(vec2(plank.y+.06,plank.z+.13)+.006*longWave+.0015*grainNoise(g*vec2(17.,92.)));
- float wood=sin(r*962.+longWave*4.+sin(220.*r))*(1.-smoothstep(1.,4.,fwidth(r)));
- float brush=grainNoise(g*vec2(32.,580.));
- float tooth=grainNoise(g*vec2(48.,210.));
- vec3 pine=vec3(.5,.24,.085),lime=vec3(.72,.46,.216),mahogany=vec3(.34,.109,.043);
+ vec2 board=plank.xy+vec2(.25,.35)*plank.z+vStock.y;
+ board.y+=.005*grainNoise(board*vec2(8.,19.))+.0008*mottle;
+ float wood=grainNoise(board*vec2(18.,370.))*.61+grainNoise(board*vec2(38.,740.))*.39;
+ vec2 stroke=board;
+ if(type==4)stroke=vec2(p.x-p.z,length(p.xz-vec2(.064,-.126)));
+ if(type==3)stroke=vec2(p.x+p.z,length(p.xz)+p.y);
+ if(type==2&&p.y>.1)stroke=vec2(p.x,length(p.xy-vec2(0.,.2))+.43*p.z);
+ if(type==0)stroke=vec2(plank.x,plank.y+.24*plank.z-.059*(1.-smoothstep(.0,.12,abs(plank.x)))*smoothstep(.0,.06,plank.y));
+ float brush=grainNoise((stroke+vStock.y+.001*mottle)*vec2(33.,520.));
+ vec3 pine=vec3(.46,.176,.04),lime=vec3(.66,.36,.134),mahogany=vec3(.32,.092,.031);
  vec3 timber=type==0?mahogany:type==6?lime:type==7?vec3(.097,.034,.012):pine;
  float stain=1.;
  bool red=type==3||type==4||type==0;
  bool painted=red||type==2;
  bool black=false;
+ float crown=0.;
  if(type==0){
-   black=max(abs(p.x),p.y)>.186;
-   if(!black&&p.z<.003&&vStock.w<-.65)painted=false;
-   float joint=min(abs(abs(p.x)-.151),abs(p.y-.151));
-   stain*=.57+.43*smoothstep(.0004,.0015+fwidth(joint),joint);
-   edge+=.6*(1.-smoothstep(.0,.008,joint));
+   float end=max(abs(p.x),p.y);
+   black=end>.186;
+   float flange=length(vec2(end==p.y?p.x:p.y,p.z));
+   if(flange>.109&&end>.16)edge=max(edge,.55*smoothstep(.004,.011,abs(end-.174)));
+   if(end<.162&&p.z<.003&&vStock.w<-.65)painted=false;
+   float joint=abs(end-.162);
+   stain*=.35+.65*smoothstep(.0,.019,joint);
+   crown=smoothstep(.055,.085,p.z);
+   float pin=min(length(p.xy-vec2(0.,.147)),length(vec2(abs(p.x)-.087,p.y)));
+   if(p.z<.01)stain*=.21+.79*smoothstep(.01,.023,pin);
+   if(p.z<.01&&end<.16)stain*=.61;
+   vec2 plate=abs(p.xy+vec2(0.,p.z<.01?.046:.017));
+   stain*=.42+.58*smoothstep(0.,.012,length(max(plate-vec2(.035,.015),0.)));
  }
  if(type==1){
-   painted=p.z<-.002&&abs(p.x)<.219&&p.y>-.076&&p.y<.22&&p.z>-.113;
+   painted=p.z<-.002&&abs(p.x)<.22&&p.y>-.076&&p.y<.22&&p.z>-.113;
    float joint=abs(abs(p.y-.067)-.154);
-   if(!painted)stain*=.42+.58*smoothstep(0.,.002,joint);
- }
- if(type==4||type==3)edge+=.38*smoothstep(.66,.97,abs(vStock.w));
- if(type==0){
-    float pin=min(length(p.xy-vec2(0.,.147)),length(vec2(abs(p.x)-.087,p.y)));
-    if(p.z<.01)stain*=.27+.73*smoothstep(.01,.023,pin);
-    if(p.z<.01&&max(abs(p.x),p.y)<.185)stain*=.62;
- }
- if(type==1){
-    float stile=abs(abs(p.x)-.187);
-    if(abs(p.y-.067)<.154&&!painted)stain*=.39+.61*smoothstep(.0,.002,stile);
-    if(painted)stain*=.57+.43*smoothstep(.0,.032,.062+p.z);
+   if(!painted)stain*=.36+.64*smoothstep(0.,.0025,joint);
+   if(abs(p.y-.067)<.154&&!painted)stain*=.39+.61*smoothstep(.0,.002,abs(abs(p.x)-.187));
+   if(painted){stain*=.66+.34*smoothstep(.0,.032,.062+p.z);edge=0.;}
  }
  if(type==2){
-    stain*=.4+.6*smoothstep(.0,.002,abs(p.y-.2));
-    stain*=.27+.73*smoothstep(.0,.11,p.z+.023);
+    stain*=.58+.42*smoothstep(.0,.002,abs(p.y-.2));
+    stain*=.28+.72*smoothstep(.0,.11,p.z+.023);
  }
- if(type==4)stain*=.53+.47*smoothstep(.0,.04,p.y);
- float chip=mottle+.46*edge+.12*smoothstep(.7,1.,longWave);
- vec3 paint=black?vec3(.011,.009,.008):red?vec3(.293,.033,.015):vec3(.444,.175,.009);
- float worn=painted?smoothstep(.794,.85,chip):1.;
- float rim=painted?smoothstep(.754,.8,chip)*(1.-worn):0.;
- vec3 base=timber*(.27+.62*longWave+.22*wood+.53*tooth+.21*(brush-.5));
- vec3 col=mix(paint*(.45+.62*mottle+.48*brush),base,worn);
- col=mix(col,lime,rim*.77);
- if(type==5){
-    float ply=fract((p.y+.033)*219.);
-    col*=.68+.32*smoothstep(.0,.24,ply);
-    if(vRack.y<-.44&&vRack.y>-.46){
-      vec2 q=vRack.xz;
-      float vanes=max(pad(q-vec2(-.096,.359),vec2(.023,.078)),max(pad(q-vec2(.048,.359),vec2(.021,.077)),pad(q-vec2(.204,.359),vec2(.023,.078))));
-      col*=1.-.64*vanes;
-    }
+ if(type==4){
+   stain*=.43+.57*smoothstep(.0,.041,p.y);
+   edge=max(edge,smoothstep(.047,.056,p.y)*(1.-smoothstep(.057,.067,p.y)));
+   edge=max(edge,smoothstep(.077,.086,p.y));
  }
- float polish=mix(.50+.2*mottle,type==6?.8:.35+.15*tooth,worn);
+ if(type==3)edge=max(edge,smoothstep(.208,.218,length(p.xz)));
+ float chip=mottle+.35*cloud+.13*fleck;
+ vec3 paint=black?vec3(.009,.007,.005):red?vec3(.207,.029,.009):vec3(.61,.245,.007);
+ if(type==0||type==2)edge=min(1.,edge*(type==0?2.6:1.8));
+ if(type==3||type==4)edge*=.72;
+ float cut=chip+.42*min(edge,1.);
+ // Small, short scars left by withdrawing the pattern from sand.
+ float scratch=smoothstep(.84,.96,grainNoise((stroke+vStock.y+.0006*mottle)*vec2(95.,610.)))*smoothstep(.38,.65,cloud);
+ 
+ float worn=painted?smoothstep(1.153,1.187,cut)*smoothstep(.1,.37,edge):1.;
+ float rim=painted?smoothstep(1.105,1.15,cut)*smoothstep(.1,.37,edge)*(1.-worn):0.;
+ vec3 base=timber*(.29+.35*cloud+.88*wood+.24*(fleck-.5));
+ vec3 col=mix(paint*(.35+.5*mottle+.56*cloud+.21*brush+.06*wood+.24*crown+.32*edge),base,worn);
+ col*=1.-.78*rim;
+ if(type!=1)col=mix(col,lime,scratch*.31);
+ float polish=mix(.31+.27*mottle+.15*cloud,.32+.21*cloud,worn);
  float metal=0.;
- float relief=.00015*(brush+fleck)+.00007*wood*worn-.00038*worn;
+ float relief=.00019*(brush+fleck-scratch)+.0001*wood*worn-.00036*worn;
  float bottom=vRack.y<-.08?vRack.y+.58:vRack.y;
  float up=clamp(inverseTransformDirection(normalize(vNormal),viewMatrix).y,0.,1.);
- col=mix(col,vec3(.43,.34,.24),up*mottle*.23);
- col*=.76*stain*(1.-.69*dirt)*(.54+.46*smoothstep(.0,.076,bottom));
- if(type==4&&vRack.x>-.24)col*=.42+.58*smoothstep(-.449,-.419,vRack.y);
+ col=mix(col,vec3(.36,.26,.14),up*up*smoothstep(.36,.79,mottle)*.44);
+ col*=.72*stain*(1.-.76*dirt)*(.33+.67*smoothstep(.0,.024,bottom));
  if(type==8){col=lime*(.56+.38*fleck);polish=.85;}
  if(type==9){
-   col=vec3(.62,.33,.073)*(.67+.54*mottle);metal=.56;polish=.52;
+   col=vec3(.75,.41,.085)*(.19+.86*mottle);metal=.56;polish=.43;
    if(vStock.z>0.&&vStock.w>.9){
-     float ink=max(stamp(p.xy,vStock.z),1.-smoothstep(.002,.003,length(vec2(abs(p.x)-.03,p.y))));
-     col*=1.-.996*ink;relief=-ink*.00009;polish+=.3*ink;
+     float d=length(vec2(abs(p.x)-.03,p.y));
+     float border=max(abs(p.x)-.033,abs(p.y)-.013);
+     float ink=max(stamp(p.xy,vStock.z),1.-smoothstep(.0027,.0036,d));
+     col*=1.-.76*(1.-smoothstep(.0005,.0017,abs(border)));
+     col*=1.-ink;relief=-ink*.0003+.0008*smoothstep(.0,.002,border);polish+=.52*ink;
+     metal=mix(metal,1.,ink);
+     if(d<.002){col=vec3(.38,.24,.1);polish=.31;relief=.002-d;}
    }
  }
  if(type>=10){
-   col=vec3(.062,.076,.095)*(.58+.64*mottle+.31*fleck);
-   polish=.68;metal=.21;
+   col=vec3(.031,.034,.039)*(.55+.74*mottle);
+   polish=.71;metal=.29;relief=.00009*fleck;
    if(type==11){
-     float hit=smoothstep(.031,.04,abs(p.y)+.012*(mottle-.6)); col*=.42;
-     col+=vec3(.13,.052,.024)*smoothstep(.69,.86,mottle);
-     col*=.48+.52*smoothstep(.0,.006,abs(p.y+.027));
-     col=mix(col,vec3(.4,.36,.31),hit*.62+smoothstep(.733,.89,mottle)*.66);
-   }
-   if(type==12){ col*=.46;
-     col*=.19+.81*smoothstep(.0,.15,.233-abs(p.y));
-     float a=vRack.y>0.?min(length((vRack.xy-vec2(-.5,.18))*vec2(1.,1.4)),length((vRack.xy-vec2(-.02,.18))*vec2(1.,1.4))):length(vRack.xy-vec2(-.48,-.38));
-     col*=.22+.78*smoothstep(.14,.32,a);
+     float hit=smoothstep(.017,.024,abs(p.y)+.025*(mottle-.56))*smoothstep(.019,.031,p.z);
+     col=mix(col,mix(vec3(.16,.046,.011),vec3(.21,.19,.16),smoothstep(.41,.62,cloud)),hit*.78);
    }
    if(type==10){
      vec2 q=vRack.xz;
-     float shade=vRack.y>-.3?max(max(pad(q-vec2(-.506,.352),vec2(.205,.092)),pad(q-vec2(-.021,.35),vec2(.206,.104))),pad(q-vec2(.49,.32),vec2(.226,.078))):
-       max(max(pad(q-vec2(-.48,.25),vec2(.173,.135)),pad(q-vec2(.03,.365),vec2(.167,.064))),pad(q-vec2(.5,.32),vec2(.21,.128)));
-     float debris=seed2(floor(g*680.));
-     col=mix(col,pine,smoothstep(.71,.93,debris)*mottle);
-     col*=1.-.91*smoothstep(.71,.93,fleck);
-     col*=(1.-.82*shade)*(.24+.76*smoothstep(.04,.26,q.y));
+     float shade=vRack.y>-.3?max(max(pad(vec2(abs(q.x+.506)-.17,q.y-.353),vec2(.032,.103)),pad(vec2(abs(q.x+.021)-.17,q.y-.353),vec2(.032,.103))),pad(q-vec2(.49,.314),vec2(.237,.077))):
+       max(max(pad(q-vec2(-.48,.35),vec2(.173,.135)),pad(q-vec2(.03,.365),vec2(.185,.076))),pad(q-vec2(.5,.32),vec2(.219,.132)));
+     float debris=seed2(floor(q*376.));
+     col=mix(col,pine,(.055+smoothstep(.73,.99,debris)*.66)*mottle);
+     col*=1.-.91*smoothstep(.63,.83,fleck);
+     col*=(1.-.78*shade)*(.24+.76*smoothstep(.04,.26,q.y));
    }
  }
  diffuseColor.rgb=col;
