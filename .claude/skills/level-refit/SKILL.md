@@ -59,6 +59,7 @@ Long sessions cost more than the building: every step sends the whole context ag
 
 - **Load `room-finish` and the room's own skills before you look,** and write its six scores, each with a reason. No scores, no acceptance. The Repair Line was accepted with neither loaded.
 
+- **Ask for shots at 1600×900, and open them at that size.** The crane polish came back passed on 480×270 shots; full size showed metal like fur and paint chips like pebbles. The next round, judged at full size, fixed both.
 - **Look yourself, side by side, from the fixed cameras.** Agents score their own rooms about a point or two high: the Heart came in at 8 and was a 6. Say what you see and send it back.
 - **Judge in this order:** big shape and light, colour against the picture, density, the hero, then close-ups. A grey room with fine bolts is still a grey room.
 - **Rerun what the report says was not rerun,** on the merged code: walks, vaults, fight scripts, build. Ask about anything that only fails sometimes.
