@@ -275,39 +275,84 @@ function pouring() {
       indices.push(k - n, k, l - n, l - n, k, l);
     }
   }
-  // Brittle accretions on the refractory. The inner return bites into
-  // the lining, leaving open scars between broken sections of the rim.
+  // Duplicate corners only on the crust. The stream keeps its smooth normals
+  // while each fractured face gets one normal and one value, even at distance.
   const rimStart = points.length / 3;
   const rand = makeRng(357);
-  for (let cursor = 0.26; cursor < tau - 0.29;) {
-    const a = cursor,
-      span = Math.min(0.055 + rand() * 0.24, tau - 0.26 - a);
-    cursor += span + 0.003 + rand() ** 4 * 0.049;
-    const start = points.length / 3,
-      height = 0.065 + rand() * 0.21;
-    for (let j = 0; j < 4; j++) {
-      const angle = a + (span * j) / 3,
-        h = height * (0.5 + rand() * 0.62);
-      for (const [r, y, tone] of [
-        [3.67, 3.16, 0.13],
-        [3.56, 3.22 + h, 0.42],
-        [3.22, 3.19 + h, 0.32],
-        [3.09, 3.03 + h, 0.2],
-        [3.27, 2.67, 0.09],
-      ]) {
-        const radius = r + 0.21 * (rand() - 0.5),
-          dy = y + 0.125 * (rand() - 0.5);
-        points.push(radius * sin(angle), 9.1 + 0.725 * dy - 0.689 * radius * cos(angle), -2.4 + 0.689 * dy + 0.725 * radius * cos(angle));
-        const v = tone * (0.65 + 0.55 * rand());
-        colors.push(v, v * 0.96, v * 0.91);
-      }
+  type Corner = [number, number, number];
+  function face(tone: number, ...vertices: Corner[]) {
+    const start = points.length / 3;
+    for (const v of vertices) {
+      points.push(...v);
+      colors.push(tone, tone * 0.975, tone * 0.95);
     }
-    for (let j = 0; j < 3; j++)
-      for (let q = 0; q < 4; q++) {
-        const k = start + j * 5 + q;
-        indices.push(k, k + 5, k + 1, k + 1, k + 5, k + 6);
-      }
-    for (const end of [start, start + 15]) for (let q = 1; q < 4; q++) indices.push(end, end + q, end + q + 1);
+    for (let j = 2; j < vertices.length; j++) indices.push(start, start + j - 1, start + j);
+  }
+
+  // Lengths along the lining, in metres. Leave the runner and three
+  // stretches of exposed lip between the remaining banks of slag.
+  const radius = 3.39;
+  for (const [from, to] of [
+    [0.89, 3.4],
+    [4.21, 8.79],
+    [10.05, 15.48],
+    [16.13, tau * radius - 0.91],
+  ]) {
+    for (let at = from; to - at >= 0.15;) {
+      const length = Math.min(to - at, 0.15 + 0.45 * rand()),
+        angle = (at + length / 2) / radius;
+      at += length + 0.008 + 0.042 * rand() ** 3;
+      const mass = 0.5 + 0.26 * sin(3 * angle + 1.7) + 0.24 * sin(7 * angle - 0.3);
+      const inner = 3.27 - 0.19 * mass + 0.12 * (rand() - 0.5);
+      const width = 0.16 + 0.24 * mass + 0.19 * rand();
+      const height = 0.04 + 0.136 * mass + 0.065 * rand();
+      const rake = 0.133 * (rand() - 0.5),
+        slope = 0.17 * (rand() - 0.5);
+      // Cut the top from one inclined plane in the local tangent frame.
+      const corner = (u: number, v: number, drop = 0): Corner => {
+        const x = length * (u - 0.5) + rake * (v - 0.5),
+          r = inner + width * v;
+        const y = 3.22 + height + slope * (u - 0.5) - 0.042 * v - drop;
+        const z = r * cos(angle) - x * sin(angle);
+        return [r * sin(angle) + x * cos(angle), 9.1 + 0.725 * y - 0.689 * z, -2.4 + 0.689 * y + 0.725 * z];
+      };
+      const cut = 0.13 + 0.45 * rand(),
+        bite = 0.12 + 0.41 * rand();
+      const a = corner(0, cut),
+        b = corner(bite, 0.03),
+        c = corner(1, 0.08 + 0.22 * rand()),
+        d = corner(1, 0.41 + 0.43 * rand()),
+        e = corner(0.37 + 0.49 * rand(), 1, 0.018 + 0.063 * rand()),
+        f = corner(0, 0.77 + 0.23 * rand(), 0.055 * rand());
+      const g = corner(0.01, -0.08, 0.095 + height * 0.39),
+        h = corner(0.97, -0.13, 0.065 + height * 0.26);
+      const left = corner(0.04, 0.25, height + 0.24),
+        right = corner(0.96, 0.22, height + 0.24);
+      const back = corner(0.98, 1, height + 0.12),
+        heel = corner(0, 0.96, height + 0.12);
+      const fresh = 0.32 + 0.32 * rand(),
+        char = 0.038 + 0.041 * rand();
+      // A second shear across the top exposes a lighter, chipped shoulder.
+      const chip = corner(0.14 + 0.26 * rand(), 0.57 + 0.23 * rand());
+      face(0.123 + 0.155 * rand(), a, b, c, d, chip);
+      face(fresh * 0.76, d, e, chip);
+      face(char * 1.66, chip, e, f);
+      face(fresh * 0.56, chip, f, a);
+      face(fresh, a, g, b);
+      face(fresh * 0.67, b, g, h);
+      face(0.12 + 0.16 * rand(), b, h, c);
+      face(char, g, left, right);
+      face(char * 1.4, g, right, h);
+      face(fresh * 0.83, c, h, d);
+      face(char, h, right, back);
+      face(char, h, back, d);
+      face(fresh, d, back, e);
+      face(char, e, back, heel);
+      face(char * 0.86, e, heel, f);
+      face(char, f, heel, a);
+      face(fresh * 0.7, a, heel, g);
+      face(char, g, heel, left);
+    }
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
@@ -325,7 +370,11 @@ function pouring() {
       shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vCrust=crust; vCast=position;');
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <roughnessmap_fragment>',
-      '#include <roughnessmap_fragment>\n roughnessFactor+=.49*vCrust;',
+      '#include <roughnessmap_fragment>\n roughnessFactor+=.56*vCrust;',
+    );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <metalnessmap_fragment>',
+      '#include <metalnessmap_fragment>\n metalnessFactor*=1.-vCrust;',
     );
     shader.fragmentShader =
       `
@@ -342,11 +391,7 @@ function pouring() {
       vec2 p=vCast.xz+vec2(0.,2.4);
       float px=max(.001,length(fwidth(p))*.38);
       // Narrow glints follow the same converging folds as the surface.
-      if(vCrust>.5){
-        vec3 rock=floor(vCast*85.);
-        float fleck=fract(sin(dot(rock,vec3(13.7,51.2,31.1)))*548.7);
-        diffuseColor.rgb*=.46+.87*fleck+.23*sin(31.*p.x+13.*sin(6.*p.y));
-      }else if(vCast.y>9.13 && p.y>1.15 && p.y<4.85){
+      if(vCrust<.5 && vCast.y>9.13 && p.y>1.15 && p.y<4.85){
         float flow=(p.x+.065*sin(2.2*p.y+p.x))/(1.03+.69*(4.25-min(4.25,p.y)));
         float glint=.5+.5*cos(28.*flow+1.5*sin(9.*flow)+.44*sin(3.*p.y+7.*flow)+.16*sin(17.*p.y+17.*flow));
         float neck=smoothstep(1.15,3.65,p.y)*(1.-smoothstep(4.21,4.82,p.y));
