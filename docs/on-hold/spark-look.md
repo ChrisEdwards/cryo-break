@@ -42,6 +42,7 @@ Pictures: [SP4](../../reference-images/spark/SP4.jpeg), the leading design (SP1 
 
 ## If it is picked up
 
+- **Test a new look the same way:** `bash docs/on-hold/spark/compare.sh` photographs six rooms in three levels and pastes the design in, turned and at true size. The paint variants and size are in `compare.py`; its outlines are traced from SP4's big picture, so a new picture needs new ones.
 - `voiceLevel()` in `src/audio/index.ts` measures only the player's voice. SPARK's lines need the same tap in `voice-chain.ts`.
 - His lens faces −Z in his own space, so `lookAt` points his back at the target. Check every `placeSpark` once he has a real front.
 - Levels fake his light with separate lamps (`SPARK_LAMP`, `sparkLamp`, `cardLamp`, `pipeLamp`).
