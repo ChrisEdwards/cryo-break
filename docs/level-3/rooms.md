@@ -106,7 +106,7 @@ The padded jaws pivot from their trunnions when the player owns the quench gun. 
 
 Eight stationary chassis hang from wheeled carriers. A ninth sits clamped behind the LOAD TEST window with the weights raised, one shoulder open and a burst hose frozen beside the gauges. The next bay stores spare arms. All share the HX skin at 269 px/m. The low carrier leaves 2.67 m under the hook. A second bank of floods below the upper deck lights the lower lane.
 
-Three ladders at 176°, 192° and 208° cross the full 6 m between the two floors at −3 m and +3 m. Rail openings allow a straight drop. The loft has packed steel shelves, laminated ribs in low cradles, a lit workbench and a clear path to the amber pickup. The sheeted trolley stands opposite the empty hook at the shutter.
+Three ladders at 176°, 192° and 208° cross the full 6 m between the two floors at −3 m and +3 m. Rail openings allow a straight drop. In the loft, the split tee and volute face the six-spoke wheel, impeller and hook block across the clear path to the amber pickup. The [aisle and shelf pictures](../prompts/foundry-images.md#pattern-store-paintovers) show the paint conventions. Each rack bay changes detail at 5 and 10 m. At 1600×900 with a shadow refresh, RL4 drew 1,028,292 triangles in 190 calls and PM2 drew 542,286 in 104. The sheeted trolley stands opposite the empty hook at the shutter.
 
 The floor pass before dressing brought the red/blue ratio of the twelve sampled deck views into 0.99–1.06, including CF1 at 1.06. Scores against RL1–5 follow the room-finish order.
 

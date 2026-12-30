@@ -1,11 +1,11 @@
-import * as T from "three";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { cbox, cyl, lathe } from "../../render/models";
-import type { LevelBuilder } from "../../game/level";
-import type { Run } from "../kit/run";
-import type { G, V3 } from "../kit/shape";
-import { blend, carve, roundBlock } from "./pattern-field";
-import { patternFinish, Stock } from "./pattern-finish";
+import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { cbox, cyl, lathe } from '../../render/models';
+import type { LevelBuilder } from '../../game/level';
+import type { Run } from '../kit/run';
+import type { G, V3 } from '../kit/shape';
+import { blend, carve, roundBlock } from './pattern-field';
+import { patternFinish, Stock } from './pattern-finish';
 
 const { abs, min, max, sqrt, PI, sin, cos } = Math;
 const radius = (x: number, y: number) => sqrt(x * x + y * y);
@@ -15,7 +15,7 @@ const pins = [
   [0.087, 0],
 ];
 // The same sweep cuts the core box and builds the positive, with a wall allowance.
-function branch(x: number, y: number, z: number, r: number) {
+export function branch(x: number, y: number, z: number, r: number) {
   return blend(radius(y, z) - r, max(radius(x, z) - r, 0.034 - y), 0.065);
 }
 function tee(x: number, y: number, z: number) {
@@ -30,88 +30,60 @@ function tee(x: number, y: number, z: number) {
 }
 function sockets(x: number, y: number, z: number) {
   let d = tee(x, y, z);
-  if (z < 0.034)
-    for (const [u, v] of pins)
-      d = max(d, min(0.012 - radius(x - u, y - v), 0.032 - z));
+  if (z < 0.034) for (const [u, v] of pins) d = max(d, min(0.012 - radius(x - u, y - v), 0.032 - z));
   return d;
 }
 function core(x: number, y: number, z: number) {
-  const block = roundBlock(
-    abs(x) - 0.237,
-    abs(y - 0.067) - 0.198,
-    abs(z + 0.077) - 0.077,
-    0.009,
-  );
-  return -blend(
-    -block,
-    max(branch(x, y, z, 0.061), max(abs(x), y) - 0.218),
-    0.006,
-  );
+  const block = roundBlock(abs(x) - 0.237, abs(y - 0.067) - 0.198, abs(z + 0.077) - 0.077, 0.009);
+  return -blend(-block, max(branch(x, y, z, 0.061), max(abs(x), y) - 0.218), 0.006);
 }
 function pedestal(x: number, y: number, z: number) {
-  const base = roundBlock(
-    abs(x) - 0.219,
-    abs(y - 0.046) - 0.046,
-    abs(z) - 0.132,
-    0.013,
-  );
-  const arch = roundBlock(
-    radius(x, min(0, 0.2 - y)) - 0.131,
-    abs(z) - 0.105,
-    0.039 - y,
-    0.013,
-  );
+  const base = roundBlock(abs(x) - 0.219, abs(y - 0.046) - 0.046, abs(z) - 0.132, 0.013);
+  const arch = roundBlock(radius(x, min(0, 0.2 - y)) - 0.131, abs(z) - 0.105, 0.039 - y, 0.013);
   let d = blend(base, arch, 0.053);
   d = -blend(-d, radius(x, y - 0.2) - 0.079, 0.013);
-  for (const s of [-1, 1])
-    d = max(d, 0.017 - radius(abs(x) - 0.173, z - s * 0.079));
+  for (const s of [-1, 1]) d = max(d, 0.017 - radius(abs(x) - 0.173, z - s * 0.079));
   return d;
 }
 
-function makeBay(level: number, width: number) {
-  const h = [0.0055, 0.01, 0.015][level],
-    sides = [56, 28, 16][level];
+export function workshop(level: number, bay = 0) {
   const pieces: G[] = [];
   // Map each blank before mounting it. All pieces then share one draw.
-  function put(
-    g: G,
-    stock: Stock,
-    x: number,
-    y: number,
-    z: number,
-    rx = 0,
-    ry = 0,
-    rz = 0,
-    job = 0,
-    spin = 0,
-  ) {
+  function put(g: G, stock: Stock, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, job = 0, spin = 0) {
     // Stable across detail changes, including when small plugs drop out.
-    const lot =
-      spin * 0.8 + x * 17.1 + y * 8.3 + z * 9.1 + ry * 0.73 + stock * 0.61;
-    const p = g.getAttribute("position"),
-      n = g.getAttribute("normal"),
-      bend = g.getAttribute("bend");
+    const lot = bay * 0.117 + spin * 0.8 + x * 17.1 + y * 8.3 + z * 9.1 + ry * 0.73 + stock * 0.61;
+    const p = g.getAttribute('position'),
+      n = g.getAttribute('normal'),
+      bend = g.getAttribute('bend');
     const grain = new Float32Array(p.count * 4),
       info = new Float32Array(p.count * 4);
     for (let i = 0; i < p.count; i++) {
-      grain.set([p.getX(i), p.getY(i), p.getZ(i), bend?.getX(i) ?? 0], 4 * i);
-      info.set([stock, lot, job, n.getZ(i)], 4 * i);
+      const j = 4 * i;
+      grain[j] = p.getX(i);
+      grain[j + 1] = p.getY(i);
+      grain[j + 2] = p.getZ(i);
+      // On turned rims the small bevel is the only face tilted across the blank.
+      const nz = abs(n.getZ(i));
+      grain[j + 3] = bend?.getX(i) ?? (stock >= Stock.Oxide && nz > 0.45 && nz < 0.88 ? 0.65 : 0);
+      info[j] = stock;
+      info[j + 1] = lot;
+      info[j + 2] = job;
+      info[j + 3] = n.getZ(i);
     }
-    for (const name of Object.keys(g.attributes))
-      if (name !== "position" && name !== "normal") g.deleteAttribute(name);
+    for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
     if (!g.index) g.setIndex(Array.from({ length: p.count }, (_, i) => i));
-    g.setAttribute("grain", new T.BufferAttribute(grain, 4)).setAttribute(
-      "info",
-      new T.BufferAttribute(info, 4),
-    );
+    g.setAttribute('grain', new T.BufferAttribute(grain, 4)).setAttribute('info', new T.BufferAttribute(info, 4));
     if (spin) g.rotateY(spin);
     if (rz) g.rotateZ(rz);
     if (rx) g.rotateX(rx);
     if (ry) g.rotateY(ry);
     pieces.push(g.translate(x, y, z));
   }
-  const tag = (x: number, y: number, z: number, job: number, rx = 0) =>
-    put(cbox(0.073, 0.032, 0.006, 0.002), Stock.Brass, x, y, z, rx, 0, 0, job);
+  const tag = (x: number, y: number, z: number, job: number, rx = 0, size = 1) => {
+    const ticket = cbox(0.073, 0.032, 0.006, 0.002);
+    put(ticket, Stock.Brass, x, y, z, rx, 0, 0, job);
+    if (size !== 1) ticket.translate(-x, -y, -z).scale(size, size, 1).translate(x, y, z);
+  };
   const cord = (pts: V3[], r = 0.003) =>
     put(
       new T.TubeGeometry(
@@ -126,6 +98,13 @@ function makeBay(level: number, width: number) {
       0,
       0,
     );
+  return { pieces, put, tag, cord };
+}
+
+function makeBay(level: number, width: number) {
+  const h = [0.0065, 0.012, 0.019][level],
+    sides = [56, 28, 16][level];
+  const { pieces, put, tag, cord } = workshop(level);
   for (const y of [0, -0.58]) {
     put(cbox(width, 0.074, 0.52, 0.006), Stock.Deck, 0, y - 0.037, 0.273);
     put(cbox(width, 0.048, 0.059, 0.004), Stock.Lip, 0, y - 0.027, 0.53);
@@ -143,23 +122,11 @@ function makeBay(level: number, width: number) {
   put(carve(tee, ...bounds, h), Stock.Tee, middle, cy, 0.435, 0, PI);
   for (const x of [left, middle])
     for (const s of [-1, 1]) {
-      put(
-        cbox(0.066, 0.047, 0.204, 0.004),
-        Stock.Pine,
-        x + s * 0.17,
-        0.023,
-        0.353,
-      );
+      put(cbox(0.066, 0.047, 0.204, 0.004), Stock.Pine, x + s * 0.17, 0.023, 0.353);
       if (!level)
         for (const a of [-0.73, 0, 0.73]) {
           const plug = cyl(0.006, 0.012, 40).rotateX(PI / 2 - a);
-          put(
-            plug,
-            Stock.Lime,
-            x + s * 0.174,
-            cy + 0.115 * sin(a),
-            x === left ? 0.325 + 0.115 * cos(a) : 0.435 - 0.115 * cos(a),
-          );
+          put(plug, Stock.Lime, x + s * 0.174, cy + 0.115 * sin(a), x === left ? 0.325 + 0.115 * cos(a) : 0.435 - 0.115 * cos(a));
         }
     }
   for (const [x, y] of pins)
@@ -183,24 +150,10 @@ function makeBay(level: number, width: number) {
   tag(left, cy - 0.017, 0.417, 427, 0.17);
   tag(middle, cy - 0.046, 0.438, 427);
   const cx = 0.49;
-  put(
-    carve(core, [-0.245, -0.14, -0.16], [0.245, 0.27, 0.008], h),
-    Stock.Core,
-    cx,
-    0.131,
-    0.391,
-  );
+  put(carve(core, [-0.245, -0.14, -0.16], [0.245, 0.27, 0.008], h), Stock.Core, cx, 0.131, 0.391);
   tag(cx, 0.038, 0.395, 427);
   for (const s of [-1, 1])
-    for (const t of [-1, 1])
-      put(
-        cyl(0.007, 0.01, sides),
-        Stock.Plug,
-        cx + s * 0.212,
-        0.198 + t * 0.172,
-        0.389,
-        PI / 2,
-      );
+    for (const t of [-1, 1]) put(cyl(0.007, 0.01, sides), Stock.Plug, cx + s * 0.212, 0.198 + t * 0.172, 0.389, PI / 2);
   // Removable semicircular cheek and a double loop of linen twine.
   const cheek = new T.Shape();
   cheek.absarc(0, 0, 0.111, -PI / 2, PI / 2, false);
@@ -253,22 +206,14 @@ function makeBay(level: number, width: number) {
   // Countersunk plugs close the assembly screws along the cheeks.
   for (const sign of [-1, 1])
     for (const t of [-0.105, 0.085]) {
-      put(
-        cyl(0.0045, 0.012, sides),
-        Stock.Plug,
-        cx + sign * 0.211,
-        0.19 + t,
-        0.389,
-        PI / 2,
-      );
+      put(cyl(0.0045, 0.012, sides), Stock.Plug, cx + sign * 0.211, 0.19 + t, 0.389, PI / 2);
     }
   // The impeller leans on its back rim. Each curved vane has its own timber blank.
   const tilt = 0.88,
     wheelX = -0.48,
     wheelY = -0.362,
     wheelZ = 0.34;
-  const wheel = (g: G, stock: Stock) =>
-    put(g.scale(0.92, 0.92, 0.92), stock, wheelX, wheelY, wheelZ, tilt);
+  const wheel = (g: G, stock: Stock) => put(g.scale(0.92, 0.92, 0.92), stock, wheelX, wheelY, wheelZ, tilt);
   wheel(
     lathe(
       [
@@ -320,10 +265,7 @@ function makeBay(level: number, width: number) {
   }
   for (let i = 0; i < 8; i++) {
     const a = (i * PI) / 4;
-    wheel(
-      cyl(0.004, 0.009, sides).translate(0.043 * cos(a), 0.124, 0.043 * sin(a)),
-      Stock.Plug,
-    );
+    wheel(cyl(0.004, 0.009, sides).translate(0.043 * cos(a), 0.124, 0.043 * sin(a)), Stock.Plug);
   }
   for (let i = 0; i < 8; i++) {
     const g = vane().scale(0.92, 0.92, 0.92).translate(0, 0.021, 0);
@@ -336,30 +278,10 @@ function makeBay(level: number, width: number) {
     [0.098, 0.454, 0.33],
   ])
     put(vane().scale(1, 0.74, 1), Stock.Vane, x, -0.578, z, 0, a);
-  for (const s of [-1, 1])
-    put(
-      cbox(0.06, 0.067, 0.267, 0.005),
-      Stock.Pine,
-      wheelX + s * 0.106,
-      -0.547,
-      0.357,
-    );
-  put(
-    carve(pedestal, [-0.228, -0.01, -0.14], [0.228, 0.34, 0.14], h),
-    Stock.Ochre,
-    0.5,
-    -0.58,
-    0.324,
-  );
+  for (const s of [-1, 1]) put(cbox(0.06, 0.067, 0.267, 0.005), Stock.Pine, wheelX + s * 0.106, -0.547, 0.357);
+  put(carve(pedestal, [-0.228, -0.01, -0.14], [0.228, 0.34, 0.14], h), Stock.Ochre, 0.5, -0.58, 0.324);
   for (const sign of [-1, 1]) {
-    put(
-      cyl(0.007, 0.021, sides),
-      Stock.Plug,
-      0.5 + 0.1 * sign,
-      -0.38,
-      0.424,
-      PI / 2,
-    );
+    put(cyl(0.007, 0.021, sides), Stock.Plug, 0.5 + 0.1 * sign, -0.38, 0.424, PI / 2);
     put(cyl(0.007, 0.018, sides), Stock.Lime, 0.5 + 0.158 * sign, -0.49, 0.316);
   }
   tag(0.5, -0.527, 0.46, 518);
@@ -367,22 +289,25 @@ function makeBay(level: number, width: number) {
 }
 
 export function patternBay(b: LevelBuilder, r: Run, width: number) {
-  const at = r.at(r.length / 2, 4.517, 0);
+  mount(b, r, r.length / 2, 'Pattern sets 427 and 518', (k) => makeBay(k, width));
+}
+
+export function mount(b: LevelBuilder, r: Run, x: number, name: string, build: (level: number) => G, material = patternFinish()) {
+  // Static level workers discard b.live meshes. Keep them for the page and the node geometry checks.
+  if (typeof self !== 'undefined' && typeof document === 'undefined') return;
+  const at = r.at(x, 4.517, 0);
   // Keep all three index runs in the same GPU buffer. Only the active run draws.
-  const tiers = [0, 1, 2].map((k) => makeBay(k, width));
+  const tiers = [0, 1, 2].map(build);
   const counts = tiers.map((g) => g.index!.count);
-  const mesh = new T.Mesh(mergeGeometries(tiers), patternFinish());
+  const mesh = new T.Mesh(mergeGeometries(tiers), material);
   mesh.position.set(...at);
   mesh.rotation.y = r.yaw;
-  mesh.name = "Pattern sets 427 and 518";
+  mesh.name = name;
   mesh.userData.noShadow = true;
   mesh.onBeforeRender = (_renderer, _scene, camera) => {
     const d = camera.position.distanceTo(mesh.position);
     const k = d < 5 ? 0 : d < 10 ? 1 : 2;
-    mesh.geometry.setDrawRange(
-      k === 0 ? 0 : k === 1 ? counts[0] : counts[0] + counts[1],
-      counts[k],
-    );
+    mesh.geometry.setDrawRange(k === 0 ? 0 : k === 1 ? counts[0] : counts[0] + counts[1], counts[k]);
   };
   b.live(mesh, at);
 }

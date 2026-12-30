@@ -6,6 +6,7 @@ import { runs, WALL_FACE } from '../kit/run';
 import { fringe } from '../kit/ice';
 import { FRAME_POST, frameStations } from '../kit/foundry';
 import { stations } from './chassis';
+import { patternLoft } from './pattern-loft';
 import { patternBay } from './pattern-bay';
 import * as L from './layout';
 
@@ -167,127 +168,6 @@ function large(p: Part, wood: Wood, i: number) {
     }
 }
 
-// Core boxes, stepped pulleys, split bearings, branch pipes, flanged
-// spindles and reducer bells. All fit between the shelf lips.
-function small(wood: Wood, n: number) {
-  switch (n) {
-    case 0:
-      wood(box(0.38, 0.13, 0.32, 0.02).translate(0, 0.065, 0));
-      wood(rod(0.136, 0.19, 10).translate(0, 0.06, 0));
-      break;
-    case 1:
-      wood(
-        turn(
-          [
-            [0.06, 0],
-            [0.18, 0],
-            [0.18, 0.05],
-            [0.12, 0.06],
-            [0.12, 0.18],
-            [0.18, 0.19],
-            [0.18, 0.24],
-            [0.06, 0.24],
-            [0.06, 0],
-          ],
-          12,
-        )
-          .rotateX(PI / 2)
-          .translate(0, 0.18, -0.12),
-      );
-      break;
-    case 2:
-      wood(
-        plate(
-          [
-            [-0.21, 0],
-            [0.21, 0],
-            [0.21, 0.12],
-            [0.13, 0.32],
-            [-0.13, 0.32],
-            [-0.21, 0.12],
-          ],
-          0.23,
-          { back: true, holes: [Array.from({ length: 12 }, (_, k) => [0.09 * cos((k * PI) / 6), 0.17 + 0.09 * sin((k * PI) / 6)])] },
-        ).translate(0, 0, 0.115),
-      );
-      break;
-    case 3:
-      wood(rod(0.095, 0.36, 10));
-      wood(
-        rod(0.078, 0.41, 10)
-          .rotateZ(PI / 2)
-          .translate(0.205, 0.25, 0),
-      );
-      break;
-    case 4:
-      wood(
-        turn(
-          [
-            [0, 0],
-            [0.185, 0],
-            [0.185, 0.06],
-            [0.073, 0.1],
-            [0.073, 0.31],
-            [0.125, 0.31],
-            [0.125, 0.36],
-            [0, 0.36],
-          ],
-          12,
-        ),
-      );
-      break;
-    case 5:
-      wood(
-        turn(
-          [
-            [0.07, 0],
-            [0.19, 0],
-            [0.19, 0.04],
-            [0.1, 0.24],
-            [0.1, 0.32],
-            [0.07, 0.32],
-            [0.07, 0],
-          ],
-          14,
-        ),
-      );
-      break;
-    case 6:
-      wood(box(0.43, 0.074, 0.33).translate(0, 0.037, 0));
-      for (const x of [-0.14, 0.14]) wood(box(0.105, 0.25, 0.29).translate(x, 0.14, 0));
-      break;
-    case 7:
-      wood(
-        tube(
-          [
-            [0, 0, 0],
-            [0, 0.15, 0],
-            [0.03, 0.22, 0],
-            [0.09, 0.26, 0],
-            [0.21, 0.26, 0],
-          ],
-          0.103,
-          10,
-        ),
-      );
-      break;
-    default:
-      wood(
-        turn(
-          [
-            [0.073, 0],
-            [0.16, 0],
-            [0.16, 0.14],
-            [0.11, 0.21],
-            [0.073, 0.21],
-            [0.073, 0],
-          ],
-          10,
-        ),
-      );
-  }
-}
-
 function bench(p: Part, wood: Wood, fixture: Part) {
   wood(box(2.66, 0.105, 0.81, 0.017).translate(0, 3.94, 0.47));
   for (const x of [-1.02, 1.02]) {
@@ -371,10 +251,25 @@ function bench(p: Part, wood: Wood, fixture: Part) {
 
 /** The hull frames that border the loft, its doorway's two jambs included. The lining draws them; here they stop you. */
 export function loftPosts() {
-  const inLoft = (i: number) => L.loft.some(([x, z]) => { const [u, v] = L.repairOutline[i % L.repairOutline.length]; return Math.hypot(x - u, z - v) < 0.001; });
-  return runs(L.repairOutline).filter((r) => inLoft(r.edge) || inLoft(r.edge + 1)).flatMap((r) =>
-    frameStations(r).filter((x) => L.loft.some(([u, v]) => { const [px, , pz] = r.at(x, 0, -WALL_FACE); return Math.hypot(px - u, pz - v) < 0.02; }) || (inLoft(r.edge) && inLoft(r.edge + 1)))
-      .map((x) => ({ at: r.at(x, 0, (FRAME_POST.from + FRAME_POST.to) / 2), run: r })));
+  const inLoft = (i: number) =>
+    L.loft.some(([x, z]) => {
+      const [u, v] = L.repairOutline[i % L.repairOutline.length];
+      return Math.hypot(x - u, z - v) < 0.001;
+    });
+  return runs(L.repairOutline)
+    .filter((r) => inLoft(r.edge) || inLoft(r.edge + 1))
+    .flatMap((r) =>
+      frameStations(r)
+        .filter(
+          (x) =>
+            L.loft.some(([u, v]) => {
+              const [px, , pz] = r.at(x, 0, -WALL_FACE);
+              return Math.hypot(px - u, pz - v) < 0.02;
+            }) ||
+            (inLoft(r.edge) && inLoft(r.edge + 1)),
+        )
+        .map((x) => ({ at: r.at(x, 0, (FRAME_POST.from + FRAME_POST.to) / 2), run: r })),
+    );
 }
 
 export function patterns(b: LevelBuilder) {
@@ -401,7 +296,6 @@ export function patterns(b: LevelBuilder) {
   }
   for (const r of runs(L.loft).slice(1, 7)) {
     const p = new Part(),
-      wood = blank(r.matrix),
       w = r.length;
     if (r.edge === 3) {
       const m = new Matrix4().makeScale(1.29, 1.18, 1.13).setPosition(w / 2, -0.54, 0);
@@ -435,38 +329,29 @@ export function patterns(b: LevelBuilder) {
       p.lens(box(0.8, 0.014, 0.055).translate(w / 2, 4.977, 0.51), 0xffedda, 0.47);
       p.lamp(w / 2, 4.91, 0.82, 0xffecd6, 0.47, 1.65);
     }
-    for (let j = 0; j <= 6; j++) {
-      const y = 3.32 + j * 0.58;
-      const jobBay = r.edge === 5 && (j === 1 || j === 2);
-      if (jobBay) {
-        for (const x of [w / 2 - span - 0.03, w / 2 + span + 0.03]) {
-          p.add('hullBlack', box(span + 0.06, 0.074, 0.52).translate(x, y, 0.273));
-          p.add('charcoal', box(span + 0.06, 0.055, 0.052).translate(x, y + 0.034, 0.53));
-        }
-      } else {
-        p.add('hullBlack', box(w - 2 * start + 0.12, 0.074, 0.52).translate(w / 2, y, 0.273), { frost: j === 6 ? 0.46 : 0.05 });
-        p.add('charcoal', box(w - 2 * start + 0.13, 0.055, 0.052).translate(w / 2, y + 0.034, 0.53));
-      }
-      if (j === 6) {
-        fringe(p, [start, y, 0.54], [w - start, y, 0.54], { density: 10, cover: 0.66, max: 0.155, seed: r.edge });
-        continue;
-      }
-      for (let k = 0, x = start + 0.18; x < w - start - 0.14; k++, x += 0.336) {
-        if (jobBay && Math.abs(x - w / 2) < span / 2 + 0.12) continue;
-        const seed = j * 47 + r.edge * 97 + k * 31;
-
-        small(
-          (g) =>
-            wood(
-              g
-                .scale(0.68, 0.95, 0.84)
-                .rotateY(0.21 * sin(seed))
-                .translate(x, y + 0.038, 0.28),
-            ),
-          seed % 9,
-        );
-      }
+    if (r.edge === 6) {
+      const x = w / 2 + span - 0.35;
+      p.add('hullBlack', rod(0.109, 0.048, 16).translate(x, 5.56, 0.445));
+      p.lens(rod(0.084, 0.016, 16).translate(x, 5.547, 0.445), 0xffe9cd, 0.71);
+      p.lamp(x, 5.31, 0.99, 0xffe4c8, 1.62, 2.27, {
+        spot: { dir: [-sin(r.yaw) * 0.68, -0.73, -cos(r.yaw) * 0.68], angle: 0.81, len: 2.1, beam: 0 },
+      });
     }
+    if (r.edge === 1) {
+      const x = w / 2 + span;
+      for (const side of [-1, 1]) {
+        p.add('hullBlack', box(0.213, 0.061, 0.103).translate(x + 0.318 * side, 5.57, 0.457));
+        p.lens(box(0.179, 0.014, 0.081).translate(x + 0.318 * side, 5.534, 0.457), 0xfff2e1, 0.62);
+      }
+      p.lamp(x, 5.22, 1.04, 0xffe5cf, 1.26, 2.64, {
+        spot: { dir: [-sin(r.yaw) * 0.68, -0.73, -cos(r.yaw) * 0.68], angle: 0.89, len: 2.2, beam: 0 },
+      });
+      p.add('hullBlack', box(0.052, 3.72, 0.439).translate(w - start, 4.969, 0.264));
+    }
+    patternLoft(b, r, span);
+    p.add('hullBlack', box(w - 2 * start + 0.12, 0.074, 0.52).translate(w / 2, 6.8, 0.273), { frost: 0.46 });
+    p.add('charcoal', box(w - 2 * start + 0.13, 0.055, 0.052).translate(w / 2, 6.834, 0.53));
+    fringe(p, [start, 6.8, 0.54], [w - start, 6.8, 0.54], { density: 10, cover: 0.66, max: 0.155, seed: r.edge });
     if (r.edge <= 2) {
       for (const x of [0.55, w / 2, w - 0.55]) p.add('steel', box(0.14, 0.27, 3.99).translate(x, 7.08, 1.95));
       p.add('hullBlack', box(1.51, 0.135, 0.26).translate(w / 2, 6.9, 1.94));
