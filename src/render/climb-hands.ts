@@ -200,7 +200,9 @@ export class ClimbHands {
           // An open palm, square to you: up, then down flat on the cap.
           const normal = new V(0, 0, 1).applyQuaternion(rotation), across = new V(1, 0, 0).applyQuaternion(world.quaternion);
           across.addScaledVector(normal, -across.dot(normal)).normalize();
-          return { at: view(center.clone().addScaledVector(normal, slap(control.progress).off)), axis: turn(across), radius: 0, release: 0, flat: turn(normal), weight: this.work };
+          const swing = slap(control.progress);
+          return { at: view(center.clone().addScaledVector(normal, swing.off)), axis: turn(across), radius: 0, release: 0,
+            flat: turn(normal.clone().applyAxisAngle(across, swing.cock)), weight: this.work };
         }
         // A crank's grip stands upright on its own bearing: hold it thumb up.
         const axis = (kind === 'crank' ? new V(0, -side, 0) : new V(1, 0, 0)).applyQuaternion(rotation);

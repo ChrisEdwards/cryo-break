@@ -56,7 +56,9 @@ export const BUTTON = {
 export function slap(progress: number) {
   const { windup, contact, lift } = T.button, { smoothstep, clamp } = THREE.MathUtils;
   const fall = clamp((progress - windup) / (contact - windup), 0, 1);
-  return { off: (0.55 + 0.45 * smoothstep(progress, 0, windup)) * lift * (1 - fall * fall), press: clamp((progress - contact) / (1 - contact), 0, 1) };
+  // Bent back at the top, flat again just before it lands: the heel of the hand doesn't lead.
+  const cock = T.button.cock * smoothstep(progress, 0, windup) * (1 - smoothstep(fall, 0.35, 0.95));
+  return { off: (0.45 + 0.55 * smoothstep(progress, 0, windup)) * lift * (1 - fall ** 3), cock, press: clamp((progress - contact) / (1 - contact), 0, 1) };
 }
 /** The turning axis stands this far in front of the mount's centre. */
 export const PIVOT_OUT = 0.135;
@@ -399,7 +401,7 @@ export class HandGear {
           audio.play(stroke.cue, { pos: gear.grip });
         }
         if (gear.progress === 1) {
-          if (def.kind === 'button') { audio.play('button_slap', { pos: gear.grip }); this.tapped = { gear, left: T.button.dwell, struck: true }; }
+          if (def.kind === 'button') { audio.play('button_slap', { pos: gear.grip }); g.fx.addTrauma(T.button.kick); this.tapped = { gear, left: T.button.dwell, struck: true }; }
           g.emit(def.signal);
           if (g.flags.has(def.signal)) {
             if (def.kind !== 'button') audio.play(def.kind === 'valve' ? 'valve_stop' : 'gear_latch', { pos: gear.grip });

@@ -141,6 +141,6 @@
 - [x] Put a label ouside the lift so its obvious what is there.
 
 ## Room: Freight Lift
-- [ ] The arm animation to press the button could be more convincing. It works, but looks weak. The sound is not a slap sound, but a boop, which is not good.
-- [ ] The Freight Lift controls are pathetic. Make them look real!
+- [x] The arm animation to press the button could be more convincing. It works, but looks weak. The sound is not a slap sound, but a boop, which is not good.
+- [x] The Freight Lift controls are pathetic. Make them look real!
 - [x] The control console in the lift should be against the back side of the lift, not in the middle of the floor. The floor should be kept clear for cargo.

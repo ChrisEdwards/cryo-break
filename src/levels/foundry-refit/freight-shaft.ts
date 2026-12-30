@@ -1,7 +1,7 @@
 import { steelDeck } from './deck-steel';
 import type { Game } from '../../game/game';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { Part } from '../kit/paint';
+import { hash, Part } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
 import { deck } from '../kit/floor';
 import { liveGroup } from '../kit/live';
@@ -9,6 +9,8 @@ import { rime, fringe } from '../kit/ice';
 import type { Opening } from '../kit/run';
 import { lining } from './lining';
 import { FREIGHT, lift } from './layout';
+import { consolePrint, consoleStand } from './freight-console';
+import { freightWalls } from './freight-walls';
 const { PI } = Math;
 
 function deckSkin() {
@@ -31,7 +33,7 @@ function deckSkin() {
   for (let i = -27; i <= 27; i++) {
     const z = i * 0.19,
       w = 2 * Math.sqrt(5.36 ** 2 - z * z);
-    p.add(i % 5 ? 'railSteel' : 'steel', box(w, 0.029, 0.157, 0.009).translate(0, 0.276, z), { shade: 0.48 + 0.04 * (i % 3) });
+    p.add('dispatchSteel', box(w, 0.029, 0.157, 0.009).translate(0, 0.276, z), { shade: 0.92 + 0.22 * hash(i, 5), wear: 1.6, slide: true });
   }
   for (let k = 0; k < 36; k++) {
     const a = (k * PI) / 18;
@@ -52,13 +54,13 @@ function deckSkin() {
     p.add('steel', tube([arc(i, 0.29), arc(i, 1.34)], 0.049, 8));
     p.add('foundryOrange', rod(0.086, 0.19).translate(...arc(i, 0.28)));
   }
-  const [x, , z] = FREIGHT.pedestal;
-  const desk = (g: ReturnType<typeof box>) => g.rotateY(FREIGHT.yaw).translate(x + 31.5, 0, z + 70.5);
-  p.add('foundryOrange', desk(box(0.584, 1.09, 0.409, 0.044).translate(0, 0.79, 0)));
-  p.add('railSteel', desk(box(0.703, 0.14, 0.54, 0.031).translate(0, 0.348, 0)));
-  for (let j = 0; j < 5; j++) p.add('hullBlack', desk(box(0.37, 0.038, 0.02).translate(0, 0.53 + j * 0.08, 0.21)));
-  // Two clamps hold its back to the rail's post.
-  for (const y of [0.62, 1.12]) p.add('steel', desk(box(0.2, 0.09, 0.19, 0.014).translate(0, y, -0.28)));
+  // Lashing rings, sunk flush so that a trolley rolls over them.
+  for (const [x, z] of [[-2.9, -2.85], [0, -2.85], [2.9, -2.85], [-3.6, 0], [3.6, 0], [-2.9, 2.85], [0, 2.85], [2.9, 2.85]]) {
+    p.add('black', rod(0.105, 0.004, 20).translate(x, 0.2885, z));
+    p.add('steel', turn([[0.128, 0], [0.128, 0.004], [0.105, 0.006], [0.103, 0]], 24).translate(x, 0.289, z), { wear: 1.6 });
+    p.add('railSteel', tube(Array.from({ length: 13 }, (_, i): V3 => [x + 0.066 * Math.cos((i * PI) / 6), 0.2955, z + 0.066 * Math.sin((i * PI) / 6)]), 0.0095, 8), { wear: 1.6 });
+  }
+  p.merge(consoleStand(), FREIGHT.pedestal[0] + 31.5, 0, FREIGHT.pedestal[2] + 70.5, FREIGHT.yaw);
   return p;
 }
 function slabStack() {
@@ -92,13 +94,16 @@ function slabStack() {
   return p;
 }
 
-// The drive moves these two groups, including the pedestal on the deck.
+// The drive moves these two groups, including the console on the deck.
 export function freightParts(g: Game) {
-  return { deck: liveGroup(deckSkin(), g.mats), weight: liveGroup(slabStack(), g.mats) };
+  const deck = liveGroup(deckSkin(), g.mats), print = consolePrint();
+  print.position.set(FREIGHT.pedestal[0] + 31.5, 0, FREIGHT.pedestal[2] + 70.5); print.rotation.y = FREIGHT.yaw;
+  deck.add(print);
+  return { deck, weight: liveGroup(slabStack(), g.mats) };
 }
 
 export function freightShaft(b: LevelBuilder, openings: Opening[]) {
-  lining(b, 'lift', lift, 0, 26, openings, 'clean', 0.38);
+  lining(b, 'lift', lift, 0, 26, openings, 'clean', 0.44);
   deck(b, steelDeck(b, { name: 'lift-apron', outline: lift, levels: [0] }), lift, 0);
   const p = new Part();
   for (const x of [-35.5, -27.5]) {
@@ -124,9 +129,10 @@ export function freightShaft(b: LevelBuilder, openings: Opening[]) {
     q.lens(box(0.73, 0.33, 0.046).translate(0, 0, 0.216), 0xfff4e6, 2.34);
     for (let j = -2; j <= 2; j++) q.add('hullBlack', box(0.026, 0.42, 0.038).translate(j * 0.131, 0, 0.256));
     fringe(q, [-0.46, -0.262, 0.09], [0.46, -0.262, 0.09], { seed: k, max: 0.29, density: 11, cover: 0.64 });
-    q.lamp(0, -0.65, 2.45, 0xfff6ee, 29, 10);
+    q.lamp(0, -0.65, 2.45, 0xfff6ee, k ? 29 : 44, k ? 10 : 16); // the first one reaches the console
     p.merge(q, x, y, z, -PI / 2 - a);
   }
   for (let i = -1; i <= 1; i++) p.add('steel', rod(0.084, 26, 9).translate(-36 + i * 0.26, 0, -77.54), { frost: 0.17 });
+  freightWalls(p);
   p.place(b, [0, 0, 0]);
 }

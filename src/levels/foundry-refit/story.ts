@@ -185,7 +185,8 @@ export function story(g: Game) {
           {
             id: 'freight',
             breakOnDamage: false,
-            camera: () => ({ eye: new Vector3(-34, 2.1 + origin.y, -68), at: new Vector3(-31, 5 + origin.y, -78) }),
+            // First the counterweight, hung 19 m up on its cables; then it drops past as you rise.
+            camera: () => ({ eye: new Vector3(-33.6, 2.05 + origin.y, -67.6), at: new Vector3(-31.2, origin.y + 9.6 - 5.4 * Math.min(1, origin.y / 11), -78) }),
             onEnd(reason) {
               if (reason !== 'done' && reason !== 'skipped') return;
               fade = 0;
