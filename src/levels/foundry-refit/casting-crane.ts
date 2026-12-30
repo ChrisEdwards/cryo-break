@@ -125,9 +125,9 @@ export function castingCrane(b: LevelBuilder) {
       for (const level of [bottom, high]) {
         const h = level(a),
           k = level(x);
-        web(a, h, x, k, 0.22, 0.12, 0, 'steel');
+        web(a, h, x, k, 0.195, 0.12, 0, 'steel');
         for (const sign of [-1, 1]) {
-          web(a, h + sign * 0.107, x, k + sign * 0.107, 0.052, 0.6);
+          web(a, h + sign * 0.127, x, k + sign * 0.127, 0.052, 0.6);
           web(a, h, x, k, 0.18, 0.035, sign * 0.2);
         }
       }
@@ -142,7 +142,7 @@ export function castingCrane(b: LevelBuilder) {
         b.physics_box([mid, (hi + high(a) + 46) / 4, z], [width / 2, (hi + high(a) - 46) / 4, 0.21]);
       if (side < 0 && (x <= -76.6 || (a >= -73.8 && x <= -23))) {
         frame.add('steel', box(0.155, 0.21, 3.25, 0).translate(x, 22.91, -30));
-        frame.add('steelDark', box(0.16, 0.17, 3.25, 0).translate(x, lo, -30));
+        frame.add('steelDark', box(0.16, 0.148, 3.25, 0).translate(x, lo, -30));
         for (const sign of [-1, 1]) {
           frame.add(
             'steel',

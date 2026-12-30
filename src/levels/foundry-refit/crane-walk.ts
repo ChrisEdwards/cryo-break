@@ -244,6 +244,7 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     const grates = new Part();
     grating(grates, 30.25, 31.2, a, c, deck, {
       pitch: 0.082,
+      barDrop: 0.009,
       paint: 'galv',
       cross: 0.22,
       depth: 0.045,
@@ -536,7 +537,7 @@ export function craneWalk(b: LevelBuilder) {
   };
   // A short spur off the fixed ring reaches the hanging ladder. The grab plane
   // starts at deck height even though the steel stops 30 cm clear of it.
-  grate(-22.9, -21.75, -30.98, -29.02, deck);
+  grate(-22.9, -21.78, -30.98, -29.02, deck - 0.012);
   const ladder = b.ladder([-22.85, deck + 0.35, -30], [-22.85, top, -30], Math.PI / 2);
   ladder.base.y = deck;
   grate(-24.8, -22.95, -30.72, -29.28);
@@ -611,8 +612,9 @@ export function craneWalk(b: LevelBuilder) {
     p.add('steel', box(1.26, 0.12, 0.12, 0).translate(-74.34, 18.34, z));
   }
   for (const z of [-30.91, -29.09]) guard([-74.9, top, z], [-68, top, z]);
+  guard([-73.8, 16, -32.03], [-73.8, 16, -30.57]);
   cabInterior(b, p);
-  b.data.pickups.push({ kind: 'overcharge', pos: [-72.08, 16.82, -30.96] });
+  b.data.pickups.push({ kind: 'overcharge', pos: [-72.08, 16.82, -29.78] });
   const [x, y, z] = cabSwitch;
   p.add('steelDark', box(0.16, 1.2, 0.65, 0).translate(-73.74, 16.6, z));
   p.add(
@@ -688,15 +690,15 @@ export function craneWalk(b: LevelBuilder) {
     wreck.add(
       'foundryOrange',
       box(0.47, 0.12, 0.29, 0.018)
-        .rotateX(sign * 0.52)
-        .rotateZ(-0.71)
+        .rotateX(sign * (sign > 0 ? 0.81 : 0.4))
+        .rotateZ(sign > 0 ? -1.02 : -0.57)
         .translate(0.22, 0.71, sign * 0.244),
     );
     wreck.add(
       'steelDark',
       box(0.46, 0.056, 0.28, 0)
-        .rotateX(sign * 0.52)
-        .rotateZ(-0.71)
+        .rotateX(sign * (sign > 0 ? 0.81 : 0.4))
+        .rotateZ(sign > 0 ? -1.02 : -0.57)
         .translate(0.27, 0.79, sign * 0.244),
     );
     wreck.add(
@@ -722,14 +724,42 @@ export function craneWalk(b: LevelBuilder) {
       14,
       { from: sign > 0 ? 0 : Math.PI, arc: Math.PI },
     );
-    wreck.add('foundryOrange', half.rotateZ(-1.23).translate(0.63, 0.321, 0.08 + sign * 0.019));
+    wreck.add('foundryOrange', half.rotateZ(-1.23).translate(0.63, 0.321, 0.08 + sign * 0.026));
   }
   wreck.add('black', rod(0.175, 0.09, 16).rotateZ(-1.23).translate(0.51, 0.28, 0.08));
   wreck.lens(rod(0.082, 0.04, 12).rotateZ(-1.23).translate(0.67, 0.34, 0.08), 0xff6008, 2.6);
-  wreck.add('black', box(0.019, 0.21, 0.026, 0).rotateX(-0.17).rotateZ(0.34).translate(0.716, 0.351, 0.08));
+  wreck.add(
+    'black',
+    tube(
+      [
+        [0.68, 0.43, 0.052],
+        [0.705, 0.368, 0.105],
+        [0.72, 0.33, 0.061],
+        [0.747, 0.264, 0.095],
+      ],
+      0.014,
+      5,
+    ),
+  );
   const cover = new Part();
   switchPlate(cover, 0, 0.097, 0);
-  wreck.merge(cover, 0.94, 0, 0.77, 0.58);
+  wreck.merge(cover, 0.91, 0, 0.61, 0.58);
+  // One corner of the anchor tray has peeled up with the post.
+  wreck.add('foundryOrange', box(0.71, 0.045, 0.48, 0.01).rotateX(0.68).rotateY(-0.23).translate(-0.32, 0.19, -0.64));
+  wreck.add('steelDark', box(0.59, 0.073, 0.16, 0.012).rotateZ(-0.68).translate(0.24, 0.68, 0));
+  wreck.add(
+    'railSteel',
+    tube(
+      [
+        [-0.94, 0.2, 0.06],
+        [-0.87, 0.56, 0.27],
+        [-0.28, 0.47, 0.44],
+        [0.1, 0.56, 0.22],
+      ],
+      0.036,
+      6,
+    ),
+  );
   // Conduit torn clear of the wall saddles, conductors hanging out of the break.
   wreck.add(
     'steel',

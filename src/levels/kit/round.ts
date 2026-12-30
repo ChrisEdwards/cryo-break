@@ -191,21 +191,21 @@ export function slat(f: Faces, a: V3, c: V3, w: number, h: number, shade: number
   f.flat(q(c, -1, -h), q(a, -1, -h), q(a, -1, 0), q(c, -1, 0), uv, [shade * 0.55, shade * 0.55, shade * 0.9, shade * 0.9]);
   if (under) f.flat(q(a, -1, -h), q(c, -1, -h), q(c, 1, -h), q(a, 1, -h), uv, shade * 0.6);
 }
-export interface GratingOptions { rise?: (deg: number) => number; pitch?: number; cross?: number; paint?: Paint; frame?: Paint; seed?: number; panel?: number; depth?: number }
+export interface GratingOptions { barDrop?: number; rise?: (deg: number) => number; pitch?: number; cross?: number; paint?: Paint; frame?: Paint; seed?: number; panel?: number; depth?: number }
 /** Open steel grating on a ring: bearing bars out from the axis, cross bars round it, in framed panels. Its top is at y. */
 export function grating(p: Part, r0: number, r1: number, from: number, to: number, y: number, o: GratingOptions = {}) {
   const rise = o.rise ?? (() => 0), pitch = o.pitch ?? 0.05, cross = o.cross ?? 0.1, h = o.depth ?? 0.032, lo = Math.min(from, to), hi = Math.max(from, to), mean = (r0 + r1) / 2, seed = o.seed ?? r0 + lo;
   const panels = Math.max(1, Math.round((hi - lo) / (o.panel ?? Math.max(8, 1.1 / mean * 180 / Math.PI))));
   for (let k = 0; k < panels; k++) {
     const a = lo + (hi - lo) * k / panels, c = lo + (hi - lo) * (k + 1) / panels, da = 0.03 / mean * 180 / Math.PI, f = new Faces(), n = Math.max(2, Math.round(rad(c - a) * mean / pitch)), shade = pick(0.86, 1.1, seed, k);
-    for (let i = 1; i < n; i++) { const d = a + (c - a) * i / n; slat(f, pol(r0 + 0.02, d, y + rise(d) - 0.002), pol(r1 - 0.02, d, y + rise(d) - 0.002), 0.006, h, shade); }
+    for (let i = 1; i < n; i++) { const d = a + (c - a) * i / n; slat(f, pol(r0 + 0.02, d, y + rise(d) - 0.002 - (o.barDrop ?? 0)), pol(r1 - 0.02, d, y + rise(d) - 0.002 - (o.barDrop ?? 0)), 0.006, h, shade); }
     const rows = Math.max(1, Math.round((r1 - r0 - 0.06) / cross)), steps = Math.max(1, Math.ceil((c - a) / 5));
-    for (let i = 1; i < rows; i++) { const r = r0 + 0.03 + (r1 - r0 - 0.06) * i / rows; for (let s = 0; s < steps; s++) { const u = a + (c - a) * s / steps, v = a + (c - a) * (s + 1) / steps; slat(f, pol(r, u, y + rise(u) - 0.005), pol(r, v, y + rise(v) - 0.005), 0.008, 0.012, shade * 0.95); } }
+    for (let i = 1; i < rows; i++) { const r = r0 + 0.03 + (r1 - r0 - 0.06) * i / rows; for (let s = 0; s < steps; s++) { const u = a + (c - a) * s / steps, v = a + (c - a) * (s + 1) / steps; slat(f, pol(r, u, y + rise(u) - 0.005 - (o.barDrop ?? 0)), pol(r, v, y + rise(v) - 0.005 - (o.barDrop ?? 0)), 0.008, 0.012, shade * 0.95); } }
     p.add(o.paint ?? 'galv', f.build(), { slide: true, shadow: false });
     // Each panel's own frame, a gap's width from its neighbour's, and the clips that hold it down.
     const frame = o.frame ?? 'galv', coat = { slide: true as const, shade: pick(0.9, 1.1, seed, k, 3) };
     for (const [u, v] of [[r0, r0 + 0.03], [r1 - 0.03, r1]] as const) p.add(frame, ringBar(rect(u, v, y - h - 0.004, y), a + da * 0.12, c - da * 0.12, { rise, step: 5, bevel: 0.003 }), coat);
-    for (const d of [a + da * 0.62, c - da * 0.62]) { const g = new Faces(); slat(g, pol(r0 + 0.02, d, y + rise(d)), pol(r1 - 0.02, d, y + rise(d)), 0.03, h, shade); p.add(frame, g.build(), coat); }
+    for (const d of [a + da * 0.62, c - da * 0.62]) { const g = new Faces(); slat(g, pol(r0 + 0.02, d, y + rise(d) - (o.barDrop ?? 0)), pol(r1 - 0.02, d, y + rise(d) - (o.barDrop ?? 0)), 0.03, h, shade); p.add(frame, g.build(), coat); }
     for (const r of [r0 + 0.1, r1 - 0.1]) p.mergeAt(new Part().add('stainless', hexBolt(0.011).rotateX(-Math.PI / 2).translate(0, 0, 0), {}).add(frame, box(0.05, 0.006, 0.05, 0.002).translate(0, -0.001, 0), coat), facing(r, a + da * 1.6, y + rise(a + da * 1.6)));
   }
 }

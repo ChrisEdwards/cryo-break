@@ -22,7 +22,7 @@ front(5);walk(1.2);
 need(asked.at(-1)?.includes('LEFT ON THE FLOOR') && S.blue.shut, 'robots left: ' + asked.at(-1));
 at(-37.25,2.05,-1.812,-36.17,3.55); walk(0.85);
 need(S.steps.shut && pl.pos.z<0.3,'stair shutter during first fight');
-at(-72.95,16.04,-29.89,-73.46,-29.11);p.step(0.2);
+at(-72.95,16.04,-28.67,-73.46,-27.93);p.step(0.2);
 need(!p.work('freight_open',1.2) && S.blue.shut,'early tap refused');
 reset('fight');
 for (const e of [...g.enemies]) if (!e.wave || e.wave.def.id === 'casting') g.removeEnemy(e);
@@ -46,7 +46,7 @@ for(const offset of [-0.48,0,0.48]){
   pl.yaw=Math.PI/2;pl.pitch=-1;walk(2.6);
   need(pl.pos.y<16.1 && !pl.climb.active,'ladder down '+offset);
 }
-at(-72.95,16.05,-29.89,-73.46,-29.11);p.step(0.2);
+at(-72.95,16.05,-28.67,-73.46,-27.93);p.step(0.2);
 need(p.work('freight_open',1.2),'button opens');
 reset('opening');
 need(pl.pos.y>15.9 && !S.blue.shut,'cab checkpoint');

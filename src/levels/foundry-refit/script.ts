@@ -99,7 +99,7 @@ export class Casting {
     this.gate = new Shutter(g, L.gate, 12, 0, 'freight', T.foundry.gateOpen);
     this.dispatch = new Shutter(g, L.exit, 4, -3, 'service');
     this.blue = new Shutter(g, L.blue, 5, 0, 'roller', 1.6);
-    this.steps = new Shutter(g, L.stairGate, 3.4, 2, 'roller');
+    this.steps = new Shutter(g, L.stairGate, 3.4, 2, 'bars');
     this.amber = new Shutter(g, L.bayEntry, 7, -3, 'amber');
     this.dock = g.level.live.map(l => l.object).find((o): o is LoaderDock => o instanceof LoaderDock)!;
     this.bayLeaf = new Shutter(g, L.loader, 10, 0, 'service', 2.4);
@@ -279,7 +279,7 @@ export class Casting {
   private freightCheckpoint(jammed: boolean) {
     const { checkpoint } = this.g;
     if (jammed) checkpoint.pos.set(-97,0.08,-32);
-    else checkpoint.pos.set(-72.95,16.08,-29.89);
+    else checkpoint.pos.set(-72.95,16.08,-28.67);
     checkpoint.yaw = jammed ? 0.4 : Math.PI/2;
   }
   private checkpoint() {

@@ -38,17 +38,22 @@ export class Shutter {
   }
   get travel() { return 1-this.at; }
 
-  constructor(private g: Game, [a, b]: readonly Point[], readonly height: number, readonly base: number, kind: FoundryDoor | 'roller', private seconds: number = T.foundry.doorOpen) {
+  constructor(private g: Game, [a, b]: readonly Point[], readonly height: number, readonly base: number, kind: FoundryDoor | 'roller' | 'bars', private seconds: number = T.foundry.doorOpen) {
     const dx = b[0] - a[0], dz = b[1] - a[1], width = Math.hypot(dx, dz), yaw = -Math.atan2(dz, dx);
     const along = new Vector3(dx / width, 0, dz / width);
     this.half = width / 2;
     this.through = new Vector3(-along.z, 0, along.x);
     this.middle = new Vector3(a[0] + dx / 2, base, a[1] + dz / 2);
     const panels = (open: number) => {
-      if (kind !== 'roller') return foundryLeaves(width,height,kind,open);
+      if (kind !== 'roller' && kind !== 'bars') return foundryLeaves(width,height,kind,open);
       const part = new Part();
-      for(let i=0;i<=10;i++) part.add('steel',box(0.054,height,0.08,0).translate((width-0.06)*(i/10-0.5),0,0));
-      for(const y of [-height/2+0.08,0,height/2-0.08]) part.add('foundryOrange',box(width,0.14,0.13,0).translate(0,y,0));
+      if (kind === 'roller') {
+        const count = Math.ceil(height/0.32), h = height/count;
+        for(let i=0;i<count;i++) part.add('steel',box(width,h-0.003,0.19,0.012).translate(0,(i+0.5)*h-height/2,0));
+      } else {
+        for(let i=0;i<=10;i++) part.add('steel',box(0.054,height,0.08,0).translate((width-0.06)*(i/10-0.5),0,0));
+        for(const y of [-height/2+0.08,0,height/2-0.08]) part.add('foundryOrange',box(width,0.14,0.13,0).translate(0,y,0));
+      }
       return [{ part, x:0, y:height*(0.5+open) }];
     };
     const gone = panels(1);

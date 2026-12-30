@@ -47,12 +47,12 @@ it('keeps the views, overhead clearance and continuous routes from the riser to 
       expect(physics.ray(foot, new Vector3(0,1,0), 2.3, Q_WORLD)).toBeNull();
     }
     expect(b.data.ladders.filter(l => l.top.y === 23.1).map(l => l.base.y).sort()).toEqual([16,18.4]);
-    const operator = new Vector3(-72.95,17.62,-29.89), door = new Vector3(-89,2,-30);
+    const operator = new Vector3(-72.95,17.62,-28.67), door = new Vector3(-89,2,-30);
     for (const [a,c] of [[operator,door],[door,operator]]) {
       expect(physics.los(a,c)).toBe(false);
     }
-    expect(physics.los(new Vector3(-70.8,17,-29.6),new Vector3(-69,17,-29.6))).toBe(false);
-    expect(physics.los(new Vector3(-70.8,17,-29.6),new Vector3(-70.8,15,-29.6))).toBe(false);
+    expect(physics.los(new Vector3(-70.8,17,-28.42),new Vector3(-69,17,-28.42))).toBe(false);
+    expect(physics.los(new Vector3(-70.8,17,-28.42),new Vector3(-70.8,15,-28.42))).toBe(false);
     for (const [from, to] of L.views) {
       const eye = new Vector3(...from);
       eye.y += T.player.eye;
