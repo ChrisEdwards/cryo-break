@@ -50,10 +50,14 @@ export function checking(b: LevelBuilder) {
   p.add('dispatchLino', box(3.52, 4.19, 0.072).translate(-34, 3.552, 0.046), { shade: .66, wear: 0 });
   for (const side of [-1, 1]) {
     const edge = -34 + side * 1.74;
+    // Whole tiles missing here, a corner gone there: courses are even, breaks are not.
     for (let i = 0; i < 7; i++) {
-      const y = 1.48 + i * (4.15 / 7), reach = 0.035 + hash(side, i, 22) * 0.205;
-      const broken: V2[] = [[0, 0], [reach * .83, 0.014], [reach, .126], [reach * .42, .25],
-        [reach * .7, .362], [reach * .27, .551], [0, .571]];
+      const y = 1.48 + i * (4.15 / 7), n = 5 + Math.floor(4 * hash(side, i, 51)), whole = hash(side, i, 52) < .3;
+      const reach = whole ? .012 : 0.05 + 0.29 * hash(side, i, 22) ** 1.6;
+      const broken: V2[] = [[0, 0], ...Array.from({ length: n }, (_, k): V2 => {
+        const t = (k + .15 + .7 * hash(i, k, side + 60)) / n, bite = .25 + .75 * hash(side + 3, i, k);
+        return [whole ? reach : reach * bite * (.45 + .9 * Math.sin(Math.PI * Math.min(1, t * (.6 + .8 * hash(side, i, 53))))), t * .571];
+      }), [0, .571]];
       p.add(i % 4 === 1 ? 'dispatchCream' : 'warmGrey',
         plate(broken.map(([x, y]): V2 => [edge - side * x, y]), 0.076, { c: 0.003 })
           .translate(0, y, 0.236),
@@ -67,7 +71,7 @@ export function checking(b: LevelBuilder) {
     for (let j = 0; j < 5; j++) {
       if (hash(i, j, 7) < .22 || (i + j) % 6 === 1) continue;
       const cx = x + .225 + .11 * (hash(i, j, 8) - .5), cy = 1.71 + j * .744 + .47 * hash(i, j, 9);
-      const r = .054 + .065 * hash(i, j, 5);
+      const r = .03 + .13 * hash(i, j, 5) ** 1.8;
       const patch: V2[] = Array.from({ length: 8 }, (_, k): V2 => {
         const a = k * pi / 4, rr = r * (.66 + .58 * hash(i, j, k));
         return [Math.cos(a) * rr, Math.sin(a) * rr * .78];

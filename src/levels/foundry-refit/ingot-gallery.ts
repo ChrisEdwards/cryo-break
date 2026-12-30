@@ -1,6 +1,7 @@
 import { checking } from './gallery-checking';
 import { coldSaw } from './gallery-saw';
 import { galleryTrack, trenchDeck } from './gallery-track';
+import { galleryStores } from './gallery-stores';
 import { galleryLining } from './gallery-wall';
 import { cleared, loaded, stockRun } from './stock-rack';
 import { stockFinish } from './stock-finish';
@@ -101,6 +102,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
   galleryTrack(b, p);
   coldSaw(b);
   checking(b);
+  galleryStores(b, p);
   pitLadders(b, p);
   for (const radius of [66, 72, 69]) {
     const line = trench.map(({ left, right, y }): V3 => {
