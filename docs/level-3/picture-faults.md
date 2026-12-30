@@ -1,9 +1,9 @@
 # Faults in the target pictures
 
-Found on 2026-12-30 with the skill page [realism.md](../../.claude/skills/level-design/realism.md), after Chris caught the lift console standing in the middle of the cargo deck. Codex edits each picture before its room is built (attach the picture first and a fresh screenshot second, and give the list below as numbered faults). Where a picture and this page disagree, this page wins. Delete a line when its picture is corrected.
+Found on 2026-12-30 with the skill page [realism.md](../../.claude/skills/level-design/realism.md), after Chris caught the lift console standing in the middle of the cargo deck. The pictures needn't be exact: the built room must be right (Chris). So build from the picture's look and this page's corrections, and don't repaint. Where they disagree, this page wins. Tick each line off against the built room before accepting it.
 
 ## Freight Lift
-- **FL3, FL4** (paint both again over the new poses `fl3` and `fl4`; the console has moved)
+- **FL3, FL4** (they show the console's old place; use them for iron, wear and gauges only)
   1. It stands clamped to the back rail's post, facing the middle. Nothing else on the deck.
   2. The big button is green: that is what the game tells the player to press, and green is start. A small red stop button sits beside it.
   3. The plate reads PRESS TO RAISE.

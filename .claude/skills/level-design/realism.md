@@ -1,6 +1,6 @@
 # Would anyone build it like this?
 
-Read before writing a picture prompt, before accepting a picture, and before placing anything people work with. Chris, 2026-12-30, about a lift console in the middle of the loading floor: "The floor should be kept clear for cargo. This only makes sense." That picture had scored 9: paint, wear and light were judged, and use wasn't. **A picture that fails here is not accepted, however well it is painted.** A written correction isn't enough either: builders follow the picture, so have it edited.
+Read before writing a picture prompt, before accepting a picture, and before placing anything people work with. Chris, 2026-12-30, about a lift console in the middle of the loading floor: "The floor should be kept clear for cargo. This only makes sense." That picture had scored 9: paint, wear and light were judged, and use wasn't. **The built room must pass this; a picture needn't be exact** (Chris). Write down what a picture gets wrong and put that list first in the builder's brief, saying it outranks the picture, or the fault gets built. Have a picture edited only when its main shape is wrong. Then run the same check on the built view before scoring it.
 
 ## Run one working day
 
