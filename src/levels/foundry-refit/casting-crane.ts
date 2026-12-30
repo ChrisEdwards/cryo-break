@@ -122,102 +122,54 @@ export function castingCrane(b: LevelBuilder) {
     );
     b.physics_box([(west + east) / 2, 22.05, z], [(east - west) / 2, 1.05, 0.29]);
   }
-  // The lowered end beams bear directly on four wheels apiece. Each axle points at the pivot.
-  for (const [x, y, z] of bridge) {
-    frame.add('foundryOrange', box(0.92, 1.96, 3.82, 0.05).translate(x, 20.22, z), { wear: 1.7 });
-    const side = -Math.sign(x + 52);
-    for (const dz of [-1.72, -1.04, 0, 1.04, 1.72]) {
-      detail.add('foundryOrange', box(0.13, 1.99, 0.1, 0.013).translate(x + side * 0.45, 20.25, z + dz), { wear: 1.8 });
-      for (const h of [19.38, 20.98])
-        detail.add(
-          'railSteel',
-          rod(0.038, 0.04, 6)
-            .rotateZ((-side * Math.PI) / 2)
-            .translate(x + side * 0.51, h, z + dz),
-        );
-    }
-    detail.add('hullBlack', box(0.68, 0.54, 1.16, 0.072).translate(x + side * 0.57, 20.28, z));
-    detail.add(
-      'steel',
-      rod(0.217, 0.48, 16)
-        .rotateZ((-side * Math.PI) / 2)
-        .translate(x + side * 0.62, 20.28, z),
-    );
-    for (let j = 0; j < 5; j++)
-      detail.add(
-        'galvDark',
-        rod(0.243, 0.028, 16)
-          .rotateZ((-side * Math.PI) / 2)
-          .translate(x + side * (0.91 + 0.039 * j), 20.28, z),
-      );
-    b.physics_box([x, 20.15, z], [0.46, 1.05, 1.91]);
-    for (const dz of [-1.56, -0.52, 0.52, 1.56]) {
-      const a = Math.asin(dz / 32),
-        dx = Math.sign(x + 52) * 32 * Math.cos(a);
-      const yaw = -Math.atan2(dz, dx);
-      const wheel = new Part();
-      for (const sign of [-1, 1]) {
-        wheel.add(
-          'railSteel',
-          turn(
-            [
-              [0.46, 0.202],
-              [0.54, 0.202],
-              [0.54, 0.226],
-              [0.46, 0.226],
-              [0.46, 0.202],
-            ],
-            24,
-          ).rotateZ((sign * Math.PI) / 2),
-          { shade: 0.71 },
-        );
-        wheel.add(
-          'steelDark',
-          rod(0.35, 0.095, 20)
-            .rotateZ((sign * Math.PI) / 2)
-            .translate(-sign * 0.18, 0, 0),
-        );
-        wheel.add(
-          'galv',
-          rod(0.178, 0.11, 12)
-            .rotateZ((sign * Math.PI) / 2)
-            .translate(-sign * 0.26, 0, 0),
-        );
-        wheel.add(
-          'hullBlack',
-          rod(0.115, 0.047, 8)
-            .rotateZ((sign * Math.PI) / 2)
-            .translate(-sign * 0.36, 0, 0),
-        );
-        for (let j = 0; j < 8; j++)
-          wheel.add(
-            'railSteel',
-            rod(0.029, 0.043, 6)
-              .rotateZ((sign * Math.PI) / 2)
-              .translate(-sign * 0.268, 0.268 * Math.cos((j * Math.PI) / 4), 0.268 * Math.sin((j * Math.PI) / 4)),
-          );
+  for (const [x,y,z] of bridge) {
+    const end = new Part();
+    // Origin at the rail head, +x outboard. The equaliser cheeks straddle
+    // each tyre. Only the axle passes through both the wheel and its carrier.
+    end.add('foundryOrange',box(0.58,0.93,6.32,0.025).translate(-0.06,1.87,0));
+    for(const h of [1.42,2.355])
+      end.add('steel',box(0.87,0.106,6.42,0.01).translate(-0.06,h,0));
+    for(const side of [-1,1]){
+      const centre=side*1.66;
+      for (const dz of [-0.36,0.36])
+        end.add('foundryOrange',box(0.81,0.91,0.083,0).translate(-0.06,1.87,centre+dz));
+      end.add('steelDark',box(0.45,0.42,0.55,0.045).translate(-0.04,1.24,centre));
+      end.add('railSteel',rod(0.148,0.97,16).rotateZ(-Math.PI/2).translate(-0.53,1.09,centre));
+      for(const face of [-1,1]){
+        const radial=-0.05+face*0.299;
+        end.add('foundryOrange',box(0.092,0.27,2.08,0.04).translate(radial,0.9,centre));
+        end.add('steel',box(0.112,0.38,0.54,0.05).translate(radial,1.065,centre));
+        end.add('hullBlack',rod(0.19,0.07,16).rotateZ(-Math.PI/2).translate(radial-0.035+face*0.081,1.09,centre));
+        for(const offset of [-0.7,0.7])
+          end.add('foundryOrange',box(0.092,0.44,0.31,0.02).translate(radial,0.67,centre+offset));
       }
-      detail.merge(wheel, -52 + dx, y + 0.5, z + dz, yaw);
-      frame.add(
-        'dispatchSteel',
-        turn(
-          [
-            [0, -0.2],
-            [0.55, -0.2],
-            [0.55, -0.15],
-            [0.5, -0.15],
-            [0.5, 0.15],
-            [0.55, 0.15],
-            [0.55, 0.2],
-            [0, 0.2],
-          ],
-          24,
-        )
-          .rotateZ(Math.PI / 2)
-          .rotateY(-Math.atan2(dz, dx))
-          .translate(-52 + dx, y + 0.5, z + dz),
-      );
+      for(const dz of [centre-0.7,centre+0.7]){
+        const wheel=new Part();
+        wheel.add('dispatchSteel',turn([[0,-0.085],[0.34,-0.085],[0.36,-0.134],[0.51,-0.134],[0.51,-0.10],[0.45,-0.10],[0.45,0.10],[0.51,0.10],[0.51,0.134],[0.36,0.134],[0.34,0.085],[0,0.085]],32).rotateZ(-Math.PI/2));
+        wheel.add('railSteel',rod(0.095,0.98,16).rotateZ(-Math.PI/2).translate(-0.49,0,0));
+        for(const face of [-1,1]){
+          wheel.add('railSteel',rod(0.17,0.13,16).rotateZ(-face*Math.PI/2).translate(face*0.081,0,0));
+          wheel.add('steelDark',box(0.147,0.35,0.41,0.04).translate(face*0.31,0,0));
+          wheel.add('galvDark',rod(0.133,0.085,16).rotateZ(-face*Math.PI/2).translate(face*0.378,0,0));
+          for(const dy of [-0.119,0.119]) for(const du of [-0.148,0.148])
+            wheel.add('railSteel',rod(0.027,0.045,6).rotateZ(-face*Math.PI/2).translate(face*0.38,dy,du));
+        }
+        const angle=Math.asin(dz/32);
+        end.merge(wheel,32*(Math.cos(angle)-1),0.45,dz,-angle);
+      }
+      end.add('steel',box(0.11,1.36,0.1,0).translate(-0.15,0.71,side*3.04));
+      end.add('hullBlack',box(0.31,0.14,0.081,0).translate(-0.15,0.10,side*3.04));
+      end.add('rubber',rod(0.23,0.29,12).rotateX(side*Math.PI/2).translate(-0.08,1.91,side*3.15));
     }
+    // The outboard gearbox drops to the axle. Motor, brake and coupling lie along the truck.
+    end.add('steel',box(0.36,0.8,0.56,0.08).translate(0.54,0.71,0.96));
+    for(const [start,length,radius,paint] of [[-1.6,2.4,0.07,'railSteel'],[-1.55,1.06,0.27,'galvDark'],[-0.38,0.11,0.29,'railSteel'],[0.29,0.24,0.14,'hullBlack']] as const)
+      end.add(paint,rod(radius,length,16).rotateX(Math.PI/2).translate(0.55,0.96,start));
+    end.add('foundryOrange',box(0.32,0.23,0.23,0.03).translate(0.55,1.21,-0.33));
+    end.add('steelDark',box(0.43,0.29,0.6,0).translate(0.49,1.31,-1.04));
+    frame.merge(end,x,y,z,x < -52 ? Math.PI : 0);
+    b.physics_box([x,y+1.91,z],[0.44,0.49,3.19]);
+    b.physics_box([x,y+0.67,z],[0.52,0.66,3.08]);
   }
   // Double-ended hoist. The east end carries the disc brake and reduction case.
   for (const z of [-31.46, -28.54]) frame.add('hullBlack', box(9.96, 0.28, 0.45, 0.04).translate(-58, 23.25, z));
