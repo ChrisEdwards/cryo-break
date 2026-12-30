@@ -11,6 +11,8 @@ const eye = 1.62,
 const { stairPoint: st } = await import('/src/levels/foundry-refit/layout.ts');
 const review = {
   ST3: [st(7.6, 11.82, -1.4), st(-5, 12.2, -1.2)],
+  ST5: [st(-6.2, 20.02, 3.4), st(-8, 17.6, -2.6)],
+  ST6: [st(-3.4, 14.4, -0.85), st(-6.2, 10.4, -0.4)],
   ST4: [st(-7.7, 3.62, 2.6), st(2, 6.2, -2.2)],
   ST1: [
     [-48, 1.62, -19.5],

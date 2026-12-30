@@ -19,6 +19,7 @@ export function castingCrane(b: LevelBuilder) {
       wet: 0.18,
     });
   for (let t = 7.5; t < 360; t += 15) {
+    if (t > 64 && t < 91) continue; // no wall behind the stairs: their columns carry the track (crane-stairs.ts)
     const [x, , z] = railHead(t),
       a = (t * Math.PI) / 180;
     const reach = 1 / Math.hypot(Math.cos(a) / 37, Math.sin(a) / 33) - 32;

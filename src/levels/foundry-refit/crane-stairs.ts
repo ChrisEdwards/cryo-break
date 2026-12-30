@@ -256,6 +256,19 @@ export function craneStairs(b: LevelBuilder) {
   for (const y of [LOW + 0.1, LOW + 1.75, LOW + 3.38]) p.add('galvDark', slab(-6.18, 8.42, y - 0.03, y + 0.03, 0.125, 0.175, 0.008), { wear: 1.6, shade: 0.9 });
   for (const u of [-6.18, -2.5, 1.2, 4.9, 8.4]) p.add('galvDark', slab(u - 0.04, u + 0.04, LOW, LOW + 3.44, 0.11, 0.19, 0.01), { wear: 1.5, shade: 1.1 });
 
+  // The track rests on the frame here: an arm from each front column to the girder, with a knee under it.
+  const arms = new Part();
+  for (const u of [0, 6.78]) {
+    const [x, , z] = stair(u, 0, 0.2), dx = -52 - x, dz = -30 - z, far = hypot(dx, dz), l = far - 32.02, yaw = -atan2(dz, dx);
+    const arm = new Part();
+    arm.add('dispatchSteel', barX(ibeam(0.2, 0.34, 0.018), l), { wear: 1.5, shade: 1.3 });
+    arm.add('dispatchSteel', barX(ibeam(0.12, 0.12, 0.012), hypot(l - 0.15, 1.1)).rotateZ(atan2(1.1, l - 0.15)).translate(0.1, -1.3, 0), { wear: 1.5, shade: 1.2 });
+    arm.add('craneOrange', box(0.02, 0.56, 0.36, 0.004).translate(0.115, -0.02, 0), { wear: 1.5 });
+    for (const y of [-0.2, 0.18]) for (const c of [-0.12, 0.12]) arm.add('railSteel', rod(0.018, 0.02, 6).rotateZ(-PI / 2).translate(0.126, y, c), { shadow: false });
+    arms.merge(arm, x, 17.72, z, yaw);
+  }
+  arms.place(b, [0, 0, 0], 0, { shadow: false });
+
   ropeCoil(quiet, -5.6, MID, -0.5);
   harness(quiet, -7.35, 16.9, 0.02);
   hoseReel(quiet, 8.0, 13.0, -1.9);
