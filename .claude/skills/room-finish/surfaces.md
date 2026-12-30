@@ -46,7 +46,7 @@ Read before you choose or write a material, and when something looks like plasti
 - Build a fresh Part per placement. Part.merge transforms the input geometry in place. Reusing one tread 46 times made six batches differ in level-crew and left only the stair noses visible. Separate treads passed.
 - **`steelDark` and `castDark` look hammered under a lamp closer than 3 m.** Large flat plates take `dispatchSteel` (relief 0.09).
 - **Frost between cooling fins is wadding.** Leave fins bare; put frost on the housing's top and grease.
-- **A black crack or an open box on a floor needs a near-black `lens`.** Every ring paint takes frost on faces that look up, so painted black came out grey (BT1).
+- **Keep frost off recesses.** A near-black `lens` works inside a box (BT1). On a lit floor both lens and black ring paint made the 158 mm rail slots shine white (IG6). A separate steel material at 0x120f0e, roughness 0.91, kept the slots dark beside the polished heads (`gallery-track.ts`).
 - **Crushed plate is flat facets with small jitter, torn teeth on about half the edge.** Even spikes all round read as cut paper.
 - IG4 at 1600×900 read as birch at 0.29 linear grey. At 0.075 with a separate saw angle per cut and a highlight across the teeth, the steel reads in the same light. Keep cut relief at 0.061 mm. At 0.23 mm the cuts showed dotted bands.
 - IG4's smooth sag looked rubbery. Fold the beam at one crease, wrinkle the bottom flange and keep the blank coordinates for edge wear. Dark steel in a rust rim replaced the white peeling strips.

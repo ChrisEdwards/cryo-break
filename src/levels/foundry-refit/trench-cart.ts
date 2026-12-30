@@ -8,8 +8,8 @@ const { PI } = Math;
 export const CART = { half: [1.425, 0.66, 0.595], ingot: 0.27, lane: 0.285, bed: 0.66 } as const;
 const cross = (r: number, w: number, seg = 16) => rod(r, w, seg).translate(0, -w / 2, 0).rotateX(PI / 2);
 const along = (r: number, w: number, seg = 16) => rod(r, w, seg).translate(0, -w / 2, 0).rotateZ(PI / 2);
-const GAUGE = 0.4,
-  RAIL = 0.07,
+export const GAUGE = 0.4;
+const RAIL = 0.018,
   WHEEL = 0.15;
 
 function wheel(s: number) {
@@ -37,7 +37,7 @@ function bogie() {
     for (const x of [-0.075, 0.075]) p.add('castGrey', box(0.035, 0.15, 0.06, 0.01).rotateZ(x > 0 ? -0.12 : 0.12).translate(x, y, s * GAUGE), { shade: 0.5 });
   }
   p.add('hullBlack', box(0.2, 0.12, GAUGE * 2, 0.02).translate(0, y + 0.15, 0));
-  p.add('steel', rod(0.12, 0.05, 18).translate(0, y + 0.21, 0));
+  p.add('steel', rod(0.12, 0.15, 18).translate(0, y + 0.21, 0));
   return p;
 }
 
@@ -57,16 +57,13 @@ function ingot(length: number, z: number, lot: string) {
 
 export function trenchCart() {
   const p = new Part(), { bed } = CART;
-  // Its siding: two rails on tie plates, a stop at each end.
   for (const s of [-1, 1]) {
-    p.add('railSteel', box(3.5, 0.03, 0.05, 0.008).translate(0, RAIL - 0.015, s * GAUGE), { shade: 0.75 });
-    p.add('hullBlack', box(3.5, 0.045, 0.024).translate(0, 0.025, s * GAUGE));
-    p.add('hullBlack', box(3.5, 0.012, 0.13).translate(0, 0.008, s * GAUGE));
-    for (let k = 0; k < 6; k++) for (const e of [-1, 1]) p.add('steel', rod(0.014, 0.03, 6).translate(-1.6 + k * 0.64, 0.01, s * GAUGE + e * 0.05));
-    // Chocks, on their chain.
-    p.add('yellow', box(0.17, 0.09, 0.09, 0.02).rotateZ(-0.35).translate(1.31, 0.12, s * GAUGE), { wear: 1 });
+    p.add('yellow', box(0.17, 0.09, 0.09, 0.02).rotateZ(-0.35).translate(1.23, RAIL + 0.05, s * GAUGE), { wear: 1 });
   }
-  for (const x of [-0.82, 0.82]) p.merge(bogie(), x, 0, 0);
+  for (const x of [-0.82, 0.82]) {
+    p.merge(bogie(), x, 0, 0);
+    p.add('castGrey', box(0.32, 0.13, 1.02).translate(x, bed - 0.1, 0));
+  }
   // Frame: channel sills with gussets, cross-bearers, a plate deck set down between them.
   for (const s of [-1, 1]) {
     const z = s * 0.545;

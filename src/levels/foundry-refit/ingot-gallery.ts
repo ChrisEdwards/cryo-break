@@ -1,3 +1,4 @@
+import { galleryTrack } from './gallery-track';
 import { galleryLining } from './gallery-wall';
 import { cleared, loaded, stockRun } from './stock-rack';
 import { stockFinish } from './stock-finish';
@@ -87,7 +88,8 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
     shopFlood(b, [x, 11.7, z], [u, -2, v], 2370, 0.48, 21, 14);
   }
   rootStock(b, bars);
-  for (const radius of [67.9, 70.1, 66, 72, 69]) {
+  galleryTrack(b,p);
+  for (const radius of [66, 72, 69]) {
     const line = trench.map(({ left, right, y }): V3 => {
       const t = (radius - 66) / 6;
       return [
@@ -96,13 +98,6 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
         left[1] * (1 - t) + right[1] * t,
       ];
     });
-    if (radius === 67.9 || radius === 70.1) {
-      // Let into the floor: a dark slot with a worn head just proud of it. A round bar on top read as white pipe.
-      const at = (dy: number) => line.map(([x, y, z]): V3 => [x, y + dy, z]);
-      p.add('black', tube(at(-0.062), 0.075, 8));
-      p.add('cutSteel', tube(at(-0.016), 0.034, 8), { shade: 0.42, wear: 1 });
-      continue;
-    }
     p.add(radius === 69 ? 'foundryOrange' : 'rustChip', tube(line, radius === 69 ? 0.18 : 0.054, 8), { frost: 0.09 });
   }
   for (let i = 1; i < trench.length; i++) {
@@ -115,7 +110,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
       const q = new Part(),
         w = Math.hypot(dx, dz);
       q.add('charcoal', box(w + 0.012, 5.13, 0.04, 0).translate(0, -0.57, 0), { wear: 0.95 });
-      q.add('hullBlack', box(0.13, 5.05, 0.15, 0.014).translate(-w / 2, -0.54, 0), { wear: 1 });
+      q.add('hullBlack', box(0.13, 5.0, 0.15, 0.014).translate(-w / 2, -0.54, 0), { wear: 1 });
       q.add('rubber', box(w, 0.23, 0.1).translate(0, -1.91, 0));
       p.merge(q, x + dx / 2, 0, z + dz / 2, -Math.atan2(dz, dx));
     }
@@ -149,7 +144,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
       p.add('hullBlack', box(0.09, 0.62, 0.1, 0.012).rotateY(Math.atan2(a[0] - x, a[1] - z)).translate(x, 1.14, z), { wear: 1 });
     });
   }
-  // The trolley is parked on the straight bottom of the trench outside the running line.
+  // The trolley is parked on the level stretch beneath the rack-side lip.
   b.physics_box([-43, -3 + CART.half[1], 20.6], [...CART.half]);
   p.merge(trenchCart(), -43, -3, 20.6);
   const hoist = new Part();
