@@ -33,6 +33,7 @@ if (positionals.length > 1) stop(`one level at a time, not "${positionals.join('
 if (!level && (opt.walk || opt.cull || opt.run)) stop('--walk, --cull and --run need a level');
 const only = opt.only?.split(',') ?? STEPS;
 for (const s of only) if (!STEPS.includes(s)) stop(`no step "${s}" (have: ${STEPS.join(', ')})`);
+if (opt.only && only.includes('cull') && !opt.cull) stop('cull needs routes: --cull=tunnel,low (without them nothing is checked)');
 
 const git = (...args: string[]) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 /** The commit, or nothing when the files on disk aren't exactly that commit. */
