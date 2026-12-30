@@ -1292,6 +1292,28 @@ export const SFX: Record<SfxName, SfxDef> = {
       click(v, 0.15, 0.24, 2700);
     },
   },
+  // The loose grating on the crane's walk: clips let go, it lands 18 m down. And the smashed door button, shorting out.
+  panel_break: {
+    gain: 1,
+    run: (v) => {
+      thump(v, 0, 150, 48, 0.25, 1, 0.2); click(v, 0, 0.8, 1700); click(v, 0.09, 0.5, 2200);
+      v.noise({ t: 0.15, dur: 0.6, a: 0.1, rel: 0.3, g: 0.4, kind: 'pink', filter: [bp(600, 1.2), lp(2200)] });
+    },
+  },
+  panel_crash: {
+    gain: 1,
+    run: (v) => {
+      thump(v, 0, 90, 28, 0.8, 1.2, 0.5); thump(v, 0.32, 80, 32, 0.3, 0.5, 0.3);
+      for (let i = 0; i < 5; i++) click(v, 0.02 + i * 0.11, 0.4 - i * 0.06, 1600);
+    },
+  },
+  spark_short: {
+    gain: 0.7, minGap: 0.2,
+    run: (v) => {
+      for (let i = 0; i < 9; i++) click(v, i * i * 0.007, 0.7 - i * 0.06, 2600 + (i % 4) * 500);
+      v.noise({ dur: 0.3, a: 0.002, g: 0.4, kind: 'white', filter: bp(3400, 0.8) });
+    },
+  },
   // The freight gate: a lock bar drawn to its stop, the leaves breaking free and rolling, the brake and the end stop.
   gate_bolt: {
     gain: 1, minGap: 0.05,

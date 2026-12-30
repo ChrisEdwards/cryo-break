@@ -7,7 +7,7 @@
 ## Decided
 
 - **Campaign Level 3** lives in `src/levels/foundry-refit/`. The title loads its card. The Hydroponics report fetches its builder, script and worker.
-- **Leave `src/levels/foundry/` alone.** Its furnace hall and strike go to Level 5. Copy or share what is useful; don't break it. The Titan is shared: the old fight, its strike and its tests must still work, so new behaviour is switched on by the level.
+- **The old Foundry's code is gone** (decision 292). Its furnace hall and strike are meant for Level 5: take them from commit `dd61f74`. `src/game/strike.ts` stays.
 - **Shape:** the coordinates are in the script of [the map](../../public/level-3-map.html), the heights, ramp lengths and clear views in the [README](README.md#the-rooms). Put them in one `layout.ts` that geometry, script and tests share. Where play proves a number wrong, change it, change the map too, and say so in *Handoff*.
 - **No dressing.** Real outlines, floors, ceilings, ramps, large cover and landmarks (the wheel, the ladle and its frozen pour, the hung chassis, the racks, the counterweight) as plain shapes. Simple readable light. No props, finished materials, new music or new sound effects. This overrides the AAA art standard in `AGENTS.md` for this level only. Put the ambition into flow, shape, sightlines, fights, staging and timing.
 - **Checkerboard:** the shared kit (`src/levels/shared/blockout.ts`, `blockout-round.ts`), 1 m squares, its colour roles. Add a role only if nothing fits.

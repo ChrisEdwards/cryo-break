@@ -1,6 +1,6 @@
 # The crane walk
 
-**How you get from the casting floor into the repair line: up to the crane, out along it, and open the door from its cab.** Agreed with Chris on 2026-12-29 (decisions 285–288). **Not built yet.** Chris: "Must be AAA-level quality. The views up there should be breathtaking."
+**How you get from the casting floor into the repair line: up to the crane, out along it, and open the door from its cab.** Agreed with Chris on 2026-12-29 (decisions 285–288). Built once; Chris turned down how the crane, stairs and cab looked on 2026-12-30 (decision 293), and this page now says what replaces them. Chris: "Must be AAA-level quality. The views up there should be breathtaking."
 
 This page is the home for the route, its rules and its views. The words are in [script.md](script.md). The bar for detail is the Tool Crib.
 
@@ -19,13 +19,13 @@ Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s f
 |---|---|---|---|
 | 1 | Casting floor, last robot down | hear SPARK, follow the marker to the freight door | |
 | 2 | Freight door, west wall | find the button post squashed flat, its lamp flickering | SPARK names the crane cab. A lamp comes on over the orange stairs, across the hall |
-| 3 | Orange stairs, south wall, +2 to +18.4 | run up two long flights | Closed in by mesh and plate, so the hall is hidden. Lamps wake one ahead of you, each with a clack |
+| 3 | Orange stairs, south wall, +2 to +18.4 | run up two long flights | Open steel stairs in plain sight from the hall. Lamps wake one ahead of you, each with a clack |
 | 4 | Stair head | step out onto an open platform | **View 1.** The whole hall at once, 18 m below |
 | 5 | Track walk, east side, about 35 m | run a hanging strip of grating beside the rail, then the top of the track where the grating is gone | **View 2.** The hall turns under you and the crane grows. You look down into the control room you came through |
-| 6 | The crane's east end | go under the beam and up a flight between its girders | The crane's end resting on its wheels on the rail, close enough to touch |
+| 6 | The crane's east end | climb the ladder bolted to the crane's own end | The crane's wheels standing on the rail, close enough to touch |
 | 7 | The beam, +23.1, about 50 m | run it | **View 3.** Dead straight to the lit cab, with the floor showing through the grating |
 | 8 | The winch | go round it on a bay that hangs out over the south side | **View 4.** Straight down into the ladle and along the frozen pour |
-| 9 | Roof hatch, ladder, cab at +16 | take the shield (`overcharge`), slap the button | **View 5.** The freight door rolls up below, and light spreads across the floor toward you |
+| 9 | Ladder down to the cab's landing at +16, in by the door | take the shield (`overcharge`), slap the button on the wall panel | **View 5.** The freight door rolls up below, and light spreads across the floor toward you |
 | 10 | The cab's west side door | jump from a small platform, or walk back | Clear floor, straight at the open door |
 
 ## How it must feel
@@ -45,7 +45,7 @@ Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s f
 - **The crane never moves, and the pour stays whole.** It must be obvious that it could turn.
 - **One card in the level: amber.** Nothing here is blue. The freight door is bare worn steel, because orange or amber would make it look like the lift's.
 - **Both buttons are the same box** with the same picture of a door, so the crushed one teaches you the whole one. Use the kit's `button` ([Climbing](../building-blocks.md#climbing)): one tap of E, an open palm.
-- **The stairs are shut during both fights** by a roller shutter at their foot, which is down from the hall's first alarm until the last robot falls, and again for the Titan. Nobody fights from up there. There is no padlock.
+- **The stairs are shut during both fights** by a barred gate at their foot that you can see through. It is shut from the hall's first alarm until the last robot falls, and again for the Titan. Nobody fights from up there. There is no padlock.
 - **No other way up.** The jump pad from the north-west deck to the cab goes. The three pads to the +6 decks stay.
 - **You don't have to find the crushed button first.** If you go straight up, the cab's button works and SPARK's line about it is dropped.
 - **The door opens once and stays open** until you are well inside the repair line and clear of the threshold. Then it drops, buckles and jams. It never lands on you. Behind you is shut, so you leave by the dispatch tunnel, where the Titan is waiting.
@@ -59,13 +59,14 @@ x east, z south, metres. The hall is an oval, half-axes 37 × 33, middle [-52, -
 
 - **What the crane is** (Chris, 2026-12-29): one straight bridge right across the middle of the hall, whose two ends rest on wheels, on a round track on the wall. It turns like a clock hand, about the middle.
 - **The ring track is a true, flat circle,** radius 32 about [-52, -30], with its rail head at one height the whole way round, about +18.6. Never uphill, never an oval, no kinks. It sits close to the wall north and south, and stands off it on deep brackets at the west and east ends. Brackets hang from the wall frames: no posts to the floor, none in front of the freight door, the lift gate, the Titan's bay or the control room window.
-- **The wheels belong to the bridge.** At each end the two girders sit on one short cross-beam of the same steel, as deep as they are, bolted to them. Two pairs of flanged wheels, about 1 m across, are set into its underside, half hidden, turned to follow the curve. A small motor on the side is all the machinery. It is not a car, cart or engine that pushes or carries the bridge: no chassis, no cabin, no deck of its own, nothing wider than the cross-beam. Both ends are the same.
+- **The wheels are real end trucks.** At each end the girders sit on an end beam. Under it, on big pins, hang two rocking bogies, each with two separate flanged wheels about 0.9 m across: axle, bearing housing and side plate all visible, clear air between the wheels, standing on the rail and touching nothing else. One bogie has a motor, brake and gearbox. It must not look like a car or cart carrying the bridge. (The first build followed "set into its underside, half hidden" and the wheels merged with the frame.)
+- **The girders are riveted lattice,** deeper in the middle, plate only in the end panels. You see the hall through them.
 - **The bridge lies on the diameter,** along z = -30, from x = -84 to -20. Today it is at z = -37, a chord 7 m off the middle, so it could never turn. Its underside is at 21 and its deck at 23.1.
 - **What moves with it:** the ladle hangs plumb under the bridge with its middle at [-58.15, -30], spout to the south as now, so the pour comes down at [-58.15, -27.6]. Turn the wheel of moulds about 21° so that one mould is under it. The cab's middle goes to [-72, 16, -30], 6 × 5. The two floodlights by the ladle, the lamp rods, and every collider for the beam, ladle, pour and cab go along.
 - **Clear the roof hub.** The hood in the middle hangs down to 24.45, only 1.35 m over the new deck, and two ducts at 25.2 cross it. Raise them so that everything over the deck is 2.6 m clear.
 - **The stairs** stand on the +2 walk between 64° and 91° in a recess 17.2 m wide. Today's model has short flights to +8 and is dressing only. Rebuild it as two flights of about 13.7 m, 31° steep, at least 1.5 m clear, up at the east end. The recess can go about 1 m deeper before it meets the gallery.
-- **The track walk** is inside the rail, 0.95 m wide, hung from the track's girder, deck at +18.4, from the stair head to about -4°, just past the bridge. That puts the beam 2.6 m over your head where you pass under it. There is no walk the short way round to the west end, or you'd miss the beam.
-- **Up through the crane:** a 4.7 m flight between the girders, which are 2.66 m apart inside. Take out the cross ties there.
+- **The track walk** is inside the rail, 0.95 m wide, hung from the track's girder, deck at +18.4, **all the way round the hall.** Only the crane's east end has a ladder, so you still cross the whole bridge.
+- **Up onto the crane:** a ladder bolted to its east end beam, down to 30 cm above the walk. It would turn with the crane; nothing fixed to the wall touches the bridge.
 - **The beam's deck** is a 0.9 m strip of open grating you really see through, with open air between it and each girder. Full width only over the cab's hatch.
 - **The winch** fills the beam from x = -63 to -53, over the ladle. The bay round it stands out over the south side, where the pour is, 0.9 m wide and 10 m long.
 - **The freight door** is the opening the code calls `blue`, 4.6 m wide and 5 m high at [-89, -30]. From the cab it is dead ahead, 17 m away and about 45° below you, so the west glass runs down to the floor and some of the floor is glass. The bridge's west end and the brackets must not hide it.
@@ -98,7 +99,7 @@ Seven cameras, `CW1` to `CW7`, in [crane-plates.js](../../scripts/playtests/cran
 
 **How to make them breathtaking**
 
-- **Hide it, then give it all at once.** The stairs are tight and the platform is open. Don't let the hall show through the mesh on the way up.
+- **The stairs are a landmark.** Chris wants them seen from the floor, so the climb shows the hall opening up flight by flight.
 - **Three depths in every frame:** something at arm's length, the thing you look at, and the far wall going pale and cold behind it.
 - **Light the hall for the view from above.** A few hard white pools on the deck with real dark between them, the pour the brightest thing in the room, a rim of light on the wheel. Today's light was set for people on the floor, so check CF1 to CF6 again afterwards.
 - **Air you can see through.** Thin cold haze low over the deck and motes in the lamp beams. Never a veil over the picture (skill `volumetric-mist`).
@@ -109,7 +110,7 @@ Seven cameras, `CW1` to `CW7`, in [crane-plates.js](../../scripts/playtests/cran
 
 **Up close.** Things that were seen from 20 m are now at arm's length: the bridge's ends, wheels and rail, the girders, the winch, hooks and cable, the roof frames and ducts, the top of the wall, the lamps. Each needs the Crib's level of making: bolts, welds, grease, stencilled numbers, chipped paint over primer. Put `wear: 'chipped'` with low relief on the orange, or it is timber again.
 
-**The cab** is where a person worked all day: a worn seat, two joystick pedestals, a load gauge, a wiper, a lamp, a thermos, a glove, a rag. Slim frames, clear glass with frost only at the edges. The gauge still shows the load. No new words: anything written has to come from the script.
+**The cab** is a compact operator's cabin, about 3.6 × 3.0 × 2.5 m, hung from the girders by its own frame, with a roof, raked front glass, a real door on a small railed landing, a high-back seat at human size with joystick consoles, and the button on a control panel bolted to the wall. It is where a person worked all day: a worn seat, two joystick pedestals, a load gauge, a wiper, a lamp, a thermos, a glove, a rag. Slim frames, clear glass with frost only at the edges. The gauge still shows the load. No new words: anything written has to come from the script.
 
 ## Sound
 

@@ -11,6 +11,7 @@ export type SfxName =
   | 'chain_up' | 'overclock' | 'lockdown_alarm' | 'boss_slam' | 'prime_segment' | 'prime_shatter' | 'prime_surge' | 'ui_click' | 'ui_confirm' | 'interact_focus' | 'spark_chirp' | 'halcyon_voice' | 'heartbeat' | 'exhale' | 'key_release' | 'access_granted' | 'heat_warn' | 'vent_close' | 'dry_fire' | 'low_ammo'
   | 'step_plate' | 'step_grate' | 'step_rubber' | 'step_tile' | 'step_concrete' | 'step_ice' | 'suit_foley' | 'jump_effort'
   | 'rung_metal' | 'rung_ice' | 'mantle_grab' | 'climb_breath' | 'gear_ratchet' | 'gear_latch' | 'button_slap' | 'gate_bolt' | 'gate_run' | 'gate_stop'
+  | 'panel_break' | 'panel_crash' | 'spark_short'
   | 'valve_turn' | 'valve_stop' | 'pipe_shut' | 'pipe_gurgle' | 'pipe_drip'
   | 'lever_pull' | 'trolley_gate_swing' | 'trolley_gate_stop'
   | 'foliage_snap'
