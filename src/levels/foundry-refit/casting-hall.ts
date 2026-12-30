@@ -1,3 +1,4 @@
+import { icicle } from '../kit/ice';
 import { castingBays } from './casting-bays';
 import { steelDeck } from './deck-steel';
 import { services } from './casting-services';
@@ -50,25 +51,21 @@ function vault(b: LevelBuilder) {
       if (!(a > 64 && a < 91) && !(a > 122 && a < 145))
         hullFrame(28 - base, 3.5, 3.5, 1.84).place(b, [x, base, z], yaw - Math.PI / 2, { shadow: false });
       if (Math.abs(z + 30) < 16)
-        for (let j = 0; j < 92; j++) {
-          const r = 4 + hash(j, a) * (length - 8);
-          if (Math.sin(r * 1.9 + a) < 0.15) continue;
-          const h = 0.048 + hash(a, j) * 0.28;
-          roof.add(
-            'whiteCool',
-            turn(
-              [
-                [0, -h],
-                [0.018, 0],
-                [0, 0],
-              ],
-              5,
-            )
-              .translate(r, 27.1, 0.24)
+        for (let j = 0; j < 9; j++) {
+          const r = 4 + ((j + hash(a, j) * 0.6) * (length - 8)) / 9,
+            side = j % 3 ? 1 : -1;
+          const reach = 0.21 + 0.46 * hash(j, a);
+          const count = 6 + Math.floor(hash(j, 7, a) * 11);
+          for (let k = 0; k < count; k++) {
+            const t = k / count,
+              seed = hash(j, k, a);
+            const h = 0.07 + reach * (1 - Math.abs(2 * t - 1)) * (0.24 + 0.76 * seed);
+            const drip = icicle(h, 0.024 + 0.041 * seed, seed, 4, 2)
+              .translate(r + t * count * 0.059, 27.105, side * (0.178 + hash(k, a) * 0.09))
               .rotateY(yaw)
-              .translate(-52, 0, -30),
-            { frost: 0.38, shadow: false },
-          );
+              .translate(-52, 0, -30);
+            roof.add(k % 3 ? 'railSteel' : 'whiteCool', drip, { frost: 0.44, shade: 0.56 + seed * 0.47, shadow: false });
+          }
         }
       for (const y of [27.13, 27.94])
         roof.add(
@@ -171,8 +168,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
       const gate = 2.1 * Math.exp(-(((x + 36.45) / 6) ** 2 + ((z + 59.74) / 4) ** 2 + ((y - 3.8) / 5) ** 2));
       const work = 2.5 * Math.exp(-((r / 16) ** 2));
       let fittings = 0;
-      for (const [bx, by, bz] of bays.lights)
-        fittings += 66 / (6 + (x - bx) ** 2 + (y - by + 1.1) ** 2 + (z - bz) ** 2);
+      for (const [bx, by, bz] of bays.lights) fittings += 66 / (6 + (x - bx) ** 2 + (y - by + 1.1) ** 2 + (z - bz) ** 2);
       // The service rail grazes the two skins. Measure from the ellipse
       // so that a steel bay gets the same reach along either axis.
       const u = (x + 52) / 37,
@@ -283,8 +279,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
           8,
         ),
       );
-      for (const z of [-3.1, -0.62])
-        fixture.add('foundryOrange', box(0.19, 0.36, 0.26, 0.02).translate(x, -0.69, z), { wear: 1.7 });
+      for (const z of [-3.1, -0.62]) fixture.add('foundryOrange', box(0.19, 0.36, 0.26, 0.02).translate(x, -0.69, z), { wear: 1.7 });
     }
     for (const z of [-2.98, -1.69, -0.53]) fixture.add('steel', box(0.62, 0.11, 0.13, 0).translate(0, -0.67, z));
     fixture.merge(foundryFlood(1.01), 0, 0, 0, 1.21);

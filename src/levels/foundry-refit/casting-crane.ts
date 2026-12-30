@@ -1,9 +1,55 @@
 import type { LevelBuilder } from '../../game/level';
 import { Part, hash } from '../kit/paint';
-import { box, rod, tube, turn } from '../kit/shape';
+import { box, rod, tube, turn, Faces, type Vert } from '../kit/shape';
 import { bridge, railHead } from './layout';
 
 import { ringBar, rect } from '../kit/round';
+
+// Scars beside the trolley track. The ragged primer and bare centres
+// share a boundary so there are no stacked decals along the grazing view.
+function flangeWear(p: Part, z: number, side: number) {
+  const primer = new Faces(),
+    steel = new Faces(),
+    oil = new Faces();
+  for (let i = 0; i < 256; i++) {
+    const x = -83.875 + i * 0.25;
+    for (const edge of [-1, 1]) {
+      const seed = hash(i, side, edge);
+      if (seed < 0.26 + 0.18 * Math.sin(x * 2 + edge)) continue;
+      const dz = edge * (0.155 + 0.06 * hash(i, edge)) + 0.025 * (seed - 0.5);
+      const half = 0.035 + 0.086 * seed,
+        width = 0.024 + 0.058 * hash(i, side);
+      const point = (j: number, scale: number): Vert => {
+        const a = (j * Math.PI) / 4,
+          r = scale * (0.42 + 0.58 * hash(i, j % 8, edge));
+        const u = x + half * r * Math.cos(a),
+          v = dz - width * r * Math.sin(a);
+        return { p: [u, 23.116, z + v], n: [0, 1, 0], uv: [u, v], shade: 0.5 + seed * 0.69 };
+      };
+      for (let j = 0; j < 8; j++) {
+        const k = 0.47 + 0.4 * seed;
+        primer.quad(point(j, k), point(j, 1), point(j + 1, 1), point(j + 1, k));
+        steel.tri(point(j, 0), point(j, k), point(j + 1, k));
+      }
+    }
+    const film = (j: number, d: number): Vert => {
+      const u = -84 + j * 0.25,
+        v = 0.037 * d + 0.012 * hash(j, side, d);
+      return {
+        p: [u, 23.113, z + v],
+        n: [0, 1, 0],
+        uv: [u * 0.21, v * 6],
+        shade: (d === 0 ? 0.75 : 0.42) * (0.49 + hash(j, side, d) * 1.28),
+      };
+    };
+    for (const d of [-1, 0]) oil.quad(film(i, d), film(i, d + 1), film(i + 1, d + 1), film(i + 1, d));
+  }
+  p.add('rustChip', primer.build());
+  p.add('railSteel', steel.build());
+  p.add('runwaySteel', oil.build(), { wet: 0.43 });
+  for (const edge of [-1, 1])
+    p.add('railSteel', box(63.94, 0.022, 0.035, 0).translate(-52, 23.103, z + edge * 0.295), { frost: 0.45, shade: 1.12 });
+}
 
 export function castingCrane(b: LevelBuilder) {
   const frame = new Part(),
@@ -32,6 +78,7 @@ export function castingCrane(b: LevelBuilder) {
   for (const s of [-1, 1]) {
     const z = -30 + s * 1.62;
     frame.add('foundryOrange', box(east - west, 2.1, 0.58, 0.04).translate((west + east) / 2, 22.05, z));
+    flangeWear(detail, z, s);
     const face = z + s * 0.29;
     for (const y of [21.06, 23.04]) {
       detail.add('foundryOrange', box(64, 0.13, 0.636, 0.014).translate(-52, y, z), { shade: 0.82, wear: 1.8 });
@@ -49,11 +96,10 @@ export function castingCrane(b: LevelBuilder) {
       });
       const seam = x - 1.58,
         splice = i % 4 === 0;
-      detail.add(
-        'foundryOrange',
-        box(splice ? 0.36 : 0.075, 1.87, splice ? 0.14 : 0.23, 0.012).translate(seam, 22.05, face),
-        { shade: 0.74, wear: 1.9 },
-      );
+      detail.add('foundryOrange', box(splice ? 0.36 : 0.075, 1.87, splice ? 0.14 : 0.23, 0.012).translate(seam, 22.05, face), {
+        shade: 0.74,
+        wear: 1.9,
+      });
       if (splice)
         for (const side of [-1, 1])
           for (let j = 0; j < 6; j++)
@@ -66,16 +112,7 @@ export function castingCrane(b: LevelBuilder) {
             );
       for (let j = 0; j < 6; j++) {
         const u = x - 1.32 + j * 0.53;
-        for (const side of [-1, 1])
-          detail.add('galvDark', rod(0.034, 0.023, 6).translate(u, 23.099, z + side * 0.234), { frost: 0.18 });
-        if (hash(i, j) > 0.48)
-          detail.add(
-            'steel',
-            box(0.09 + hash(i, j) * 0.22, 0.03, 0.052, 0)
-              .rotateY(hash(i, j) * 0.34)
-              .translate(u, 23.106, z + 0.17 * Math.sin(i + j)),
-            { frost: 0.27, wear: 1.8 },
-          );
+        for (const side of [-1, 1]) detail.add('galvDark', rod(0.034, 0.023, 6).translate(u, 23.099, z + side * 0.234), { frost: 0.18 });
       }
     }
     detail.decal(
