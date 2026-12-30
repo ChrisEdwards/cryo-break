@@ -651,68 +651,128 @@ export function craneWalk(b: LevelBuilder) {
   b.handGear({ ...def, label: 'OPEN FREIGHT DOOR' });
   const [u, h, v] = crushed;
   switchPlate(p, x, y + 1.16, z);
-  // The post folded at the base. Two torn steel cheeks and the conduit still lead back to the anchors.
+  // Splayed base, buckled post and an open switch case. The loose lid carries
+  // the same door relief as the switch upstairs.
   const wreck = new Part();
-  wreck.add('hullBlack', box(0.84, 0.115, 0.76, 0.042).translate(-0.75, 0.054, 0));
-  for (const side of [-1, 1]) {
-    for (const dx of [-1.08, -0.44]) wreck.add('railSteel', rod(0.051, 0.045, 6).translate(dx, 0.104, side * 0.286));
+  wreck.add(
+    'steel',
+    turn(
+      [
+        [0.93, 0.005],
+        [0.79, 0.115],
+        [0.58, 0.04],
+        [0, 0.038],
+      ],
+      10,
+      { flute: (a) => 1 + 0.12 * Math.sin(3 * a) },
+    ).translate(-0.32, 0, 0),
+  );
+  wreck.add('steelDark', box(0.69, 0.12, 0.74, 0.03).rotateZ(-0.14).translate(-0.44, 0.118, 0));
+  wreck.add('foundryOrange', box(0.31, 0.51, 0.36, 0.024).rotateZ(0.33).translate(-0.49, 0.39, 0));
+  wreck.add('foundryOrange', box(0.88, 0.28, 0.34, 0.016).rotateZ(0.23).translate(-0.19, 0.68, 0));
+  wreck.add('hullBlack', box(0.82, 0.129, 0.37, 0).rotateZ(0.23).translate(-0.19, 0.68, 0));
+  for (const sign of [-1, 1]) {
     wreck.add(
-      'steel',
+      'railSteel',
       tube(
         [
-          [-0.79, 0.116, side * 0.14],
-          [-0.44, 0.208, side * 0.24],
-          [-0.28, 0.09, side * 0.27],
-          [0.09, 0.08, side * 0.23],
+          [-0.38, 0.13, sign * 0.19],
+          [-0.62, 0.53, sign * 0.23],
+          [-0.38, 0.61, sign * 0.22],
+          [0.15, 0.73, sign * 0.16],
         ],
-        0.057,
-        4,
-      ),
-    );
-    wreck.add(
-      'rubber',
-      tube(
-        [
-          [-0.74, 0.12, side * 0.12],
-          [-0.53, 0.2, side * 0.32],
-          [-0.31, 0.06, side * 0.41],
-          [0.31, 0.045, side * 0.31],
-          [0.43, 0.091, side * 0.16],
-        ],
-        0.026,
+        0.033,
         6,
       ),
     );
-  }
-  wreck.add('foundryOrange', box(0.99, 0.092, 0.36, 0.026).rotateZ(-0.085).translate(-0.18, 0.158, 0), { wear: 1.95 });
-  wreck.add('dispatchSteel', box(0.56, 0.139, 0.61, 0.028).translate(0.46, 0.081, 0));
-  switchPlate(wreck, 0.46, h, 0);
-  wreck.add('black', rod(0.121, 0.04, 12).translate(0.57, h, 0));
-  wreck.add(
-    'foundryOrange',
-    rod(0.094, 0.055, 16)
-      .rotateZ(-0.34)
-      .translate(0.57, h + 0.033, 0),
-    { wear: 1.88 },
-  );
-  wreck.lens(
-    rod(0.065, 0.018, 12)
-      .rotateZ(-0.34)
-      .translate(0.59, h + 0.088, 0),
-    0xff6506,
-    1.4,
-  );
-  wreck.decal({ kind: 'hazard', w: 0.57, h: 0.31 }, -0.325, 0.233, 0, 0, -Math.PI / 2, -0.094);
-  wreck.add('hullBlack', box(0.91, 0.18, 0.41, 0.019).rotateZ(-0.094).translate(-0.27, 0.124, 0));
-  for (let i = 0; i < 5; i++)
     wreck.add(
       'foundryOrange',
-      box(0.085, 0.155, 0.426, 0.008)
-        .rotateZ(-0.44)
-        .translate(-0.62 + i * 0.167, 0.142 - i * 0.012, 0),
-      { wear: 1.95 },
+      box(0.47, 0.12, 0.29, 0.018)
+        .rotateX(sign * 0.52)
+        .rotateZ(-0.71)
+        .translate(0.22, 0.71, sign * 0.244),
     );
-  p.merge(wreck, u + 0.36, 0, v - 0.35, -1.25);
+    wreck.add(
+      'steelDark',
+      box(0.46, 0.056, 0.28, 0)
+        .rotateX(sign * 0.52)
+        .rotateZ(-0.71)
+        .translate(0.27, 0.79, sign * 0.244),
+    );
+    wreck.add(
+      sign > 0 ? 'foundryOrange' : 'rubber',
+      tube(
+        [
+          [0.19, 0.79, sign * 0.14],
+          [0.48, 0.65, sign * 0.15],
+          [0.63, 0.49, sign * 0.083],
+          [0.59, 0.31, 0.07 + sign * 0.025],
+        ],
+        0.021,
+        7,
+      ),
+    );
+    const half = turn(
+      [
+        [0, -0.051],
+        [0.142, -0.051],
+        [0.142, 0.043],
+        [0, 0.043],
+      ],
+      14,
+      { from: sign > 0 ? 0 : Math.PI, arc: Math.PI },
+    );
+    wreck.add('foundryOrange', half.rotateZ(-1.23).translate(0.63, 0.321, 0.08 + sign * 0.019));
+  }
+  wreck.add('black', rod(0.175, 0.09, 16).rotateZ(-1.23).translate(0.51, 0.28, 0.08));
+  wreck.lens(rod(0.082, 0.04, 12).rotateZ(-1.23).translate(0.67, 0.34, 0.08), 0xff6008, 2.6);
+  wreck.add('black', box(0.019, 0.21, 0.026, 0).rotateX(-0.17).rotateZ(0.34).translate(0.716, 0.351, 0.08));
+  const cover = new Part();
+  switchPlate(cover, 0, 0.097, 0);
+  wreck.merge(cover, 0.94, 0, 0.77, 0.58);
+  // Conduit torn clear of the wall saddles, conductors hanging out of the break.
+  wreck.add(
+    'steel',
+    tube(
+      [
+        [-1.08, 3.46, -0.51],
+        [-1.08, 2.48, -0.51],
+        [-0.82, 1.93, -0.54],
+        [-0.69, 1.68, -0.34],
+      ],
+      0.093,
+      9,
+    ),
+  );
+  wreck.add(
+    'steel',
+    tube(
+      [
+        [-0.67, 0.26, -0.14],
+        [-1.02, 0.41, -0.43],
+        [-1.04, 0.91, -0.49],
+      ],
+      0.087,
+      9,
+    ),
+  );
+  for (const height of [2.58, 3.41])
+    wreck.add('steelDark', box(0.43, 0.14, 0.31, 0.026).translate(-1.19, height, -0.51));
+  for (const sign of [-1, 1])
+    wreck.add(
+      sign === 1 ? 'rubber' : 'foundryOrange',
+      tube(
+        [
+          [-0.69, 1.69, -0.34],
+          [-0.55, 1.48, -0.34 + sign * 0.07],
+          [-0.39, 1.18, -0.39 + sign * 0.21],
+          [-0.26, 0.87, -0.17 + sign * 0.1],
+        ],
+        0.025,
+        6,
+      ),
+    );
+  p.merge(wreck, u, 0, v);
   b.lamp([u + 0.72, h + 0.36, v + 0.13], 0xff8620, 0.52, 2.2, { flicker: 'faulty', seed: 17 });
   p.lens(box(0.3, 0.06, 0.16).translate(-70.2, 23.22, -31.52), 0xffab42, 2);
   p.lamp(-69.6, 23.65, -31.5, 0xffbc68, 18, 5);
