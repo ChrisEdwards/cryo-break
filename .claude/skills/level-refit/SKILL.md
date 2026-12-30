@@ -51,6 +51,8 @@ Long sessions cost more than the building: every step sends the whole context ag
 - **Mend shared faults after the first room.** When it is accepted, list what is wrong in walls, frames, floors and lamps that other rooms use, and fix those before the second.
 - **Pictures in tens.** Paint two, approve them, then ten at a time with a clear between, and review one sheet per ten. One session of 54 grew to 226k of context, and the lead woke 18 times at 200k each.
 - **`npm run check -- <level>` on the commit** is the builder's proof. Run it yourself on the same commit: what passed is answered at once, and only the rest runs.
+- **When the limit is short, order the brief worst first and commit each step.** The crane run's job (six steps) hit the limit before its checks; all six were in, and the lead's proof found one flicker, mended in minutes. Have the builder run `vitest run tests/zfight.test.ts` after each step: thin dressing laid on a painted flange was the only fault.
+- **Paint over the built route's own plate.** Text alone gave a crane whose track climbed; a plate of the walked blockout first, one finished picture second, gave three right pictures for 1% of the week.
 - **Compact before any long wait,** and set the timer first. Waking after hours without it cached 351k tokens again. The timer's message says: read the handoff, load its skills.
 
 ## Review
