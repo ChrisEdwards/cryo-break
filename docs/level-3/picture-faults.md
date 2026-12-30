@@ -3,14 +3,12 @@
 Found on 2026-12-30 with the skill page [realism.md](../../.claude/skills/level-design/realism.md), after Chris caught the lift console standing in the middle of the cargo deck. The pictures needn't be exact: the built room must be right (Chris). So build from the picture's look and this page's corrections, and don't repaint. Where they disagree, this page wins. Tick each line off against the built room before accepting it.
 
 ## Freight Lift
-- **FL3, FL4** (they show the console's old place; use them for iron, wear and gauges only)
-  1. It stands clamped to the back rail's post, facing the middle. Nothing else on the deck.
-  2. The big button is green: that is what the game tells the player to press, and green is start. A small red stop button sits beside it.
-  3. The plate reads PRESS TO RAISE.
-  4. The cable runs down the rail's post, not across the deck.
-  5. The load dial has figures and rests at zero. The lever is a brake release, set.
-  6. Smooth cast iron under the paint, no hammered texture on deck or rails.
-  7. FL4: the game's own glove, sleeve and hand.
+- **FL3-v2** (right place, button, plate and cable: build this one)
+  1. The dial's figures are jumbled. They run 0, 5, 10, 15, 20 evenly round it, needle at 0.
+  2. The lever is a brake release, set.
+- **FL4** (shows the console's old place: use it for the hand's pose, the dust and the pressed button only)
+  1. The button is green, as in FL3-v2.
+  2. Use the game's own glove, sleeve and hand.
 - **FL2**: the deck has its guard rail on every side but the loading side.
 
 ## Ingot Gallery
