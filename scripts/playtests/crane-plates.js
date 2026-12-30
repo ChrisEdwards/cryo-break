@@ -1,4 +1,5 @@
 // npm run -s playtest -- foundry-refit --run scripts/playtests/crane-plates.js --size 1600x900 --out <dir>
+// A few of them: -e "globalThis.only=['CB1','CB2']"
 p.clearRobots();
 g.flags.add('casting_clear');
 p.pose([-37.5, 18.4, -3.1]);
@@ -48,6 +49,22 @@ const review = {
     [-72.82, cab, -28.56],
     [-89, 2, -30],
   ],
+  CB4: [
+    [-70.75, cab, -30.0],
+    [-73.3, 16.95, -28.2],
+  ],
+  CB5: [
+    [-73.0, cab, -28.75],
+    [-72.0, 16.9, -30.5],
+  ],
+  CB7: [
+    [-76.5, cab, -31.6],
+    [-68.5, 16.6, -29.9],
+  ],
+  CB6: [
+    [-62, 1.62, -44],
+    [-72, 17.5, -29.5],
+  ],
 };
 const views = globalThis.legacyCrane
   ? {
@@ -91,6 +108,7 @@ const { camera } = g,
   cost = {};
 try {
   for (const [k, [from, at, cut]] of Object.entries(views)) {
+    if (globalThis.only && !globalThis.only.includes(k)) continue;
     // Light selection follows the player. For the lean over the ladle stand inside the guard.
     if (!cut) p.pose([from[0], from[1] - eye, k === 'CW4' ? -27.4 : from[2]]);
     if (k === 'CW5' || k === 'CB3') {

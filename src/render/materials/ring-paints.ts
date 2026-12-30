@@ -187,6 +187,7 @@ export const RING_PAINTS = p({
   dispatchTop: { layer: 'steel', clean: true, tint: 0x303539, metal: 0.26, rough: 0.31, relief: 0.38, tile: 0.52, wear: 'chipped' },
   fireOxide: { layer: 'enamel', tint: 0x72291e, metal: 0.14, rough: 0.15, relief: 0.47, wear: 'chipped' },
   dispatchCream: { layer: 'enamel', tint: 0x94897a, metal: 0.11, rough: 0.09, relief: 0.19, wear: 'chipped' },
+  craneOrange: { layer: 'enamel', tint: 0x91551e, metal: 0.13, rough: 0.13, relief: 0.3, wear: 'chipped' },
 });
 export type RingPaintName = keyof typeof RING_PAINTS;
 export const RING_PAINT_NAMES = Object.keys(RING_PAINTS) as RingPaintName[];

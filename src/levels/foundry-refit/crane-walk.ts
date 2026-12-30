@@ -1,4 +1,5 @@
-import { cabInterior, switchPlate } from './crane-cab';
+import { cabLanding, craneCab } from './crane-cab';
+import { BUTTON_SEAT, doorPlate } from './crane-cab-gear';
 import { audio } from '../../audio';
 import { Q_WORLD } from '../../game/physics';
 import { T } from '../../tuning';
@@ -593,69 +594,18 @@ export function craneWalk(b: LevelBuilder) {
   p.place(b, [0, 0, 0], 0, { shadow: false });
   solid([-71.45, 23.02, -30], [6.9, 0.16, 1.82], 'steel');
   b.ladder([-75.04, 16, -30], [-75.04, 23.1, -30], -Math.PI / 2);
-  solid([-75.39, 15.89, -31.22], [3.18, 0.22, 1.62], 'steel');
-  solid([-75.39, 15.89, -29.85], [3.18, 0.22, 1.12], 'steel');
-  for (const z of [-32.03, -29.29]) {
-    guard([-76.98, 16, z], [-73.8, 16, z]);
-    p.add('steelDark', box(3.26, 0.19, 0.15, 0).translate(-75.39, 15.75, z));
-    p.add(
-      'steel',
-      tube(
-        [
-          [-76.6, 15.73, z],
-          [-76.6, 20.91, z < -30 ? -31.62 : -28.38],
-        ],
-        0.07,
-        6,
-      ),
-    );
-  }
+  cabLanding(b);
   for (const z of [-30.52, -29.48]) {
     p.add('steelDark', box(0.11, 7.1, 0.09, 0).translate(-74.91, 19.55, z));
     p.add('steel', box(1.26, 0.12, 0.12, 0).translate(-74.34, 18.34, z));
   }
   for (const z of [-30.91, -29.09]) guard([-74.9, top, z], [-68, top, z]);
-  guard([-73.8, 16, -32.03], [-73.8, 16, -30.57]);
-  cabInterior(b, p);
+  craneCab(b);
   b.data.pickups.push({ kind: 'overcharge', pos: [-72.08, 16.82, -29.78] });
   const [x, y, z] = cabSwitch;
-  p.add('steelDark', box(0.16, 1.2, 0.65, 0).translate(-73.74, 16.6, z));
-  p.add(
-    'railSteel',
-    tube(
-      [
-        [x, 16.72, z],
-        [x, 16.59, z - 0.24],
-        [-73.76, 16.59, z - 0.24],
-      ],
-      0.041,
-      6,
-    ),
-  );
-  b.physics_box([x, y + 0.58, z], [0.28, 0.58, 0.31]);
-  p.add('dispatchSteel', box(0.52, 0.112, 0.58, 0.021).translate(x, y + 0.053, z));
-  p.add('hullBlack', box(0.294, 0.86, 0.34, 0.027).translate(x, y + 0.516, z));
-  p.add('foundryOrange', box(0.539, 0.208, 0.594, 0.032).translate(x, y + 0.978, z), { wear: 1.93, shade: 0.69 });
-  for (const side of [-1, 1]) {
-    p.add(
-      'railSteel',
-      tube(
-        [
-          [x + 0.114, y + 0.15, z + side * 0.12],
-          [x + 0.21, y + 0.26, z + side * 0.12],
-          [x + 0.21, y + 0.88, z + side * 0.12],
-        ],
-        0.021,
-        7,
-      ),
-    );
-    for (let i = 0; i < 8; i++)
-      p.add('steelDark', rod(0.027, 0.016, 8).translate(x + 0.21, y + 0.66 + i * 0.025, z + side * 0.12));
-  }
-  const def = startButton('freight_open', { x, y, z, yaw: Math.PI / 2 }, { at: [0, 1.17, 0.11], tilt: Math.PI / 2 });
+  const def = startButton('freight_open', { x, y, z, yaw: Math.PI / 2 }, BUTTON_SEAT);
   b.handGear({ ...def, label: 'OPEN FREIGHT DOOR' });
   const [u, h, v] = crushed;
-  switchPlate(p, x, y + 1.16, z);
   // Splayed base, buckled post and an open switch case. The loose lid carries
   // the same door relief as the switch upstairs.
   const wreck = new Part();
@@ -744,8 +694,7 @@ export function craneWalk(b: LevelBuilder) {
       5,
     ),
   );
-  const cover = new Part();
-  switchPlate(cover, 0, 0.097, 0);
+  const cover = new Part().merge(doorPlate(), 0, 0.097, 0);
   wreck.merge(cover, 0.91, 0, 0.61, 0.58);
   // One corner of the anchor tray has peeled up with the post.
   wreck.add('foundryOrange', box(0.71, 0.045, 0.48, 0.01).rotateX(0.68).rotateY(-0.23).translate(-0.32, 0.19, -0.64));
