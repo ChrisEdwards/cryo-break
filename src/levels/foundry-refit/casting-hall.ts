@@ -12,7 +12,7 @@ import { deck } from '../kit/floor';
 import { glint } from '../kit/glints';
 import { castingWheel } from './casting-wheel';
 import type { LevelBuilder } from '../../game/level';
-import { Part } from '../kit/paint';
+import { hash, Part } from '../kit/paint';
 import { box, plate, tube, turn, type V2 } from '../kit/shape';
 import { hullFrame } from '../kit/foundry';
 import { foundryFlood } from '../kit/foundry-fittings';
@@ -49,6 +49,27 @@ function vault(b: LevelBuilder) {
       // The service stair and manifold have their own full-height jambs.
       if (!(a > 64 && a < 91) && !(a > 122 && a < 145))
         hullFrame(28 - base, 3.5, 3.5, 1.84).place(b, [x, base, z], yaw - Math.PI / 2, { shadow: false });
+      if (Math.abs(z + 30) < 16)
+        for (let j = 0; j < 92; j++) {
+          const r = 4 + hash(j, a) * (length - 8);
+          if (Math.sin(r * 1.9 + a) < 0.15) continue;
+          const h = 0.048 + hash(a, j) * 0.28;
+          roof.add(
+            'whiteCool',
+            turn(
+              [
+                [0, -h],
+                [0.018, 0],
+                [0, 0],
+              ],
+              5,
+            )
+              .translate(r, 27.1, 0.24)
+              .rotateY(yaw)
+              .translate(-52, 0, -30),
+            { frost: 0.38, shadow: false },
+          );
+        }
       for (const y of [27.13, 27.94])
         roof.add(
           'steel',

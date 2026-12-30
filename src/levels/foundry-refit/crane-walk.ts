@@ -68,7 +68,8 @@ function wire(b: LevelBuilder, p: Part, a: V3, c: V3, posts: Set<string>) {
       [x, y, z] = point(t, 0),
       lean = 0.044 * Math.sin(x * 7 + z);
     const key = [x, y, z].map((v) => v.toFixed(3)).join();
-    if (!posts.has(key)) {
+    const torn = a[0] === -51.55 && z === -29.55;
+    if (!posts.has(key) && !(torn && i === 7)) {
       posts.add(key);
       p.add('steelDark', box(0.085, 0.145, 0.085, 0).translate(x, y + 0.042, z), { shadow: false });
       p.add(
@@ -92,7 +93,12 @@ function wire(b: LevelBuilder, p: Part, a: V3, c: V3, posts: Set<string>) {
     p.add(
       'steel',
       tube(
-        span(0, 1, 7).map((u) => point((i + u) / n, 0.93 - 4 * u * (1 - u) * sag)),
+        span(0, 1, 7).map((u) =>
+          point(
+            (i + u) / n,
+            (torn && i === 6 ? 0.93 - 1.36 * u : torn && i === 7 ? -0.43 + 1.36 * u : 0.93) - 4 * u * (1 - u) * sag,
+          ),
+        ),
         0.013,
         5,
       ),

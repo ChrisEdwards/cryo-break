@@ -37,7 +37,7 @@ export function castingLining(b: LevelBuilder, openings: Opening[], skip: number
         if (c <= a) continue;
         const u = hash(edge, lo) * 15,
           v = hash(lo, edge) * 17;
-        const tone = (y: number) => (steel ? 0.94 : brick ? 0.78 : 0.37) * (1 - (0.84 * (y - belt)) / (28 - belt));
+        const tone = (y: number) => (steel ? 0.94 : brick ? 0.78 : 0.54) * (1 - (0.74 * (y - belt)) / (28 - belt));
         panels.flat(
           [x0, a, 0.07],
           [x1, a, 0.07],
@@ -45,13 +45,14 @@ export function castingLining(b: LevelBuilder, openings: Opening[], skip: number
           [x0, c, 0.07],
           [
             [u, v],
-            [u + w, v],
-            [u + w, v + c - a],
-            [u, v + c - a],
+            [u + w * 2, v],
+            [u + w * 2, v + 2 * (c - a)],
+            [u, v + 2 * (c - a)],
           ],
           [tone(a), tone(a), tone(c), tone(c)],
         );
-        if (lo === a && lo > belt) p.add('steelDark', bar(steel ? 0.29 : 0.12, steel ? 0.43 : 0.19, a, 0.12), { shade: 0.6 });
+        if (lo === a && lo > belt)
+          p.add('steelDark', bar(steel ? 0.29 : 0.12, steel ? 0.43 : 0.19, a, 0.12), { shade: 0.6 });
       }
       if (y0 >= belt) continue;
       if (y1 >= belt) {
@@ -70,7 +71,10 @@ export function castingLining(b: LevelBuilder, openings: Opening[], skip: number
           const a = Math.max(y0, foot, k * 3),
             c = Math.min(top, (k + 1) * 3);
           if (c <= a) continue;
-          p.add('steel', bar(c - a - 0.04, 0.064, (a + c) / 2, 0.073), { shade: 0.59 + 0.1 * hash(edge, k), slide: true });
+          p.add('steel', bar(c - a - 0.04, 0.064, (a + c) / 2, 0.073), {
+            shade: 0.59 + 0.1 * hash(edge, k),
+            slide: true,
+          });
           p.add('railSteel', bar(0.16, 0.21, c - 0.08, 0.122), { shade: 0.54 });
           for (let x = x0 + 0.2; x < x1; x += 0.42)
             p.add(
@@ -102,7 +106,9 @@ export function castingLining(b: LevelBuilder, openings: Opening[], skip: number
             if (brick) return (0.35 + 0.12 * lot) * (0.68 + 0.32 * Math.min(1, y / 3));
             const [wx, , wz] = run.at(x, y, 0);
             const stain = 3.3 + 1.6 * Math.cos(wx * 0.32 + wz * 0.21) + 0.53 * Math.sin(wz * 1.6 + wx * 0.7);
-            return repaired ? 0.84 : (0.68 + 0.045 * lot) * (1 - 0.74 * Math.min(1, Math.max(0, (stain + 1.4 - y) / 3)));
+            return repaired
+              ? 0.84
+              : (0.68 + 0.045 * lot) * (1 - 0.74 * Math.min(1, Math.max(0, (stain + 1.4 - y) / 3)));
           };
           const u = 1.2 * Math.floor(lot * 90),
             v = 1.2 * Math.floor(hash(j, edge, i) * 80);
@@ -131,7 +137,7 @@ export function castingLining(b: LevelBuilder, openings: Opening[], skip: number
         }
       }
     }
-    if (!panels.empty) p.add(steel ? 'sageGrey' : brick ? 'aluminiumDark' : 'boneCeramic', panels.build());
+    if (!panels.empty) p.add(steel ? 'sageGrey' : brick ? 'aluminiumDark' : 'hallScorched', panels.build());
     if (!lining.empty) p.add(brick ? 'scorchedCeramic' : 'hallScorched', lining.build());
     if (seams.includes(edge)) {
       // The web steps out clear of walking height and carries the gallery.
