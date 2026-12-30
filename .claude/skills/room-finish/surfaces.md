@@ -52,3 +52,4 @@ Read before you choose or write a material, and when something looks like plasti
 - IG4's smooth sag looked rubbery. Fold the beam at one crease, wrinkle the bottom flange and keep the blank coordinates for edge wear. Dark steel in a rust rim replaced the white peeling strips.
 - Flat shadows under scale flakes shared 865 cm² with the deck. Turning the edges down into a dark rim passed the Foundry overlap test.
 - IG4 at 1600×900 showed camouflage when each scale layer changed the billet colour. Put the layer in relief (0.23 mm), vary the base at 3.2 cycles/m and keep the rust at the foot.
+- On IG5 the grille at local z = 0.94 m showed through but the fan behind it was inside the curved lining. Set the whole extractor 26 cm farther into the room and check the blades through the grille at 1600×900.
