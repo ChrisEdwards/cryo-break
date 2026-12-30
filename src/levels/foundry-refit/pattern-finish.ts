@@ -102,7 +102,7 @@ const finish = `
  float fleck=grainNoise(g*490.);
  float cloud=grainNoise(g*18.);
  float mottle=grainNoise(g*57.)*.47+grainNoise(g*142.)*.32+fleck*.21;
- float edge=max(0.,vBlank.w), dirt=max(0.,-vBlank.w);
+ float edge=max(0.,vBlank.w), dirt=smoothstep(.3,.95,-vBlank.w);
  vec2 board=plank.xy+vec2(.25,.35)*plank.z+vStock.y;
  board.y+=.005*grainNoise(board*vec2(8.,19.))+.0008*mottle;
  float wood=grainNoise(board*vec2(18.,370.))*.61+grainNoise(board*vec2(38.,740.))*.39;

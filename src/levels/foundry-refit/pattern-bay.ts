@@ -16,7 +16,8 @@ const pins = [
 ];
 // The same sweep cuts the core box and builds the positive, with a wall allowance.
 export function branch(x: number, y: number, z: number, r: number) {
-  return blend(radius(y, z) - r, max(radius(x, z) - r, 0.034 - y), 0.065);
+  // The stem's foot is rounded: a hard corner under the fillet left a jagged arc in the bore.
+  return blend(radius(y, z) - r, -blend(r - radius(x, z), y - 0.034, 0.05), 0.065);
 }
 function tee(x: number, y: number, z: number) {
   const run = abs(x),

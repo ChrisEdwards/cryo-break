@@ -333,7 +333,8 @@ export function patterns(b: LevelBuilder) {
       const x = w / 2 + span - 0.35;
       p.add('hullBlack', rod(0.109, 0.048, 16).translate(x, 5.56, 0.445));
       p.lens(rod(0.084, 0.016, 16).translate(x, 5.547, 0.445), 0xffe9cd, 0.71);
-      p.lamp(x, 5.31, 0.99, 0xffe4c8, 1.62, 2.27, {
+      // Its reach (1.4 times the distance) ends above the wet floor, or the floor mirrors a white patch.
+      p.lamp(x, 5.31, 0.99, 0xffe4c8, 2.2, 1.62, {
         spot: { dir: [-sin(r.yaw) * 0.68, -0.73, -cos(r.yaw) * 0.68], angle: 0.81, len: 2.1, beam: 0 },
       });
     }
@@ -343,7 +344,7 @@ export function patterns(b: LevelBuilder) {
         p.add('hullBlack', box(0.213, 0.061, 0.103).translate(x + 0.318 * side, 5.57, 0.457));
         p.lens(box(0.179, 0.014, 0.081).translate(x + 0.318 * side, 5.534, 0.457), 0xfff2e1, 0.62);
       }
-      p.lamp(x, 5.22, 1.04, 0xffe5cf, 1.26, 2.64, {
+      p.lamp(x, 5.22, 1.04, 0xffe5cf, 1.9, 1.56, {
         spot: { dir: [-sin(r.yaw) * 0.68, -0.73, -cos(r.yaw) * 0.68], angle: 0.89, len: 2.2, beam: 0 },
       });
       p.add('hullBlack', box(0.052, 3.72, 0.439).translate(w - start, 4.969, 0.264));
