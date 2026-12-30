@@ -2,7 +2,7 @@
 import type { LevelBuilder, V3 } from '../../game/level';
 import { quads, type Quad } from '../shared/blockout-round';
 import { Part, toRing } from '../kit/paint';
-import { box, rod, tube } from '../kit/shape';
+import { box, rod, tube, turn } from '../kit/shape';
 import { ingot, trench } from './layout';
 import { CART, GAUGE, trenchCart } from './trench-cart';
 
@@ -429,11 +429,17 @@ function haulage(b: LevelBuilder, p: Part, side: number) {
   lead.push(
     [0.53, -0.026, -side * 0.31],
     [0.53, -0.026, -side * 0.5],
-    [0.53, 0.014, -side * 0.61],
-    [0.53, 0.014, -side * 0.94],
+    [0.53, -0.026, -side * 0.61],
+    [0.53, -0.026, -side * 0.96],
     [0.53, 0.152, -side * 1.115],
     [0.53, 0.21, z],
   );
+  // Bell mouth where the returning rope rises off the deck beside the bed.
+  const eye = -side * 1.007;
+  q.add('castGrey', turn([[.104,-.01],[.104,.018],[.093,.026],[.076,.026],[.07,.013]],24).scale(1,1,1.31).translate(.53,0,eye));
+  q.add('railSteel', turn([[.085,.021],[.081,.036],[.073,.039],[.064,.031],[.061,.014]],24).scale(1,1,1.31).translate(.53,0,eye),{wear:1});
+  const throat=rod(.068,.019,24).scale(1,1,1.31).translate(.53,0,eye).rotateY(angle);
+  b.geo('gallery-flangeway',throat.translate(...incline(end)),{castShadow:false,batch:'gallery-grooves'});
   // The transverse return passes underneath the running face.
   q.add('steel', tube(lead, 0.014, 8), { shade: 0.58 });
   p.merge(q, ...incline(end), angle);
