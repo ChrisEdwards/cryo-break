@@ -1,6 +1,6 @@
-import { PlaneGeometry } from 'three';
+import { DoubleSide, MeshBasicMaterial, PlaneGeometry } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { Part, type Paint } from '../kit/paint';
+import { hash, Part, type Paint } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
 import { placeGalleryPlates } from './gallery-plates';
 import { coat } from './heat-coat';
@@ -150,6 +150,18 @@ export function checking(b: LevelBuilder) {
   solid(-27.26, 1.383, 0.94, 1.01);
   // Checker's hut. Sliding glazed door on the east, drawer desk facing the track.
   const hut = -42;
+  const glass = b.derive('checker-glass', 'steel', hutGlass);
+  const pane = (x: number, y: number, z: number, w: number, h: number, yaw = 0) => {
+    b.geo(glass, new PlaneGeometry(w, h).rotateY(yaw).translate(x, 2 + y, 8 + z), {
+      castShadow: false, nativeUV: true,
+    });
+    const bead = new Part();
+    for (const side of [-1, 1]) {
+      bead.add('rubber', box(w + 0.026, 0.029, 0.034, 0.006).translate(0, side * h / 2, 0));
+      bead.add('rubber', box(0.024, h - 0.018, 0.034, 0.006).translate(side * w / 2, 0, 0));
+    }
+    p.merge(bead, x, y, z, yaw);
+  };
   solid(hut, 3.54, 2.12, 2.78);
   bar('coldSageDeep', hut, 2.634, 1.043, 3.73, 0.266, 2.265, 0.036);
   bar('hullBlack', hut, 2.507, 1.04, 3.754, 0.063, 2.28, 0.01);
@@ -159,9 +171,8 @@ export function checking(b: LevelBuilder) {
     bar('coldSage', x, 0.464, 1.124, 0.096, 0.928, 1.962);
     for (const z of [0.245, 1.059, 2.044]) bar('dispatchSteel', x, 1.27, z, 0.102, 2.56, 0.094, 0.012);
     for (const y of [0.093, 0.915, 2.279]) bar('steel', x, y, 1.15, 0.134, 0.074, 1.913);
-    b.geo('casting-window', new PlaneGeometry(1.811, 1.533).rotateY(pi / 2).translate(x, 3.7, 9.14), {
-      castShadow: false,
-    });
+    pane(x, 1.604, 0.661, 0.757, 1.285, pi / 2);
+    pane(x, 1.604, 1.552, 0.929, 1.285, pi / 2);
   }
   line(
     'railSteel',
@@ -175,11 +186,23 @@ export function checking(b: LevelBuilder) {
   for (const y of [0.089, 0.923, 2.291]) bar('dispatchSteel', hut, y, 2.081, 3.492, 0.086, 0.109, 0.01);
   for (let i = 0; i < 4; i++) {
     const x = hut - 1.269 + i * 0.846;
-    bar('coldSage', x, 0.496, 2.093, 0.781, 0.666, 0.054, 0.024);
+    p.add(i === 2 ? 'dispatchCream' : 'dispatchSage',
+      box(0.781, 0.666, 0.054, 0.017).translate(x, 0.496, 2.093),
+      { wear: i === 2 ? 0.56 : 1.38, shade: i === 2 ? 0.82 : 0.94 + i * 0.025, slide: true });
+    for (let mark = 0; mark < (i === 2 ? 3 : 11); mark++) {
+      const width = 0.018 + 0.097 * hash(i, mark, 4);
+      p.add(mark % 4 ? 'charcoal' : 'rustChip',
+        box(width, 0.003 + 0.008 * hash(mark, 6), 0.002)
+          .rotateZ(-0.62 + 0.44 * hash(i, mark, 7))
+          .translate(x + 0.48 * (hash(i, mark) - 0.5), 0.225 + 0.15 * hash(i, mark, 3), 2.128),
+        { shade: 0.77 + 0.2 * hash(mark, 11) });
+    }
     for (const dx of [-0.321, 0.321]) for (const y of [0.224, 0.776]) boss('steel', x + dx, y, 2.119, 0.016, 0.012, 6);
   }
-  for (const x of [-43.08, -41.038]) bar('steel', x, 1.719, 2.047, 0.046, 1.537, 0.074);
-  b.geo('casting-window', new PlaneGeometry(3.365, 1.59).translate(hut, 3.718, 10.046), { castShadow: false });
+  for (const x of [-43.08, -41.038]) bar('dispatchSteel', x, 1.604, 2.047, 0.046, 1.387, 0.074, 0.004);
+  pane(-43.388, 1.604, 2.047, 0.546, 1.285);
+  pane(-42.059, 1.604, 2.047, 1.968, 1.285);
+  pane(-40.695, 1.604, 2.047, 0.62, 1.285);
   bar('dispatchSteel', hut, 0.85, 1.698, 2.67, 0.077, 0.554, 0.016);
   for (const x of [-43.164, -40.85]) bar('castGrey', x, 0.413, 1.671, 0.29, 0.839, 0.432);
   for (let i = 0; i < 5; i++) bar('warmGrey', -41.837, 0.9 + i * 0.009, 1.625, 0.38, 0.008, 0.256);
@@ -274,11 +297,31 @@ export function checking(b: LevelBuilder) {
       bar((i + j) % 4 ? 'warmGrey' : 'foundryOrange', x, y - 0.099, 0.382, 0.145, 0.254, 0.014);
       for (const dy of [0.088, 0.137, 0.184]) bar('dispatchSteel', x, y - dy, 0.391, 0.101, 0.009, 0.005);
     }
+  // The strip's housing mounts against the pale folded soffit.
+  bar('warmGrey', hut, 2.489, 1.067, 3.56, 0.089, 2.046, 0.012);
+  for (const x of [-43.55, -42.79, -42, -41.21, -40.45])
+    bar('dispatchCream', x, 2.428, 1.02, 0.058, 0.065, 1.948, 0.006);
+  bar('dispatchSteel', -42.57, 1.177, 0.324, 0.89, 0.045, 0.326, 0.006);
+  for (let i = 0; i < 7; i++) {
+    const x = -42.92 + 0.102 * i, h = 0.211 + 0.092 * hash(i, 6);
+    const color = (['dispatchSage', 'fireOxide', 'dispatchCream', 'hullBlack'] as const)[i % 4]!;
+    bar(color, x, 1.201 + h / 2, 0.373, 0.079, h, 0.219, 0.009);
+    bar('warmGrey', x, 1.168 + h, 0.486, 0.054, 0.044, 0.006, 0.004);
+  }
+  boss('dispatchSteel', -42.82, 1.86, 0.288, 0.138, 0.064, 28);
+  boss('warmGrey', -42.82, 1.86, 0.354, 0.114, 0.008, 28);
+  for (let i = 0; i < 12; i++) {
+    const a = i * pi / 6;
+    p.add('hullBlack', box(0.008, 0.014, 0.004).translate(0, 0.093, 0)
+      .rotateZ(a).translate(-42.82, 1.86, 0.363));
+  }
+  line('hullBlack', 0.007, [-42.864, 1.885, 0.365], [-42.82, 1.86, 0.366], [-42.781, 1.928, 0.366]);
+  p.wash(0xffd9ab, 0.21, 2.87, 1.93, hut, 2.432, 1.067, 0, pi / 2);
   // Fixed emergency work strip and its reflection on the tally board.
   bar('castDark', hut, 2.426, 1.367, 1.482, 0.143, 0.261, 0.02);
   p.lens(box(1.316, 0.05, 0.171).translate(hut, 2.348, 1.367), 0xffdfba, 2.15);
   p.wash(0xffd2a3, 0.145, 3.22, 2.21, -41.85, 1.713, 0.425);
-  line('steel', 0.018, [-42, 2.401, 1.367], [-42, 2.401, 0.537], [-42, 2.62, 0.537]);
+  line('steel', 0.018, [-42, 2.401, 1.367], [-42, 2.401, 0.537], [-42, 2.401, 0.26], [-42, 2.285, 0.218], [-42, 2.24, 0.15]);
   // Sealed opening. Spreader rails terminate in paired shackle eyes.
   bar('hullBlack', -50, 2.124, 0.204, 7.973, 4.285, 0.255);
   for (const x of [-51.88, -48.12]) {
@@ -361,4 +404,45 @@ export function checking(b: LevelBuilder) {
   solid(-50, 8, 1.224, 2.05);
   b.physics_box([-50, 5.17, 8.25], [4, 1.123, 0.25]);
   p.place(b, [0, 2, 8], 0, { shadow: false });
+}
+
+function hutGlass() {
+  const m = new MeshBasicMaterial({ transparent: true, depthWrite: false, side: DoubleSide, forceSinglePass: true });
+  m.customProgramCacheKey = () => 'checker-glass';
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = 'varying vec2 paneUv; varying vec3 paneWorld;\n' + s.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\npaneUv=uv; paneWorld=(modelMatrix*vec4(position,1.)).xyz;',
+    );
+    s.fragmentShader = 'varying vec2 paneUv; varying vec3 paneWorld;\n' + s.fragmentShader.replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+      vec2 q=paneUv;
+      vec2 sides=min(q,1.-q);
+      float grain=.5+.5*sin(q.x*293.1+sin(q.y*181.4))*sin(q.y*237.8+cos(q.x*133.5));
+      float rim=1.-smoothstep(.009,.25,min(sides.x,sides.y)+grain*.025);
+      bool front=paneWorld.z>10.;
+      float wipe=1.-smoothstep(.17,.205,abs(length((q-vec2(.43,.04))*vec2(.83,1.))-.405));
+      float film=(.026+rim*.126+grain*.013)*(front ? 1.-wipe*.58 : 1.);
+      vec3 sight=normalize(cameraPosition-paneWorld);
+      float fresnel=pow(1.-abs(front ? sight.z : sight.x),2.);
+      float run=q.y-.76+.055*(paneWorld.x+42.)+.12*sight.x;
+      float lamp=(1.-smoothstep(.007,.022,abs(run)))*smoothstep(.08,.3,q.x)*(1.-smoothstep(.72,.97,q.x))*(front ? 1. : .12);
+      float crack=0.;
+      if(front && paneWorld.x > -41.035){
+        vec2 hit=q-vec2(.79,.58);
+        float spread=length(hit);
+        vec2 a=vec2(.22,-.15);
+        vec2 b=vec2(-.76,-.45);
+        vec2 c=vec2(-.26,.50);
+        float shard=min(length(hit-a*clamp(dot(hit,a)/dot(a,a),0.,1.)),
+          min(length(hit-b*clamp(dot(hit,b)/dot(b,b),0.,1.)),length(hit-c*clamp(dot(hit,c)/dot(c,c),0.,1.))));
+        shard=abs(shard+.0018*sin(hit.y*152.)+.001*sin(hit.x*211.));
+        crack=(1.-smoothstep(.0008,.0038+fwidth(q.x),shard))*(.7+.3*sin(spread*24.));
+      }
+      diffuseColor=vec4(mix(vec3(.41,.415,.39),vec3(.96,.89,.71),lamp*.77+crack*.32),
+        min(.55,film+fresnel*.13+lamp*.145+crack*.33));`,
+    );
+  };
+  return m;
 }
