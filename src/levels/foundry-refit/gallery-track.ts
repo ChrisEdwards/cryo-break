@@ -4,7 +4,7 @@ import { quads, type Quad } from '../shared/blockout-round';
 import { Part, toRing } from '../kit/paint';
 import { box, rod, tube } from '../kit/shape';
 import { ingot, trench } from './layout';
-import { GAUGE } from './trench-cart';
+import { CART, GAUGE, trenchCart } from './trench-cart';
 
 const rad = Math.PI / 180,
   crest = 17.3 * rad,
@@ -169,7 +169,7 @@ const through: Line = (t) => point(toe - t / main, main);
 const branch: Line = (t) => point(toe - t / main, main - (main - siding) * smooth(t / run));
 function turnout(b: LevelBuilder, p: Part) {
   const end = (toe + 21.5 * rad) * main,
-    park = (toe + 15.5 * rad) * main;
+    park = (toe + 2.55 * rad) * main;
   const straight = parallel(through, GAUGE),
     curved = parallel(branch, -GAUGE);
   rail(b, p, sample(parallel(through, -GAUGE), 0, end, 116));
@@ -220,6 +220,44 @@ function turnout(b: LevelBuilder, p: Part) {
   p.merge(lever(), ...through(0.48), yaw(through, 0.48) + Math.PI);
   stop(b, p, through(end), yaw(through, end));
   stop(b, p, branch(park), yaw(branch, park));
+}
+
+// Keep the storage pocket between the pit lip and a short aisle guard.
+// The bogie centres form a chord. Seat both pivots on the track centreline.
+function storage(b: LevelBuilder, p: Part) {
+  for (const [degrees, load] of [
+    [-0.98, 'empty'],
+    [1.61, 'half'],
+  ] as const) {
+    const a = degrees * rad,
+      at = point(a, Math.sqrt(siding * siding - 0.82 ** 2));
+    p.merge(trenchCart(load, siding), ...at, a);
+    galleryHull(b, at, a, -CART.half[0], CART.half[0], 0, CART.half[2], load === 'empty' ? 0.73 : 1.34);
+  }
+  const guard: Line = (t) => point(t * rad, siding + 0.78);
+  for (const y of [0.47, 0.94]) {
+    const run = sample(guard, -2.4, 3, 12);
+
+    run.forEach((v) => (v[1] += y));
+    p.add('rustChip', tube(run, 0.039, 10), { wear: 0.55 });
+  }
+  for (const t of [-2.4, -0.6, 1.2, 3]) {
+    const at = guard(t);
+    p.add(
+      'hullBlack',
+      box(0.19, 0.068, 0.18)
+        .rotateY(t * rad)
+        .translate(at[0], 2.035, at[2]),
+    );
+    p.add(
+      'foundryOrange',
+      box(0.077, 0.905, 0.077)
+        .rotateY(t * rad)
+        .translate(at[0], 2.47, at[2]),
+      { wear: 0.61 },
+    );
+    if (t < 3) galleryHull(b, guard(t + 0.9), (t + 0.9) * rad, -1.16, 1.16, 0, 0.042, 0.97);
+  }
 }
 
 function lever() {
@@ -493,4 +531,5 @@ export function galleryTrack(b: LevelBuilder, p: Part) {
   }
   stop(b, p, west(1), yaw(west, 1));
   turnout(b, p);
+  storage(b, p);
 }
