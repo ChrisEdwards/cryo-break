@@ -22,8 +22,15 @@ export function repairStations(b: LevelBuilder) {
     p.merge(q, ...feet(repair(a, WALL), DECK), yawAt(a));
     for (const s of solid) solids.push({ a, s });
   }
+  // Two more packed the same way beside the satellite bay's door, on the outer wall.
+  {
+    const a = 238.9, { q, solid } = out(), r = 58 + widthIn(a) - 0.24;
+    p.merge(q, ...feet(repair(a, r), DECK), yawAt(a));
+    collidersOnly(b, () => { for (const [x, w, d, h] of solid) blockMesh(b, 'cover', new BoxGeometry(w, h, d).translate(x, h / 2, d / 2).rotateY(yawAt(a)).translate(...feet(repair(a, r), DECK))); });
+  }
   duct(p);
   arrival(p);
+  finished(p);
   collidersOnly(b, () => {
     for (const { a, s: [x, w, d, h] } of solids) blockMesh(b, 'cover', new BoxGeometry(w, h, d).translate(x, h / 2, d / 2).rotateY(yawAt(a)).translate(...feet(repair(a, WALL), DECK)));
   });
@@ -407,6 +414,31 @@ function arrival(p: Part) {
   // Square to its own wall panel: the bend widens here, so the panel isn't square to the radius.
   const [ux, , uz] = at(157.33, 0, 0), [vx, , vz] = at(161, 0, 0), yaw = -atan2(vz - uz, vx - ux) + (cos((159 * PI) / 180) * (uz - vz) + sin((159 * PI) / 180) * (vx - ux) > 0 ? 0 : PI);
   p.merge(q, (ux + vx) / 2 + sin(yaw) * 0.22, 0, (uz + vz) / 2 + cos(yaw) * 0.22, yaw);
+}
+
+/** The last bend before the satellite's bay: rebuilt arms hung up in a row, ready to be called for, over the lane's end. */
+function finished(p: Part) {
+  const y = 0.95, off = 0.34, at = (a: number, h: number, o: number): V3 => feet(repair(a, 58 + widthIn(a) - 0.2 - o), h), run = Array.from({ length: 9 }, (_, i) => 224.5 + i * 1.75);
+  for (const [h, r, m] of [[y, 0.045, 'railSteel'], [y + 0.42, 0.06, 'craneOrange']] as const) p.add(m, tube(run.map((a) => at(a, h, off)), r, 10), { shade: 0.7, wear: 1.4 });
+  for (const a of [225.4, 228.9, 232.4, 235.9]) p.add('steelDark', tube([at(a, y - 0.5, 0), at(a, y, off), at(a, y + 0.42, off), at(a, y + 0.42, 0)], 0.032, 8));
+  for (const [i, a] of [226.2, 227.9, 229.8, 231.5, 234.9, 236.6].entries()) {
+    const q = new Part(), hung = arm({ shade: 0.62 + 0.3 * hash(i, 5), paint: i === 2 ? 'fireOxide' : 'foundryOrange', jaw: i !== 4 });
+    q.merge(hung, 0, -0.3, 0, 0, 0, -PI / 2);
+    q.add('castDark', tube([[0, 0.05, 0.02], [0.06, 0.0, 0.02], [0.05, -0.12, 0.02], [-0.05, -0.14, 0.02], [-0.07, -0.06, 0.02]], 0.02, 7));
+    if (i !== 3) q.decal({ kind: 'tag', title: 'LOAD TEST', w: 0.11, red: i === 2 }, 0.02, -0.75, 0.24);
+    p.merge(q, ...at(a, y, off + 0.03), yawAt(a));
+  }
+  // Work light on a wall arm, and the call board with its lamps out.
+  const lampAt = at(230.6, 2.35, 0.9), q = new Part();
+  bar(q, 'hullBlack', 0, 0, 0, 2.3, 0.12, 0.24, 0.02); q.lens(box(2.14, 0.035, 0.13).translate(0, -0.07, 0), 0xfff0da, 2); for (const s of [-1, 1]) q.add('hullBlack', tube([[s * 0.9, 0.05, 0], [s * 0.9, 0.35, -0.5], [s * 0.9, 0.35, -0.95]], 0.022, 6));
+  q.lamp(0, -0.9, 0.9, 0xffecd2, 34, 10);
+  p.merge(q, ...lampAt, yawAt(230.6));
+  // Tray and two mains overhead carry on round to the door.
+  for (const [h, r, m, o] of [[3.3, 0.13, 'castTeal', 0.36], [3.72, 0.09, 'fireOxide', 0.34], [4.1, 0.05, 'galvDark', 0.3]] as const) {
+    const ends = [at(216, h, -0.3), ...Array.from({ length: 12 }, (_, i) => at(216 + i * 2, h, o)), at(238, h, -0.3)];
+    p.add(m, tube(ends, r, 14), { shade: 0.75, wear: 1.2 });
+    for (const a of [219, 225, 231, 237]) p.add('steelDark', tube([at(a, h - r - 0.02, 0), at(a, h - r - 0.02, o + 0.12)], 0.024, 6));
+  }
 }
 
 /** Extraction main round the inside of the bend, over the observation slot, with a grille to each bay. */

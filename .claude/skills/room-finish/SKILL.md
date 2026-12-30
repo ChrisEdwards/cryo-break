@@ -41,6 +41,18 @@ Read each file **when you reach that job**, not all at the start. Use one comman
 
 Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips, hoses. That is the difference between good and finished.
 
+## A long wall or corridor that is "all the same"
+
+What cured three rooms in Level 3 in one evening (Ingot Gallery, Repair Line, Dispatch Tunnel). More detail on a repeated bay never did.
+
+- **Empty wall means missing work.** Write down the process the room exists for, cut it into steps, and give each bay between two frames one step, with a job stopped half-way. Eight bays told the Repair Line's story in the order a part went through it; the same arm, further along at each stop, ties them together.
+- **A corridor gets stretches, not decoration.** Give each its own job, frame shape, wall paint and lamp colour, 10 to 17 m long. The tunnel's four can be told apart from any one frame.
+- **Build a bay in its own frame** (x along the wall, y from the deck, z out of it) as one `Part`, return its collider sizes, and let one loop place them all. All eight stations cost no extra draws and 60,000 triangles in the heaviest view (rl3: 294 draws).
+- **Take a bay's angle from its wall panel's two ends,** not from the room's centre. On a bend that widens, a board set square to the radius sank half into the tile. Curved walls are flat panels: a thing placed at the radius disappears behind them.
+- **`plate` grows backwards from z 0.** Turned to lie along x, it starts at the origin and runs one way: shift it by half its length, or rails hang off one end of their brackets.
+- **Shoot every bay on one sheet, square on, from 4.5 m.** Overlaps with what was already there (a skip inside the saw bench) show at once.
+- **Letters: pale on a dark board.** Dark on cream vanished under the board's own lamp at 12 m.
+
 ## Building with the ring kit
 
 1. **Wrap the blockout, don't delete it.** `collidersOnly(b, () => { …the blockout's calls… })` keeps every collider and drops the checkers. Lay the kit over the same outlines.

@@ -35,5 +35,7 @@ Then ask what an old hand would laugh at. List every fault, worst first, before 
 | Tools | on the running floor; spanners 3 m up | on a bench, lid or board at hand height |
 | Fire and solvent | a welding curtain beside the wash tank | a solid wall or another bay between; gas bottles chained upright |
 | Tall stores | giants loose on blocks | chocked and tied to the wall, a dolly or hook near |
+| Lamp on a console | its own little lamp in a shaft already lit (Chris: "Why? kill it") | none, unless the operator would sit in the dark; make the dial pale instead |
+| Four alike dials | one unit, one range, one needle | each its own quantity, unit and range, a name plate, a line to what it measures, and under it the control that changes it |
 
 Add a row when you catch a new one, and check what is already built for the same fault.
