@@ -49,6 +49,7 @@ This is a core tenet, for the lead and for every subagent. Each job leaves the n
 - Level 2: start at `docs/level-2/README.md`. Level 3: `docs/level-3/README.md`. Each says what to read for each job; don't read the rest. Level 3's job in hand: `docs/level-3/handoff.md`.
 - `docs/STORY.md` is the story's source of truth; Level 2's script is in `docs/level-2/script.md`. Past decisions and rejected ideas: `docs/DECISIONS.md`. Reusable engine systems: `docs/building-blocks.md`. `docs/STORY-BRAINSTORM.md` is not canon: use nothing from it without telling Chris.
 - Each fact has one home: change it there and link to it from elsewhere. When a decision changes, rewrite the text in place and add one line to `docs/DECISIONS.md` saying why.
+- Ideas Chris has put on hold: `docs/on-hold/`. Build nothing from it without asking Chris.
 - Work lists: `TODO.md`, `docs/level-1-todo.md`, `docs/level-2/`. Items marked **[proposal]** need Chris's approval.
 - **Tick what you finish, and commit it** (Chris, 2026-12-30): when an item in `TODO.md` is built and checked, mark it `- [x]` in the same change. If only part is done, leave it open and say what is left. Chris never commits their own notes there, so commit those along with your ticks, wherever they were typed. The wording and order are Chris's: don't change them.
 - Commands: `npm run dev`, `npm run typecheck`, `npm test`, `npm run build`.

@@ -1,5 +1,7 @@
 # SPARK's new look: image prompts
 
+**On hold** (Chris, 2026-12-30). Where the design stands: [spark-look.md](../on-hold/spark-look.md).
+
 SP1 to SP3 are three body shapes for Chris to choose from. They agreed the direction on 2026-12-30: a waveform face, painted instead of glowing, a real lamp, small enough not to block the view. The story facts are in [STORY.md](../STORY.md).
 
 **Each prompt is that picture's own text, then FACE, BODY and SHEET.** Make them from text alone. Don't attach a picture of today's SPARK (a glowing ball with one eye): the painter would keep it.
@@ -12,8 +14,6 @@ SP1 to SP3 are three body shapes for Chris to choose from. They agreed the direc
 | SP4 | SP1 made narrower | `reference-images/spark/SP4.jpeg` |
 
 **SP1 leads, but it is too wide** (Chris, 2026-12-30): it would block the view, and a narrower screen makes the line's bend show more. SP4 edits SP1: attach `SP1.jpeg` first and `SP3.jpeg` second, for its bare metal panel only. SP1 to SP3 were painted before FACE asked for a thicker line and a stronger bend, and BODY for a lighter green: at 100 pixels wide, SP1's smile nearly vanished.
-
-**Measured in the game** (1920×1080, his usual place, SP4 pasted into two Foundry views): at 26 cm wide he is about 160 pixels across, at 22 cm about 135, and the smile reads at both. SP1 at 40 cm is about 250; today's SPARK is about 210. His paint looks grey-green against the Foundry's walls, so the model needs a fresher green than the picture. Size and shape still wait for Chris.
 
 **Make a picture again if:** the body is a ball, or has an eye, a pupil or a round lens in the middle; the screen shows eyes, a mouth with lips or teeth, an emoji, letters or numbers; happy and sad can't be told apart at a glance; the shell glows or looks like toy plastic; the four views show different drones; the lamp is missing; it looks like a weapon.
 
