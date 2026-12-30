@@ -48,3 +48,4 @@ Read before you choose or write a material, and when something looks like plasti
 - **Frost between cooling fins is wadding.** Leave fins bare; put frost on the housing's top and grease.
 - **A black crack or an open box on a floor needs a near-black `lens`.** Every ring paint takes frost on faces that look up, so painted black came out grey (BT1).
 - **Crushed plate is flat facets with small jitter, torn teeth on about half the edge.** Even spikes all round read as cut paper.
+- In IG4 the first bent beam wore through across the dip. Save the blank coordinates before bending the mesh, then recompute the normals. The 155 mm dip kept its orange face and chips only along the lips.

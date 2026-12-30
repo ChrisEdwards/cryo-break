@@ -1,3 +1,5 @@
+import { cleared, loaded, stockRack } from './stock-rack';
+import { stockFinish } from './stock-finish';
 import { stack } from './stock-stack';
 import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
@@ -67,7 +69,16 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
         s.fragmentShader = s.fragmentShader.replace(
           'diffuseColor.rgb = albedo;',
           `diffuseColor.rgb = albedo;
- float phase=atan(vDeckW.x+43.,vDeckW.z+50.6)*230.;
+ vec2 stockLocal = vDeckW.xz - vec2(-43., -50.6);
+ float stockAngle = atan(stockLocal.x,stockLocal.y);
+ float delta = stockAngle - radians(${loaded.toFixed(1)});
+ vec2 rackSpace = vec2(sin(delta),cos(delta))*length(stockLocal)-vec2(0.,77.);
+ float pad = max(abs(rackSpace.x)-.81,abs(rackSpace.y)-1.24);
+ float dust = deckNoise(stockLocal*183.);
+ float grit=(1.-smoothstep(.05,.34,abs(rackSpace.y+1.26)))*(1.-smoothstep(.57,.9,abs(rackSpace.x)));
+ diffuseColor.rgb*=.25+.75*smoothstep(-.03,.16,pad);
+ diffuseColor.rgb+=vec3(.21,.126,.058)*grit*smoothstep(.4,.87,dust);
+ float phase=stockAngle*230.;
  float width=max(.001,fwidth(phase));
  float ridge=(1.-smoothstep(.06,.06+width,abs(fract(phase)-.5)))*(1.-smoothstep(.18,.55,width));
  diffuseColor.rgb+=vec3(.16)*ridge*(1.-step(.99,vDeckN.y));`,
@@ -79,17 +90,24 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
   deck(b, floor, gallery, 2, 5.25, [plan(trench)]);
   b.geo(floor, quads([...surface.top, ...surface.ramps]), { floor: true });
   const p = new Part(),
-    bars = stock();
+    bars = stock(),
+    rackFinish = stockFinish();
   for (let a = -19; a <= 19; a += 4) {
     const [x, z] = ingot(a, 77),
       yaw = (a * PI) / 180,
       rack = new Part();
-    for (const u of [-0.74, 0.74]) {
-      rack.add('hullBlack', box(0.13, 7, 0.21, 0.025).translate(u, 3.5, 1.09));
-      rack.add('railSteel', box(0.082, 7, 0.095).translate(u, 3.5, -1.203), { frost: 0.18 });
-      rack.add('steel', box(0.22, 0.16, 2.51).translate(u, 0.09, 0));
-    }
+    const detailed = a === loaded || a === cleared;
+    if (detailed) {
+      // Static workers discard live geometry.
+      if (typeof self === 'undefined' || typeof document !== 'undefined') bars.root.add(stockRack(a, rackFinish, x, z, yaw));
+    } else
+      for (const u of [-0.74, 0.74]) {
+        rack.add('hullBlack', box(0.13, 7, 0.21, 0.025).translate(u, 3.5, 1.09));
+        rack.add('railSteel', box(0.082, 7, 0.095).translate(u, 3.5, -1.203), { frost: 0.18 });
+        rack.add('steel', box(0.22, 0.16, 2.51).translate(u, 0.09, 0));
+      }
     for (let j = 0; j < 6; j++) {
+      if (a === cleared || (a === loaded && j < 2)) continue;
       const y = 0.2 + j * 1.12;
       rack.add('foundryOrange', box(1.46, 0.118, 2.33, 0.018).translate(0, y, 0), { wear: 0.86, frost: 0.11 });
       rack.add('rubber', box(1.34, 0.049, 2.21).translate(0, y + 0.08, 0));
@@ -116,7 +134,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
     }
     rack.add('hullBlack', box(1.86, 0.24, 0.68).translate(0, 7, -1.42));
     rack.lens(box(1.52, 0.046, 0.23).translate(0, 6.857, -1.54), 0xfff4dd, 2.2);
-    rack.lamp(0, 5.38, -2.98, 0xfff4e5, 22, 10);
+    rack.lamp(0, 5.38, -2.98, 0xfff4e5, detailed ? 68 : 22, 10);
     rack.decal({ kind: 'plate', title: 'STOCK   ' + (20 + a), lines: ['SWL  8 T'], w: 0.48, h: 0.095 }, 0, 2.44, -1.17, PI);
     p.merge(rack, x, 2, z, yaw);
   }
