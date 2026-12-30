@@ -2,6 +2,7 @@ import { PlaneGeometry } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part, type Paint } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
+import { placeGalleryPlates } from './gallery-plates';
 import { coat } from './heat-coat';
 
 // In metres above deck, measured south from the straight lining.
@@ -20,10 +21,14 @@ export function checking(b: LevelBuilder) {
     );
   const solid = (x: number, w: number, d: number, h: number) =>
     b.physics_box([x, 2 + h / 2, 8 + d / 2], [w / 2, h / 2, d / 2]);
+  const plates = new Part();
   // Replaceable strike plates. Gouges concentrated along the rub rails.
   for (let i = 0; i < 7; i++) {
     const x = -25 - i * 2;
-    bar('dispatchSteel', x, 0.724, 0.177, 1.989, 1.46, 0.138, 0.014);
+    const depth = i % 2 ? 0.166 : 0.141;
+    plates.add('dispatchSteel', box(2.034, 1.438, depth, 0.009).translate(x, 0.738, 0.211));
+    for (const y of [0.114, 0.657, 1.361])
+      boss('dispatchSteel', x + 0.926, y, 0.291 + (i % 2 ? 0.012 : 0), 0.019, 0.016, 6);
     for (const y of [0.31, 1.067]) {
       bar('hullBlack', x, y, 0.268, 1.984, 0.167, 0.08);
       bar('castGrey', x, y, 0.309, 1.96, 0.096, 0.047, 0.011);
@@ -79,13 +84,10 @@ export function checking(b: LevelBuilder) {
   // The load cell lead enters the pedestal through the back edge.
   line('rubber', 0.031, [scale, 0.31, 0.536], [scale, 0.16, 0.698], [scale, 0.006, 0.72]);
   bar('rubber', scale, -0.025, 1.792, 3.38, 0.064, 2.27, 0.012);
-  bar('dispatchSteel', scale, -0.024, 1.792, 3.291, 0.079, 2.18, 0.018);
-  for (const x of [-31.48, -28.52])
-    for (const z of [0.903, 2.672]) {
-      p.add('rubber', rod(0.089, 0.024).translate(x, 0, z));
-      p.add('steel', rod(0.064, 0.029, 6).translate(x, 0, z));
-    }
-  for (const x of [-31.601, -28.399]) bar('yellow', x, 0.019, 1.79, 0.038, 0.006, 1.627);
+  plates.add('dispatchSteel', box(3.282, 0.077, 2.172, 0.005).translate(scale, -0.019, 1.792));
+  for (const x of [-31.615, -28.385])
+    p.add('craneOrange', box(0.038, 0.019, 1.768, 0.003).translate(x, 0.013, 1.792), { wear: 1.85, shade: 0.77 });
+  placeGalleryPlates(b, plates);
   bar('castDark', scale, 0.895, 0.443, 0.258, 1.762, 0.277, 0.022);
   bar('coldSage', scale, 1.636, 0.422, 1.023, 1.049, 0.39, 0.09);
   boss('hullBlack', scale, 1.68, 0.596, 0.492, 0.146, 48);
