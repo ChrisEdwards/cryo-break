@@ -1,5 +1,5 @@
 import { Part, hash } from '../kit/paint';
-import { box, rod, tube, turn } from '../kit/shape';
+import { box, plate, rod, tube, turn, type V2 } from '../kit/shape';
 
 // Operator faces east. Keep the space between the ladder, pickup and west door clear.
 export function cabInterior(p: Part) {
@@ -17,8 +17,7 @@ export function cabInterior(p: Part) {
     }
     for (const x of [-74.89, -72.08, -69.11]) {
       p.add('foundryOrange', box(0.106, 4.8, 0.127, 0.013).translate(x, 18.4, z), { wear: 1.8 });
-      for (const dx of [-0.068, 0.068])
-        p.add('galv', box(0.022, 4.67, 0.085, 0).translate(x + dx, 18.36, z), { frost: 0.34 });
+      for (const dx of [-0.068, 0.068]) p.add('galv', box(0.022, 4.67, 0.085, 0).translate(x + dx, 18.36, z), { frost: 0.34 });
     }
   }
   for (const [x, z, w] of [
@@ -30,11 +29,9 @@ export function cabInterior(p: Part) {
       p.add('foundryOrange', box(0.124, 0.091, w, 0.014).translate(x, y, z), { wear: 1.9 });
       p.add('rubber', box(0.083, 0.025, w, 0).translate(x, y + 0.053, z));
       for (let j = 0; j < 19; j++)
-        p.add(
-          'galv',
-          box(0.087, 0.016 + hash(x, j) * 0.04, w / 19, 0).translate(x, y + 0.061, z - w / 2 + (w * (j + 0.5)) / 19),
-          { frost: 0.37 },
-        );
+        p.add('galv', box(0.087, 0.016 + hash(x, j) * 0.04, w / 19, 0).translate(x, y + 0.061, z - w / 2 + (w * (j + 0.5)) / 19), {
+          frost: 0.37,
+        });
     }
   }
   for (const z of [-30.8, -28.02]) {
@@ -87,8 +84,7 @@ export function cabInterior(p: Part) {
     chair.add('dispatchSteel', box(0.76, 0.081, 0.309, 0.02).translate(0.19, 0.769, z));
     for (const dx of [-0.14, 0.52])
       for (const dz of [-0.11, 0.11]) chair.add('railSteel', rod(0.013, 0.015, 6).translate(dx, 0.808, z + dz));
-    for (let i = 0; i < 4; i++)
-      chair.add('rubber', rod(0.106 - i * 0.014, 0.03, 14).translate(0.293, 0.805 + i * 0.027, z));
+    for (let i = 0; i < 4; i++) chair.add('rubber', rod(0.106 - i * 0.014, 0.03, 14).translate(0.293, 0.805 + i * 0.027, z));
     chair.add(
       'railSteel',
       tube(
@@ -131,6 +127,7 @@ export function cabInterior(p: Part) {
     chair.decal(
       {
         kind: 'dial',
+        dark: side > 0,
         unit: side > 0 ? 't' : 'bar',
         max: side > 0 ? 60 : 16,
         at: side > 0 ? 0.72 : 0.34,
@@ -143,34 +140,85 @@ export function cabInterior(p: Part) {
     );
   }
   const back = new Part();
-  back.add('hullBlack', box(0.041, 0.52, 0.449, 0.018), { wear: 1.84 });
-  for (const z of [-0.18, 0.18]) {
-    back.add('galvDark', box(0.035, 0.603, 0.058, 0.008).translate(-0.023, -0.058, z));
-    for (const y of [-0.198, 0.174])
+  const outline: V2[] = [
+    [-0.21, -0.31],
+    [-0.27, -0.22],
+    [-0.306, 0.17],
+    [-0.282, 0.258],
+    [-0.205, 0.318],
+    [0.205, 0.318],
+    [0.282, 0.258],
+    [0.306, 0.17],
+    [0.27, -0.22],
+    [0.21, -0.31],
+  ];
+  back.add('dispatchSteel', plate(outline, 0.046, { c: 0.012 }).rotateY(-Math.PI / 2), { wear: 1.95, shade: 0.76 });
+  back.add(
+    'railSteel',
+    tube(
+      [...outline, outline[0]].map(([z, y]) => [-0.023, y, z]),
+      0.014,
+      8,
+    ),
+    { wear: 1.8 },
+  );
+  back.add(
+    'hullBlack',
+    plate(
+      outline.map(([z, y]) => [0.73 * z, 0.76 * y]),
+      0.027,
+    )
+      .rotateY(-Math.PI / 2)
+      .translate(-0.026, 0, 0),
+  );
+  for (const side of [-1, 1]) {
+    const z = 0.227 * side;
+    back.add(
+      'galvDark',
+      box(0.046, 0.58, 0.046, 0.012)
+        .rotateX(0.083 * side)
+        .translate(-0.037, -0.061, z),
+    );
+    for (const y of [-0.207, 0.142, 0.197])
       back.add(
         'railSteel',
-        rod(0.018, 0.021, 6)
+        rod(0.016, 0.02, 6)
           .rotateZ(Math.PI / 2)
-          .translate(-0.036, y, z),
+          .translate(-0.063, y, z + y * 0.083 * side),
       );
+    for (const y of [-0.19, 0.013, 0.221])
+      back.add('dispatchHide', box(0.158, 0.192, 0.268, 0.044).translate(0.092, y, side * 0.14), { wear: 1.83 });
   }
-  for (let j = 0; j < 5; j++)
-    back.add('dispatchSteel', box(0.024, 0.021, 0.24, 0.005).translate(-0.026, -0.124 + j * 0.052, 0));
+  for (let i = 0; i < 5; i++)
+    back.add('dispatchSteel', box(0.03, 0.023, 0.27 - 0.012 * i, 0.008).translate(-0.044, 0.026 - i * 0.046, 0), { wear: 1.8 });
   back.add(
-    'rubber',
+    'railSteel',
     tube(
       [
-        [-0.019, 0.193, -0.12],
-        [-0.097, 0.193, -0.09],
-        [-0.097, 0.193, 0.09],
-        [-0.019, 0.193, 0.12],
+        [-0.049, 0.169, -0.24],
+        [-0.122, 0.182, -0.223],
+        [-0.143, 0.19, -0.186],
+        [-0.143, 0.19, 0.186],
+        [-0.122, 0.182, 0.223],
+        [-0.049, 0.169, 0.24],
       ],
       0.016,
-      7,
+      10,
     ),
   );
-  chair.merge(back, -0.429, 0.9, 0, 0, 0, 0.13);
-  chair.add('dispatchHide', box(0.163, 0.68, 0.564, 0.068).rotateZ(0.13).translate(-0.337, 0.911, 0), { wear: 1.92 });
+  back.add(
+    'rubber',
+    rod(0.023, 0.21, 12)
+      .rotateX(Math.PI / 2)
+      .translate(-0.143, 0.19, 0),
+  );
+  // Webbing folds over the grab rail, through a steel adjuster.
+  back.add('leather', box(0.017, 0.356, 0.051, 0.006).rotateZ(-0.084).translate(-0.153, 0.026, 0.144), { wear: 1.9 });
+  back.add('leatherDark', box(0.016, 0.23, 0.05, 0.004).translate(-0.118, 0.085, 0.144));
+  back.add('leather', box(0.058, 0.021, 0.052, 0.008).translate(-0.14, 0.207, 0.144));
+  for (const y of [-0.071, -0.022]) back.add('railSteel', box(0.031, 0.01, 0.077, 0.003).translate(-0.162, y, 0.144));
+  for (const z of [0.11, 0.178]) back.add('railSteel', box(0.028, 0.051, 0.009, 0.003).translate(-0.162, -0.046, z));
+  chair.merge(back, -0.434, 0.9, 0, 0, 0, 0.13);
   for (let j = 0; j < 4; j++)
     chair.add(
       'leatherDark',
@@ -212,9 +260,7 @@ export function switchPlate(p: Part, x: number, y: number, z: number) {
   p.add('runwaySteel', box(0.56, 0.089, 0.62, 0.022).translate(x, y - 0.044, z), { wear: 1.92 });
   p.add('galvDark', box(0.19, 0.021, 0.373, 0.008).translate(x - 0.121, y + 0.007, z));
   for (const a of [-1, 1])
-    for (const c of [-1, 1])
-      p.add('railSteel', rod(0.022, 0.018, 6).translate(x + a * 0.227, y - 0.003, z + c * 0.254));
+    for (const c of [-1, 1]) p.add('railSteel', rod(0.022, 0.018, 6).translate(x + a * 0.227, y - 0.003, z + c * 0.254));
   for (const u of [-0.203, -0.038]) p.add('black', box(0.021, 0.018, 0.27, 0).translate(x + u, y + 0.019, z));
-  for (let i = 0; i < 6; i++)
-    p.add('dispatchSteel', box(0.012, 0.015, 0.226, 0).translate(x - 0.183 + i * 0.024, y + 0.02, z));
+  for (let i = 0; i < 6; i++) p.add('dispatchSteel', box(0.012, 0.015, 0.226, 0).translate(x - 0.183 + i * 0.024, y + 0.02, z));
 }
