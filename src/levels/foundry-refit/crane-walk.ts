@@ -150,7 +150,7 @@ function loosePanel(b: LevelBuilder) {
       const hit = b.physics.ray(new Vector3(...at(angle, 29.75, deck - 0.4)), new Vector3(0, -1, 0), deck, Q_WORLD);
       landing = (hit?.point.y ?? 0) + 0.45;
       elapsed = 0;
-      audio.play('gate_bolt', { pos: mesh.position.clone(), pitch: 0.78 });
+      audio.play('panel_break', { pos: mesh.position.clone(), volume: 1.3 });
     }
     elapsed += dt;
     const swing = Math.min(1, elapsed / 0.46),
@@ -163,7 +163,8 @@ function loosePanel(b: LevelBuilder) {
     );
     if (mesh.position.y <= landing) {
       mesh.visible = false;
-      audio.play('gate_stop', { pos: mesh.position.clone(), pitch: 1.24, volume: 3 });
+      audio.play('panel_crash', { pos: mesh.position.clone(), volume: 3 });
+      audio.play('impact_sub', { pos: mesh.position.clone(), volume: 2 });
     }
   });
 }

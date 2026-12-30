@@ -13,7 +13,7 @@ Quench channel → control room → ingot gallery → Tool Crib → casting floo
 | **Finish a room** | Its pictures in `reference-images/foundry-refit/` and [their prompts](../prompts/foundry-images.md), then [dressing.md](dressing.md). Skill `room-finish` |
 | Lines, triggers, a story scene | [script.md](script.md) |
 | Shapes and coordinates | [the published map](https://chrisedwards.github.io/cryo-break/level-3-map.html) (`public/level-3-map.html`), to scale, every room clickable. Once a room is built, its code wins |
-| Archived layout | [the as-built map](as-built-map.html), `src/levels/foundry/`. Retained for reference |
+| Archived layout | [the as-built map](as-built-map.html). Its code was deleted on 2026-12-30 (decision 292); read it with `git show dd61f74:src/levels/foundry/hall.ts` |
 | Music | skill `music` |
 | Method | skills `level-design`, `room-blockout`, `level-refit`, `new-enemy` |
 

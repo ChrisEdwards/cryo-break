@@ -243,6 +243,24 @@
    4,
    0.65
   ],
+  "panel_break": [
+   "A heavy steel floor grating panel breaking loose from rusted clips: a violent hard metal bang, bolts snapping, then a deep groaning wrench of bending steel as it swings down and tears free. Weighty, frightening, no musical tone, no ringing",
+   1.3,
+   3,
+   1.0
+  ],
+  "panel_crash": [
+   "A huge steel grating panel crashing flat onto a thick steel floor after a long fall: one massive deep impact boom with a harsh crunch at the very start, then one heavy bounce and a short rattling settle. Bass-heavy, no musical tone",
+   1.8,
+   3,
+   1.0
+  ],
+  "spark_short": [
+   "A smashed electrical switch box shorting out: one sudden sharp electric crack, a burst of spitting crackling sparks, tiny hot fragments ticking on steel. Aggressive, dry, irregular, no hum, no beep, no musical tone",
+   0.9,
+   6,
+   0.7
+  ],
   "gate_bolt": [
    "Deep bass-heavy thud of a massive iron locking bar slamming back into its housing on a giant vault gate: short low scrape, then a huge low-frequency boom-clunk you feel in the chest. No ringing, no musical tone",
    0.7,
