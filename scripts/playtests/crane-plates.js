@@ -11,6 +11,7 @@ const views={
   CW4:[[-55.2,beam,-25.88],[-59.1,10,-26.75]],
   CW5:[[-73.36,cab,-29.61],[-89,2,-30]],
   CW6:[[-69.62,cab,-31.35],[-51,9,-24]],
+  CW7:[[-29.652, walk, -7.73],[-28.35, 12.6, -13.44]],
   // Clip the roof and near wall at the lens. Keep the entire runway and its supports.
   plan:[[-52,86,-30],[-52,0,-30.0001],60],
   level:[[-52,18.6,60],[-52,18.6,-30],86.9],
@@ -20,7 +21,7 @@ const {camera}=g, zoom=camera.zoom, near=camera.near, cost={};
 try {
   for(const [k,[from,at,cut]] of Object.entries(views)){
     // Light selection follows the player. For the lean over the ladle stand inside the guard.
-    if(!cut) p.pose([from[0],from[1]-eye,k==='CW4'?-27.1:from[2]]);
+    if(!cut) p.pose([from[0],from[1]-eye,k==='CW4'?-27.4:from[2]]);
     if(k==='CW5') {g.emit('freight_open');p.step(0.93);}
     camera.zoom=k==="level"?2.63:k==="plan"?1.23:zoom;camera.near=cut??near;camera.updateProjectionMatrix();
     // For the two section cuts isolate the casting hall from the neighbouring rooms.

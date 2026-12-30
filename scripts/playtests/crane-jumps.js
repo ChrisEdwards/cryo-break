@@ -2,12 +2,13 @@
 p.clearRobots();g.flags.add('casting_clear');
 const pl=g.player,launches=[],landings=[];
 for(let i=0;i<17;i++){
-  const a=(6+i*3.5)*Math.PI/180;
-  launches.push([[-52+30.6*Math.cos(a),18.4,-30+30.6*Math.sin(a)],Math.PI/2-a]);
+  const deg=6+i*3.5, a=deg*Math.PI/180;
+  const radius=deg>=39 && deg<=46.5 ? 31.55 : 30.725;
+  launches.push([[-52+radius*Math.cos(a),18.4,-30+radius*Math.sin(a)],Math.PI/2-a]);
 }
 for(const side of [-1,1]) for(const x of [-32,-35,-38,-41,-44,-47,-50,-66,-68])
-  launches.push([[x,23.1,-30+side*0.42],side===1?Math.PI:0]);
-for(const x of [-54,-57,-60,-62]) launches.push([[x,23.1,-27.29],Math.PI]);
+  launches.push([[x,23.1,-30],side===1?Math.PI:0]);
+for(const x of [-54,-57,-60,-62]) launches.push([[x,23.1,-27.4],Math.PI]);
 launches.push([[-76,16,-31.65],Math.PI/2]);
 const bad=[];
 for(const [from,yaw] of launches){

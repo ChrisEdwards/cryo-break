@@ -6,7 +6,6 @@ import { bridge, rail, railHead } from './layout';
 export function castingCrane(b: LevelBuilder) {
   const frame = new Part();
   frame.add('railSteel', tube(rail.map(([x,y,z]) => [x,y-0.09,z]), 0.09, 12));
-  frame.add('hullBlack', tube(rail.map(([x,y,z]) => [x,y-0.39,z]), 0.28, 8));
   for (let t = 7.5; t < 360; t += 15) {
     const [x,,z] = railHead(t), a = t * Math.PI / 180;
     const reach = 1 / Math.hypot(Math.cos(a)/37, Math.sin(a)/33) - 32;
