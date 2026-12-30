@@ -48,4 +48,6 @@ Read before you choose or write a material, and when something looks like plasti
 - **Frost between cooling fins is wadding.** Leave fins bare; put frost on the housing's top and grease.
 - **A black crack or an open box on a floor needs a near-black `lens`.** Every ring paint takes frost on faces that look up, so painted black came out grey (BT1).
 - **Crushed plate is flat facets with small jitter, torn teeth on about half the edge.** Even spikes all round read as cut paper.
-- In IG4 the first bent beam wore through across the dip. Save the blank coordinates before bending the mesh, then recompute the normals. The 155 mm dip kept its orange face and chips only along the lips.
+- IG4 at 1600×900 read as birch at 0.29 linear grey. At 0.075 with a separate saw angle per cut and a highlight across the teeth, the steel reads in the same light. Keep cut relief at 0.061 mm. At 0.23 mm the cuts showed dotted bands.
+- IG4's smooth sag looked rubbery. Fold the beam at one crease, wrinkle the bottom flange and keep the blank coordinates for edge wear. Dark steel in a rust rim replaced the white peeling strips.
+- Flat shadows under scale flakes shared 865 cm² with the deck. Turning the edges down into a dark rim passed the Foundry overlap test.

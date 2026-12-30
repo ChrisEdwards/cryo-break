@@ -9,11 +9,15 @@ export enum Finish {
   Orange,
   Bed,
   Ghost,
+  Crease,
+  Scar,
+  Crust,
+  Contact,
   Wire,
   Scale,
 }
 
-const varying = 'varying vec4 vBlank,vExtent; varying vec3 vBay; varying float vHeat;\n';
+const varying = 'varying vec4 vBlank,vExtent; varying vec3 vBay,vEye; varying float vHeat;\n';
 export function stockFinish() {
   const m = new MeshStandardMaterial();
   let digits: CanvasTexture | undefined;
@@ -33,16 +37,26 @@ export function stockFinish() {
     s.uniforms.punch = { value: digits };
     s.vertexShader =
       varying +
-      'attribute vec4 blank,extent; attribute float heat;\n' +
+      'attribute vec3 shelf; attribute vec4 blank,extent; attribute float heat;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvBlank=blank;vExtent=extent;vBay=position;vHeat=heat;',
+        '#include <begin_vertex>\nvBlank=blank;vExtent=extent;vBay=shelf;vEye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix)-position;vHeat=heat;',
       );
     s.fragmentShader =
       varying +
       helpers +
       s.fragmentShader
         .replace('#include <color_fragment>', finish)
+        .replace(
+          '#include <emissivemap_fragment>',
+          `
+        // Soft reflected light off the load reaches the underside of the folds.
+        if (kind==${Finish.Bed}||kind==${Finish.Ghost}||kind==${Finish.Frame})
+          totalEmissiveRadiance+=coat*.14*smoothstep(.0,.035,-vBlank.y);
+        if (kind==${Finish.Bed}||kind==${Finish.Ghost})
+          totalEmissiveRadiance+=vec3(.009,.008,.007)*smoothstep(.0,.35,vEye.y*-1.)*(.57+.56*bloom);
+        `,
+        )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughStock;')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalStock;')
         .replace(
@@ -88,7 +102,7 @@ const finish = `
  float pits=sNoise(q*108.);
  float bloom=sNoise(q*17.);
  float flake=.38*bloom+.36*pits+.26*grain;
- float relief=.00058*(grain-.5)+.00042*(pits-.5);
+ float relief=.000036*(grain-.5)+.000028*(pits-.5);
  float roughStock=.56+.18*(grain-.5), metalStock=.38;
  vec3 steel=vec3(.166,.167,.177)*(.53+.92*flake);
  vec3 rust=mix(vec3(.09,.026,.009),vec3(.44,.158,.038),pits);
@@ -99,34 +113,49 @@ const finish = `
    float margin=roundBar?halfSize.x-length(p.xy):min(gap.x,gap.y);
    float face=1.-smoothstep(.002,.009,gap.z);
    vec2 end=vec2(sign(p.z)*p.x,p.y);
-   float angle=roundBar?(seed-.5)*1.8:1.13+seed*.82;
-   vec2 cut=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*end;
-   cut.y+=cut.x*cut.x*.26;
-   float stroke=sNoise(cut*vec2(5.,315.)+seed*43.);
-   float kerf=sNoise(cut*vec2(12.,113.)+seed*21.);
-   float saw=(stroke-.5)*crisp+.31*(kerf-.5);
-   float scale=smoothstep(.21,.82,flake);
-   coat=mix(vec3(.034,.039,.054),vec3(.154,.152,.151),scale);
    if(roundBar){
-     coat*=.8+.23*sNoise(vec2(p.z*90.,q.x*2.));
-     coat=mix(coat,vec3(.29,.27,.252)*(.8+.39*seed+.82*saw+.14*(grain-.5)),face);
-     roughStock-=face*.17;
+     // Reflect the strip across the tooth direction. Rotation and the
+     // lubricant left on the cut change the width of its reflection.
+     float angle=(seed-.5)*2.42;
+     vec2 along=vec2(cos(angle),sin(angle));
+     vec2 cut=vec2(dot(end,along),dot(end,vec2(-along.y,along.x)));
+     float kerf=(sNoise(cut*vec2(7.,314.)+seed*43.)-.5)*crisp;
+     vec3 halfway=normalize(normalize(vEye)+normalize(vec3(0.,5.38,-2.98)-vBay));
+     float across=dot(halfway.xy,along);
+     float sheen=exp(-12.*across*across);
+     float oil=step(.76,seed)*smoothstep(.52,.75,bloom+.23*pits-.12);
+     float oxide=1.-smoothstep(.009,.017,margin+.005*(pits-.5));
+     float burr=(1.-smoothstep(.0006,.0026,abs(margin-.009)))*smoothstep(.23,.57,flake);
+     vec3 cutSteel=vec3(.075,.08,.085)*(.56+.76*seed+.58*kerf+.84*sheen);
+     cutSteel=mix(cutSteel,vec3(.039,.033,.023),oil*.67);
+     cutSteel=mix(cutSteel,mix(vec3(.017,.016,.015),rust*.65,step(seed,.54)*smoothstep(.4,.69,flake)),oxide);
+     coat=mix(steel*.34*(.78+.31*sNoise(vec2(p.z*90.,q.x*2.))),cutSteel,face);
+     coat+=vec3(.18,.19,.20)*burr;
+     metalStock=.69;roughStock=.46-.14*face-.08*sheen+.12*oxide+.024*kerf;
+     relief+=face*(kerf*.000061+burr*.00022);
    }else{
-     coat*=.95+.48*seed+1.38*saw*face;
-     float low=halfSize.y+p.y;
-     float oxide=1.-smoothstep(.014,.052,low+.122*(flake-.5));
-     coat=mix(coat,rust*1.38,oxide*smoothstep(.18,.52,pits));
-     coat*=.44+.56*smoothstep(0.,.038,low);
+     // Broad plates of scale overlap a second, finer fractured layer.
+     vec2 scaleUV=q*vec2(24.,33.)+.32*vec2(pits,bloom);
+     float scaleA=sNoise(scaleUV)+.23*(grain-.5);
+     float scaleB=sNoise(scaleUV.yx*1.92+8.)+.18*(pits-.5);
+     float layer=smoothstep(.44,.51,scaleA)+.68*smoothstep(.53,.6,scaleB);
+     float curled=1.-smoothstep(.01,.064,min(abs(scaleA-.47),abs(scaleB-.56)));
+     float low=halfSize.y+p.y, high=halfSize.y-p.y;
+     float top=1.-smoothstep(.0,.039,high+.033*(flake-.5));
+     float oxide=1.-smoothstep(.009,.055,low+.103*(flake-.5));
+     float temper=smoothstep(.61,.84,bloom)*smoothstep(.33,.63,pits);
+     coat=mix(vec3(.049,.046,.042),vec3(.043,.055,.071),temper)*(.71+.66*seed+.58*layer);
+     coat+=vec3(.056)*curled*(.36+top)*pits;
+     coat=mix(coat,rust*1.31,oxide*(.51+.46*grain));
+     coat*=.48+.52*smoothstep(0.,.029,low);
+     relief+=.00063*layer+(.00031+.001*top)*curled;
+     roughStock=.62+.11*(grain-.5)-.17*curled+.14*top;
    }
-   relief+=face*saw*(roundBar?.00083:.0016);
-   float rim=1.-smoothstep(.0,.016,min(margin,gap.z)+.049*(flake-.5));
-   rim*=1.-smoothstep(.005,.021,max(margin,gap.z));
-   coat=mix(coat,mix(rust,vec3(.54),smoothstep(.57,.73,pits)),rim*(roundBar?.37:.51));
    vec2 stamp=end-vec2(.03*(seed-.5),-.046+.018*seed);
    float ink=heatStamp(stamp)*face;
    if(!roundBar) coat+=vec3(.088,.078,.065)*(1.-smoothstep(.0,.013,length(max(abs(stamp)-vec2(.036,.01),vec2(0)))))*face;
    coat=mix(coat,vec3(.004),ink);
-   relief-=ink*.00048;
+   relief-=ink*.00021;roughStock=mix(roughStock,.75,ink);
    if(roundBar && abs(vBay.x-p.x)>.47 && vBay.y>1.8){
      float x=end.x-end.y*.49+.003*(grain-.5);
      float tick=1.-smoothstep(.002,.004,abs(x-.031*clamp(floor(x/.031+.5),-1.,1.)));
@@ -140,26 +169,61 @@ const finish = `
    coat=mix(vec3(.105,.044,.019),vec3(.62,.337,.134),.69*fibre+.31*grain);
    coat*=.3+.7*smoothstep(.001,.004,split);
    if(kind==${Finish.Oak})coat*=.43+.57*smoothstep(.0,.018,gap.y);
-   roughStock=.86;metalStock=.0;relief+=.0012*fibre;
+   float plank=1.-step(.015,halfSize.y);
+   coat=mix(coat,vec3(.216,.116,.051),plank*.73);
+   roughStock=.86;metalStock=.0;relief+=mix(.00091,.00012,plank)*fibre;
  }else if(kind==${Finish.Wire}){
    coat=steel*(.91+.43*pits);metalStock=.67;roughStock=.33;
- }else if(kind==${Finish.Scale}){
-   coat=mix(steel*.45,rust,step(.83,seed));roughStock=.45;coat*=1.65;
+ }else if(kind==${Finish.Contact}){
+   coat=vec3(.008,.006,.005);metalStock=0.;roughStock=1.;
+ }else if(kind==${Finish.Scale}||kind==${Finish.Crust}){
+   coat=mix(steel*(.09+.39*seed),rust*.46,step(.92,seed));roughStock=.53;
+   if(kind==${Finish.Scale})coat*=.08+1.12*smoothstep(.00015,.0011,p.y);
+   relief+=.00031*(grain-.5);
  }else{
-   bool paint=kind==${Finish.Orange};
-   coat=paint?vec3(.55,.148,.021)*(.67+.34*bloom+.25*pits):steel*.73;
-   float chip=(1.-smoothstep(.003,.032,edge+.013*(bloom-.5))) * smoothstep(.42,.72,flake);
-   coat=mix(coat,rust,chip);
-   coat=mix(coat,vec3(.74,.73,.69),smoothstep(.51,.86,chip));
-   relief-=.00065*chip;
-   if(kind==${Finish.Ghost}){
-     float line=abs(fract((p.x+.017*bloom)*(4.8+seed*2.))- .5);
-     coat=mix(coat,rust,(1.-smoothstep(.12,.31,line))*(.17+.53*pits)*smoothstep(.17,.54,bloom));
+   bool paint=kind==${Finish.Orange}||kind==${Finish.Crease};
+   float lower=halfSize.y+p.y;
+   float runoff=sNoise(vec2((p.x+seed)*78.,p.y*5.+p.z*3.));
+   float grime=1.-smoothstep(.002,.041,lower+.012*(runoff-.5));
+   float bleed=1.-smoothstep(.012,.107,gap.x+.06*(runoff-.5));
+   float chip=(1.-smoothstep(.001,.024,edge+.018*(bloom-.5)))*smoothstep(.36,.72,flake);
+   if(paint){
+     coat=vec3(.269,.062,.006)*(.71+.37*bloom+.21*pits);
+     float rub=(1.-smoothstep(.004,.035,halfSize.y-p.y))*smoothstep(.42,.74,runoff);
+     coat=mix(coat,vec3(.138,.103,.069),rub*.66);
+     coat*=1.-.61*grime;
+     coat=mix(coat,rust*.53,bleed*(.33+.6*runoff));
+     if(kind==${Finish.Crease}){
+       float split=abs(vBay.x+.09+.19*p.y+.012*(pits-.5));
+       coat=mix(coat,rust*.68,1.-smoothstep(.003,.042,split+.024*(flake-.5)));
+       coat*=.19+.81*smoothstep(.001,.006,split);
+     }
+     roughStock=.42+.07*grime;metalStock=.19;
+   }else{
+     coat=vec3(.107,.114,.118)*(.72+.32*bloom+.16*grain+.08*pits);
+     roughStock=.41+.056*pits;metalStock=.58;
    }
-   if(kind==${Finish.Bed}){
-     float runner=max(abs(abs(p.x)-.47)-.086,abs(p.z+.026)-1.041);
-     coat*=.17+.83*smoothstep(0.,.056,runner);
-     coat*=.36+.64*smoothstep(.9,1.1,abs(p.z));
+   coat=mix(coat,rust*.64,smoothstep(.14,.45,chip));
+   coat=mix(coat,vec3(.032,.035,.038),smoothstep(.42,.64,chip));
+   float ice=(1.-smoothstep(.0,.006,halfSize.y-p.y))*smoothstep(.56,.8,flake)*crisp;
+   coat=mix(coat,vec3(.33,.36,.38),ice*.48);
+   if(kind==${Finish.Ghost}||kind==${Finish.Bed}||kind==${Finish.Scar}){
+     float trapped=1.-smoothstep(.0,.046,gap.x+.023*(pits-.5));
+     float pool=smoothstep(.43,.76,.48*bloom+.21*pits+.31*trapped);
+     coat=mix(coat,rust*.66,pool);
+     coat*=.76+.24*smoothstep(.0,.012,lower);
+     if(kind==${Finish.Scar}){
+       float track=abs(vBay.x+.095+vBay.z*.26+.004*(grain-.5));
+       float score=(1.-smoothstep(.006,.024,track))*smoothstep(-.48,.46,-vBay.z);
+       coat=mix(coat,vec3(.34,.31,.287)*(.54+.76*grain),score);
+       coat*=.35+.65*smoothstep(.001,.005,abs(track-.017));
+       roughStock-=.21*score;relief-=.002*score;
+     }
+     if(kind==${Finish.Bed}){
+       float runner=max(abs(abs(vBay.x)-.47)-.086,abs(vBay.z+.026)-1.041);
+       coat*=.17+.83*smoothstep(0.,.056,runner);
+       coat*=.36+.64*smoothstep(.9,1.1,abs(vBay.z));
+     }
    }
  }
  diffuseColor.rgb=coat;
