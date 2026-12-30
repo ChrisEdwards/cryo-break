@@ -230,7 +230,7 @@ export const T = {
     hallFlow: 0.62, // the stream in the hall's return channel while the main is still fed; 1 is the return fight's
     hallRush: 0.24,
   },
-  foundry: { attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, pipeNear: 4.5, pipeGrace: 2, bridgeTell: 0.75, bridgeGap: 0.7, pipeFrozen: 7, quiet: 3.5, battleEnds: 2, crossing: 14, gateLine: 8, inspection: 140, ride: 5,
+  foundry: { attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, pipeNear: 4.5, pipeGrace: 2, bridgeTell: 0.75, bridgeGap: 0.7, pipeFrozen: 7, quiet: 3.5, battleEnds: 2, crossing: 14, gateLine: 8, inspection: 140, ride: 9.2,
     doorNear: 6, doorBehind: 2.6, doorOpen: 0.7, gateOpen: 3.6, // m at which a card door opens to you, and lets go of you in the last bay; s to open
     freezeHint: 5, freezeAgain: 32 }, // s into the Titan's fight before SPARK says how to stop it, and says it again
   combat: {
