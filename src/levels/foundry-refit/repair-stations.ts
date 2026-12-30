@@ -404,7 +404,9 @@ function arrival(p: Part) {
       const y = 2.09 - l + 0.1; q.add('castDark', tube([[x, y, 0.2], [x, y - 0.08, 0.2], [x + 0.06, y - 0.15, 0.2], [x + 0.045, y - 0.24, 0.2], [x - 0.035, y - 0.25, 0.2], [x - 0.07, y - 0.18, 0.2]], 0.021, 8));
     }
   }
-  p.merge(q, ...at(159.17, 0, 0.27), PI / 2 - (159.17 * PI) / 180);
+  // Square to its own wall panel: the bend widens here, so the panel isn't square to the radius.
+  const [ux, , uz] = at(157.33, 0, 0), [vx, , vz] = at(161, 0, 0), yaw = -atan2(vz - uz, vx - ux) + (cos((159 * PI) / 180) * (uz - vz) + sin((159 * PI) / 180) * (vx - ux) > 0 ? 0 : PI);
+  p.merge(q, (ux + vx) / 2 + sin(yaw) * 0.22, 0, (uz + vz) / 2 + cos(yaw) * 0.22, yaw);
 }
 
 /** Extraction main round the inside of the bend, over the observation slot, with a grille to each bay. */

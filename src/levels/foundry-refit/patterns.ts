@@ -317,6 +317,17 @@ function hoistRail(b: LevelBuilder) {
   q.add('castDark', tube([[0, -1.6, 0], [0, -1.74, 0], [0.09, -1.84, 0], [0.07, -1.97, 0], [-0.05, -1.99, 0], [-0.11, -1.89, 0]], 0.033, 8));
   q.add('railSteel', tube([[0.12, -0.78, 0.12], [0.13, -2.5, 0.13], [0.2, -2.56, 0.13], [0.2, -0.78, 0.12]], 0.009, 5), { shade: 0.55 });
   p.merge(q, x, y, z, (-195.5 * PI) / 180 + PI / 2);
+  // What the raised deck is, read from the way in: a board on the wall over the foot of its ramp.
+  const board = new Part();
+  board.add('steelDark', box(4.5, 0.98, 0.05, 0.01));
+  board.add('vaultDark', box(4.36, 0.84, 0.03, 0.006).translate(0, 0, 0.026), { shade: 0.8, wear: 1 });
+  board.decal({ kind: 'stencil', text: 'PATTERN STORE', size: 0.44, color: 0xf0e4c4, worn: 0.16 }, 0, 0, 0.046);
+  for (const s of [-1, 1]) board.add('steelDark', tube([[s * 1.8, 0.4, -0.72], [s * 1.8, 0.4, 0.0]], 0.03, 6));
+  for (const s of [-1, 1]) board.add('hullBlack', tube([[s * 1.4, 0.5, 0], [s * 1.4, 0.68, 0.1], [s * 1.4, 0.68, 0.42]], 0.018, 6));
+  board.add('hullBlack', box(3.2, 0.08, 0.16, 0.02).translate(0, 0.68, 0.46));
+  board.lens(box(3.06, 0.03, 0.08).translate(0, 0.63, 0.46), 0xffe9cc, 1.8);
+  const away = 58 + L.widthAt(167) - 0.95;
+  p.merge(board, ...L.feet(L.repair(167, away), 4.9), -PI / 2 - (167 * PI) / 180);
   p.place(b, [0, 0, 0], 0, { shadow: false });
 }
 

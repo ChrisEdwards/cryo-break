@@ -96,7 +96,7 @@
 - [x] I also think we need ladders up each side like we did in the other room so there is optionality.
 - [x] The railcar at the bottom looks great, but the rails stop on each side of it. Have the rails go up and out of the bottom and arround in front of all the racks so it looks functional. Maybe have it go around both sides of the room and have an area where 2 other cars like it are stored. The storage side could have 2 parallel tracks that join into one that goes into the pit and along the front of the racks. Bonus points if they go through the tool crib and out into the casting floor and circle it in a way that the crane could have grabbed stuff off them. Maybe have one out there too if it's out of the way. Would that be believable? We can discuss if you think this needs tweaked a bit.
 - [x] The raw materials in the racks need to be realistic. They are too clean. The ones on the rail car at the bottom look amazing. Apply similar approches at the same level of visual quality to all the materials on the racks.
-- [ ] The room also looks very empty. Adding the railcars will help, but it still looks too empty and starile. Give it life, purpose, and a story. The walls are all the same...etc. Go all out with 1000x ambition here.
+- [x] The room also looks very empty. Adding the railcars will help, but it still looks too empty and starile. Give it life, purpose, and a story. The walls are all the same...etc. Go all out with 1000x ambition here.
 
 ## Room: Tool Crib
 - [x] The tool chests sink into the wall. The tools are all exactly the same and look too simple. I think this room is not done, so mark this done when its fixed.
@@ -115,9 +115,9 @@
 
 ## Room: Repair Line
 - [x] There is an iron border around the room with the amber keycard. You can walk through the border. It should be solid.
-- [ ] The walls are too much alike and boring.
-- [ ] Needs more stuff in this room to tell the story of it. Go all out with AAA-level detail to make this a believable room where you can see what happens here just bay looking at everything. it should be very visually interesting. I am not even sure what the elveated area on the right is for? It should be obvious.
-- [ ] There are random guages that all look identical. What are they for? Can they have realistic labels and look like they measure different things? They look generic and fake.
+- [x] The walls are too much alike and boring.
+- [x] Needs more stuff in this room to tell the story of it. Go all out with AAA-level detail to make this a believable room where you can see what happens here just bay looking at everything. it should be very visually interesting. I am not even sure what the elveated area on the right is for? It should be obvious.
+- [x] There are random guages that all look identical. What are they for? Can they have realistic labels and look like they measure different things? They look generic and fake.
 - [x] The wooden molds in the room with the amber key look fake. Looks like simple models with boring textures. Make it real! 
 
 ## Room: The Last Bay
@@ -127,9 +127,9 @@
 - [x] There are strange shadows (lines the originate at a point and radiate out in 2 directions) that move when I look down and walk in the room. Very odd.
 
 ## Room: Dispatch Tunnel
-- [ ] This room looks like a placeholder, not a real artifact in the game. It is the exact same pattern repeated for the whole hallway. Make it visually interesting. It can't be monotonous. It has no purpose...give it one and model it accordingly. Put some enemies in it perhaps. Too boring.
+- [x] This room looks like a placeholder, not a real artifact in the game. It is the exact same pattern repeated for the whole hallway. Make it visually interesting. It can't be monotonous. It has no purpose...give it one and model it accordingly. Put some enemies in it perhaps. Too boring.
 - [x] When I come down the dispatch tunnel and get to the end, I see what looks like a blue shadow of a person on the ground. If I pass it, and come back, its gone. Its just at the end of the tunnel before it comes out into the Casting Floor.
-- [ ] LOW PRIORITY: Remove the Titan's footprints pressed into the tunnel's ceiling.
+- [x] LOW PRIORITY: Remove the Titan's footprints pressed into the tunnel's ceiling.
 
 ## Room: Casting Floor (Titan fight)
 - [x] There should be a bracket and charging station for the titan back in the titan's bay. Make it look really cool!
