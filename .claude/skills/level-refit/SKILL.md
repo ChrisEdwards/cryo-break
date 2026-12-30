@@ -22,6 +22,7 @@ Every rule here was paid for on Level 2 (twelve rooms) or in designing Level 1's
    - **State the plate's exceptions.** Where walls or roof change, the prompt says which parts of the plate to overrule, or the painter keeps the old roof.
    - **Say that the plate's colours are only a code** and name the real colour of each big thing. Otherwise the painter keeps them: the Foundry's first CF4 had a green wheel and a grey crane.
    - **Say that openings keep their size, and what the walls are not.** The first Foundry master halved a 12 m gate, filled in a dark bay and turned ceramic tile into concrete.
+   - **Ask whether anyone would build it like this, before asking whether it is well painted.** Run [one working day](../level-design/realism.md) through each picture at full size. On Level 3, eighteen accepted pictures held more than fifty faults, most of them of use: a console in the middle of a cargo deck, rails up a staircase, a pillar through a saw bench.
    - **Correct a good picture by editing it,** with the plate attached second and a numbered list of faults. One edit fixed the Foundry master's seven faults and kept what was right. Painting it again would have lost both.
    - **Keep the text once.** `scripts/image-prompt.mjs` joins each picture's own words to the shared blocks, so one fix reaches every prompt.
    - **Work out by angles what each camera sees** before writing its prompt (camera, target, 100° across at 16:9). One of Level 1's prompts asked for something that stood behind the camera.

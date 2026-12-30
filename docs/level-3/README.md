@@ -10,7 +10,7 @@ Quench channel → control room → ingot gallery → Tool Crib → casting floo
 |---|---|
 | **Build the blockout** | [blockout.md](blockout.md): decisions, units, handoffs. Then the room below, its lines and its shape on the map. Skill `room-blockout` |
 | **The crane, its stairs and cab, the freight door** | [crane-walk.md](crane-walk.md): built and finished |
-| **Finish a room** | Its pictures in `reference-images/foundry-refit/` and [their prompts](../prompts/foundry-images.md), then [dressing.md](dressing.md). Skill `room-finish` |
+| **Finish a room** | Its pictures in `reference-images/foundry-refit/` and [their prompts](../prompts/foundry-images.md), [what is wrong in them](picture-faults.md), then [dressing.md](dressing.md). Skill `room-finish` |
 | Lines, triggers, a story scene | [script.md](script.md) |
 | Shapes and coordinates | [the published map](https://chrisedwards.github.io/cryo-break/level-3-map.html) (`public/level-3-map.html`), to scale, every room clickable. Once a room is built, its code wins |
 | Archived layout | [the as-built map](as-built-map.html). Its code was deleted on 2026-12-30 (decision 292); read it with `git show dd61f74:src/levels/foundry/hall.ts` |

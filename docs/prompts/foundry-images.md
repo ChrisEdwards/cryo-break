@@ -25,6 +25,7 @@ node scripts/image-prompt.mjs foundry --all playtest-out/l3-prompts   # one file
 - **Floor:** dark steel deck plates about 2 m across with flush bolts, worn bright along the routes.
 - **Machines:** dull burnt-orange enamel, chipped to dark primer on the edges, oil in the seams. The paint never glows.
 - **Moulds:** soot-black graphite, two bolted halves, bright steel locating pins.
+- **People could work here:** the floor that loads cross is bare. Controls, benches and stores back onto a wall, rail or post, with level floor in front. Loads hang from beams over their balance point, pipes and cables run to something at both ends, green starts and red stops. The power has been off for eleven years: nothing drips, ripples or steams.
 - **Work lamps:** square white floodlights with a wire guard on a yoke bracket, always visible, always from the side.
 - **Rails:** pale galvanised tube, dark rubber top grip, orange kick strip.
 - **Amber** is a small caged lamp on the way on, or the amber door. **Blue** is the repair line's door and card, until [the crane walk](../level-3/crane-walk.md) replaces both with a bare steel door. **Cyan** is coolant. Nothing else uses them.

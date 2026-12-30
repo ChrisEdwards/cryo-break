@@ -106,6 +106,8 @@ Levels must be realistic. For each thing in a room, answer before placing it:
 
 Then position it that way: within reach, with room to stand and work, access for maintenance, and whatever it needs (power, pipes, cable, support, a route in). If it has no purpose there, cut it.
 
+**Then run one working day through the room or the picture** with [realism.md](realism.md): the load's path, the worker's place, what holds and feeds each thing. Working floor stays clear; controls back onto a wall or rail.
+
 - **Every room has a function.** Layout, props and wear show what happens there.
 - **Every light has a visible fixture** that explains it.
 - **Cluster loose props unevenly**; hero props go only where they serve a purpose. Real use wins: things that would be racked or lined up stay that way.
