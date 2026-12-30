@@ -1,7 +1,7 @@
 import { DoubleSide, MeshBasicMaterial, PlaneGeometry } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { hash, Part, type Paint } from '../kit/paint';
-import { box, rod, tube, turn } from '../kit/shape';
+import { box, plate, rod, tube, turn, type V2 } from '../kit/shape';
 import { placeGalleryPlates } from './gallery-plates';
 import { coat } from './heat-coat';
 
@@ -45,15 +45,48 @@ export function checking(b: LevelBuilder) {
   b.physics_box([-34, 5.541, 8.16], [1.85, 2.092, 0.16]);
   b.physics_box([-36, 6.46, 8.413], [4.157, 0.112, 0.418]);
   solid(-31, 14, 0.35, 1.46);
-  // Torn-down bay. Backing with exposed channels and surviving corner tiles.
-  bar('castDark', -34, 3.528, 0.082, 3.68, 4.202, 0.125);
-  for (let k = 0; k < 6; k++) {
-    const x = -35.51 + k * 0.603;
-    bar('steel', x, 3.536, 0.186, 0.041, 4.15, 0.116);
-    bar('railSteel', x, 3.536, 0.249, 0.097, 4.16, 0.021);
-    for (let i = 0; i < 7; i++)
-      if (i > 5 || i < [3, 1, 0, 0, 1, 2][k]! || (k === 5 && i > 3))
-        bar('warmGrey', x, 1.749 + i * 0.596, 0.285, 0.589, 0.587, 0.066, 0.006);
+  // The room lining leaves this bay open to the substrate. Broken returns bridge the two depths.
+  p.add('dispatchLino', box(3.52, 4.19, 0.072).translate(-34, 3.552, 0.046), { shade: .66, wear: 0 });
+  for (const side of [-1, 1]) {
+    const edge = -34 + side * 1.74;
+    for (let i = 0; i < 7; i++) {
+      const y = 1.48 + i * (4.15 / 7), reach = 0.035 + hash(side, i, 22) * 0.205;
+      const broken: V2[] = [[0, 0], [reach * .83, 0.014], [reach, .126], [reach * .42, .25],
+        [reach * .7, .362], [reach * .27, .551], [0, .571]];
+      p.add(i % 4 === 1 ? 'dispatchCream' : 'warmGrey',
+        plate(broken.map(([x, y]): V2 => [edge - side * x, y]), 0.076, { c: 0.003 })
+          .translate(0, y, 0.236),
+        { shade: 0.59 + hash(side, i, 19) * 0.23, slide: true });
+    }
+  }
+  for (let i = 0; i < 6; i++) {
+    const x = -35.47 + i * 0.574;
+    bar('dispatchSteel', x, 3.552, 0.118, 0.048, 4.128, 0.058, 0.003);
+    bar('dispatchSteel', x - 0.023, 3.554, 0.151, 0.087, 4.124, 0.024, 0.004);
+    for (let j = 0; j < 5; j++) {
+      if (hash(i, j, 7) < .22 || (i + j) % 6 === 1) continue;
+      const cx = x + .225 + .11 * (hash(i, j, 8) - .5), cy = 1.71 + j * .744 + .47 * hash(i, j, 9);
+      const r = .054 + .065 * hash(i, j, 5);
+      const patch: V2[] = Array.from({ length: 8 }, (_, k): V2 => {
+        const a = k * pi / 4, rr = r * (.66 + .58 * hash(i, j, k));
+        return [Math.cos(a) * rr, Math.sin(a) * rr * .78];
+      });
+      p.add('warmGrey', plate(patch, .011, { c: .003 }).translate(cx, cy, .098), {
+        shade: .35 + .24 * hash(i, j, 11), slide: true,
+      });
+    }
+  }
+  // Keep the fallen pieces in the wall's dead space, behind the working aisle.
+  for (let i = 0; i < 12; i++) {
+    const x = -34.25 + 2.72 * (hash(i, 44) - .5);
+    const d = .405 + .43 * hash(i, 45);
+    const r = .048 + .11 * hash(i, 46);
+    const chip: V2[] = [[-r, -.37 * r], [.81 * r, -.73 * r], [r, .36 * r], [-.13 * r, r]];
+    p.add(i % 3 ? 'warmGrey' : 'dispatchCream', plate(chip, .016, { c: .002 })
+      .rotateX(-pi / 2 + (hash(i, 47) - .5) * .21)
+      .rotateY(hash(i, 48) * pi)
+      .translate(x, .025 + .014 * hash(i, 49), d),
+    { shade: .56 + .26 * hash(i, 50), slide: true });
   }
   // Cable tray hung from three ribs. The empty rib beyond it carries no tray.
   for (const x of [-40, -36, -32]) {

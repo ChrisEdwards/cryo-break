@@ -18,7 +18,10 @@ import { gallery, ingot, plan, trench } from './layout';
 const { PI } = Math;
 
 export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
-  galleryLining(b, () => lining(b, 'gallery', gallery, -3, 14, gaps, 'scorched', 0.4));
+  const straightEdge = gallery.findIndex(([x, z]) => x === -24 && z === 8);
+  galleryLining(b, () => lining(b, 'gallery', gallery, -3, 14, gaps, 'scorched', 0.4, [
+    { edge: straightEdge, along: 10, width: 3.48, bottom: 3.48, top: 7.63 },
+  ]));
   const floor = steelDeck(b, {
     name: 'stock-floor',
     wet: { film: 0.84, rough: 0.195, even: 0.32 },
@@ -34,6 +37,8 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
           s.fragmentShader.replace(
             'diffuseColor.rgb = albedo;',
             `diffuseColor.rgb = albedo;
+ float tileDust = 1.-smoothstep(.55,1.,max(abs(vDeckW.x+34.12)/1.89,abs(vDeckW.z-8.47)/.47)+.27*deckNoise(vDeckW.xz*16.2));
+ diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.137,.121,.098),tileDust*.42);
  vec2 stockLocal = vDeckW.xz - vec2(-43., -50.6);
  float stockAngle = atan(stockLocal.x,stockLocal.y);
  float bay=clamp(4.*floor((degrees(stockAngle)+21.)/4.)-19.,-19.,17.);
