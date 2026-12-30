@@ -69,7 +69,7 @@
 - [ ] Build the redesign, checkerboard first: [units](docs/level-3/blockout.md), [design](docs/level-3/README.md), [map](https://chrisedwards.github.io/cryo-break/level-3-map.html).
 
 ## Room: Quench Channel
-- [ ] **Join the start to the end of Level 2.** You climb the drained water main ("QUENCH FEED UP") out of Hydroponics, but the channel has no pipe, only a blank tiled wall behind you. The main fed this tank, and you emptied both when you drained it. Design: [the quench channel](docs/level-3/README.md#the-quench-channel), decisions 271 to 275.
+- [x] **Join the start to the end of Level 2.** You climb the drained water main ("QUENCH FEED UP") out of Hydroponics, but the channel has no pipe, only a blank tiled wall behind you. The main fed this tank, and you emptied both when you drained it. Design: [the quench channel](docs/level-3/README.md#the-quench-channel), decisions 271 to 275.
   - [x] Flip the first ramp, so the pipe is at the lowest point: start at −3, ramp up to the trench at −2, last ramp up to the door at +2 as now. The roof over the start stays at its height. Bring the start, checkpoint, pickup, triggers, lamps, walk route, tests and the published map with it.
   - [x] Pipe mouth: a round flanged opening about 2.4 m wide in the floor behind the start, matching the top of the Level 2 pipe (collar, bolts, ladder, wet lining), stencilled QUENCH FEED. It needs about 3.5 m and there is 2.8 m to the wall, so move the start about 2 m forward.
   - [x] Opening: fade in on the ladder inside the pipe and climb out facing the channel, about 3 s, automatic, letterboxed and skippable. SPARK holds the grate open and drops it shut behind you. You can walk on it and see down the pipe. A restart puts you beside it.
