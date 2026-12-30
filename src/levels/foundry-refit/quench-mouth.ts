@@ -2,7 +2,7 @@ import { ladderGeometry } from '../../render/ladder';
 import type { LevelBuilder } from '../../game/level';
 import { fringe, rime } from '../kit/ice';
 import { boltCircle, Part, pol, rect, ringBar, shell, soaked } from '../kit/round';
-import { BORE, boreMouth, innerRing, lines, MOUTH_RISE, stains, THROAT, ties } from '../shared/main-bore';
+import { BORE, boreMouth, innerRing, lines, MOUTH_RISE, QUENCH_WHITE, stains, THROAT, ties } from '../shared/main-bore';
 import { channel, MOUTH, plan, polar } from './layout';
 
 export const MOUTH_SPANS = 3, MOUTH_FOOT = -8.7;
@@ -11,11 +11,11 @@ const { x, y, z } = MOUTH;
 export const mouthHole = (r: number) => Array.from({ length: 96 }, (_, i) => polar(x, z, r, i * 3.75));
 
 export function quenchMouth(b: LevelBuilder) {
-  const base = MOUTH_FOOT + 0.2, lip = y - MOUTH_RISE, joint = -6.1, white = 0xd6edff;
+  const base = MOUTH_FOOT + 0.2, lip = y - MOUTH_RISE, joint = -6.1, white = QUENCH_WHITE;
   const top = y - 0.46, reach = 0.95;
   // The guide owns the grip. Once covered, these rungs cannot be grabbed from the deck.
   ladderGeometry(top - base, false, (mat, geo) => b.geo(mat, geo.rotateY(Math.PI).translate(x, base, z + reach)));
-  soaked(b, 'feed-lining', { round: { x, z, r: 0 }, wet: 0.66, runs: 0.5, drops: 0.5, lines: [joint], crust: 0.7 }, () => {
+  soaked(b, 'feed-lining', { round: { x, z, r: 0 }, wet: 0.66, runs: 0.5, drops: 0.5, soak: 0.24, chips: 0.5, lines: [joint], crust: 0.7 }, () => {
     const p = new Part();
     shell(p, BORE, { side: 'in', courses: [base, joint, lip], plates: 3, start: 71, paint: 'boreLining', weld: 'tank', step: 2.5, seed: 33 });
     p.add('hullBlack', ringBar(rect(0, BORE, base - 0.08, base), 0, 360, { step: 5 }), { shade: 0.04 });
@@ -29,7 +29,7 @@ export function quenchMouth(b: LevelBuilder) {
     p.decal({ kind: 'stencil', text: 'QUENCH FEED', size: 0.19, worn: 0.25, color: 0xffcd68 }, 0, y + 0.012, 1.98, 0, -Math.PI / 2);
     p.place(b, [x, 0, z], 0, { shadow: false });
   });
-  b.lamp([x + 1.33, joint, z], white, 14, 7);
+  b.lamp([x + 0.65, joint, z], white, 17, 7);
   const ice = new Part();
   for (let a = 130; a < 410; a += 10) {
     const u = pol(THROAT, a, y - 0.08), v = pol(THROAT, a + 10, y - 0.08);

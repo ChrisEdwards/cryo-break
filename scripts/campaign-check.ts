@@ -100,10 +100,24 @@ try {
   await click('againBtn'); await started('foundry-refit');
   s = await state();
   check(s.loadout.cells === 41 && !s.loadout.weapons.includes('quench'), 'Foundry Play Again restores entry');
-  await open(); await click('lvlBtn');
+  // A normal page with its frame loop and no query string, including a migrated Continue.
+  await page.evaluate(() => {
+    const save = JSON.parse(localStorage.getItem('cryo-break.save')!);
+    save.level = 'foundry';
+    localStorage.setItem('cryo-break.save', JSON.stringify(save));
+  });
+  await page.goto(server.resolvedUrls!.local[0]!);
+  await page.waitForFunction(() => (window as any).__cryo && document.getElementById('loading')!.classList.contains('off'), null, { timeout: 90000 });
+  check((await text('contBtn')).includes('Level 3 · Foundry'), 'legacy Continue on the normal title');
+  await titleClean();
+  await page.locator('#lvlBtn').click();
   await page.locator('.lcard').nth(2).click(); await started('foundry-refit');
   s = await state();
   check(s.loadout.weapons.join() === 'wrench,pulse,scatter,lance', 'Foundry card starts with the cold loadout');
+  await page.evaluate(() => { document.exitPointerLock(); });
+  await page.waitForTimeout(500);
+  await page.evaluate(() => document.dispatchEvent(new Event('pointerlockchange')));
+  check(!(await text('p-stats')).includes('Secrets') && (await text('p-stats')).includes('Robots'), 'no empty secret row on pause');
   await open('&level=foundry'); await click('startBtn'); await started('foundry-refit');
   await views('fresh');
   check(!errors.length, `no page errors ${errors.join(' | ')}`);

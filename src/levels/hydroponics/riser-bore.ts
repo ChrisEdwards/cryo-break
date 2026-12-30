@@ -7,7 +7,7 @@ import { tube as facetTube } from '../shared/blockout-round';
 import { collidersOnly, pick } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
 import { box, Faces, plate as cutPlate, turn, type V2, type V3 } from '../kit/shape';
-import { boreMouth, innerRing, lines, stains, ties } from '../shared/main-bore';
+import { boreMouth, innerRing, lines, QUENCH_WHITE, stains, ties } from '../shared/main-bore';
 import { MAIN } from './heart-layout';
 import { AXIS, junction } from './main-pipe';
 import { boltCircle, clear, facing, grating, lineOf, Part, pol, pool, print, rect, ringBar, shell, soaked, type Gap } from '../kit/round';
@@ -15,7 +15,7 @@ import {
   around, FACET, FACETS, FILTERS, HIGH_SHELF, LAST_RUNGS, LAST_RUNGS_TOP, LAST_TOP, outward, RISER_RUNGS, SIDE_HATCH, SKIN, TANK_DOOR, TANK_FLOOR, TOP_HATCH,
 } from './riser-layout';
 
-const PALE = 0xd6efe6, FORGE = 0xff9250;
+const PALE = 0xd6efe6;
 const R = SKIN.inner, HALF = FACET * 2;
 const FLOOR = SIDE_HATCH.floor;
 /** Drained minutes ago: film and rivulets everywhere, lime where it stood. */
@@ -119,14 +119,14 @@ export function upperBore(b: LevelBuilder) {
     print(p, { kind: 'flow', text: 'QUENCH FEED UP', w: 1.1, h: 0.13 }, R, ladderAt + 84, floor + 1.9, 'in');
     for (const [deg, h] of [[ladderAt - 78, 4.2], [ladderAt + 96, 7.4]] as const) p.mergeAt(new Part().decal({ kind: 'plate', title: 'SECTION 3-D', lines: ['LINED 2144', 'INSPECT YEARLY'], w: 0.24, h: 0.14 }, 0, 0, 0.004), facing(R, deg, floor + h, 'in'));
 
-    // The mouth: the pipe steps in to the quench channel's throat, and the Foundry's fires are on the other side.
+    // The mouth: the pipe steps in to the quench channel's throat, lit from above by the channel work lights.
     boreMouth(p, mouth);
     const glow = [[0, 2.5], [0.18, 1.9], [0.5, 1.35], [0.95, 1.05], [1.3, 0.85]] as const;
-    for (let i = 1; i < glow.length; i++) p.lens(ringBar(rect(glow[i - 1]![0], glow[i]![0], mouth + 1.12 + i * 0.002, mouth + 1.2), 0, 360, { step: 10, bevel: 0 }), i < 2 ? 0xffc08a : 0xff9c62, (glow[i - 1]![1] + glow[i]![1]) / 2);
+    for (let i = 1; i < glow.length; i++) p.lens(ringBar(rect(glow[i - 1]![0], glow[i]![0], mouth + 1.12 + i * 0.002, mouth + 1.2), 0, 360, { step: 10, bevel: 0 }), i < 2 ? 0xecf7ff : QUENCH_WHITE, (glow[i - 1]![1] + glow[i]![1]) / 2);
     p.place(b, AXIS, 0, { shadow: false });
   });
-  b.lamp(around(1.3, ladderAt + 62, floor + 3.05), 0xffd9ae, 7, 6); b.lamp(around(1.2, ladderAt - 130, floor + 8.9), 0xffd0a0, 4, 6);
-  b.lamp(around(0.2, angle, mouth - 0.6), FORGE, 17, 7);
+  b.lamp(around(1.3, ladderAt + 62, floor + 3.05), 0xffd9ae, 7, 6); b.lamp(around(1.2, ladderAt - 130, floor + 8.9), QUENCH_WHITE, 4, 6);
+  b.lamp(around(0.2, angle, mouth - 0.6), QUENCH_WHITE, 17, 7);
   for (const [deg, k] of [[ladderAt - 70, 1], [ladderAt + 70, 0], [ladderAt + 170, 2], [ladderAt - 150, 3], [ladderAt + 110, 1]] as const) b.waterFlow({ kind: 'drip', from: around(1.62, deg, rings[k]! - 0.16), to: around(1.62, deg, floor + 0.02), width: 0.035, period: 1.2 + Math.abs(deg) % 5 * 0.23, phase: Math.abs(deg) / 360 });
   b.data.sounds.push({ kind: 'trickle', pos: around(1.6, angle + 90, floor + 2) }, { kind: 'drip', pos: around(1, angle, floor) });
 }

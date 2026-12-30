@@ -58,7 +58,7 @@ export const stains = (p: Part, y: number, seed: number, n = 9) => {
 
 
 /** From the bore's lip up to the quench channel's floor. */
-export const MOUTH_RISE = 1.15;
+export const MOUTH_RISE = 1.15, QUENCH_WHITE = 0xd6edff;
 /** The mouth: the pipe steps in to the quench channel's throat. `mouth` is the height of the bore's lip. */
 export function boreMouth(p: Part, mouth: number) {
   p.add('stainless', ringBar([[1.5, mouth], [R + 0.02, mouth], [R + 0.02, mouth + 0.16], [1.5, mouth + 0.16]], 0, 360, { bevel: 0.012 }), { slide: true });

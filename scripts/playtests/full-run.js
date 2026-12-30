@@ -5,6 +5,7 @@
 //   restarts: true             dies and restarts the checkpoint at every stage, and checks what comes back
 //   poor: true                 no cells to start with, and no Scatter-Blaster
 //   seed: 2                    another roll of the dice
+//   join: true                 follow Continue and photograph both sides of the main (omit --hud, use --size 1280x720)
 //   quick: true                a player who knows the level: never stops, and aims well. Otherwise one seeing it for the first time
 //   to: "In the hall"          stop at this stage (the names passed to stage() below)
 const L = '/src/levels/hydroponics/';
@@ -42,7 +43,7 @@ const OPENING = [
 
 const STOP = new Error('Reached the stage asked for');
 
-export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, restarts = false, poor = false, shots = false, quick = false, to = null } = {}) {
+export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, restarts = false, poor = false, shots = false, join = false, quick = false, to = null } = {}) {
   const clips = await clipLengths(), game = c.game, { player } = game, w = game.weapons, flags = game.flags;
   let dice = seed * 7919;
   Math.random = () => { dice = (dice + 0x6d2b79f5) | 0; let t = Math.imul(dice ^ (dice >>> 15), 1 | dice); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -548,13 +549,41 @@ export async function play({ c, p, V, shot }, { order = 'pumps', seed = 1, resta
     const last = game.level.ladders.find((l) => Math.abs(l.top.y - Z.LAST_RUNGS_TOP) < 0.1);
     const up = () => { player.yaw = Math.atan2(last.out.x, last.out.z); player.pitch = 0.9; step({ keys: ['KeyW'] }); };
     if (restarts) { for (let i = 0; i < 70; i++) up(); trial('On the last climb'); }
-    for (let i = 0; i < 60 * 25 && !finished; i++) up();
+    let seen = false;
+    for (let i = 0; i < 60 * 25 && !finished; i++) {
+      up();
+      if (join && !seen && player.pos.y >= Z.TANK_FLOOR + T.headerTank.fadeAbove - 0.1) {
+        seen = true;
+        for (let j = 0; j < 12; j++) p.render();
+        await shot('main-last');
+      }
+    }
     check(finished === 1, `The level did not end: ${here()}`);
     stage('The report');
     const next = document.getElementById('nextBtn').textContent;
     check(next.includes('FOUNDRY'), `The report leads to "${next}"`);
     for (const { text } of lines) if (said(text) > 1 && text !== 'There. Rest.' && !restarts) problems.push(`Said twice: ${text}`);
-    return { ...result(), hatch, wheel, dockWait };
+    const report = { ...result(), hatch, wheel, dockWait };
+    if (join) {
+      check(seen, 'missed the last climb');
+      const gear = game.loadout();
+      document.getElementById('nextBtn').click();
+      for (let i = 0; i < 1800 && (c.game === game || !c.game.started); i++) await new Promise(r => setTimeout(r, 100));
+      check(c.game.def.id === 'foundry-refit' && c.game.started, 'Foundry did not start');
+      check(JSON.stringify(gear) === JSON.stringify(c.game.loadout()), 'loadout changed in transit');
+      // The loading card fades on the browser clock while the simulation waits.
+      await new Promise(r => setTimeout(r, 900));
+      p.step(0.44);
+      for (let j = 0; j < 12; j++) p.render();
+      await shot('main-first');
+      p.step(3.6);
+      const { MOUTH } = await import('/src/levels/foundry-refit/layout.ts');
+      const { x, y, z } = MOUTH;
+      p.camera([x, y + 1.62, z + 1.6], [x, y, z]);
+      await shot('main-back');
+      report.carried = gear;
+    }
+    return report;
   } catch (error) {
     if (error === STOP) return result();
     return { error: error.message, at: here(), ...result() };

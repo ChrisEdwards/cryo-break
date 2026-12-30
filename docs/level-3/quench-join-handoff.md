@@ -11,9 +11,9 @@ Continue from Hydroponics to play the join. For the climb alone use `?level=foun
 5. The climb uses a private ladder grip. At 3 s the grate is shut. Skip, death and Restart Checkpoint leave it solid at the channel start. The Titan shortcut bypasses the climb with the grate shut and keeps its existing destination at the Titan approach.
 6. The recorded arrival line plays on the climb. The freight lift hint waits for channel clearance and expires on entering control. Four story tests passed. Replay with `npm run -s playtest -- foundry-refit --intro --hud --sheet --run scripts/playtests/quench-arrival.js --out playtest-out/arrival`. The final film is in `playtest-out/q5`.
 
-## Separate campaign work
+## Campaign join
 
-Change the light at the upper end of the Level 2 climb when switching the campaign to the refit. Play across the transition then. Leave those two tasks and the parent join open in TODO.md. Sound, mouse feel and real frame rate still need human review.
+Both sides use the same 1.78 m bore radius and 1.2 m throat radius. The channel casts cold white light down the last climb, with the small amber lamps still visible. The first view follows the ladder through the fade before turning towards the grate. Replay the handoff with `join: true` in [full-run.js](../../scripts/playtests/full-run.js).
 
 ## Verification
 

@@ -517,7 +517,7 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 
 **What was built** (`main-pipe.ts`, `riser-decks.ts`, `riser-bore.ts`)
 - **Outside:** rolled teal plate with weld beads, five bolted joints, conduits, a sight glass, inspection marks, chips through to primer and cold sweat, drawn for a face 40 cm away. The decks are framed perforated plate, solid from below.
-- **Inside:** the same pipe lined, with lime lines, rivulets, instrument lines and machined joint rings. Cold lamps on the first climb; small warm ones and the Foundry's glow at the top on the last.
+- **Inside:** the same pipe lined, with lime lines, rivulets, instrument lines and machined joint rings. Cold lamps on the first climb. On the last climb the ring lamps stay amber under cold white light from the quench channel.
 - **Cost, whole view:** at most 1.18 M triangles and 153 draws with the garden behind the hatch; 81 draws and 465,000 on the last climb.
 
 ## 12 Water tank

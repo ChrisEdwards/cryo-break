@@ -63,7 +63,7 @@ Heights are metres above the casting floor; x east, z south.
 - **−3, the pouring trench:** an open cut along the wheel's south side, a 9 m ramp at each end. You run through while the Titan comes round. It is open to the sky so that the Titan can reach in: a pit *under* the wheel would have been a place to hide.
 - **+2, two walks along the wall,** each with a ramp at both ends.
 - **+6, three short decks,** each reached by a jump pad, each with a second way off. Not above a +2 walk, and nothing at +6 over the Titan's path: it is 8 m tall.
-- **+16, the crane cab** (about to change: [the crane walk](crane-walk.md))**:** the secret, screened so you can't shoot the Titan from it. The Titan can't reach it either, so its pad is capped during that fight.
+- **+16, the crane cab.** Follow the [crane walk](crane-walk.md) to the freight door switch.
 
 **North wall, west to east:** the tunnel's mouth (x = −74), the Titan's bay (−57), the lift's gate (−36). You come out about 18 m from the bay and 38 m from the gate, which stays locked until the Titan falls.
 

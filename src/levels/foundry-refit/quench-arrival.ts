@@ -37,8 +37,13 @@ export function arrival(g: Game, shortcut: boolean) {
   p.climb.grab(g.physics, [ladder], p.pos, new Vector3(0, 0, 1), false);
   g.guidedClimb = 2.75;
   g.hud.fade(1);
-  const aim = new Vector3();
-  const guide = g.guided(() => aim.set(x - 0.76 + Math.max(0, elapsed - 1) * 1.68, y + 1.97, z + 1.6 + Math.max(0, elapsed - 1.18) ** 2 * 4), lines.arrival, {
+  const aim = new Vector3(), landing = new Vector3();
+  const guide = g.guided(() => {
+    // Carry the last climb's sightline through the fade before turning to the open grate.
+    const t = Math.min(1, Math.max(0, (elapsed - 0.5) / 0.95));
+    landing.set(x - 0.76 + Math.max(0, elapsed - 1) * 1.68, y + 1.97, z + 1.6 + Math.max(0, elapsed - 1.18) ** 2 * 4);
+    return aim.set(x, p.eye().y + 2 * Math.tan(0.95), p.pos.z + 2).lerp(landing, t * t * (3 - 2 * t));
+  }, lines.arrival, {
     id: 'quench-arrival', turn: 0.12, hold: 3, linger: 0, zoom: 0, breakOnDamage: false,
     onEnd() {
       g.guidedClimb = 0;
