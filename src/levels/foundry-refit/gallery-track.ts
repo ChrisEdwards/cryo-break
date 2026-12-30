@@ -73,14 +73,17 @@ function incline(t: number, d = 0, radial = false): V3 {
     a = trench[i],
     b = trench[i + 1];
   const theta = crest * ((2 * t) / last - 1);
-  const r = approach + (71.2 / Math.cos(theta) - approach) * (1 - smooth((Math.abs(t - last / 2) - 1.5) / 12));
+  // On the west descent clear the ladder's foot before straightening
+  // under the bogies. The east descent has the full incline for the slew.
+  const length = theta < 0 ? 8 : 12;
+  const delta = (Math.abs(t - last / 2) - 1.5) / length;
+  const r = approach + (71.2 / Math.cos(theta) - approach) * (1 - smooth(delta));
   // A radial section cuts a slewing track obliquely. Widen that section
   // by secant of the slew angle to preserve gauge normal to the track.
-  const delta = (Math.abs(t - last / 2) - 1.5) / 12;
   const dr =
     ((71.2 * Math.tan(theta)) / Math.cos(theta)) * (1 - smooth(delta)) -
     (delta > 0 && delta < 1
-      ? (Math.sign(theta) * (71.2 / Math.cos(theta) - approach) * 6 * delta * (1 - delta) * last) / (24 * crest)
+      ? (Math.sign(theta) * (71.2 / Math.cos(theta) - approach) * 6 * delta * (1 - delta) * last) / (2 * length * crest)
       : 0);
   const u = (r + d * (radial ? 1 : Math.hypot(1, dr / r)) - 66) / 6;
   const mix = (k: number) =>
@@ -500,7 +503,7 @@ export function galleryTrack(b: LevelBuilder, p: Part) {
     );
     rail(b, p, sample(parallel(west, -s * GAUGE), 0, 1, 20));
     haulage(b, p, s);
-    for (let j = 0; j < 13; j++)
+    for (let j = 0; j < 12; j++)
       for (let k = 0; k < 3; k++) {
         const t = (s === 1 ? last : 0) - s * (j + (k + 0.5) / 3);
         for (const r of [66.56, 71.5]) {

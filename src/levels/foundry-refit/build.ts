@@ -64,7 +64,15 @@ function approach(b: LevelBuilder) {
       controlRoom(b, gaps);
     },
   );
-  zone(b, 'gallery', 'INGOT GALLERY', L.gallery, -3, 14, [-10, 2, 11], 1.72, ['control', 'crib', 'cast', 'channel', 'lift', 'loader', 'tunnel'], () => {
+  // Both routes out can give a long view of the plant. Keep both adjoining
+  // rooms resident and trim the distant rooms to the two actual openings.
+  const galleryViews = ['control', 'crib'];
+  for (const [id, edge, height] of [['stock-mouth', L.stock, 3.6], ['booth-mouth', L.booth, 3.8]] as const) {
+    const [[x, z], [end]] = edge;
+    b.data.openings.push({ id, axis: 'x', pos: [(x + end) / 2, 2 + height / 2, z], size: [end - x, height, 0.3] });
+    for (const room of ['cast', 'channel', 'lift', 'loader', 'tunnel']) galleryViews.push(room + '@' + id);
+  }
+  zone(b, 'gallery', 'INGOT GALLERY', L.gallery, -3, 14, [-10, 2, 11], 1.72, galleryViews, () => {
     let gaps: Opening[] = [];
     collidersOnly(b, () => {
       slab(b, L.gallery, 2, 'floor', 5.25, [L.plan(L.trench)]);

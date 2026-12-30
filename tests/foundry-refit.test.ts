@@ -159,7 +159,16 @@ it('draws the rooms visible from routes and across the floors, including oblique
         const h = physics.ray(eye, d, 160, Q_WORLD);
         if (!h) continue;
         const t = at(h.point.addScaledVector(d, -0.4));
-        if (t && t !== home && !home.sees?.includes(t.id)) missing.add(home.id + '>' + t.id);
+        if (t && t !== home && !home.sees?.some(view => {
+          const [room, opening] = view.split('@');
+          if (room !== t.id) return false;
+          if (!opening) return true;
+          const way = b.data.openings.find(o => o.id === opening)!;
+          const distance = (way.pos[2] - eye.z) / d.z;
+          return distance >= 0 && distance < h.dist &&
+            Math.abs(eye.x + d.x * distance - way.pos[0]) < way.size[0] / 2 + 0.4 &&
+            Math.abs(eye.y + d.y * distance - way.pos[1]) < way.size[1] / 2 + 0.4;
+        })) missing.add(home.id + '>' + t.id);
       }
     }
     for (const pts of Object.values(config.routes))
