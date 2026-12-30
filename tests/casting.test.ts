@@ -134,7 +134,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
       refreshLights: vi.fn(),
       level: { lifts: [], live: [{ object: new LoaderDock() }] },
       emit: (id: string) => flags.add(id),
-      fx: { addTrauma: vi.fn(), explosion: vi.fn() },
+      fx: { addTrauma: vi.fn(), explosion: vi.fn(), sparkBurst: vi.fn(), flash: vi.fn() },
       hud: { boss: vi.fn(), toast: vi.fn(), objective: vi.fn() },
     } as unknown as Game);
     script.init();

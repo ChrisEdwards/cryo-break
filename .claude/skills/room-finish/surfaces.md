@@ -43,3 +43,4 @@ Read before you choose or write a material, and when something looks like plasti
 - At 1600×900 the CW3 chips looked like outlined pebbles. Moving chips, grease and frost into the flange shader left no raised edges and cut CF1 by 57,951 triangles in the first bridge pass, including the roof change.
 - At 1600×900 in CW4 and the cab, nested sine bands and unfiltered 85-cell-per-metre grain made the rim look knitted. Separate the corners per fracture face and let its flat normal and tone carry the break.
 - On the full 32 m crane ring, flush radial bars overlapped the curved frame at every joint. Setting the kit's `barDrop` to 0.009 m put the level below the 0.1 m² visible overlap limit. Insetting the ends alone still left 0.106 m².
+- Build a fresh Part per placement. Part.merge transforms the input geometry in place. Reusing one tread 46 times made six batches differ in level-crew and left only the stair noses visible. Separate treads passed.

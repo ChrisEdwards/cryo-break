@@ -427,12 +427,14 @@ export function craneWalk(b: LevelBuilder) {
         );
     }
     const step = run / 46;
-    const tread = lattice(width, step);
     for (let i = 0; i < 46; i++) {
       const x = direction * ((i + 0.5) * step - run / 2),
         y = ((i + 1) * rise) / 46;
-      steel.merge(tread, x, y, 0, Math.PI / 2);
-      steel.add('foundryOrange', box(0.04, 0.055, width, 0).translate(x - direction * (step / 2 - 0.02), y - 0.02, 0));
+      steel.merge(lattice(width - 0.077, step - 0.046), x + direction * 0.021, y, 0, Math.PI / 2);
+      steel.add(
+        'foundryOrange',
+        box(0.044, 0.066, width - 0.04, 0).translate(x - direction * (step / 2 - 0.02), y - 0.026, 0),
+      );
     }
     p.merge(steel, ...stair(0, base, depth), stairYaw);
   };
