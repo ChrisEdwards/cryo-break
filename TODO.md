@@ -91,11 +91,11 @@
 
 ## Room: Ingot Gallery
 - [x] Cart in the basin looks too simple and fake. Make it look real.
-- [ ] DISCUSS: The blue card is way to easy to get. We need to put it somehwhere more interesting that we need to get to. It says crane booth, but its just on the ground. 
-  - Discussed 2026-12-29: there is no blue card any more. A button in the crane cab opens that door, and you walk the crane's track to reach it (decisions 285, 286). The whole plan: [the crane walk](docs/level-3/crane-walk.md). Not built yet.
+- [x] DISCUSS: The blue card is way to easy to get. We need to put it somehwhere more interesting that we need to get to. It says crane booth, but its just on the ground. 
+  - Discussed 2026-12-29: there is no blue card any more. A button in the crane cab opens that door, and you walk the crane's track to reach it (decisions 285, 286). The whole plan: [the crane walk](docs/level-3/crane-walk.md). Built.
 - [ ] I also think we need ladders up each side like we did in the other room so there is optionality.
 - [ ] The railcar at the bottom looks great, but the rails stop on each side of it. Have the rails go up and out of the bottom and arround in front of all the racks so it looks functional. Maybe have it go around both sides of the room and have an area where 2 other cars like it are stored. The storage side could have 2 parallel tracks that join into one that goes into the pit and along the front of the racks. Bonus points if they go through the tool crib and out into the casting floor and circle it in a way that the crane could have grabbed stuff off them. Maybe have one out there too if it's out of the way. Would that be believable? We can discuss if you think this needs tweaked a bit.
-- [ ] The raw materials in the racks need to be realistic. They are too clean. The ones on the rail car at the bottom look amazing. Apply similar approches at the same level of visual quality to all the materials on the racks.
+- [x] The raw materials in the racks need to be realistic. They are too clean. The ones on the rail car at the bottom look amazing. Apply similar approches at the same level of visual quality to all the materials on the racks.
 - [ ] The room also looks very empty. Adding the railcars will help, but it still looks too empty and starile. Give it life, purpose, and a story. The walls are all the same...etc. Go all out with 1000x ambition here.
 
 ## Room: Tool Crib
@@ -105,12 +105,20 @@
 ## Room: Casting Floor (first entry)
 - [x] The walls look too uniform and plain. There are skills saying how to design or finish rooms that should help in how to handle this.
 - [x] The blue door doesn't make much noise when you open or close it. I think it should have a really cool and satisfying sound. All doors should. Research the best type of sounds to use. Update the relevant skill with what you learned after implementing.
+- [x] The button to the freight door doesn;'t really look smashed. I needs to be more obvious that its brtoken. Make it look broken and add sparks shooting out on occasion with accompanying sound.
+- [x] I also liked it better when the stairs up to the crane were showing. I am not sure why you hid them.
+- [x] The crane staoirs look like crap. Simple blocks with one monotonous texture. Make it awesome as you show the stairs from the outside lik ethey used to be...and make them look amazing.
+- [x] The stairwell at the top of the crane makes no sense, the crane can rotate yet the stairwell is fixed in place. No stairwell. just put a ladder to the top of the crane rotating arm. Also, the walkway around the track should go all the way around the room. That is how it would be in reality.
+- [x] The wheels the crane rotates on are merged into the metal frame. Totally unrealistic. Do it right and make it amazing....how would it look in real life... do it.
+- [x] The crane beams across the room are too plain. Make them realistic with more detail would they reually be just square solidm etal? I doubt it.
+- [x] The crane cabin is crap. What is this? It doesn't look like a cab. The button is just suspended in mid air. look at real crane cabs like this and make it look like that. This is pathetic. The chair is a tiny chair in a huge cab that makes no sense. Totally overhaul this. 
 
 ## Room: Repair Line
 - [x] There is an iron border around the room with the amber keycard. You can walk through the border. It should be solid.
 - [ ] The walls are too much alike and boring.
 - [ ] Needs more stuff in this room to tell the story of it. Go all out with AAA-level detail to make this a believable room where you can see what happens here just bay looking at everything. it should be very visually interesting. I am not even sure what the elveated area on the right is for? It should be obvious.
 - [ ] There are random guages that all look identical. What are they for? Can they have realistic labels and look like they measure different things? They look generic and fake.
+- [x] The wooden molds in the room with the amber key look fake. Looks like simple models with boring textures. Make it real! 
 
 ## Room: The Last Bay
 - [x] I am still not real happy with how the satellite looks. The thruster should have ribs on it like a real thruster, not just smooth and grey. 
@@ -129,7 +137,7 @@
   - Discussed 2026-12-29: they become the way up to the crane's track and the cab (decision 286). Built.
 - [x] I think the crane should rotate in the round room. There should be tracks and heavy supports holding each side up and it should be obvious that it can rotate around the room. This would mean it could rotate to the orange stairs for someone to enter it. It won't rotate in the game, but I think making it look that way adds a lot more depth to it. The tracks it rotates on would be different thatn the tracks the materials come in on that I discussed elsewhere. I could see huge wheels on these tracks with steel orange support structures riding on them...same color as the crane...very beefy...one on each side of the crane's long structure against the walls. Can't be too wide so it doesn't obstruct the room. Need to go all out on this and make it AAA-level quality.
 - [x] The blue doors open...sliding into an open bay on the wall. Then disappears. I like the way the doors work and sound, but the opening in the wall to the right of them makes sliding doors out impractical. We eiter need to shrink the size of the bay so the dooor has a pocke to slide into, or turn it into a door that slides up instead of splitting and sliding out.
-- [ ] The crane cab needs to be more realistic. ITs a box, and you are in the coolest vantage point of the entire level, and. you can't see jack. Make it have windows like a real crane where you can look down and see what you are doing. The view should be a reward for finding the secret space. Make it worth their while! But you should not be able to shoot the titan from up here...windows should block that. That woudl not be fair. Also, but a better reward drop there. Maybe a shield?
+- [x] The crane cab needs to be more realistic. ITs a box, and you are in the coolest vantage point of the entire level, and. you can't see jack. Make it have windows like a real crane where you can look down and see what you are doing. The view should be a reward for finding the secret space. Make it worth their while! But you should not be able to shoot the titan from up here...windows should block that. That woudl not be fair. Also, but a better reward drop there. Maybe a shield?
 - [x] Put a label ouside the lift so its obvious what is there.
 
 ## Room: Freight Lift
