@@ -1,4 +1,4 @@
-import { DoubleSide, MeshBasicMaterial, PlaneGeometry } from 'three';
+import { CanvasTexture, CircleGeometry, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { hash, Part, type Paint } from '../kit/paint';
 import { box, plate, rod, tube, turn, type V2 } from '../kit/shape';
@@ -125,30 +125,19 @@ export function checking(b: LevelBuilder) {
   bar('coldSage', scale, 1.636, 0.422, 1.023, 1.049, 0.39, 0.09);
   boss('hullBlack', scale, 1.68, 0.596, 0.492, 0.146, 48);
   boss('railSteel', scale, 1.68, 0.721, 0.449, 0.043, 48);
-  boss('warmGrey', scale, 1.68, 0.759, 0.414, 0.021, 48);
-  for (let k = 0; k <= 45; k++) {
-    const a = (-k * pi) / 25;
-    p.add(
-      'hullBlack',
-      box(k % 5 ? 0.009 : 0.022, k % 5 ? 0.041 : 0.081, 0.008)
-        .translate(0, 0.357, 0)
-        .rotateZ(a)
-        .translate(scale, 1.68, 0.785),
-    );
-  }
-  bar('rustChip', scale, 1.802, 0.801, 0.019, 0.422, 0.009);
-  boss('castDark', scale, 1.68, 0.798, 0.051, 0.025, 16);
-  p.decal({ kind: 'plate', title: '0', w: 0.082, h: 0.057 }, scale, 1.951, 0.792, 0);
-  for (let k = 1; k <= 9; k++) {
-    const a = (k * 5 * pi) / 25;
-    p.decal(
-      { kind: 'plate', title: String(k * 500), w: 0.129, h: 0.067 },
-      scale + 0.26 * Math.sin(a),
-      1.68 + 0.26 * Math.cos(a),
-      0.794,
-      0,
-    );
-  }
+  const gauge = b.derive('weighbridge-face', 'steel', dialFace);
+  b.geo(gauge, new CircleGeometry(0.411, 64).translate(scale, 3.68, 8.779), {
+    nativeUV: true, castShadow: false,
+  });
+  p.add('fireOxide', box(0.012, 0.342, 0.009, 0.003).translate(0, 0.152, 0)
+    .rotateZ(pi * .75).translate(scale, 1.68, 0.801));
+  boss('castDark', scale, 1.68, 0.798, 0.047, 0.025, 16);
+  const crystal = b.derive('weighbridge-crystal', 'steel', dialCrystal);
+  b.geo(crystal, new CircleGeometry(0.418, 64).translate(scale, 3.68, 8.838), {
+    nativeUV: true, castShadow: false,
+  });
+  p.add('dispatchSteel', turn([[.44, 0], [.443, .016], [.432, .025], [.411, .025], [.411, .008]], 64)
+    .rotateX(pi / 2).translate(scale, 1.68, .837), { shade: .66 });
   solid(-30.46, 2.04, 0.816, 2.18);
   for (const y of [0.122, 0.607]) {
     bar('castDark', -27.26, y, 0.625, 1.321, 0.084, 0.553, 0.015);
@@ -475,6 +464,61 @@ function hutGlass() {
       }
       diffuseColor=vec4(mix(vec3(.41,.415,.39),vec3(.96,.89,.71),lamp*.77+crack*.32),
         min(.55,film+fresnel*.13+lamp*.145+crack*.33));`,
+    );
+  };
+  return m;
+}
+
+function dialFace() {
+  const material = new MeshStandardMaterial({ color: 0xd9cfb6, roughness: .73 });
+  if (typeof document === 'undefined') return material;
+  const canvas = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
+  const c = canvas.getContext('2d')!;
+  const shade = c.createRadialGradient(256, 240, 188, 256, 256, 256);
+  shade.addColorStop(0, '#f2ecd6');
+  shade.addColorStop(.87, '#d8cfb7');
+  shade.addColorStop(1, '#4c473e');
+  c.fillStyle = shade;
+  c.fillRect(0, 0, 512, 512);
+  c.strokeStyle = '#3d3a35';
+  c.fillStyle = '#252726';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = 'bold 40px Arial, sans-serif';
+  // Zero to five tonnes clockwise, with an open bottom quadrant for the unit.
+  for (let i = 0; i <= 50; i++) {
+    const a = (-.75 + i * .03) * Math.PI;
+    const dx = Math.sin(a), dy = -Math.cos(a);
+    const major = i % 10 === 0;
+    const start = major ? 200 : i % 5 === 0 ? 211 : 220;
+    c.beginPath();
+    c.moveTo(256 + dx * start, 256 + dy * start);
+    c.lineTo(256 + dx * 236, 256 + dy * 236);
+    c.lineWidth = major ? 5 : 2.5;
+    c.stroke();
+    if (major) c.fillText(String(i / 10), 256 + dx * 168 + (i === 0 ? 19 : 0), 256 + dy * 168 - (i === 0 ? 19 : 0));
+  }
+  c.font = 'bold 26px Arial, sans-serif';
+  c.fillText('t', 256, 337);
+  material.color.set(0xffffff);
+  material.map = new CanvasTexture(canvas);
+  material.map.colorSpace = SRGBColorSpace;
+  return material;
+}
+
+function dialCrystal() {
+  const m = new MeshBasicMaterial({ transparent: true, depthWrite: false });
+  m.customProgramCacheKey = () => 'weighbridge-crystal';
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = 'varying vec2 crystalUv;\n' + s.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\ncrystalUv=uv;',
+    );
+    s.fragmentShader = 'varying vec2 crystalUv;\n' + s.fragmentShader.replace(
+      '#include <color_fragment>', `#include <color_fragment>
+      vec2 q=crystalUv-.5;
+      float rim=smoothstep(.435,.502,length(q*vec2(1.,1.025)+vec2(.005,.009)));
+      float strip=(1.-smoothstep(.008,.026,abs(q.y-.22-q.x*.24)))*(1.-smoothstep(.13,.35,abs(q.x+.03)));
+      diffuseColor=vec4(mix(vec3(.86,.83,.75),vec3(.034,.031,.024),rim), .018+rim*.54+strip*.105);`,
     );
   };
   return m;
