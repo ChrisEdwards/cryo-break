@@ -142,6 +142,34 @@ export function cabInterior(p: Part) {
       -Math.PI / 2,
     );
   }
+  const back = new Part();
+  back.add('hullBlack', box(0.041, 0.52, 0.449, 0.018), { wear: 1.84 });
+  for (const z of [-0.18, 0.18]) {
+    back.add('galvDark', box(0.035, 0.603, 0.058, 0.008).translate(-0.023, -0.058, z));
+    for (const y of [-0.198, 0.174])
+      back.add(
+        'railSteel',
+        rod(0.018, 0.021, 6)
+          .rotateZ(Math.PI / 2)
+          .translate(-0.036, y, z),
+      );
+  }
+  for (let j = 0; j < 5; j++)
+    back.add('dispatchSteel', box(0.024, 0.021, 0.24, 0.005).translate(-0.026, -0.124 + j * 0.052, 0));
+  back.add(
+    'rubber',
+    tube(
+      [
+        [-0.019, 0.193, -0.12],
+        [-0.097, 0.193, -0.09],
+        [-0.097, 0.193, 0.09],
+        [-0.019, 0.193, 0.12],
+      ],
+      0.016,
+      7,
+    ),
+  );
+  chair.merge(back, -0.429, 0.9, 0, 0, 0, 0.13);
   chair.add('dispatchHide', box(0.163, 0.68, 0.564, 0.068).rotateZ(0.13).translate(-0.337, 0.911, 0), { wear: 1.92 });
   for (let j = 0; j < 4; j++)
     chair.add(
