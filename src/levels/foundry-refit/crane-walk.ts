@@ -260,8 +260,8 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     }
   }
   for (const [a, c] of [
-    [-4, -0.86],
-    [0.86, 39],
+    [-4, -1.85],
+    [1.85, 39],
     [46.5, 65],
     [65, 356],
   ]) {
@@ -504,32 +504,32 @@ export function craneWalk(b: LevelBuilder) {
     b.physics_box([x, y - 0.05, z], [w / 2, 0.05, d / 2]);
     p.merge(lattice(Math.min(w, d), Math.max(w, d)), x, y, z, w > d ? Math.PI / 2 : 0);
   };
-  grate(-23.5, -21.75, -30.45, -29.55, deck);
-  b.ramp([-23.5, deck, -30], [-31.4, top, -30], 0.9, null, 0.13, false, false);
-  for (let i = 0; i < 26; i++) {
-    const x = -23.5 - ((i + 0.5) * 7.9) / 26,
-      y = deck + ((i + 1) * 4.7) / 26;
-    p.merge(lattice(0.9, 7.9 / 26 - 0.005), x, y, -30, Math.PI / 2);
-    p.add('foundryOrange', box(0.034, 0.062, 0.9, 0).translate(x + 0.13, y - 0.027, -30));
+  // A short spur off the fixed ring reaches the hanging ladder. The grab plane
+  // starts at deck height even though the steel stops 30 cm clear of it.
+  grate(-22.9, -21.75, -30.98, -29.02, deck);
+  const ladder = b.ladder([-22.85, deck+0.35, -30],[-22.85,top,-30],Math.PI/2);
+  ladder.base.y = deck;
+  grate(-24.8,-22.95,-30.72,-29.28);
+  for(const side of [-1,1]){
+    const z=-30+0.98*side;
+    wire(b,p,[-21.75,deck,z],[-22.9,deck,z],posts);
+    const edge=-30+side*0.68;
+    guard([-24.8,top,edge],[-22.98,top,edge]);
+    p.add('foundryOrange',tube([[-22.85,23.35,-30+side*0.52],[-22.85,24,edge],[-23.16,24.08,edge]],0.042,8));
+    p.add('steelDark',box(0.12,4.41,0.09,0).translate(-23,20.92,-30+side*0.52));
+    p.add('foundryOrange',box(3.15,0.21,0.14,0).translate(-21.52,21.1,-30+side*0.52));
   }
-  for (const z of [-30.45, -29.55]) {
-    wire(b, p, [-21.75, deck, z], [-23.5, deck, z], posts);
-    wire(b, p, [-23.5, deck, z], [-31.4, top, z], posts);
-    p.add(
-      'steel',
-      box(Math.hypot(7.9, 4.7), 0.14, 0.056, 0).rotateZ(-Math.atan2(4.7, 7.9)).translate(-27.45, 20.62, z),
-    );
-  }
+  p.add('steel',box(0.23,0.2,3.24,0).translate(-23.2,22.89,-30));
 
   // Two square bends on each side of the drum. No floor beneath the machine or across the slots.
-  grate(-52.45, -31.4, -30.45, -29.55);
+  grate(-52.45, -24.8, -30.45, -29.55);
   grate(-68, -63.55, -30.45, -29.55);
   grate(-84, -73.5, -30.45, -29.55);
   for (const x of [-64, -52]) grate(x - 0.45, x + 0.45, -29.55, -27.85);
   grate(-64.45, -51.55, -27.85, -26.95);
   for (const [a, c, z] of [
-    [-52.45, -31.4, -30.45],
-    [-51.55, -31.4, -29.55],
+    [-52.45, -24.8, -30.45],
+    [-51.55, -24.8, -29.55],
     [-68, -63.55, -30.45],
     [-68, -64.45, -29.55],
     [-64.45, -51.55, -26.95],
@@ -540,7 +540,7 @@ export function craneWalk(b: LevelBuilder) {
     wire(b, p, [a, top, z], [c, top, z], posts);
   for (const x of [-64.45, -51.55]) wire(b, p, [x, top, -29.55], [x, top, -26.95], posts);
   for (const x of [-63.55, -52.45]) wire(b, p, [x, top, -30.45], [x, top, -27.85], posts);
-  for (let x = -32; x > -84; x -= 2.5) {
+  for (let x = -27; x > -84; x -= 2.5) {
     if ((x < -53 && x > -63) || (x < -69 && x > -73)) continue;
     p.add('steelDark', box(0.085, 0.11, 2.7, 0).translate(x, 22.972, -30));
   }

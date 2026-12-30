@@ -51,7 +51,7 @@ for (const death of [false, true]) {
   need(at.y < 16, 'invisible floor');
   start(track[0]);
   run(track.slice(1));
-  run(beam.slice(1));
+  run(beam);
   need(at.y > 23, 'second climb');
 }
 start(polar(17, 30.725));
@@ -66,7 +66,7 @@ need(at.y > 18 && pl.grounded && at.z < polar(12, 30.725)[2], 'hop');
 function trials(preview) {
   let seed = 20261229;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  const path = [...track.slice(2), ...beam.slice(1)];
+  const path = [...track.slice(2), ...beam];
   const misses = [];
   for (let trial = 1; trial <= 20; trial++) {
     // Sweep the distance at which each runner commits to the next turn, then test both extremes separately.

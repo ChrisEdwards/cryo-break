@@ -35,6 +35,11 @@ for(const [stage,x,y,z] of [['stairs',-43.42,6.2,5.01],['track',-21.4,18.4,-30],
   need(!g.flags.has('freight_open') && S.blue.shut,stage+' stays shut');
 }
 for(const offset of [-0.48,0,0.48]){
+  at(-21.25,18.44,-30+offset,-24,-30+offset);
+  walk(1.41);
+  need(pl.pos.y>23 && !pl.climb.active,'east ladder up '+offset);
+  pl.yaw=-Math.PI/2;pl.pitch=-1;walk(1.47);
+  need(pl.pos.y<18.5 && pl.pos.y>18.3 && !pl.climb.active,'east ladder down '+offset);
   at(-72,16.05,-30+offset,-69,-30+offset);
   walk(1.95);
   need(pl.pos.y>23 && !pl.climb.active,'ladder up '+offset);
