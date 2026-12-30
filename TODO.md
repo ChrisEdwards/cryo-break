@@ -66,7 +66,7 @@
 - [ ] 
 
 # Level: 3. Foundry
-- [ ] Build the redesign, checkerboard first: [units](docs/level-3/blockout.md), [design](docs/level-3/README.md), [map](https://chrisedwards.github.io/cryo-break/level-3-map.html).
+- [x] Build the redesign, checkerboard first: [units](docs/level-3/blockout.md), [design](docs/level-3/README.md), [map](https://chrisedwards.github.io/cryo-break/level-3-map.html).
 
 ## Room: Quench Channel
 - [x] **Join the start to the end of Level 2.** You climb the drained water main ("QUENCH FEED UP") out of Hydroponics, but the channel has no pipe, only a blank tiled wall behind you. The main fed this tank, and you emptied both when you drained it. Design: [the quench channel](docs/level-3/README.md#the-quench-channel), decisions 271 to 275.
@@ -80,7 +80,7 @@
   - [x] Baskets: a small chain hoist on every carrier, with the baskets parked just above the waterline. The tipped one has a slipped chain, and stays dry and frosted. It hangs about 0.3 m too low now; check the ones in the trench.
   - [x] Level 2's side, in the same change that puts the new Foundry in the campaign: most of the last climb looks forge-orange, but this Foundry is cold. Make the top and the upper half the channel's cold white, and keep the small amber lamps.
   - [x] After that change, play the end of Level 2 into the start of Level 3 and compare both sides of the join.
-- [ ] Check Level 3's end (the freight lift) against Level 4's planned start in `docs/STORY.md`. Level 4 isn't built, so compare with the script.
+- [x] Check Level 3's end (the freight lift) against Level 4's planned start in `docs/STORY.md`. Level 4 isn't built, so compare with the script.
 - [x] The Quench channel needs to look more wet, and the upper parts frosting. It does't look like a room that was jsut drained of water. Also, the ice crusted rim sho0uld go across the walkway where it is at the surface lvel, just like it does on the walls.
 - [x] Have some ice hanging much farther out so it is obvious where the water level was. There should be dripping sounds as well as it should look very wet. you could even have some parts of it where ice at the surface level still goes all the way across. (maybe instead of the bridge the spiderws jump off, its an ice bridge where it didnt' collapse.) There should also be far more ice on the ground where it all collapsed.
 - [x] The pipe across the channel is in the way of the baskets...they would hit it. I am not sure what to do about it. Maybe have it bend and go up rather than all the way across? So its an L shape? Thoughts?

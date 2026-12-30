@@ -11,8 +11,7 @@ Every room is dressed and scored 8 by the lead. What each room is for and which 
 ## Next
 
 1. Chris's notes from playing it.
-2. How Level 3's end meets Level 4's start (`TODO.md`).
-3. Sounds nobody has heard yet: `npm run listen`.
+2. Sounds nobody has heard yet: `npm run listen`.
 
 ## Skills for this job
 
