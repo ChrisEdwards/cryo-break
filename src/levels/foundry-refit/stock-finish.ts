@@ -2,6 +2,9 @@ import { CanvasTexture, MeshStandardMaterial } from 'three';
 
 export enum Finish {
   Round,
+  Hex,
+  Tube,
+  Canvas,
   Cast,
   Oak,
   Splinter,
@@ -38,10 +41,10 @@ export function stockFinish() {
     s.uniforms.punch = { value: digits };
     s.vertexShader =
       varying +
-      'attribute vec3 shelf; attribute vec4 blank,extent; attribute float heat;\n' +
+      'attribute vec3 shelf; attribute vec4 blank,extent; attribute float heat,yaw;\n' +
       s.vertexShader.replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvBlank=blank;vExtent=extent;vBay=shelf;vEye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix)-position;vHeat=heat;',
+        '#include <begin_vertex>\nvBlank=blank;vExtent=extent;vBay=shelf;vEye=(cameraPosition-modelMatrix[3].xyz)*mat3(modelMatrix)-position;vEye.xz=mat2(cos(yaw),sin(yaw),-sin(yaw),cos(yaw))*vEye.xz;vHeat=heat;',
       );
     s.fragmentShader =
       varying +
@@ -109,9 +112,14 @@ const finish = `
  vec3 rust=mix(vec3(.09,.026,.009),vec3(.44,.158,.038),pits);
  vec3 coat=steel;
  float edge=max(min(gap.x,gap.y),min(max(gap.x,gap.y),gap.z));
- if(kind==${Finish.Round}||kind==${Finish.Cast}){
-   bool roundBar=kind==${Finish.Round};
+ if(kind==${Finish.Canvas}){
+   float weave=sNoise(q*vec2(115.,31.));
+   coat=vec3(.104,.158,.132)*(.64+.36*bloom+.29*weave);
+   roughStock=.93;metalStock=.02;relief+=.00013*weave;
+ }else if(kind==${Finish.Round}||kind==${Finish.Cast}||kind==${Finish.Hex}||kind==${Finish.Tube}){
+   bool roundBar=kind!=${Finish.Cast};
    float margin=roundBar?halfSize.x-length(p.xy):min(gap.x,gap.y);
+   if(kind==${Finish.Hex})margin=halfSize.y-max(abs(p.y),dot(abs(p.xy),vec2(.8660254,.5)));
    float face=1.-smoothstep(.002,.009,gap.z);
    vec2 end=vec2(sign(p.z)*p.x,p.y);
    if(roundBar){
@@ -152,13 +160,25 @@ const finish = `
      relief+=crisp*(.00023*layer+(.00016+.00039*top)*curled);
      roughStock=.65+.06*(grain-.5)-.06*curled+.09*top;
    }
+   // Cut ends in the skip face the lamp. The deep bin occludes the shafts.
+   if(kind==${Finish.Round} && vHeat>60000.) coat*=1.35+.87*face;
    vec2 stamp=end-vec2(.03*(seed-.5),-.046+.018*seed);
+   if(kind==${Finish.Tube}){
+     float bore=length(end)/halfSize.x;
+     coat*=.048+.952*smoothstep(.72,.76,bore);
+     stamp=(end-vec2(0.,-.078))*1.6;
+   }
    float ink=heatStamp(stamp)*face;
    coat=mix(coat,vec3(.004),ink);
    relief-=ink*.00021;roughStock=mix(roughStock,.75,ink);
-   if(roundBar && abs(vBay.x-p.x)>.47 && vBay.y>1.8){
-     float x=end.x-end.y*.49+.003*(grain-.5);
-     float tick=1.-smoothstep(.002,.004,abs(x-.031*clamp(floor(x/.031+.5),-1.,1.)));
+   if((vHeat<60000. && roundBar && abs(vBay.x-p.x)>.47 && vBay.y>1.8) ||
+      (vHeat>60000. && (abs(vBay.x-p.x)>.31 || !roundBar))){
+     if(!roundBar)end+=vec2(.15,.006);
+     if(kind==${Finish.Tube})end=(end-vec2(0.,.071))*2.8;
+     float lot=floor(vHeat+.5);
+     end.x*=mod(lot,2.)<1.?1.:-1.;
+     float x=end.x-end.y*(vHeat<60000.?.49:.23+.072*mod(lot,7.))+.003*(grain-.5);
+     float tick=1.-smoothstep(.002,.004,abs(x-.031*clamp(floor(x/.031+.5),-1.,vHeat<60000.?1.:mod(lot,3.)-1.)));
      coat=mix(coat,vec3(.91,.82,.64),tick*face*(1.-smoothstep(.029,.037,abs(end.y-.019)))*(.85+.15*grain));
    }
  }else if(kind==${Finish.Oak}||kind==${Finish.Splinter}){
@@ -217,6 +237,11 @@ const finish = `
      float pool=smoothstep(.43,.76,.48*bloom+.21*pits+.31*trapped);
      coat=mix(coat,rust*.66,pool);
      coat*=.76+.24*smoothstep(.0,.012,lower);
+     if(kind==${Finish.Ghost}){
+       float bar=abs(fract((vBay.x+.014*bloom)*4.35)-.5);
+       float trace=(1.-smoothstep(.03,.12,abs(bar-.37)))*smoothstep(.2,.67,flake);
+       coat=mix(coat,rust,trace*(1.-smoothstep(.88,1.06,abs(vBay.z))));
+     }
      if(kind==${Finish.Scar}){
        float track=abs(vBay.x+.095+vBay.z*.26+.004*(grain-.5));
        float score=(1.-smoothstep(.006,.024,track))*smoothstep(-.48,.46,-vBay.z);

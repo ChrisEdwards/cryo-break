@@ -1,12 +1,11 @@
 import { galleryLining } from './gallery-wall';
-import { cleared, loaded, stockPair } from './stock-rack';
+import { cleared, loaded, stockRun } from './stock-rack';
 import { stockFinish } from './stock-finish';
-import { stack } from './stock-stack';
 import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
-import { BoxGeometry, CylinderGeometry, Group, InstancedMesh, MeshStandardMaterial, Object3D, Color } from 'three';
+import { Group } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
-import { Part, hash } from '../kit/paint';
+import { Part } from '../kit/paint';
 import { box, rod, tube } from '../kit/shape';
 import { deck } from '../kit/floor';
 import { quads } from '../shared/blockout-round';
@@ -16,45 +15,6 @@ import { CART, trenchCart } from './trench-cart';
 import type { strip } from './shell';
 import { gallery, ingot, plan, trench } from './layout';
 const { PI } = Math;
-
-// One lot per section, with the local end coordinates carried through instancing.
-function stock() {
-  const m = new MeshStandardMaterial({ metalness: 0.45, roughness: 0.41 });
-  m.onBeforeCompile = (s) => {
-    s.vertexShader = 'varying vec3 saw;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nsaw=position;');
-    s.fragmentShader =
-      'varying vec3 saw;\n' +
-      s.fragmentShader.replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
- float radius=length(saw.xy-vec2(.71,-1.32));
- float arcs=cos(radius*136.)*(1.-smoothstep(.006,.026,fwidth(radius)));
- float endFace=step(.499,abs(saw.z));
- diffuseColor.rgb*=mix(.22,1.24+.21*arcs+.34*sin(radius*9.),endFace);
- diffuseColor.rgb+=vec3(.17,.15,.13)*endFace;`,
-      );
-  };
-  const root = new Group(),
-    pose = new Object3D();
-  const lots = [new CylinderGeometry(0.5, 0.5, 1, 24).rotateX(PI / 2), new BoxGeometry()].map((g) => {
-    const mesh = new InstancedMesh(g, m, 840);
-    mesh.count = 0;
-    root.add(mesh);
-    return mesh;
-  });
-  return {
-    root,
-    add(a: number, x: number, y: number, z: number, w: number, h: number, d: number, k: number, tint: number) {
-      const mesh = lots[k];
-      pose.position.set(x, y, z);
-      pose.rotation.y = a;
-      pose.scale.set(w, h, d);
-      pose.updateMatrix();
-      mesh.setMatrixAt(mesh.count, pose.matrix);
-      mesh.setColorAt(mesh.count++, new Color(tint));
-    },
-  };
-}
 
 export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnType<typeof strip>) {
   galleryLining(b, () => lining(b, 'gallery', gallery, -3, 14, gaps, 'scorched', 0.4));
@@ -105,52 +65,20 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
   deck(b, floor, gallery, 2, 5.25, [plan(trench)]);
   b.geo(floor, quads([...surface.top, ...surface.ramps]), { floor: true });
   const p = new Part(),
-    bars = stock();
+    bars = new Group();
   // Static workers discard live geometry.
-  if (typeof self === 'undefined' || typeof document !== 'undefined') bars.root.add(stockPair(stockFinish()));
+  if (typeof self === 'undefined' || typeof document !== 'undefined') {
+    bars.add(stockRun(stockFinish()));
+  }
   for (let a = -19; a <= 19; a += 4) {
     const [x, z] = ingot(a, 77),
       yaw = (a * PI) / 180,
       rack = new Part();
     const detailed = a === loaded || a === cleared;
-    if (!detailed)
-      for (const u of [-0.74, 0.74]) {
-        rack.add('hullBlack', box(0.13, 7, 0.21, 0.025).translate(u, 3.5, 1.09));
-        rack.add('railSteel', box(0.082, 7, 0.095).translate(u, 3.5, -1.203), { frost: 0.18 });
-        rack.add('steel', box(0.22, 0.16, 2.51).translate(u, 0.09, 0));
-      }
-    for (let j = 0; j < 6; j++) {
-      if (a === cleared || (a === loaded && j < 2)) continue;
-      const y = 0.2 + j * 1.12;
-      if (a !== loaded || j !== 2) {
-        rack.add('foundryOrange', box(1.46, 0.118, 2.33, 0.018).translate(0, y, 0), { wear: 0.86, frost: 0.11 });
-        rack.add('rubber', box(1.34, 0.049, 2.21).translate(0, y + 0.08, 0));
-      }
-      const section = Math.floor(hash(a, j) * 4);
-      const base = 2 + y + 0.1045;
-      if (section === 0) {
-        for (const dx of [-0.44, 0.44])
-          for (const side of [-1, 1]) rack.add('railSteel', box(0.083, 0.36, 0.068).translate(dx, y + 0.24, side * 0.994));
-      }
-      for (const piece of stack(section, hash(a, j, 2))) {
-        const { x: dx, z: dz, width, height, length, across, kind } = piece;
-        bars.add(
-          yaw + (across ? 0 : PI / 2),
-          x + dx * Math.cos(yaw) + dz * Math.sin(yaw),
-          base + piece.y,
-          z - dx * Math.sin(yaw) + dz * Math.cos(yaw),
-          width,
-          height,
-          length,
-          kind === 'round' ? 0 : 1,
-          kind === 'bearer' ? 0x64472f : [0xcac2b7, 0x97816a, 0x9a9ea1][j % 3],
-        );
-      }
-    }
     rack.add('hullBlack', box(1.86, 0.24, 0.68).translate(0, 7, -1.42));
     rack.lens(box(1.52, 0.046, 0.23).translate(0, 6.857, -1.54), 0xfff4dd, 2.2);
-    rack.lamp(0, 5.38, -2.98, 0xfff4e5, detailed ? 68 : 22, 10);
-    rack.decal({ kind: 'plate', title: 'STOCK   ' + (20 + a), lines: ['SWL  8 T'], w: 0.48, h: 0.095 }, 0, 2.44, -1.17, PI);
+    rack.lamp(0, 5.38, -2.98, 0xfff4e5, detailed ? 68 : 49, 10);
+    rack.decal({ kind: 'plate', title: 'STOCK   ' + (20 + a), lines: [a === 9 ? 'ISSUED  /  0' : 'SWL  8 T'], w: 0.48, h: 0.095 }, 0, 2.44, -1.17, PI);
     p.merge(rack, x, 2, z, yaw);
   }
   for (const a of [-19, -5, 10, 21]) {
@@ -158,7 +86,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[], surface: ReturnTy
       [u, v] = ingot(a - 1, 68);
     shopFlood(b, [x, 11.7, z], [u, -2, v], 2370, 0.48, 21, 14);
   }
-  rootStock(b, bars.root);
+  rootStock(b, bars);
   for (const radius of [67.9, 70.1, 66, 72, 69]) {
     const line = trench.map(({ left, right, y }): V3 => {
       const t = (radius - 66) / 6;

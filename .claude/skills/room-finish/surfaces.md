@@ -51,3 +51,4 @@ Read before you choose or write a material, and when something looks like plasti
 - IG4 at 1600×900 read as birch at 0.29 linear grey. At 0.075 with a separate saw angle per cut and a highlight across the teeth, the steel reads in the same light. Keep cut relief at 0.061 mm. At 0.23 mm the cuts showed dotted bands.
 - IG4's smooth sag looked rubbery. Fold the beam at one crease, wrinkle the bottom flange and keep the blank coordinates for edge wear. Dark steel in a rust rim replaced the white peeling strips.
 - Flat shadows under scale flakes shared 865 cm² with the deck. Turning the edges down into a dark rim passed the Foundry overlap test.
+- IG4 at 1600×900 showed camouflage when each scale layer changed the billet colour. Put the layer in relief (0.23 mm), vary the base at 3.2 cycles/m and keep the rust at the foot.

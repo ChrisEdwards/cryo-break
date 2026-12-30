@@ -12,6 +12,34 @@ const { PI, sin, cos } = Math;
 const sides = [-1, 1];
 const diameter = 0.244;
 
+// Bottom shelf first. An omitted tier is swept clean. Keep the tallest
+// silhouette on the entry bend and the torn binding facing the pit.
+// Section counts and pitch in metres. The short lot is a single row of four.
+const sections = {
+  drawn: [1, 2, 0.56],
+  plates: [1, 3, 1.18],
+  deep: [1, 5, 1.18],
+  hex: [5, 3, 0.226],
+  short: [4, 1, 0.186],
+  shifted: [6, 2, 0.186],
+  covered: [6, 3, 0.186],
+  tube: [6, 3, 0.186],
+};
+type Section = keyof typeof sections;
+type Load = Section | 'billets' | 'rounds' | 'runners' | 'bin';
+const loads: Record<number, Load[]> = {
+  [-19]: ['plates', 'hex', 'tube', 'tube'],
+  [-15]: ['drawn', 'runners', 'short'],
+  [cleared]: [],
+  [loaded]: ['billets', 'rounds', 'hex', 'short'],
+  [-3]: ['bin', 'short'],
+  1: ['plates', 'shifted', 'runners'],
+  5: ['billets', 'covered', 'short', 'tube'],
+  9: [],
+  13: ['deep', 'plates', 'hex'],
+  17: ['billets', 'hex', 'tube', 'short', 'tube', 'short'],
+};
+
 // Blank space survives mounting. The finish knows the distance to each arris,
 // even after the shelf is bent or the whole rack follows the gallery curve.
 export function rackGeometry(bay: number, close: boolean) {
@@ -54,6 +82,11 @@ export function rackGeometry(bay: number, close: boolean) {
   // A channel at each end and two bearers under the folded decking.
   // Keep the mill coordinates before folding so rust follows the crease.
   function shelf(y: number, broken: boolean, occupied: boolean) {
+    if (!close && !broken) {
+      block(Finish.Orange, [0, y, -1.114], [1.38, 0.118, 0.096]);
+      block(occupied ? Finish.Bed : Finish.Ghost, [0, y + 0.025, 0.02], [1.344, 0.16, 2.17]);
+      return;
+    }
     const pivot = -0.09;
     function drop(x: number) {
       return 0.147 * Math.max(0, 1 - Math.abs(x - pivot) / (x < pivot ? 0.6 : 0.78));
@@ -61,7 +94,7 @@ export function rackGeometry(bay: number, close: boolean) {
     function beam(at: V3, size: V3, flange = false) {
       const type = broken ? Finish.Crease : Finish.Orange;
       if (!broken) return block(type, at, size, 0.003);
-      const g = new T.BoxGeometry(...size, 46, 1, 1),
+      const g = new T.BoxGeometry(...size, close ? 46 : 6, 1, 1),
         p = g.getAttribute('position');
       put(g, type, at, size);
       for (let i = 0; i < p.count; i++) {
@@ -97,11 +130,11 @@ export function rackGeometry(bay: number, close: boolean) {
         else put(cyl(0.008, 0.009, 9).rotateX(PI / 2), Finish.Crust, [x, y + h, -1.162]);
       }
     }
-    if (!close && !broken) return block(occupied ? Finish.Bed : Finish.Ghost, [0, y + 0.082, 0], [1.344, 0.046, 2.222]);
-    const pitch = 0.168;
-    for (let k = 0; k < 8; k++) {
-      const x = (k - 3.5) * pitch,
-        slipped = broken && (k === 3 || k === 4);
+
+    const pitch = close ? 0.168 : 0.336;
+    for (let k = 0; k < (close ? 8 : 4); k++) {
+      const x = (k + 0.5) * pitch - 0.672,
+        slipped = broken && (close ? k === 3 || k === 4 : k === 1);
       const type = broken ? Finish.Scar : occupied ? Finish.Bed : Finish.Ghost;
       // Each pan has an open underside, two downturned edges and a narrow return.
       function fold(at: V3, size: V3) {
@@ -118,15 +151,25 @@ export function rackGeometry(bay: number, close: boolean) {
         }
         g.computeVertexNormals();
       }
+      if (!close) {
+        fold([x, y + 0.082, 0], [pitch - 0.006, 0.046, 2.222]);
+        continue;
+      }
       fold([x, y + 0.101, 0], [0.162, 0.008, 2.222]);
       for (const side of sides) fold([x + side * 0.077, y + 0.078, 0], [0.008, 0.038, 2.222]);
     }
   }
-  const empty = bay === cleared;
-  for (let j = 0; j < (empty ? 6 : 3); j++) {
+  const schedule = loads[bay];
+  for (let j = 0; j < 6; j++) {
     const y = 0.2 + j * 1.12;
-    shelf(y, empty && j === 1, !empty);
-    if (empty || j === 2) continue;
+    const load = schedule[j];
+    shelf(y, bay === cleared && j === 1, !!load);
+    if (!load) continue;
+    const heat = 61000 + (bay + 19) * 83 + j * 37;
+    if (load === 'bin') {
+      offcuts(y + 0.105, heat);
+      continue;
+    }
     const base = y + 0.105,
       timber = j ? 0.061 : 0.108;
     // Short runners and a transverse packing board distribute the bearing
@@ -134,7 +177,7 @@ export function rackGeometry(bay: number, close: boolean) {
     for (const s of sides) {
       const x = s * 0.47;
       block(Finish.Oak, [x, base + timber / 2, -0.026], [0.172, timber, 2.082], 0.009);
-      if (close)
+      if (close && (bay === loaded || load === 'drawn'))
         for (let i = 0; i < (j ? 4 : 17); i++) {
           const r = hash(i, s, j),
             l = 0.033 + 0.156 * r;
@@ -147,6 +190,12 @@ export function rackGeometry(bay: number, close: boolean) {
             [x - s * (0.012 + 0.074 * hash(i, j)), base + timber - 0.011 + r * 0.016, -1.055],
           );
         }
+    }
+    if (load === 'runners') continue;
+    const seat = base + timber + 0.022;
+    if (load !== 'billets' && load !== 'rounds') {
+      cargo(load, seat, heat);
+      continue;
     }
     // Leave slots under the bundle for the two transverse bindings.
     if (j) block(Finish.Oak, [0, base + timber + 0.002, 0], [1.3, 0.004, 2.054], 0.002);
@@ -173,8 +222,7 @@ export function rackGeometry(bay: number, close: boolean) {
           [right - left, j ? 0.018 : 0.022, hi - lo],
           0.004,
         );
-    const seat = base + timber + 0.022;
-    if (j === 0) {
+    if (load === 'billets') {
       for (let row = 0; row < 2; row++)
         for (let i = -1; i <= 1; i++) {
           const size: V3 = [0.406, 0.326, 1.97 + 0.089 * hash(row, i, 1)];
@@ -193,7 +241,7 @@ export function rackGeometry(bay: number, close: boolean) {
           }
           const g = close ? front(outline, size[2], 0.014 + 0.009 * hash(i, row, 8)) : new T.BoxGeometry(...size);
           const centre: V3 = [0.415 * i, seat + 0.163 + 0.326 * row, 0.012];
-          put(g, Finish.Cast, centre, size, 57412);
+          put(g, Finish.Cast, centre, size, bay === loaded ? 57412 : heat);
           if (close)
             for (let n = 0; n < 30; n++) {
               const u = hash(n, i, row);
@@ -206,7 +254,7 @@ export function rackGeometry(bay: number, close: boolean) {
             }
         }
     } else bundle(seat);
-    if (close)
+    if (close && bay === loaded)
       for (let i = 0; i < (j ? 74 : 480); i++) {
         const floor = !j && i % 5 !== 0;
         const r = hash(bay, i, j),
@@ -244,6 +292,189 @@ export function rackGeometry(bay: number, close: boolean) {
     if (type === Finish.Crust) g.rotateX(-PI * 0.39);
     put(g, type, at);
   }
+  function wire(path: V3[], radius = 0.009, closed = true, segments = path.length + 8) {
+    const curve = new T.CatmullRomCurve3(
+      path.map((v) => new T.Vector3(...v)),
+      closed,
+    );
+    put(new T.TubeGeometry(curve, close ? segments : path.length, radius, close ? 6 : 3, closed), Finish.Wire, [0, 0, 0]);
+  }
+
+  function offcuts(base: number, heat: number) {
+    // Open skip with a dropped front lip and two lifting eyes.
+    block(Finish.Frame, [0, base + 0.035, 0], [1.27, 0.07, 1.94]);
+    for (const s of sides) {
+      block(Finish.Orange, [s * 0.62, base + 0.32, 0], [0.03, 0.52, 1.93]);
+      block(Finish.Frame, [s * 0.62, base + 0.59, 0], [0.056, 0.039, 1.94]);
+      block(Finish.Frame, [0, base + (s < 0 ? 0.19 : 0.32), s * 0.959], [1.21, s < 0 ? 0.26 : 0.52, 0.03]);
+      if (close) {
+        put(new T.TorusGeometry(0.055, 0.013, 6, 14), Finish.Wire, [s * 0.52, base + 0.342, -0.963]);
+        block(Finish.Orange, [s * 0.52, base + 0.185, -0.99], [0.076, 0.302, 0.03]);
+      }
+    }
+    block(Finish.Orange, [0, base + 0.324, -0.964], [1.28, 0.032, 0.059]);
+    for (let row = 0; row < 5; row++)
+      for (let i = 0; i < 5 - (row % 2); i++) {
+        const h = 0.36 + 0.51 * hash(i, row, 13);
+        const radius = 0.077 + 0.033 * hash(row, i);
+        const g = cyl(radius, h, i % 3 ? (close ? 18 : 8) : 6).rotateX(PI / 2);
+        const at: V3 = [(i - 2 + (row % 2) / 2) * 0.237, base + 0.07 + h / 2, -0.81 + row * 0.265];
+        put(g, Finish.Round, at, [2 * radius, 2 * radius, h], heat);
+        g.translate(-at[0], -at[1], -at[2])
+          .rotateX(-PI / 2)
+          .translate(...at);
+      }
+  }
+
+  function cargo(load: Section, seat: number, heat: number) {
+    const ties = [-0.754, 0.654];
+    // Packing boards stop either side of each band.
+    for (const [a, b] of [
+      [-1.04, ties[0] - 0.013],
+      [ties[0] + 0.013, ties[1] - 0.013],
+      [ties[1] + 0.013, 1.04],
+    ])
+      block(Finish.Oak, [0, seat - 0.011, (a + b) / 2], [1.29, 0.022, b - a], 0.003);
+    const drawn = load === 'drawn',
+      shifted = load === 'shifted';
+    const plate = load === 'plates' || load === 'deep' || drawn;
+    const hex = load === 'hex';
+    const [columns, rows, pitch] = sections[load];
+    // The top row settles into the valleys when the front binding lets go.
+    const slip = shifted ? pitch / 2 : 0;
+    const settle = slip * (2 - Math.sqrt(3));
+    const rise = plate ? 0.115 : hex ? pitch * 0.8660254 : pitch;
+    const spacer = plate ? 0.048 : 0;
+    const height = rows * rise + (rows - 1) * spacer;
+    const centre = drawn ? -0.29 : load === 'short' ? 0.192 : 0;
+    const half = (columns * pitch) / 2;
+    for (let row = 0; row < rows; row++) {
+      const bottom = seat + row * (rise + spacer) - row * settle;
+      if (plate && row)
+        for (const side of sides) block(Finish.Oak, [centre + side * half * 0.69, bottom - spacer / 2, 0], [0.087, spacer, 1.92]);
+      for (let i = 0; i < columns; i++) {
+        const shift = shifted ? 0.036 + row * slip : 0;
+        const x = centre + (i - (columns - 1) / 2) * pitch + shift;
+        const h = 0.974 + 0.051 * hash(heat, row, i);
+        if (plate) {
+          const size: V3 = [pitch, rise, h * 2];
+          put(close ? cbox(...size, 0.009) : new T.BoxGeometry(...size), Finish.Cast, [x, bottom + rise / 2, 0], size, heat);
+          continue;
+        }
+        const r = pitch / 2;
+        const g = hex
+          ? cyl(r, 2 * h, 6).rotateY(PI / 6)
+          : close
+            ? lathe(
+                [
+                  [r * 0.74, h],
+                  [r * 0.74, -h],
+                  [r - 0.005, -h],
+                  [r, -h + 0.005],
+                  [r, h - 0.005],
+                  [r - 0.005, h],
+                  [r * 0.74, h],
+                ],
+                20,
+              )
+            : cyl(r, 2 * h, 8);
+        // Keep the ends in blank space for saw marks even on the slipped row.
+        const at: V3 = [x, bottom + rise / 2, shifted ? -0.14 : 0];
+        put(g.rotateX(PI / 2), hex ? Finish.Hex : Finish.Tube, at, [pitch, rise, 2 * h], heat);
+      }
+    }
+    if (shifted) {
+      // One roll is trapped between the fallen chock and front post.
+      block(Finish.Oak, [0.641, seat + (pitch - settle) / 2, -0.108], [0.092, pitch - settle, 1.94]);
+    }
+    if (!plate && !hex) {
+      for (const side of sides) {
+        if (shifted && side > 0) continue;
+        for (const z of [-0.54, 0.49])
+          block(Finish.Oak, [centre + side * (half + 0.015) + (shifted ? 0.036 : 0), seat + 0.032, z], [0.037, 0.064, 0.172]);
+      }
+    }
+    for (const z of ties) {
+      const l = centre - half - 0.009 + (shifted ? 0.036 : 0),
+        right = centre + half + 0.009 + (shifted ? 0.036 : 0);
+      const top = seat + height + 0.009 - settle;
+      if (shifted && z < 0) {
+        wire(
+          [
+            [right, seat - 0.009, z],
+            [l, seat - 0.009, z],
+            [l - 0.04, seat + 0.08, -0.95],
+            [l - 0.085, seat + 0.19, -1.19],
+            [-0.42, seat + 0.28, -1.23],
+            [-0.25, seat + 0.17, -1.19],
+            [-0.21, seat + 0.11, -1.22],
+          ],
+          0.009,
+          false,
+          26,
+        );
+        wire(
+          [
+            [right, seat - 0.009, z],
+            [right + 0.042, top - 0.12, z],
+            [right + 0.037, top, -0.86],
+            [0.44, top + 0.085, -1.14],
+            [0.33, top + 0.052, -1.21],
+            [0.27, top + 0.012, -1.2],
+          ],
+          0.008,
+          false,
+          24,
+        );
+        continue;
+      }
+      const corner = plate ? 0.01 : pitch * 0.26;
+      const path: V3[] = [
+        [l + corner, seat - 0.009, z],
+        [right - corner, seat - 0.009, z],
+        [right, seat + corner, z],
+        [right + slip, top - corner, z],
+        [right + slip - corner, top, z],
+        [l + slip + corner, top, z],
+        [l + slip, top - corner, z],
+        [l, seat + corner, z],
+      ];
+      // Straight steel band between the shoulders, with a crimp on the crown.
+      for (let i = 0; i < path.length; i++) {
+        const a = new T.Vector3(...path[i]),
+          b = new T.Vector3(...path[(i + 1) % path.length]);
+        const d = b.clone().sub(a);
+        put(new T.BoxGeometry(d.length() + 0.006, 0.014, 0.039).rotateZ(Math.atan2(d.y, d.x)), Finish.Wire, a.lerp(b, 0.5).toArray());
+      }
+      if (close) block(Finish.Frame, [centre + 0.127, top + 0.006, z], [0.091, 0.023, 0.049], 0.003);
+    }
+    if (load === 'covered') tarpaulin(seat + height);
+  }
+
+  function tarpaulin(top: number) {
+    // A diagonal pull exposes the left ends. Gather the free edge into
+    // deeper folds below the nose and turn the hem back under itself.
+    const nx = close ? 52 : 14,
+      ny = close ? 36 : 10;
+    const cloth = new T.PlaneGeometry(1, 1, nx, ny);
+    const p = cloth.getAttribute('position');
+    for (let j = 0; j <= ny; j++)
+      for (let i = 0; i <= nx; i++) {
+        const u = i / nx,
+          v = j / ny,
+          over = Math.max(0, (v - 0.5) * 2);
+        const fold = 0.023 * sin(32 * u + v * 3) + 0.013 * sin(59 * u - v * 4) + 0.007 * cos(86 * u + v * 2);
+        const x = 0.56 - (1.1 - v * 0.49) * u;
+        const y = top + 0.052 + fold * (1 - over) * 0.64 - over * (0.57 - 0.35 * u + 0.047 * sin(u * 9)) - 0.011 * sin(PI * u);
+        const z = 1.015 - 2.094 * Math.min(1, 2 * v) - over * (0.044 + fold * 1.48) + 0.018 * (j === ny ? 1 : 0);
+        p.setXYZ(j * (nx + 1) + i, x, y, z);
+      }
+    cloth.computeVertexNormals();
+    put(cloth, Finish.Canvas, [0, 0, 0]);
+    const hem: V3[] = [];
+    for (let i = 0; i <= nx; i++) hem.push(new T.Vector3().fromBufferAttribute(p, ny * (nx + 1) + i).toArray());
+    wire(hem, 0.008, false, nx);
+  }
   function bundle(seat: number) {
     const d = diameter,
       r = d / 2;
@@ -277,16 +508,16 @@ export function rackGeometry(bay: number, close: boolean) {
           [s * 0.536, seat, z],
         );
       }
-    if (!close) return;
+    if (!close) {
+      for (const z of [-0.85, 0.69]) {
+        block(Finish.Wire, [0, seat + 2 * d + 0.009, z], [5 * d, 0.018, 0.018]);
+        for (const side of sides) block(Finish.Wire, [side * (2.5 * d + 0.009), seat + d, z], [0.018, 2 * d, 0.018]);
+      }
+      for (const side of sides) block(Finish.Wire, [side * 1.5 * d, seat + d, -1.017], [0.018, 2 * d, 0.018]);
+      return;
+    }
     const mid = seat + d,
       gauge = 0.009;
-    function wire(path: V3[], radius = gauge, closed = true, segments = path.length + 8) {
-      const curve = new T.CatmullRomCurve3(
-        path.map((v) => new T.Vector3(...v)),
-        closed,
-      );
-      put(new T.TubeGeometry(curve, segments, radius, 7, closed), Finish.Wire, [0, 0, 0]);
-    }
     // Pull the transverse bindings across both flats, then around the four
     // shoulders. Intermediate tangent points keep the long runs straight.
     for (const z of [-0.85, 0.69]) {
@@ -340,34 +571,67 @@ export function rackGeometry(bay: number, close: boolean) {
   return mergeGeometries(pieces);
 }
 
-// One draw for the two neighbouring bays. Work in the loaded rack's
-// frame (the strip reflection uses it), retaining each shelf's coordinates.
-export function stockPair(material: T.Material) {
-  const [x, z] = ingot(loaded, 77),
-    [cx, cz] = ingot(cleared, 77);
-  const yaw = (loaded * PI) / 180,
-    offset = new T.Vector3(cx - x, 0, cz - z).applyAxisAngle(new T.Vector3(0, 1, 0), -yaw);
-  function pair(close: boolean) {
-    const full = rackGeometry(loaded, close),
-      bare = rackGeometry(cleared, close);
-    for (const g of [full, bare]) g.setAttribute('shelf', g.getAttribute('position').clone());
-    bare.rotateY(((cleared - loaded) * PI) / 180).translate(offset.x, 0, offset.z);
-    return mergeGeometries([full, bare]);
+// One static vertex buffer. Each index range shows the entire run, with
+// either one close bay or all ten coarse. Switching never uploads geometry.
+export function stockRun(material: T.Material) {
+  const centres: T.Vector3[] = [];
+  const pieces: G[] = [];
+  const offsets = [0];
+  for (let bay = -19; bay <= 17; bay += 4) {
+    const [x, z] = ingot(bay, 77);
+    const yaw = (bay * PI) / 180;
+    centres.push(new T.Vector3(x, 3.6, z));
+    for (const close of [false, true]) {
+      const g = rackGeometry(bay, close);
+      const local = g.getAttribute('position').clone();
+      g.setAttribute('shelf', local);
+      g.setAttribute('yaw', new T.BufferAttribute(new Float32Array(local.count).fill(yaw), 1));
+      g.rotateY(yaw).translate(x, 2, z);
+      pieces.push(g);
+      offsets.push(offsets[offsets.length - 1] + g.index!.count);
+    }
   }
-  const near = pair(true),
-    far = pair(false);
-  const mesh = new T.Mesh(mergeGeometries([near, far]), material);
-  const n = near.index!.count,
-    f = far.index!.count;
-  mesh.geometry.setDrawRange(0, n);
-  mesh.position.set(x, 2, z);
-  mesh.rotation.y = yaw;
-  mesh.name = 'Gallery stock 13 and 09';
-  const neighbour = new T.Vector3(cx, 2, cz);
+  const geometry = mergeGeometries(pieces);
+  const source = geometry.index!.array;
+  const ranges: { start: number; count: number }[] = [];
+  const slices: ArrayLike<number>[] = [];
+  let count = 0;
+  for (let near = -1; near < centres.length; near++) {
+    const start = count;
+    for (let i = 0; i < centres.length; i++) {
+      const slot = 2 * i + Number(i === near);
+      const slice = source.subarray(offsets[slot], offsets[slot + 1]);
+      slices.push(slice);
+      count += slice.length;
+    }
+    ranges.push({ start, count: count - start });
+  }
+  const indices = new Uint32Array(count);
+  let cursor = 0;
+  for (const slice of slices) {
+    indices.set(slice, cursor);
+    cursor += slice.length;
+  }
+  geometry.setIndex(new T.BufferAttribute(indices, 1));
+  geometry.setDrawRange(0, ranges[0].count);
+  const mesh = new T.Mesh(geometry, material);
+  mesh.name = 'Gallery stock';
+  const forward = new T.Vector3(),
+    delta = new T.Vector3();
   mesh.onBeforeRender = (_r, _s, camera) => {
-    const eye = camera.position;
-    const close = Math.min(eye.distanceToSquared(mesh.position), eye.distanceToSquared(neighbour)) < 81;
-    mesh.geometry.setDrawRange(close ? 0 : n, close ? n : f);
+    camera.getWorldDirection(forward);
+    let best = 6.5 ** 2,
+      selected = 0;
+    for (let i = 0; i < centres.length; i++) {
+      delta.subVectors(centres[i], camera.position);
+      const d = delta.lengthSq();
+      if (d < best && delta.dot(forward) > -0.9) {
+        selected = i + 1;
+        best = d;
+      }
+    }
+    const { start, count } = ranges[selected];
+    geometry.setDrawRange(start, count);
   };
   return mesh;
 }
