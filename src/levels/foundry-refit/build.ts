@@ -70,7 +70,10 @@ function approach(b: LevelBuilder) {
   for (const [id, edge, height] of [['stock-mouth', L.stock, 3.6], ['booth-mouth', L.booth, 3.8]] as const) {
     const [[x, z], [end]] = edge;
     b.data.openings.push({ id, axis: 'x', pos: [(x + end) / 2, 2 + height / 2, z], size: [end - x, height, 0.3] });
-    for (const room of ['cast', 'channel', 'lift', 'loader', 'tunnel']) galleryViews.push(room + '@' + id);
+    // The quench channel opens only into Control. Including the Crib mouth
+    // too disables per-cell trimming for the entire channel between both doors.
+    if (id === 'stock-mouth') galleryViews.push('channel@' + id);
+    for (const room of ['cast', 'lift', 'loader', 'tunnel']) galleryViews.push(room + '@' + id);
   }
   zone(b, 'gallery', 'INGOT GALLERY', L.gallery, -3, 14, [-10, 2, 11], 1.72, galleryViews, () => {
     let gaps: Opening[] = [];
