@@ -23,7 +23,7 @@ export const workLamps: V3[] = [
     [-7, 21, -1],
   ].map(([u, y, d]) => stair(u, y, d)),
   ...[54, 36, 18, 5].map((a) => feet(wheel(a, 30.16), 19.43)),
-  ...[-33, -43, -51, -65, -69].map((x): V3 => [x, 24.13, -31.91]),
+  ...[-32, -43, -51, -65, -70.2].map((x): V3 => [x, 24.13, -31.91]),
 ];
 
 const rad = Math.PI / 180;
@@ -540,10 +540,6 @@ export function craneWalk(b: LevelBuilder) {
     wire(b, p, [a, top, z], [c, top, z], posts);
   for (const x of [-64.45, -51.55]) wire(b, p, [x, top, -29.55], [x, top, -26.95], posts);
   for (const x of [-63.55, -52.45]) wire(b, p, [x, top, -30.45], [x, top, -27.85], posts);
-  for (let x = -27; x > -84; x -= 2.5) {
-    if ((x < -53 && x > -63) || (x < -69 && x > -73)) continue;
-    p.add('steelDark', box(0.085, 0.11, 2.7, 0).translate(x, 22.972, -30));
-  }
   for (const x of [-64, -61, -58, -55, -52]) {
     p.add('steel', box(0.088, 0.12, 1.35, 0).translate(x, 22.96, -27.58));
     p.add('steelDark', box(0.066, 0.09, 1.46, 0).rotateX(-0.7).translate(x, 22.46, -27.61));

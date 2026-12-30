@@ -71,56 +71,57 @@ export function castingCrane(b: LevelBuilder) {
         .translate(x, 0, z),
     );
   }
-  const [[west], [east]] = bridge;
-  for (const s of [-1, 1]) {
-    const z = -30 + s * 1.62;
-    frame.add('foundryOrange', box(east - west, 2.07, 0.58, 0.04).translate((west + east) / 2, 22.035, z));
-
-    const face = z + s * 0.29;
-    for (const y of [21.06, 23.04]) {
-      detail.add('foundryOrange', box(64, 0.13, 0.636, 0.014).translate(-52, y, z), { shade: 0.82, wear: y > 22 ? 0 : 1.8 });
-      if (y < 22)
-        detail.add('railSteel', box(63.94, 0.025, 0.029, 0).translate(-52, y + 0.055, face + s * 0.028), {
-          frost: 0.05,
-          shade: 0.6,
-        });
-    }
-    for (let i = 0; i < 20; i++) {
-      const x = west + 1.6 + i * 3.2;
-      detail.add('foundryOrange', box(3.17, 1.85, 0.046, 0.009).translate(x, 22.05, face), {
-        wear: 1.7,
-        slide: true,
-        shade: 0.82 + hash(i, s) * 0.16,
-      });
-      const seam = x - 1.58,
-        splice = i % 4 === 0;
-      detail.add('foundryOrange', box(splice ? 0.36 : 0.075, 1.87, splice ? 0.14 : 0.23, 0.012).translate(seam, 22.05, face), {
-        shade: 0.74,
-        wear: 1.9,
-      });
-      if (splice)
-        for (const side of [-1, 1])
-          for (let j = 0; j < 6; j++)
-            detail.add(
-              'steelDark',
-              rod(0.044, 0.044, 6)
-                .rotateX((s * Math.PI) / 2)
-                .translate(seam + side * 0.112, 21.31 + j * 0.292, face + s * 0.06),
-              { frost: 0.14 },
-            );
-      for (let j = 0; j < 6; j++) {
-        const u = x - 1.32 + j * 0.53;
-        for (const side of [-1, 1]) detail.add('galvDark', rod(0.034, 0.052, 6).translate(u, 23.079, z + side * 0.234), { frost: 0.18 });
+  // Panel points include the hoist feet, flood hangers and the four cab rods.
+  const nodes = [-84,-81,-78,-76.6,-73.8,-71,-70.2,-67,-65,-62.66,-60.88,-58.15,-55.12,-53.36,-51,-49,-46,-43,-40,-37.35,-34.65,-32,-29,-26,-23,-20];
+  const bottom = (x:number) => 21.09 - 0.93*Math.min(1,(32-Math.abs(x+52))/22);
+  for (const side of [-1,1]) {
+    const z = -30+side*1.62;
+    // Drop the chord to bed height across the hoist and both approaches to the bypass.
+    const high = (x:number) => x>=-65 && x<=-51 ? 23 : 23+1.47*Math.min(1,(32-Math.abs(x+52))/10);
+    for(const [i,x] of nodes.entries()) {
+      const lo=bottom(x),hi=high(x);
+      const web = (a:number,h:number,c:number,k:number,w:number,d:number,dz=0,paint:'foundryOrange'|'steel'='foundryOrange') =>
+        frame.add(paint,box(Math.hypot(c-a,k-h),w,d,0).rotateZ(Math.atan2(k-h,c-a)).translate((a+c)/2,(h+k)/2,z+dz));
+      const angles = (a:number,h:number,c:number,k:number) => {
+        for(const face of [-1,1]){
+          web(a,h,c,k,0.17,0.038,face*0.126);
+          web(a,h+0.062,c,k+0.062,0.046,0.108,face*0.181,'steel');
+        }
+      };
+      angles(x,lo,x,hi);
+      for(const y of [lo,hi]){
+        web(x-0.33,y,x+0.33,y,0.44,0.056,side*0.256);
+        for(const dx of [-0.21,0,0.21]) for(const dy of [-0.125,0.125])
+          detail.add('steelDark',rod(0.032,0.044,6).rotateX(side*Math.PI/2).translate(x+dx,y+dy,z+side*0.282));
+      }
+      if(!i) continue;
+      const a=nodes[i-1], width=x-a, mid=(x+a)/2;
+      for(const level of [bottom,high]){
+        const h=level(a), k=level(x);
+        web(a,h,x,k,0.22,0.12,0,'steel');
+        for(const sign of [-1,1]) {
+          web(a,h+sign*0.107,x,k+sign*0.107,0.052,0.60);
+          web(a,h,x,k,0.18,0.035,sign*0.2);
+        }
+      }
+      if(i===1 || i===nodes.length-1){
+        web(a,22.04,x,22.04,1.94,0.35);
+        for(const dx of [-0.65,0,0.65]) web(mid+dx,21.09,mid+dx,23,0.12,0.55);
+      } else if(x<=-52) angles(a,high(a),x,lo);
+      else angles(a,bottom(a),x,hi);
+      // Keep the two passages out to the winch bay clear above deck.
+      b.physics_box([mid,22.04,z],[width/2,1.04,0.29]);
+      if(Math.min(hi,high(a))>23.25) b.physics_box([mid,(hi+high(a)+46)/4,z],[width/2,(hi+high(a)-46)/4,0.21]);
+      if(side<0 && (x<=-76.6 || a>=-73.8 && x<=-23)){
+        frame.add('steel',box(0.155,0.21,3.25,0).translate(x,22.91,-30));
+        frame.add('steelDark',box(0.16,0.17,3.25,0).translate(x,lo,-30));
+        for(const sign of [-1,1]){
+          frame.add('steel',tube([[x,lo,-30+sign*1.6],[x,22.91,-30-sign*1.6]],0.055,5));
+        }
+        if(x < -63 || a > -53)
+          frame.add('steelDark',tube([[a,bottom(a),-30+1.55*(i%2?1:-1)],[x,lo,-30-1.55*(i%2?1:-1)]],0.068,5));
       }
     }
-    detail.decal(
-      { kind: 'stencil', text: '07', size: 1.03, color: 0x251c15, worn: 0.58 },
-      -34.4,
-      22.05,
-      face + s * 0.028,
-      s > 0 ? 0 : Math.PI,
-    );
-    b.physics_box([(west + east) / 2, 22.05, z], [(east - west) / 2, 1.05, 0.29]);
   }
   for (const [x,y,z] of bridge) {
     const end = new Part();
