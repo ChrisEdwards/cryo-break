@@ -11,7 +11,7 @@ for (const m of doc.matchAll(/^### ([A-Z]+\d*)\b[^\n]*\n([\s\S]*?)(?=^##|^---|$(
 }
 const scene = Object.keys(text).filter((k) => /\d$/.test(k));
 const full = (k) => {
-  const parts = /^FS/.test(k) ? [text[k], text.SURFACE] : /^FM/.test(k) ? [text[k], text.SHEET] : /^ST\d/.test(k) ? [text[k], text.STATION] : /^PN/.test(k) ? [text[k]] : [text[k], text.PLATE, text.SETTING, text.LOOK, text.TRUE, text.STYLE];
+  const parts = /^FS/.test(k) ? [text[k], text.SURFACE] : /^FM/.test(k) ? [text[k], text.SHEET] : /^ST\d/.test(k) ? [text[k], text.STATION] : /^PN/.test(k) ? [text[k]] : /^SP/.test(k) ? [text[k], text.FACE, text.BODY, text.SHEET] : [text[k], text.PLATE, text.SETTING, text.LOOK, text.TRUE, text.STYLE];
   // the master has no master to follow
   return parts.map((t) => (k === 'CF1' ? t.replace(/ The attached master picture shows[^\n]*/, ' The other two attached pictures are from this game’s finished levels: match their realism, density and polish, but none of their colours, materials or shapes.') : t)).join('\n\n');
 };
