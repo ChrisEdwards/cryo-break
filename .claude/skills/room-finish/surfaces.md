@@ -44,3 +44,7 @@ Read before you choose or write a material, and when something looks like plasti
 - At 1600×900 in CW4 and the cab, nested sine bands and unfiltered 85-cell-per-metre grain made the rim look knitted. Separate the corners per fracture face and let its flat normal and tone carry the break.
 - On the full 32 m crane ring, flush radial bars overlapped the curved frame at every joint. Setting the kit's `barDrop` to 0.009 m put the level below the 0.1 m² visible overlap limit. Insetting the ends alone still left 0.106 m².
 - Build a fresh Part per placement. Part.merge transforms the input geometry in place. Reusing one tread 46 times made six batches differ in level-crew and left only the stair noses visible. Separate treads passed.
+- **`steelDark` and `castDark` look hammered under a lamp closer than 3 m.** Large flat plates take `dispatchSteel` (relief 0.09).
+- **Frost between cooling fins is wadding.** Leave fins bare; put frost on the housing's top and grease.
+- **A black crack or an open box on a floor needs a near-black `lens`.** Every ring paint takes frost on faces that look up, so painted black came out grey (BT1).
+- **Crushed plate is flat facets with small jitter, torn teeth on about half the edge.** Even spikes all round read as cut paper.

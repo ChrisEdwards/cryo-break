@@ -40,3 +40,6 @@ Read before you place a lamp, and again when a view is too dark, flat, veiled, g
 - **Keep room lamps out of reach of a screen.** Its glass mirrors any pooled lamp whose light gets there, as a white star over the figures, from somewhere in the room; moving the lamp only moves the star. Lamps reach 1.4 times the `dist` you give: end that short of the glass.
 - **Hide the pane before dimming distant lights.** Four fog balls over the hall in CR2 vanished with the glass hidden. Narrowing the glass reflections (roughness 0.23 → 0.085, opacity 0.41 → 0.18) kept CF1, CF2 and CF4 mean brightness within 0.01/255.
 - Check a rising door at half travel from its switch. In CW5 a 2,800 intensity spot made one white dot. Projecting the widening opening onto the deck in its material kept the plate seams visible and a 185 intensity spot lit the threshold.
+- **Rake one hard flood through a stair onto a pale wall.** On the crane's stairs that did more than any detail (ST1). Stand the lamp out on an arm: inside the bay the jamb blocked it and it burnt the wall.
+- **Something that moves under a lamp redraws every shadow cell near it.** A turning pickup in the crane's cab did that all the time. Move the pickup, not the lamp.
+- **Under open grating, let the nosings and beams cast.** A plain hidden caster sheet is a black slab to anyone below.

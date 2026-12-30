@@ -62,9 +62,13 @@ Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips
 - **Two sheets less than 5 mm apart are a z-fight waiting for a neighbour.** The pass that parts them depends on everything else in that plane, so the test fails in someone else's room. Leave 2 cm. Everything one `Part` places in one paint moves together: a post poking past the deck's edge, its foot level with another's, shifted every floor joint in the Foundry's channel onto the deck (9 m² of flicker). Bury each foot and strip to a depth of its own (1 cm apart), and give a floor made with `b.geo` `{ floor: true }` so it never yields.
 - **A floor can be solid and not drawn.** Test it: sample each walk, cast a ray to the collider, and want a drawn, upward-facing triangle at that height (`tests/heart.test.ts`, `tests/atrium.test.ts`). It found ramps drawn inside out and gaps no screenshot had framed. In a dark room run `leaks.js` too: a band 1.2 m high stood open over the atrium's entrance and only looked black.
 - **Run `npm run load-time` before you land.** "planes searched for" in its output means the bake was refused or was never made (`npm run check -- <level>` says which, and names the pieces): Level 1 went from 1.5 s to 6 s that way and nothing on screen showed it.
+- **Get the shape right before the wear: look up photographs of the real machine first.** Chris turned down a crane I had scored 8. Its girders were solid boxes, its wheels sat inside the frame, its cab had a child's chair and a button in mid air. Rust can't save that. Real ones: laced channels with gussets, flanged wheels on pinned bogies with clear air round them, a cab that is mostly glass with the seat, sticks and panels at human size.
+- **Ask what holds it up.** A bracket for the crane's track floated where the stairs leave no wall (ST5). Look at each support from both ends.
+- **`turn` profiles run bottom to top on the outside** or the shape is inside out; **`barX` starts at 0,** not at its middle.
+
 ## Rules
 
-- **Collision is the blockout's.** Dressing never narrows a route, adds a snag or blocks a shot the blockout allowed. New cover needs its own route check.
+- **Collision is the blockout's.** Dressing never narrows a route (one railing 45 cm further in cost 6 of 20 late crossings onto the crane's track, and no walk noticed), adds a snag or blocks a shot the blockout allowed. New cover needs its own route check.
 - **Adjacent surfaces never share a texture tile.** Use the variants, production lots and per-panel tint.
 - **Budgets:** the table in [What a room may spend](../../../docs/building-blocks.md#what-a-room-may-spend). Textures made in code go through [Painters](../../../docs/building-blocks.md#painters), or they slow the load. See where a view's triangles go with `scripts/playtests/cost.js` before cutting anything.
 - **No checkerboard left** in any view, including looking back, up, down and through doors.

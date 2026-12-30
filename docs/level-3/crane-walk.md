@@ -1,6 +1,6 @@
 # The crane walk
 
-**How you get from the casting floor into the repair line: up to the crane, out along it, and open the door from its cab.** Agreed with Chris on 2026-12-29 (decisions 285–288). Built once; Chris turned down how the crane, stairs and cab looked on 2026-12-30 (decision 293), and this page now says what replaces them. Chris: "Must be AAA-level quality. The views up there should be breathtaking."
+**How you get from the casting floor into the repair line: up to the crane, out along it, and open the door from its cab.** Agreed with Chris on 2026-12-29 (decisions 285–288). Built twice: Chris turned down how the first crane, stairs and cab looked (decision 293), and the second build, on this page, was finished on 2026-12-30. Chris hasn't judged it yet. Chris: "Must be AAA-level quality. The views up there should be breathtaking."
 
 This page is the home for the route, its rules and its views. The words are in [script.md](script.md). The bar for detail is the Tool Crib.
 
@@ -118,7 +118,19 @@ Quiet after the fight: the music falls to its lowest layer until the button. Ste
 
 ## Cost
 
-Today: CW1 309 draws and 865,000 triangles, CW2 181 and 522,000, CW3 116 and 342,000, CW4 138 and 326,000, CW5 81 and 152,000, CW6 263 and 910,000. Stay under 1.5 M triangles. CW1 is already over the 300-draw limit, so gather its draws before adding any. Give the upper works a claim and a reach of their own, so the floor's views don't pay for bolts nobody sees from there. Prove it with `culling.js` and `frame-time.js`.
+Second build, 1600 × 900, draws and triangles just after a cut, while the lamps' shadows are still being drawn. Poses are in [crane-plates.js](../../scripts/playtests/crane-plates.js).
+
+| View | Draws | Triangles |
+|---|---|---|
+| Hall from the floor, `cf1` / `cf2` | 392 / 399 | 1.36 M / 1.24 M |
+| Stairs, `ST1` to `ST4` | 163 to 241 | 0.56 to 1.12 M |
+| Wheels, `WH1` / `WH2` | 174 / 251 | 0.53 M / 0.84 M |
+| Along the beam, `BR2` | 349 | 1.32 M |
+| Cab's landing, looking in, `CB7` | 380 (250 settled) | 1.72 M (1.16 M settled) |
+
+`CB7` is the heaviest place on the walk: 0.53 M of it is the hall, the rest is the rooms seen past the cab. Don't add to it.
+
+Files: `crane-stairs.ts`, `crane-truck.ts` (wheels), `crane-girder.ts`, `crane-cab.ts` with `crane-cab-gear.ts`, `crane-wreck.ts` (crushed button), `crane-walk.ts` (track, catwalk, deck).
 
 ## What to change
 
