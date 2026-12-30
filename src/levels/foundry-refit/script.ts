@@ -386,7 +386,9 @@ export class Casting {
     if (this.spill) {
       this.spill.on = this.blue.travel > 0;
       this.spill.key = this.spill.on;
-      this.spill.def.intensity = 2800*this.blue.travel;
+      this.spill.def.intensity = 185*this.blue.travel;
+      const opening = this.g.mats['casting-deck']?.userData.freightOpening;
+      if (opening) opening.value = this.blue.travel;
     }
     if (this.stairLight) this.stairLight.on = g.flags.has('button_crushed') && !g.flags.has('freight_open');
     this.point();

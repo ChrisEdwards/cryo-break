@@ -203,6 +203,28 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
       traffic: [{ path: L.angles(0, 360).map((t) => L.wheel(t, 18)), width: 3.6, weight: 1 }],
       finish(m) {
         field.apply(m);
+        // Project the opening onto the existing plates so their seams, dirt and scuffs break up the light.
+        const lift = (m.userData.freightOpening = { value: 0 });
+        const prepare = m.onBeforeCompile;
+        m.onBeforeCompile = function (shader, renderer) {
+          prepare.call(this, shader, renderer);
+          shader.uniforms.uFreightOpening = lift;
+          shader.fragmentShader =
+            'uniform float uFreightOpening;\n' +
+            shader.fragmentShader.replace(
+              '#include <opaque_fragment>',
+              `
+            vec2 apron=vGlintW.xz+vec2(88.94,30.);
+            float spread=max(apron.x,0.);
+            float feather=0.065+0.034*spread;
+            float side=abs(apron.y)-2.24-0.29*spread;
+            float reach=18.*uFreightOpening;
+            float pool=(1.-smoothstep(-feather,feather,side))*(1.-smoothstep(0.,3.8,spread-reach+3.8));
+            pool*=smoothstep(0.,0.17,uFreightOpening)*smoothstep(-0.18,0.1,apron.x)/(1.+0.018*spread*spread);
+            outgoingLight+=pool*(0.28+diffuseColor.rgb*11.)*vec3(1.24,1.17,1.05);
+            #include <opaque_fragment>`,
+            );
+        };
       },
     },
     true,

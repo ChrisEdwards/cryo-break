@@ -408,7 +408,25 @@ export function craneWalk(b: LevelBuilder) {
     solid(stair(u, y, d), [w, h, depth], paint, stairYaw);
   panel(0, 11.5, -3.9, 17.2, 20, 0.12);
   for (const s of [-1, 1]) panel(8.51 * s, 11.5, -1.75, 0.14, 20, 4.5);
-  panel(1.2, 11.7, 0.14, 14.8, 19.4, 0.16, 'foundryOrange');
+  panel(1.2, 11.7, 0.14, 14.8, 19.4, 0.16, 'dispatchSteel');
+  const screen = new Part();
+  for (let i = 0; i < 39; i++) {
+    screen.add('hullBlack', box(14.72, 0.069, 0.095, 0.012).translate(1.2, 2.21 + i * 0.49, 0.237), {
+      wear: 1.44,
+      shade: 0.82 + hash(i) * 0.26,
+    });
+  }
+  for (const u of [-6.06, -1.31, 3.58, 8.44]) {
+    screen.add('galvDark', box(0.158, 19.33, 0.137, 0.017).translate(u, 11.7, 0.316), { shade: 0.65 });
+    for (let i = 0; i < 16; i++)
+      screen.add(
+        'railSteel',
+        rod(0.035, 0.047, 6)
+          .rotateX(Math.PI / 2)
+          .translate(u, 2.48 + i * 1.21, 0.38),
+      );
+  }
+  p.merge(screen, ...stair(0, 0, 0), stairYaw);
   panel(-7.35, 11.9, 0.14, 2.3, 13, 0.16);
   panel(0, 21.5, -1.8, 17.2, 0.18, 4);
   panel(-7.65, 1.87, -1.32, 1.8, 0.26, 5.02);
@@ -567,17 +585,70 @@ export function craneWalk(b: LevelBuilder) {
   const def = startButton('freight_open', { x, y, z, yaw: Math.PI / 2 }, { at: [0, 1.17, 0.11], tilt: Math.PI / 2 });
   b.handGear({ ...def, label: 'OPEN FREIGHT DOOR' });
   const [u, h, v] = crushed;
-  p.add(
-    'steel',
-    box(1.65, 0.12, 0.86)
-      .rotateZ(0.08)
-      .translate(u - 0.26, 0.06, v),
-  );
   switchPlate(p, x, y + 1.16, z);
-  switchPlate(p, u, h, v);
-  p.add('foundryOrange', box(0.18, 0.06, 0.18).translate(u + 0.11, h + 0.03, v));
-  p.add('steelDark', box(0.84, 0.13, 0.44).translate(u - 0.16, 0.125, v));
-  b.lamp([u + 0.18, h + 0.26, v], 0xffa347, 4, 2.2, { flicker: 'faulty', seed: 17 });
+  // The post folded at the base. Two torn steel cheeks and the conduit still lead back to the anchors.
+  const wreck = new Part();
+  wreck.add('hullBlack', box(0.84, 0.115, 0.76, 0.042).translate(-0.75, 0.054, 0));
+  for (const side of [-1, 1]) {
+    for (const dx of [-1.08, -0.44]) wreck.add('railSteel', rod(0.051, 0.045, 6).translate(dx, 0.104, side * 0.286));
+    wreck.add(
+      'steel',
+      tube(
+        [
+          [-0.79, 0.116, side * 0.14],
+          [-0.44, 0.208, side * 0.24],
+          [-0.28, 0.09, side * 0.27],
+          [0.09, 0.08, side * 0.23],
+        ],
+        0.057,
+        4,
+      ),
+    );
+    wreck.add(
+      'rubber',
+      tube(
+        [
+          [-0.74, 0.12, side * 0.12],
+          [-0.53, 0.2, side * 0.32],
+          [-0.31, 0.06, side * 0.41],
+          [0.31, 0.045, side * 0.31],
+          [0.43, 0.091, side * 0.16],
+        ],
+        0.026,
+        6,
+      ),
+    );
+  }
+  wreck.add('foundryOrange', box(0.99, 0.092, 0.36, 0.026).rotateZ(-0.085).translate(-0.18, 0.158, 0), { wear: 1.95 });
+  wreck.add('dispatchSteel', box(0.56, 0.139, 0.61, 0.028).translate(0.46, 0.081, 0));
+  switchPlate(wreck, 0.46, h, 0);
+  wreck.add('black', rod(0.121, 0.04, 12).translate(0.57, h, 0));
+  wreck.add(
+    'foundryOrange',
+    rod(0.094, 0.055, 16)
+      .rotateZ(-0.34)
+      .translate(0.57, h + 0.033, 0),
+    { wear: 1.88 },
+  );
+  wreck.lens(
+    rod(0.065, 0.018, 12)
+      .rotateZ(-0.34)
+      .translate(0.59, h + 0.088, 0),
+    0xff6506,
+    1.4,
+  );
+  wreck.decal({ kind: 'hazard', w: 0.57, h: 0.31 }, -0.325, 0.233, 0, 0, -Math.PI / 2, -0.094);
+  wreck.add('hullBlack', box(0.91, 0.18, 0.41, 0.019).rotateZ(-0.094).translate(-0.27, 0.124, 0));
+  for (let i = 0; i < 5; i++)
+    wreck.add(
+      'foundryOrange',
+      box(0.085, 0.155, 0.426, 0.008)
+        .rotateZ(-0.44)
+        .translate(-0.62 + i * 0.167, 0.142 - i * 0.012, 0),
+      { wear: 1.95 },
+    );
+  p.merge(wreck, u + 0.36, 0, v - 0.35, -1.25);
+  b.lamp([u + 0.72, h + 0.36, v + 0.13], 0xff8620, 0.52, 2.2, { flicker: 'faulty', seed: 17 });
   p.lens(box(0.3, 0.06, 0.16).translate(-69.6, 23.22, -31.52), 0xffab42, 2);
   p.lamp(-69.6, 23.65, -31.5, 0xffbc68, 18, 5);
   p.place(b, [0, 0, 0]);
