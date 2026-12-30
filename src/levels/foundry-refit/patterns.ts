@@ -6,6 +6,7 @@ import { runs, WALL_FACE } from '../kit/run';
 import { fringe } from '../kit/ice';
 import { FRAME_POST, frameStations } from '../kit/foundry';
 import { stations } from './chassis';
+import { patternBay } from './pattern-bay';
 import * as L from './layout';
 
 const { PI, cos, sin } = Math;
@@ -287,7 +288,7 @@ function small(wood: Wood, n: number) {
   }
 }
 
-function bench(p: Part, wood: Wood) {
+function bench(p: Part, wood: Wood, fixture: Part) {
   wood(box(2.66, 0.105, 0.81, 0.017).translate(0, 3.94, 0.47));
   for (const x of [-1.02, 1.02]) {
     p.add('steel', box(0.58, 0.9, 0.7, 0.025).translate(x, 3.45, 0.46));
@@ -339,7 +340,7 @@ function bench(p: Part, wood: Wood) {
         .translate(0.154 * cos((j * PI) / 2), 3, 0.154 * sin((j * PI) / 2))
         .translate(0.43, 0, 1.29),
     );
-  p.add(
+  fixture.add(
     'steel',
     tube(
       [
@@ -351,7 +352,7 @@ function bench(p: Part, wood: Wood) {
       0.032,
     ),
   );
-  p.add(
+  fixture.add(
     'hullBlack',
     turn(
       [
@@ -364,8 +365,8 @@ function bench(p: Part, wood: Wood) {
       18,
     ).translate(0, 5.09, 0.71),
   );
-  p.lens(rod(0.144, 0.047).translate(0, 5.055, 0.71), 0xffbf73, 2.1);
-  p.lamp(0, 4.92, 0.98, 0xff9c32, 14, 3.9);
+  fixture.lens(rod(0.144, 0.047).translate(0, 5.055, 0.71), 0xffbf73, 2.1);
+  fixture.lamp(0, 4.92, 0.98, 0xff9c32, 14, 3.9);
 }
 
 /** The hull frames that border the loft, its doorway's two jambs included. The lining draws them; here they stop you. */
@@ -377,8 +378,15 @@ export function loftPosts() {
 }
 
 export function patterns(b: LevelBuilder) {
-  for (const { at: [x, , z], run } of loftPosts())
-    b.physics.addStaticBox(new Vector3(x, 6, z), new Vector3(FRAME_POST.width / 2, 3, (FRAME_POST.to - FRAME_POST.from) / 2), new Quaternion().setFromRotationMatrix(run.matrix));
+  for (const {
+    at: [x, , z],
+    run,
+  } of loftPosts())
+    b.physics.addStaticBox(
+      new Vector3(x, 6, z),
+      new Vector3(FRAME_POST.width / 2, 3, (FRAME_POST.to - FRAME_POST.from) / 2),
+      new Quaternion().setFromRotationMatrix(run.matrix),
+    );
   const mat = b.derive('pattern-maple', 'steel', maple);
   const blank =
     (m: Matrix4): Wood =>
@@ -402,8 +410,11 @@ export function patterns(b: LevelBuilder) {
         new Vector3(1.7, 0.59, 0.46),
         new Quaternion().setFromRotationMatrix(r.matrix),
       );
-      bench(p, blank(r.matrix.clone().multiply(m)));
+      // The shade and bent arm cast a bird silhouette up the wall from their own bulb.
+      const fixture = new Part();
+      bench(p, blank(r.matrix.clone().multiply(m)), fixture);
       p.place(b, r.matrix.clone().multiply(m));
+      fixture.place(b, r.matrix.clone().multiply(m), 0, { shadow: false });
       continue;
     }
     const start = 0.14 + (r.edge === 2 || r.edge === 4 ? 0.38 : 0);
@@ -417,15 +428,31 @@ export function patterns(b: LevelBuilder) {
       p.add('hullBlack', box(0.085, 3.96, 0.095).translate(x, 4.98, 0.525));
       p.add('castGrey', box(0.16, 0.17, 0.21).translate(x, 3.085, 0.51));
     }
+    const span = (w - 2 * start) / 3;
+    if (r.edge === 5) {
+      patternBay(b, r, span);
+      p.add('hullBlack', box(0.87, 0.04, 0.082).translate(w / 2, 5.0, 0.51));
+      p.lens(box(0.8, 0.014, 0.055).translate(w / 2, 4.977, 0.51), 0xffedda, 0.47);
+      p.lamp(w / 2, 4.91, 0.82, 0xffecd6, 0.47, 1.65);
+    }
     for (let j = 0; j <= 6; j++) {
       const y = 3.32 + j * 0.58;
-      p.add('hullBlack', box(w - 2 * start + 0.12, 0.074, 0.52).translate(w / 2, y, 0.273), { frost: j === 6 ? 0.46 : 0.05 });
-      p.add('charcoal', box(w - 2 * start + 0.13, 0.055, 0.052).translate(w / 2, y + 0.034, 0.53));
+      const jobBay = r.edge === 5 && (j === 1 || j === 2);
+      if (jobBay) {
+        for (const x of [w / 2 - span - 0.03, w / 2 + span + 0.03]) {
+          p.add('hullBlack', box(span + 0.06, 0.074, 0.52).translate(x, y, 0.273));
+          p.add('charcoal', box(span + 0.06, 0.055, 0.052).translate(x, y + 0.034, 0.53));
+        }
+      } else {
+        p.add('hullBlack', box(w - 2 * start + 0.12, 0.074, 0.52).translate(w / 2, y, 0.273), { frost: j === 6 ? 0.46 : 0.05 });
+        p.add('charcoal', box(w - 2 * start + 0.13, 0.055, 0.052).translate(w / 2, y + 0.034, 0.53));
+      }
       if (j === 6) {
         fringe(p, [start, y, 0.54], [w - start, y, 0.54], { density: 10, cover: 0.66, max: 0.155, seed: r.edge });
         continue;
       }
       for (let k = 0, x = start + 0.18; x < w - start - 0.14; k++, x += 0.336) {
+        if (jobBay && Math.abs(x - w / 2) < span / 2 + 0.12) continue;
         const seed = j * 47 + r.edge * 97 + k * 31;
 
         small(
