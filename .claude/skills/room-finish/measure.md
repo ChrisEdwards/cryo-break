@@ -10,3 +10,4 @@ Read when you can see that something is wrong but not what, or before you claim 
 - **A slab you can't explain may be next door's.** Cast a ray at it and read which zone its triangles are filed under. The dark wall in the Tool Crib was the end of the casting floor's pipe bay, 28 m tall and 3 m through the wall. It had passed for a half-open door.
 
 - For a round mark, replay the same camera sequence and hide moving caster **roots**. Hiding individual meshes left the 100 px locker disc intact. Hiding SPARK or switching off the nearest overhead ring light removed it. Limiting that lamp to 5.3 m kept the door clear.
+- A locked camera prompt still repainted the rail line in PM3. Composite just the changed stands over the original plate with an explicit alpha mask. At 1600×900 the rightmost 700 columns then had zero changed pixels.

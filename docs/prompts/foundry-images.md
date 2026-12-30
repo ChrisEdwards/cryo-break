@@ -738,3 +738,35 @@ Standing in the door of a crane operator's cab, a snug steel cabin 3.6 metres lo
 ```text
 Overrule the shared text: here a few small electric sparks are flying. At the foot of a wide bare steel roller door in a dark casting hall, a control pedestal that something enormous has stamped on. Its thick steel post is folded over and crushed flat at the knee, the control box has burst open and hangs by a hinge with torn copper wires, a big round button dangles on its cable, cracked, its lens dead, the cover plate lies bent on the floor with the engraved picture of a roller door across a crease. The steel deck round it is dished and split along a weld. The conduit up the wall has been ripped from its clips. A short bright burst of blue-white sparks spits from the open box and lights the wall, the door's edge and the deck for an instant, with a scorched fan of soot where it has done so for eleven years. Unmistakably broken from across the room. No footprint.
 ```
+
+## Pattern store paintovers
+
+Built-in ImageGen edits at the RL4, small and RL3 cameras. Append this finish to each first pass.
+
+Photographic industrial realism, sharp deep focus. Most working faces painted worn iron oxide red or dull mustard, black core prints. Exposed joints and backs hand-darkened shellac, pale limewood, pink brown mahogany, honey pine, layered ply. True circles, soft wax fillets, grain follows each individual segment, plugged screws, patchy chips to pale wood at grips, black sand caught in creases, dusty tops, soft dark contact shadows. Small numbered brass job tags. No glow on paint, no toys, no plastic, no words or letters, digits only. No people, HUD, hands or weapon. Output 16:9.
+
+### [PM1. Card aisle](../../reference-images/foundry-refit/PM1.jpeg)
+
+Plate `foundry-refit-rl4.jpg`
+
+Edit the supplied 1600×900 game plate in place, photographic foundry pattern loft. Lock 16:9 camera, shelf uprights, openings, lighting, clear steel floor, ceiling beams, distant workbench with tiny glowing amber triangle key card dead centre exactly in place. Erase gun and reconstruct floor and shelving behind it. Change only the stock on the shelves. Replace EVERY tan primitive with authentic working wooden sand casting pattern sets. Strong distinct silhouettes. Foreground left eye level a beautiful worn oxide red spiral pump volute with tangential flanged outlet, black core print, turned rim, loose cheek hanging by flax twine on a nail. Below it open split pipe tee halves showing matching dowels and sockets, hollow core box beside. Right near bay one leaning dull mustard spoked handwheel, below a red curved vane impeller with loose vanes, down low a heavy crane hook block on battens. Further down distribute a valve body, bearing pedestal, gear blank, turbine shroud segments. No repeated silhouettes or identical bays. Big low, small high. A few related parts per job, stacked and leaning, one half pulled out, conspicuous empty spot in dust. Keep gaps.
+
+### [PM2. One metre from job 427](../../reference-images/foundry-refit/PM2.jpeg)
+
+Plate `foundry-refit-small.jpg`
+
+Edit this 1600×900 game plate in place, one metre from a foundry pattern shelf. Lock straight-on camera, framing, openings and steel shelf edges exactly. Remove gun and restore stock behind. Replace all tan blocks. Centre shelf is ONE working set for casting a flanged pipe tee, job 427. Three parts side by side. Left a solid wooden T-shaped half pattern, laid on its flat cut face and tipped toward us to show its convex oxide red half-round exterior, flowing curved fillets where branches meet, three turned half-flanges and projecting black half-round core prints. Centre its EXACT mating T shaped half split lengthwise through all axes, propped up with flat unpainted T-shaped mahogany joint face toward camera and two projecting locating dowels, sockets visible on mate. Right a separate thick honey pine core box propped on edge, a deeply recessed concave T-shaped half-round channel carved into it plainly visible, matte mustard inside. Tie a loose semicircular flange cheek to it with flax string. Small flush brass tags all stamped 427. Cropped shelf below has a tipped red impeller with loose curved vanes and a mustard bearing pedestal. Upper shelf glimpses small different jobs. Some empty space.
+
+Second pass on PM2, retaining the upper shelf from the first pass.
+
+Precision correction to this closeup. Keep the camera and the shelf and the warm worn materials, lighting, loose pieces, twine, background, all three 427 tags in the middle row. The central flat T shaped piece with dowels should match the red tee exactly in size and profile. Replace the three concave black notches in the flat T with solid black rectangular projecting wood tabs, one extending out from each flange like the projecting ends on the red example. Correct the bearing pedestal tag at bottom right to 518. Change the little bare blocks along the very top to a few different small worn painted patterns with gaps. No letters. Same 16:9 crop.
+
+Use a genuinely flat parting face with matching sockets on the mate. The painting rounds the face behind the dowels.
+
+### [PM3. Giant patterns](../../reference-images/foundry-refit/PM3.png)
+
+Plate `foundry-refit-rl3.jpg`
+
+Precisely edit ONLY the wood props along the LEFT wall of this 1600×900 game plate. Freeze composition, camera, openings, entire right side, overhead rail line, hanging equipment, railing, floor, pickup, ceiling and reflections exactly as supplied. No gun. Replace the crude wooden silhouettes on their existing footprints with giant working sand casting patterns, each different. At extreme left edge nearest camera retain two tall curved Titan grab fingers as complementary halves of one enormous split wooden pattern on low braced trestles. One shows its worn oxide red curved shell with narrow timber lagging strips and dark forged iron lifting straps with bright worn bolt heads, recessed threaded draw plate and small brass number 613. Leave the other half OPEN toward us revealing spaced curved plywood ribs, internal battens, cut ends of the staves, dowels and sockets. Rake existing cool work light across this wood so we see how it's built. On next stand a monumental circular turbine shroud ring with broad open centre, staggered joints between layers of glued wooden arcs, mustard paint, wedged feet. Beyond it a flanged elbow, then a spoked gear blank then a volute. Leave clear wall between. Nothing extends into the walk.
+
+Only the left wall and stands were composited onto RL3. The PNG keeps the untouched plate pixels.
