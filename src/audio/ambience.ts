@@ -1,6 +1,7 @@
 // Station ambience: mains hum drone, air handling, distant machinery + occasional far-off clanks. Subtle.
 import { NoiseBank, Voice, rand } from './synth';
 import { samples } from './samples';
+import type { Stage } from './stage';
 
 export class Ambience {
   private nodes: AudioNode[] = [];
@@ -13,6 +14,7 @@ export class Ambience {
     private readonly out: AudioNode,
     private readonly reverbIn: AudioNode,
     private readonly noises: NoiseBank,
+    private readonly stage: Stage,
   ) {}
 
   start(): void {
@@ -135,7 +137,10 @@ export class Ambience {
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = rand(900, 2200);
     out.connect(lp);
-    lp.connect(bus);
+    // somewhere out in the structure: any bearing, above or below, and beyond every wall, so no way is looked for
+    const a = rand(0, Math.PI * 2), h = rand(-0.5, 0.8), e = this.stage.ear, far = { x: e.x + Math.cos(a) * 9, y: e.y + h * 9, z: e.z + Math.sin(a) * 9 };
+    const spot = this.stage.place(far, { steady: { far: 1, lost: 0 }, wall: 0, wallHz: 20000 }, bus);
+    lp.connect(spot.input);
     const v = new Voice(ctx, this.noises, ctx.currentTime + 0.01, rand(0.7, 1.3), out, send);
     const kind = Math.random();
     if (kind < 0.6) {
@@ -145,7 +150,7 @@ export class Ambience {
     } else {
       v.noise({ dur: 1.4, a: 0.2, g: 0.35, kind: 'pink', filter: [{ type: 'highpass', f: 1800 }, { type: 'bandpass', f: 3500, q: 0.6 }], wet: 0.6 });
     }
-    setTimeout(() => { try { out.disconnect(); lp.disconnect(); } catch { /* ignore */ } }, 4000);
+    setTimeout(() => { try { out.disconnect(); lp.disconnect(); } catch { /* ignore */ } spot.drop(); }, 4000);
   }
 
   stop(): void {

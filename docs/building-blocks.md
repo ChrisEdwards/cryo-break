@@ -210,6 +210,16 @@ For guided moments (`src/game/guided.ts`), example `src/levels/hydroponics/lift-
 - **On a word inside a line:** `lineCues(g).during(text, clip, length, run)` from the line's `onStart` (`src/levels/shared/line-cues.ts`). It follows the recording, or the subtitle's reading time without one.
 - **Opening without music:** `quietStart` on the `LevelScript`. The script then calls `audio.startMusic()` itself, once.
 
+## Sound in the world
+
+`src/audio/`: `space.ts` finds the way a sound takes to your ear, `stage.ts` puts it there, `placing.ts` says what each sound is. `src/game/sound-world.ts` gives them the level's walls. Rules and numbers: skill `sfx`.
+
+- **A one-shot:** `audio.play(name, { pos })`. From something that moves: `{ follow: () => its live place }`, or `{ follow: this.mid }` in a robot.
+- **A standing hum:** push an `EmitterDef` to `b.data.sounds`. **A moving one:** give the robot a `whirr` (`Mover` in `emitters.ts`).
+- **A new loud, warning or far-carrying sound** goes in the lists in `placing.ts`: how big it is, and how much a wall may take.
+- Walls, doors and glass need nothing: any solid collider with two big sides stops sound, and posts, crates and rails don't.
+- Numbers: `T.sound`.
+
 ## Painters
 
 `src/render/painters.ts` paints the procedural textures (material recipes, skin weathering, ice patterns, leaf blades) in workers while a level loads. The texture object exists at once; its pixels arrive before the first frame. The pixels are the same as when they were painted on the page.

@@ -43,7 +43,8 @@ export function voicePan(listener: { x: number; z: number }, forward: { x: numbe
 
 export interface VoiceChain { out: GainNode; send: GainNode; /** SPARK's: left/right */ pan?: StereoPannerNode; /** the player's: his clip as recorded */ meter?: AudioNode }
 
-export function voiceChain(ctx: BaseAudioContext, src: AudioBufferSourceNode, who: Who, volume: number, to: AudioNode): VoiceChain {
+/** `spot`: SPARK's own place in the world (stage.ts), for headphones; without it he is panned left and right */
+export function voiceChain(ctx: BaseAudioContext, src: AudioBufferSourceNode, who: Who, volume: number, to: AudioNode, spot?: AudioNode): VoiceChain {
   const filter = (type: BiquadFilterType, hz: number, gain = 0, q = 0.707) => {
     const f = ctx.createBiquadFilter();
     f.type = type; f.frequency.value = hz; f.gain.value = gain; f.Q.value = q;
@@ -53,9 +54,11 @@ export function voiceChain(ctx: BaseAudioContext, src: AudioBufferSourceNode, wh
   out.connect(send);
   const run = (...nodes: AudioNode[]) => nodes.reduce((a, b) => { a.connect(b); return b; });
   if (who === 'spark') {
-    const pan = ctx.createStereoPanner(); pan.pan.value = 0.3;
-    run(src, filter('highpass', 150, 0, 1), filter('peaking', 3000, 3.5, 0.8), filter('lowpass', 11000, 0, 1), out, pan, to);
+    run(src, filter('highpass', 150, 0, 1), filter('peaking', 3000, 3.5, 0.8), filter('lowpass', 11000, 0, 1), out);
     out.gain.value = 1.15 * volume; send.gain.value = 0.1;
+    if (spot) { out.connect(spot); return { out, send }; }
+    const pan = ctx.createStereoPanner(); pan.pan.value = 0.3;
+    run(out, pan, to);
     return { out, send, pan };
   }
   if (who === 'player') {

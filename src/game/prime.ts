@@ -198,7 +198,7 @@ export class Prime extends Bulwark {
   }
   steam(n: number) {
     for (let i = 0; i < n; i++) this.g.fx.smoke.spawn(this.chest.add(new THREE.Vector3(rnd(-0.8, 0.8), rnd(-0.4, 1.2), rnd(-0.8, 0.8))), new THREE.Vector3(rnd(-1.5, 1.5), rnd(1.5, 4), rnd(-1.5, 1.5)), new THREE.Color(0.75, 0.8, 0.85), rnd(0.4, 0.8), rnd(0.7, 1.4), -0.5, 1, 1.6, 0.4);
-    if (n > 5) audio.play('steam_burst', { pos: this.chest, volume: 0.8 });
+    if (n > 5) audio.play('steam_burst', { follow: this.mid, volume: 0.8 });
   }
 
   // ------------------------------------------------------------------ cold
@@ -208,7 +208,7 @@ export class Prime extends Bulwark {
     this.releaseToken(); this.high.cancel(); this.onFreeze(); this.g.onFrozen(this);
     this.high.shotDown();
     this.ice.show(true); this.iceT = 0; this.g.fx.addTrauma(0.25);
-    audio.play('freeze', { pos: this.chest }); audio.play('ice_creak', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 1.4);
+    audio.play('freeze', { follow: this.mid }); audio.play('ice_creak', { follow: this.mid }); this.g.fx.frostCloud(this.chest, 1.4);
     this.g.say('spark', "It's frozen! Hit it hard!", { key: 'prime_frozen', cooldown: 6, limit: 3, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.5 && !this.dead });
   }
   private thaw() { this.ice.show(false); this.cracked = 0; }
@@ -232,7 +232,7 @@ export class Prime extends Bulwark {
     }
     if (ceasefire && this.high.airborne) this.high.fly(dt, dt); // a scene has taken over: it still comes down
     if (held && this.frozen <= 0 && this.ice.on) { // nobody hit it: it breaks out by itself
-      this.g.fx.shards(this.chest, 40, this.g.fx.iceMat, 0.14, 9, 1.2); audio.play('glass_shatter', { pos: this.chest }); this.thaw();
+      this.g.fx.shards(this.chest, 40, this.g.fx.iceMat, 0.14, 9, 1.2); audio.play('glass_shatter', { follow: this.mid }); this.thaw();
     }
     if (this.ice.on) {
       this.iceT = Math.min(1, this.iceT + dt / 0.22);
@@ -294,7 +294,7 @@ export class Prime extends Bulwark {
     }
     if (high.think(dt)) return;
     if (this.reel > 0) { this.flail(dt); return; }
-    if (this.mode === 'walk' && this.alerted && this.surge <= 0 && this.cooldown < -0.5 && this.slamWind < 0 && Math.random() < dt * 0.8) { this.slamWind = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 0.7 }); }
+    if (this.mode === 'walk' && this.alerted && this.surge <= 0 && this.cooldown < -0.5 && this.slamWind < 0 && Math.random() < dt * 0.8) { this.slamWind = 0; audio.play('bulwark_windup', { follow: this.mid, pitch: 0.7 }); }
     if (this.slamWind >= 0) { this.groundSlam(dt); return; }
     super.think(dt);
   }
@@ -306,7 +306,7 @@ export class Prime extends Bulwark {
     this.rest(dt);
     this.animLegs(dt, 'stunned', 1 - this.reel / P.reel);
     if (this.reel > 0) return;
-    audio.play('prime_surge', { pos: this.chest }); this.steam(10); this.g.fx.addTrauma(0.2);
+    audio.play('prime_surge', { follow: this.mid }); this.steam(10); this.g.fx.addTrauma(0.2);
     this.cooldown = 0;
     if (this.high.perched) return; // back down first
     // straight at you if there is a straight way; round to you, at its new pace, if not
@@ -320,7 +320,7 @@ export class Prime extends Bulwark {
     if (this.slamWind <= 0.8) return;
     const g = this.g;
     this.slamWind = -1; this.cooldown = 1.5;
-    audio.play('boss_slam', { pos: this.pos }); g.fx.addTrauma(0.6);
+    audio.play('boss_slam', { follow: this.mid }); g.fx.addTrauma(0.6);
     g.fx.explosion(this.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), 0xff9a40, 3);
     this.ring?.removeFromParent();
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64), new THREE.MeshBasicMaterial({ color: 0xff6030, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));

@@ -21,6 +21,26 @@ You can't hear. Get the brief right, check what can be measured, and say plainly
 - **The weight is in the low end, and in the landing.** Put `impact_sub` under the slam of a big one.
 - **Check what the player hears from where they stand.** The panner halves a sound at about 4.5 m; a door that opens at 6 m needs `volume` over 1.
 
+## Where it comes from
+
+`audio.play(name, { pos })`, or `{ follow }` for anything that moves. `src/audio/space.ts` does the rest: a sound behind a wall is heard from the doorway, a few dB down and duller.
+
+- **Say what it is in `src/audio/placing.ts`** if it must be heard through walls (`WARNS`, `TELLS`, `SHAKES`: 5 to 8 dB lost at most, not 13 to 32) or is bigger than a metre (`SIZE`), or it is a point in one ear when you stand beside it.
+- **Measure it** after touching `src/audio/`: `npm run -s playtest -- <level> --fight --run scripts/playtests/sound.js` (15 s; the numbers are in `result.json`). It renders the game's engine offline.
+
+| | Now |
+|---|---|
+| Source at the side | 7 dB and 750 us between the ears |
+| Front against behind; above against below, share over 4 kHz | 3.2 dB; 4.6 dB |
+| 7 m ahead: open, by a doorway to the right, behind a wall | -30, -37 (6.6 dB to the right), -48 dB |
+| 28 sounds through the ear model | 5 to 9% of the audio thread; panned by level, 4 to 7% |
+| Finding a way; the whole stage per frame | 0.05 ms; 0.04 to 0.08 ms |
+
+- **Look for ways past the wall first.** Trying the points in the listener's own room first ran out of tries before it reached the doorway. Points beyond the first hit, then the rest: 78 ways found became 130 of 488 pairs in the Foundry, for about the same time.
+- **Turn the fan of rays a little each time round:** a doorway 6 m off fits between two rays 15 degrees apart.
+- **Glide everything, the listener too.** At 60 steps a second a level buzzes.
+- The offline engines can't be resumed or paused: guard `resume()` with `'startRendering' in ctx`.
+
 ## Write the brief
 
 `scripts/sfx-brief.json`: name, prompt, seconds, takes, gain.

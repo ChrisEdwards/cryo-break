@@ -192,7 +192,7 @@ export class Eel extends Enemy {
     this.go('limp'); this.releaseToken();
     this.cue = null; this.lies = lies; this.down = false;
     this.motion.loosen(run);
-    audio.play('eel_flinch', { pos: this.chest, pitch: 0.8 });
+    audio.play('eel_flinch', { follow: this.mid, pitch: 0.8 });
   }
   get stunned() { return this.mode === 'limp'; }
   private fallen(dt: number) {
@@ -229,7 +229,7 @@ export class Eel extends Enemy {
       this.pace *= 1 - ease(act === 'skid' ? 3.4 : 9, dt);
       this.advance(dt, this.yaw, this.pace);
       if (up && Math.random() < dt * 14) this.spit(0.4);
-      if (up && this.t > 2.5) { this.t = 0; audio.play('eel_rear', { pos: this.chest }); }
+      if (up && this.t > 2.5) { this.t = 0; audio.play('eel_rear', { follow: this.mid }); }
       return;
     }
     let turn = Math.atan2(this.pos.x - at.x, this.pos.z - at.z) - this.course;
@@ -297,7 +297,7 @@ export class Eel extends Enemy {
     this.go('recover'); this.t = K.recover * 0.35;
     this.motion.whip();
     this.g.fx.sparkBurst(this.chest, this.forward(), 26, 0xffc070, 8);
-    audio.play('eel_flinch', { pos: this.chest });
+    audio.play('eel_flinch', { follow: this.mid });
   }
   /** everything from link i back comes off */
   private sever(i: number, d: DamageInfo) {
@@ -508,13 +508,13 @@ export class Eel extends Enemy {
     _v.copy(m.at[0]!).sub(m.at[1]!);
     this.yaw = this.course = Math.atan2(-_v.x, -_v.z);
     m.whip(); this.pace = 0; this.dash = 0;
-    audio.play('eel_flinch', { pos: this.chest, pitch: 1.2 });
+    audio.play('eel_flinch', { follow: this.mid, pitch: 1.2 });
     this.go('recover'); this.t = K.recover * 0.45;
   }
 
   private windUp(mode: 'rear' | 'spit') {
     this.go(mode); this.shots = 0;
-    audio.play(mode === 'rear' ? 'eel_rear' : 'eel_charge', { pos: this.chest });
+    audio.play(mode === 'rear' ? 'eel_rear' : 'eel_charge', { follow: this.mid });
   }
   private brake(dt: number) {
     this.pace *= 1 - ease(9, dt);
@@ -606,7 +606,7 @@ export class Eel extends Enemy {
     // aim past them, so a dodge leaves it overreached
     this.motion.aim.copy(this.target).addScaledVector(this.dashDir, 2.2);
     this.motion.load = 0;
-    audio.play('eel_strike', { pos: this.chest });
+    audio.play('eel_strike', { follow: this.mid });
     this.g.fx.addTrauma(0.05);
   }
   private lunge(dt: number) {

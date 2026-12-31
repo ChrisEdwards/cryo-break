@@ -223,8 +223,8 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
   function bite() {
     if (bitten || t < K.brakeAt) return;
     bitten = true;
-    audio.play('lift_brake', { pos: car.local(-2.6, 4.2, 0) });
-    audio.play('rope_ring', { pos: car.local(0, 5.4, 0) });
+    audio.play('lift_brake', { follow: () => car.local(-2.6, 4.2, 0) });
+    audio.play('rope_ring', { follow: () => car.local(0, 5.4, 0) });
     g.fx.addTrauma(0.62);
     for (const side of [-1, 1]) {
       const shoe = car.local(side * 2.74, 2.3, 0.04);
@@ -303,7 +303,7 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
     if (puffs.length > breath) { breath = puffs.length; audio.play('exhale', { volume: 0.4, pitch: 0.82 }); }
     if (watching && phase === 'held' && t >= tickAt) {
       tickAt = t + 0.7 + Math.random() * 0.9;
-      audio.play('frost_form', { pos: car.local(...GLASS), volume: 0.9 });
+      audio.play('frost_form', { follow: () => car.local(...GLASS), volume: 0.9 });
     }
   }
 
@@ -312,7 +312,8 @@ export function strandedLift(g: Game, car: LiftCar, ropes: THREE.Mesh[], workLig
     spoke = g.dialogue.current ? 0 : spoke + dt;
     if (!struck || spoke < K.creakAfter || t < creakAt) return;
     creakAt = t + K.creakEvery[0] + Math.random() * (K.creakEvery[1] - K.creakEvery[0]);
-    audio.play('cable_creak', { pos: car.local((Math.random() - 0.5) * 2, 5 + Math.random() * 4, 0), volume: 0.75, pitch: 0.85 + Math.random() * 0.3 });
+    const cx = (Math.random() - 0.5) * 2, cy = 5 + Math.random() * 4;
+    audio.play('cable_creak', { follow: () => car.local(cx, cy, 0), volume: 0.75, pitch: 0.85 + Math.random() * 0.3 });
   }
 
   function open(dt: number) {

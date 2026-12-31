@@ -110,4 +110,4 @@
 Other
 - [x] Make the scatter blaster shoot a circle (or horizontal ellipse) area rather than a horizontal line. i.e. Have it scatter up and down too.
 - [x] Discuss: Would be nice to have a crouch mechanic. Or some way to really see the notes or other detail closer up.
-- [ ] Update the system to use full 3d audio for a VERY immersive experience. We did this in the blackout-watch repo if you want to look there for ideas.
+- [x] Update the system to use full 3d audio for a VERY immersive experience. We did this in the blackout-watch repo if you want to look there for ideas.

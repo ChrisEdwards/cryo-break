@@ -7,6 +7,7 @@ import { T } from '../tuning';
 import type { Canister, Game } from './game';
 import { coolantFirst } from './coolant';
 import { audio } from '../audio';
+import type { Mover } from '../audio/emitters';
 import { frostify, ensureMaterials } from '../render/materials';
 import { energize, energyUniforms } from '../render/materials/energy';
 import { ShieldState, ShieldFx, shieldGeometry } from './shield';
@@ -136,6 +137,11 @@ export abstract class Enemy {
   get center() { return _v2.set(this.pos.x, this.pos.y + this.centerY, this.pos.z); }
   get chest() { return new THREE.Vector3(this.pos.x, this.pos.y + this.centerY, this.pos.z); }
 
+  /** for its sounds: they stay on it as it moves (`audio.play(name, { follow: this.mid })`) */
+  readonly mid = () => this.chest;
+  /** what you hear of it just being there, moving with it */
+  readonly whirr: Mover['whirr'] | null = null;
+
   /** a robot that isn't one body (an Eel's links, a flock's drones) lists where it can be hit. Null: its collider is all of it */
   get parts(): readonly HitPart[] | null { return null; }
   /** its parts have no colliders, so shots find them by `parts` alone (Game.padHit) */
@@ -188,7 +194,7 @@ export abstract class Enemy {
   alert() {
     if (this.alerted || this.dead) return;
     this.alerted = true; this.alertT = 0;
-    audio.play(this.type === 'wasp' ? 'drone_alert' : 'enemy_alert', { pos: this.chest, volume: 0.7 });
+    audio.play(this.type === 'wasp' ? 'drone_alert' : 'enemy_alert', { follow: this.mid, volume: 0.7 });
   }
   /** Minimum recovery after giving up a firing slot. Zero leaves the robot’s own timing in charge. */
   attackInterval = 0;
@@ -230,7 +236,7 @@ export abstract class Enemy {
   }
   freeze() {
     this.frozen = T.combat.frozenTime; this.frost = 0; this.releaseToken(); this.onFreeze(); this.g.onFrozen(this);
-    audio.play('freeze', { pos: this.chest });
+    audio.play('freeze', { follow: this.mid });
     this.freezeCloud();
     // Only for a player who leaves it standing there: anyone who shatters it at once has understood.
     const g = this.g, waiting = () => this.frozen > 0.4 && !this.dead && g.stats.cryo < 2;
@@ -299,7 +305,7 @@ export abstract class Enemy {
       this.frozen -= dt;
       if (!this.flying || this.type !== 'wasp') this.sink(dt);
       else { this.vel.y -= 20 * dt; this.move(this.vel.clone().multiplyScalar(dt)); }
-      if (this.frozen <= 0) audio.play('enemy_part_break', { pos: this.chest, volume: 0.4 });
+      if (this.frozen <= 0) audio.play('enemy_part_break', { follow: this.mid, volume: 0.4 });
       this.egress = null; // frozen on its way out: it drops where it is, and thaws into its own AI
       this.root.position.copy(this.pos);
       return;
@@ -443,6 +449,7 @@ export abstract class Enemy {
 // ======================================================= WASP
 export class Wasp extends Enemy {
   static readonly clearanceRadius = 0.99;
+  readonly whirr = 'rotor';
   type = 'wasp' as const; radius = 0.45; halfH = 0; flying = true; centerY = 0;
   rotors: THREE.Object3D[] = []; nose: THREE.Mesh; private blur: THREE.Material; phase = rnd(0, 6.28); charge = -1; orbitR = rnd(5, 8.5); heightOff = rnd(1.8, 3.8);
   constructor(g: Game) {
@@ -569,7 +576,7 @@ export class Wasp extends Enemy {
     this.nose.visible = this.charge >= 0 || this.pos.distanceToSquared(pl) < 100; // an unlit lens is a speck from further off
     if (this.alerted) {
       this.cooldown -= dt;
-      if (this.charge < 0 && this.cooldown <= 0 && this.toPlayer().length() < 32 && this.canSee() && this.wantToken()) { this.charge = 0; audio.play('wasp_charge', { pos: this.pos }); }
+      if (this.charge < 0 && this.cooldown <= 0 && this.toPlayer().length() < 32 && this.canSee() && this.wantToken()) { this.charge = 0; audio.play('wasp_charge', { follow: this.mid }); }
       if (this.charge >= 0) {
         this.charge += dt;
         nm.emissiveIntensity = 2 + this.charge * 30; this.nose.scale.setScalar(1 + this.charge * 3);
@@ -642,16 +649,16 @@ export class Bulwark extends Enemy {
         this.stagger -= dt;
         if (dist > 2.2) delta.addScaledVector(this.forward(), sp * dt);
         this.cooldown -= dt;
-        if (this.cooldown <= 0 && dist < 2.6 * reach && this.onMyLevel) { this.mode = 'slam'; this.mt = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 1.3 }); }
+        if (this.cooldown <= 0 && dist < 2.6 * reach && this.onMyLevel) { this.mode = 'slam'; this.mt = 0; audio.play('bulwark_windup', { follow: this.mid, pitch: 1.3 }); }
         else if (this.cooldown <= 0 && dist < 11 * s && dist > 3.5 && this.onMyLevel && this.canSee() && this.wantToken()) {
-          this.mode = 'windup'; this.mt = 0; audio.play('bulwark_windup', { pos: this.chest });
+          this.mode = 'windup'; this.mt = 0; audio.play('bulwark_windup', { follow: this.mid });
         }
         break;
       }
       case 'windup': {
         this.faceToward(pl, 5, dt);
         this.eyeMat.emissive.copy(Math.sin(this.mt * 40) > 0 ? ALARM : ENGAGED);
-        if (this.mt >= this.windup) { this.mode = 'charge'; this.mt = 0; this.chargeDir.copy(this.forward()); audio.play('bulwark_stomp', { pos: this.chest }); this.g.fx.addTrauma(0.08 * s); }
+        if (this.mt >= this.windup) { this.mode = 'charge'; this.mt = 0; this.chargeDir.copy(this.forward()); audio.play('bulwark_stomp', { follow: this.mid }); this.g.fx.addTrauma(0.08 * s); }
         break;
       }
       case 'charge': {
@@ -667,12 +674,12 @@ export class Bulwark extends Enemy {
         if (pd < 1.4 * reach && Math.abs(pl.y - this.pos.y) < 2) {
           this.g.player.damage(25 * (s > 1 ? 1.4 : 1), this.chest);
           this.g.player.vel.addScaledVector(this.chargeDir, 14).add(new THREE.Vector3(0, 6, 0));
-          audio.play('bulwark_slam', { pos: this.chest });
+          audio.play('bulwark_slam', { follow: this.mid });
           this.mode = 'recover'; this.mt = 0; this.releaseToken(); this.cooldown = rnd(1.5, 2.5);
         } else if (horiz < step.length() * 0.35 && this.mt > 0.08) {
           // slammed into something solid: stunned, back exposed
           this.mode = 'stunned'; this.mt = 0; this.releaseToken();
-          audio.play('bulwark_slam', { pos: this.chest }); this.g.fx.addTrauma(0.2);
+          audio.play('bulwark_slam', { follow: this.mid }); this.g.fx.addTrauma(0.2);
           this.g.fx.sparkBurst(this.chest.addScaledVector(this.chargeDir, this.radius + 0.2), this.chargeDir.clone().negate(), 40, 0xffc070, 10);
           this.g.onWallSlam(this, before);
         } else if (this.mt > 1.3) { this.mode = 'recover'; this.mt = 0; this.releaseToken(); this.cooldown = rnd(1.2, 2); }
@@ -812,12 +819,12 @@ export class Strider extends Enemy {
         const want = press ? (dist > 7 ? 1 : 0) : dist < 10 ? -1 : dist > 22 ? 1 : 0, sp = press ? 3.4 : 2.4;
         delta.addScaledVector(this.steerRound(toP.normalize().multiplyScalar(want), Math.abs(want) * sp, dt, want > 0), Math.abs(want) * sp * dt);
         delta.addScaledVector(new THREE.Vector3(-toP.z, 0, toP.x), Math.sin(this.g.time.now * 0.4 + this.id) * (press ? 0.6 : 1.6) * dt);
-        if (this.pt > 1.2 && this.canSee() && (!this.visibleLock || this.exposed(this.muzzle(), pl)) && this.wantToken()) { this.phase = 'anchor'; this.pt = 0; audio.play('bulwark_stomp', { pos: this.pos, pitch: 1.6, volume: 0.6 }); this.aim.copy(pl).add(new THREE.Vector3(rnd(-2, 2), rnd(-1, 1), rnd(-2, 2))); }
+        if (this.pt > 1.2 && this.canSee() && (!this.visibleLock || this.exposed(this.muzzle(), pl)) && this.wantToken()) { this.phase = 'anchor'; this.pt = 0; audio.play('bulwark_stomp', { follow: this.mid, pitch: 1.6, volume: 0.6 }); this.aim.copy(pl).add(new THREE.Vector3(rnd(-2, 2), rnd(-1, 1), rnd(-2, 2))); }
         break;
       }
       case 'anchor':
         if (this.visibleLock && !this.exposed(this.muzzle(), pl)) { this.lower('roam'); break; }
-        if (this.pt > 0.45) { this.phase = 'paint'; this.pt = 0; audio.play('strider_laser', { pos: this.chest }); } break;
+        if (this.pt > 0.45) { this.phase = 'paint'; this.pt = 0; audio.play('strider_laser', { follow: this.mid }); } break;
       case 'paint': {
         // the telegraph: a visible laser that lags behind the player, then holds its aim until discharge
         if (this.pt < 0.85) this.aim.lerp(pl.clone().add(new THREE.Vector3(0, -0.2, 0)), Math.min(1, dt * 3.2));

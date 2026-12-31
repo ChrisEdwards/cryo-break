@@ -50,8 +50,8 @@ export class Torch extends Bulwark {
         else d.addScaledVector(new THREE.Vector3(-toP.z, 0, toP.x).normalize(), Math.sin(this.tt * 0.7 + this.id) * 1.2 * dt);
         this.move(d); this.animLegs(dt);
         if (this.cooldown <= 0 && this.canSee()) {
-          if (!this.armOff && dist < REACH + 0.3 && this.wantToken()) { this.tmode = 'ignite'; this.tt = 0; this.cone.visible = true; audio.play('torch_ignite', { pos: this.chest }); audio.play('arc_crackle', { pos: this.chest, volume: 0.5 }); }
-          else if (this.armOff && dist < 2.4 && this.wantToken()) { this.tmode = 'shove'; this.tt = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 1.4 }); }
+          if (!this.armOff && dist < REACH + 0.3 && this.wantToken()) { this.tmode = 'ignite'; this.tt = 0; this.cone.visible = true; audio.play('torch_ignite', { follow: this.mid }); audio.play('arc_crackle', { follow: this.mid, volume: 0.5 }); }
+          else if (this.armOff && dist < 2.4 && this.wantToken()) { this.tmode = 'shove'; this.tt = 0; audio.play('bulwark_windup', { follow: this.mid, pitch: 1.4 }); }
         }
         break;
       }
@@ -107,7 +107,7 @@ export class Torch extends Bulwark {
         this.faceToward(pl.pos, 5, dt); this.move(down); this.animLegs(dt);
         this.torso.rotation.x = -Math.min(1, this.tt / 0.5) * 0.25;
         if (this.tt > 0.5) {
-          this.torso.rotation.x = 0; audio.play('bulwark_slam', { pos: this.chest, pitch: 1.3 });
+          this.torso.rotation.x = 0; audio.play('bulwark_slam', { follow: this.mid, pitch: 1.3 });
           if (dist < 2.6) { pl.damage(16, this.chest); pl.vel.add(toP.clone().setLength(9)).add(new THREE.Vector3(0, 4, 0)); this.g.fx.addTrauma(0.2); }
           this.tmode = 'cool'; this.tt = 0; this.releaseToken(); this.cooldown = rnd(1.2, 2);
         }
@@ -165,6 +165,6 @@ export class Torch extends Bulwark {
   /** a Nova blast close by tears the torch arm off and can split the tanks */
   onBlast(at: THREE.Vector3, k: number) {
     if (k > 0.55) this.loseArm(at);
-    if (k > 0.4 && this.venting < 0 && this.tankHp > 0) { this.tankHp = 0; this.venting = 0; audio.play('steam_burst', { pos: this.chest, pitch: 0.8 }); }
+    if (k > 0.4 && this.venting < 0 && this.tankHp > 0) { this.tankHp = 0; this.venting = 0; audio.play('steam_burst', { follow: this.mid, pitch: 0.8 }); }
   }
 }

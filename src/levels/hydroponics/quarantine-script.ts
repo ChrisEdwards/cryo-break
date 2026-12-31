@@ -107,13 +107,13 @@ export function quarantineBeats(g: Game) {
       }
       if (!watching && p.x > TRANSFER_X + 0.54 && p.x < GATE_X) {
         watching = true;
-        audio.play('crawler_skitter', { pos: eel.head.position, pitch: 0.71, volume: 0.74 });
+        audio.play('crawler_skitter', { follow: () => eel.head.position, pitch: 0.71, volume: 0.74 });
       }
       if (watching && !eelGone) {
         const before = inspection;
         inspection += dt;
         eelGone = !eel.update(inspection);
-        if (before < 1.47 && inspection >= 1.47) audio.play('hauler_track', { pos: eel.head.position, pitch: 1.22, volume: 0.68 });
+        if (before < 1.47 && inspection >= 1.47) audio.play('hauler_track', { follow: () => eel.head.position, pitch: 1.22, volume: 0.68 });
         // The main shakes as it goes down it, and the last of it knocks somewhere behind the wall.
         const deep = eel.inside;
         if (deep > 0 && deep < 1.15 && inspection >= nextKnock) {

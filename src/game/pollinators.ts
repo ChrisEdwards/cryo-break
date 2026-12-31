@@ -90,7 +90,7 @@ export class Pollinators extends Enemy {
     const first = this.drones.reduce((a, b) => (a.p.distanceToSquared(this.g.player.pos) < b.p.distanceToSquared(this.g.player.pos) ? a : b));
     for (const b of this.drones) { b.wait = first.p.distanceTo(b.p) * 0.42 + rnd(0, 0.08); b.t = 0; }
     this.mode = 'mill'; this.t = 0; this.hold = false; this.cooldown = rnd(2.2, 3); this.alerted = true;
-    audio.play('swarm_wake', { pos: this.chest });
+    audio.play('swarm_wake', { follow: this.mid });
   }
 
   // ------------------------------------------------------------------ what can be hit
@@ -338,7 +338,7 @@ export class Pollinators extends Enemy {
     this.ringAt.copy(this.pos);
     let i = 0;
     for (const b of this.drones) if (b.alive && b.mode === 'fly') { b.mode = 'ring'; b.t = 0; b.wait = 0.012 * i++; }
-    audio.play('swarm_gather', { pos: this.chest });
+    audio.play('swarm_gather', { follow: this.mid });
   }
   private dive(chest: V) {
     this.mode = 'dive'; this.t = 0; this.stings = 0;
@@ -350,7 +350,7 @@ export class Pollinators extends Enemy {
       b.target.copy(aim).add(_v.set(rnd(-0.3, 0.3), rnd(-0.45, 0.35), rnd(-0.3, 0.3)));
     }
     this.g.fx.flash(this.pos.clone(), 0xffc860, 40, 9, 0.16);
-    audio.play('swarm_dive', { pos: this.chest });
+    audio.play('swarm_dive', { follow: this.mid });
   }
 
   // ------------------------------------------------------------------ every drone, every frame
@@ -402,7 +402,7 @@ export class Pollinators extends Enemy {
     this.hum -= dt;
     if (this.hum <= 0 && !frozen && this.mode !== 'roost' && !this.stowed) {
       this.hum = rnd(0.5, 0.62);
-      audio.play('swarm_hum', { pos: this.chest, volume: 0.35 + 0.5 * Math.min(1, n / K.size), pitch: this.mode === 'gather' ? 1.15 + 0.5 * (this.t / K.gather) : this.mode === 'dive' ? 1.4 : rnd(0.94, 1.06) });
+      audio.play('swarm_hum', { follow: this.mid, volume: 0.35 + 0.5 * Math.min(1, n / K.size), pitch: this.mode === 'gather' ? 1.15 + 0.5 * (this.t / K.gather) : this.mode === 'dive' ? 1.4 : rnd(0.94, 1.06) });
     }
   }
   private dart(b: Drone, dt: number) {

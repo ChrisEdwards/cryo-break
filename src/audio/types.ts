@@ -37,6 +37,8 @@ export type SfxName =
 
 export interface PlayOpts {
   pos?: Vec3;
+  /** the live place of what makes the sound, instead of `pos`: it stays on the robot, the lift or the crane as that moves. Null leaves it where it was */
+  follow?: () => Vec3 | null;
   volume?: number;
   /** s over which it grows from almost nothing to full: something coming at you */
   swell?: number;
