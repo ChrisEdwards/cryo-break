@@ -1552,3 +1552,55 @@ Model sheet, on SHEET. Attach the approved `CB2`.
 ```text
 The end carriage of an old polar crane: a box carriage between two laced orange girders, two flanged wheels in pinned bogies on a ring rail, a geared motor with brake drum, rail sweeps, spring buffers, a lubricator, on a riveted ring girder held by a cast wall bracket. From the front, the side, below, and close-ups of a wheel and the brake.
 ```
+
+### Batch 7 · what was built last
+
+Views over the plate; the picture named beside the code is for mood and materials only.
+
+### CR4
+
+Second picture: `CR3.jpeg`.
+
+```text
+The planning wall of a foundry's control room. A big slate-green pour board with eight steel ledges: rows of small blank cards in cream, orange and red, the lower rows nearly empty, because the work stopped part-way. A ledge under it with chalk, a rag and spare cards. Left, a chest of shallow plan drawers with brass handles, one open, drawings and a reading lamp on it. Right, a small steel counter with a sink, a dented tea urn, mugs on a shelf, a tap with an icicle. One guarded enamel lamp over each. Tile wall over a dark steel dado, worn rubber floor.
+```
+
+### CR5
+
+Second picture: `CR3.jpeg`.
+
+```text
+The corner of a foundry's control room where drawings are kept: a steel rack of rolled drawings in four tiers, tied with cord, two long rolls standing beside it; a black duty board with six hooks, two brass tallies and a torch still hanging; a chest of plan drawers round the corner. Guarded enamel lamps on swan necks, fed by conduit. A dropped ceiling of pinholed tiles, a cable tray, and an empty worn floor.
+```
+
+### QC5
+
+Second picture: `QC4.jpeg`.
+
+```text
+The dark wet tile wall of a drained quench channel, below a broken shelf of thick ice. A cast junction box with three conduits rising from it into the ice, two armoured leads to brass-headed probes, rust below it. In the next bays a sealed strip lamp and a cold pipe with a red valve wheel. Fallen plates of clear ice along the foot. The black floor is bare and shining.
+```
+
+### RL10
+
+Second picture: `RL9.jpeg`.
+
+```text
+The glazed front of a loft in a robot repair hall, square on. Steel windows over a riveted plinth: slender bars, a row of small upper lights, one starred, one boarded with ply. Behind the right-hand panes a store: racks of boxes, drums, coils and castings, a bench with a lamp still on, a valve body half cleaned. Behind the middle panes an orange robot arm in a load-test frame with gauges and iron weights, frost on its hose. A strip lamp and a blank sign board above.
+```
+
+### CF9
+
+Second picture: `CF7.jpeg`.
+
+```text
+Down in the ring trench round a foundry's mould table, looking along its curved outer wall: dark plates on riveted ribs, a pale tide mark at chest height, two armoured cables clipped under the coping, a guarded lamp to every fourth plate throwing light down the steel and on to the floor, sets of rungs, a tube rail and a drain grating along the foot. Above the lip, the lit hall with orange stairs and steel cladding.
+```
+
+### TL9
+
+Second picture: `TL6.jpeg`.
+
+```text
+The jamb of a pressure door between a tool crib and a casting hall. The ring is pale forged steel with bolts and a rubber seal. Beside it on the floor a hand pump with a long lever, its pipe climbing the jamb in clips past a small gauge and a cock with an orange lever. A rack of long skimmers and a board of iron ladles beyond, grated steps, a shelf of bushes and an orange toolbox. Through the opening, the hall with the frozen ladle.
+```
