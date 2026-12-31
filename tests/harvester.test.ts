@@ -80,14 +80,19 @@ describe('Harvester in physics', () => {
   });
   afterEach(() => { physics.world.free(); });
 
-  it('keeps the previous pair on a world-space cleat while the other pair reaches', () => {
-    tick(7);
-    robot.root.updateMatrixWorld(true);
-    const hands = robot.root.children.filter((o) => o.name.startsWith('harvester-grip-'));
-    const xs = hands.map((hand) => hand.getWorldPosition(v(0, 0, 0)).x);
-    expect(xs).toHaveLength(4);
-    expect(Math.max(...xs.slice(0, 2))).toBeGreaterThan(0.25);
-    expect(xs.slice(2)).toEqual([expect.closeTo(-0.11), expect.closeTo(0.11)]);
+  it('keeps one pair still on the beam while the other pair reaches', () => {
+    const grips = () => { robot.root.updateMatrixWorld(true); return robot.root.children.filter((o) => o.name.startsWith('harvester-grip-')).map((h) => h.getWorldPosition(v(0, 0, 0))); };
+    tick(2);
+    const before = grips();
+    tick(5);
+    const after = grips();
+    expect(after).toHaveLength(4);
+    const went = after.map((p, i) => p.distanceTo(before[i]));
+    expect(Math.min(...went.slice(0, 2))).toBeGreaterThan(0.1);
+    expect(Math.max(...went.slice(2))).toBeLessThan(1e-6);
+    // on the beam's line, and no two hands in the same place
+    for (const p of after.slice(2)) expect(Math.hypot(p.y - graph.grips[0][1], p.z)).toBeLessThan(1e-6);
+    expect(after[2].distanceTo(after[3])).toBeGreaterThan(0.15);
   });
 
   it.each([0, 7, 12])('falls with its swing velocity and earns a single Cryo-Break if frozen after %i frames', (frames) => {

@@ -104,7 +104,7 @@ describe('the robots\' unique skins', () => {
     it('builds the same UVs for every instance, all inside the atlas', () => {
       const paint = new THREE.MeshStandardMaterial(), frame = new THREE.MeshStandardMaterial();
       const mats = { armor: paint, dark: frame, steel: frame, rubber: frame, eye: new THREE.MeshStandardMaterial() };
-      const uvs = () => { const r = new THREE.Group(); skin.build(r, mats); const out: number[] = []; r.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material === paint || m.material === frame)) out.push(...(m.geometry.getAttribute('uv').array as Float32Array)); }); return out; };
+      const uvs = () => { const r = new THREE.Group(); skin.build(r, mats); const out: number[] = []; r.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && (m.material === paint || m.material === frame)) for (const u of m.geometry.getAttribute('uv').array) out.push(u); }); return out; };
       const a = uvs(), b = uvs();
       expect(a.length).toBeGreaterThan(100); expect(a).toEqual(b);
       for (const u of a) { expect(u).toBeGreaterThanOrEqual(0); expect(u).toBeLessThanOrEqual(1); }

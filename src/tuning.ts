@@ -6,7 +6,12 @@ export const T = {
       advance: 0.57, sideAdvance: 0.23, maxSwing: 0.32, lift: 0.175, shift: 0.052, rest: 0.105,
       crouch: 0.145, slamDrop: 0.26, stompLift: 0.36, chargeLean: 0.29, swing: 0.43, recoil: 0.15,
     },
-    harvester: { stride: 2.45, drop: 0.16, response: 17, windPitch: 0.22, lungePitch: -0.31 },
+    harvester: {
+      stride: 2.45, drop: 0.16, response: 17, windPitch: 0.22, lungePitch: -0.31,
+      carry: 0.13, // s for a hand to get from what it was doing to a new mode's pose
+      behind: 0.5, stepMin: 0.13, stepMax: 0.24, // m the body leaves a standing hand behind before it steps; s a step takes
+      gaze: 0.5, // rad its lens can turn in the hub
+    },
     titan: { elevation: 0.37, gripDelay: 0.19 },
     wasp: {
       thrust: 0.035, drag: 0.034, bank: 0.46, response: 15, kick: 0.17,
@@ -282,6 +287,7 @@ export const T = {
   harvester: {
     hp: 65, radius: 0.53, center: 0.65, halfHeight: 0.12,
     gripSpacing: 1.48, hang: 2.23, swingRadius: 1.35, swingSpeed: 5.4, climbSpeed: 4.5,
+    holds: [0.21, 0.38], aside: 0.5, // m from a cleat to each hand of a pair; m its chest keeps off an upright it climbs
     groundSpeed: 7.2, groundTime: 3.4, gravity: 26, dropWarn: 0.55, dropMaxReach: 10.5,
     dropSpeed: 8.5, dropRecovery: 0.48, dropCooldown: 2.3, freezeImpact: 5.5,
     lungeReach: 6.3, lungeWarn: 0.46, lungeSpeed: 16, lungeTime: 0.34, lungeDamage: 18,

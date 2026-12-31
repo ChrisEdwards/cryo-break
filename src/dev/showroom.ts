@@ -10,10 +10,11 @@ import { ROBOT_SKINS, type SkinnedRobot } from '../render/robot-skins';
 import { PRIME_SCALE } from '../render/robots';
 import { pollinatorLights, type EelRig } from '../render/robots-hydro';
 import { EelMotor, type EelPose } from './eel-show';
+import { HarvesterBody } from '../game/harvester-body';
 
 const robot = new URLSearchParams(location.search).get('robot') as SkinnedRobot | null;
 /** the model's height, for the camera and the lights (the Titan's 8 m by default) */
-const H = robot ? ({ wasp: 1, bulwark: 2.3, prime: 5.4, strider: 3, crawler: 0.8, torch: 2.3, hauler: 2.6, eel: 1.6, pollinator: 0.3 } as const)[robot] : 8;
+const H = robot ? ({ wasp: 1, bulwark: 2.3, prime: 5.4, strider: 3, crawler: 0.8, torch: 2.3, hauler: 2.6, eel: 1.6, pollinator: 0.3, harvester: 1.6 } as const)[robot] : 8;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
@@ -37,8 +38,8 @@ const paint = frostify(skin.paint), frame = frostify(skin.frame);
 const eye = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0xff8a2a, emissiveIntensity: 6, toneMapped: false });
 const root = new THREE.Group(); root.rotation.y = 0; scene.add(root);
 const mats = { armor: paint, dark: frame, steel: frame, rubber: frame, eye };
-let motor: TitanMotor | null = null, eel: EelMotor | null = null;
-if (robot) {
+let motor: TitanMotor | null = null, eel: EelMotor | null = null, harvester: HarvesterBody | null = null;
+if (robot === 'harvester') { harvester = new HarvesterBody(root, mats); harvester.show('stand'); root.traverse((o) => { o.frustumCulled = false; }); } else if (robot) {
   const rig = ROBOT_SKINS[robot].build(root, mats);
   // stand it on the floor: the bipeds hang from their hips at 1 m, the strider's hull at 2 m, the wasp hovers
   if (robot === 'bulwark' || robot === 'torch') root.position.y = 0.05;
@@ -100,7 +101,7 @@ setRig(0);
     controls.target.set(0, ty, 0); camera.position.set(Math.sin(a) * Math.cos(e) * dist, ty + Math.sin(e) * dist, -Math.cos(a) * Math.cos(e) * dist); controls.update();
   },
   rig: (i: number) => setRig(rigI = i), walk: (on = true) => { walking = on; }, frost: (on = true) => { frostOn = on; }, atlas: (on = true) => { board.visible = on; },
-  eel: (pose: EelPose) => eel?.set(pose),
+  eel: (pose: string) => { eel?.set(pose as EelPose); harvester?.show(pose as Parameters<HarvesterBody['show']>[0]); },
   renderer, scene, camera, motor,
 };
 

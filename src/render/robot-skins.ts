@@ -5,6 +5,7 @@ import { ModelSkin } from './skin/model';
 import { buildWasp, buildBiped, buildBulwarkTorso, buildPrimeExtras, buildPrimeCore, buildStrider, shedding, PRIME_HIP } from './robots';
 import { buildCrawler, buildTorch, buildHauler } from './robots-foundry';
 import { buildEel, buildPollinator } from './robots-hydro';
+import { buildHarvester } from './robots-harvester';
 import { BULWARK, PRIME } from './robots-skin';
 
 export const ROBOT_SKINS = {
@@ -21,6 +22,7 @@ export const ROBOT_SKINS = {
   torch: new ModelSkin('torch', 1536, buildTorch, { edge: 0.45 }),
   hauler: new ModelSkin('hauler', 2048, buildHauler, { edge: 0.6 }),
   eel: new ModelSkin('eel', 2048, buildEel, { edge: 0.24 }),
+  harvester: new ModelSkin('harvester', 2048, buildHarvester, { edge: 0.5 }),
   pollinator: new ModelSkin('pollinator', 512, buildPollinator, { edge: 0.06 }),
 };
 export type SkinnedRobot = keyof typeof ROBOT_SKINS;
