@@ -328,3 +328,15 @@ All 26 walks passed. The high and low runs reached the report at 504 s and 440 s
 | Gallery | 7 | 6 | 5 | 5 | 5 | 5 | The trench walls lack services. The stock ends and aisle remain too uniform. |
 | Control | 7 | 6 | 6 | 6 | 6 | 6 | The window bars reach only the right part of the floor. Dark areas still lose the desk silhouettes. |
 | Channel | 8 | 6 | 7 | 7 | 7 | 6 | The climb remains dark. The basket needs more exposed metal under the white frost. |
+
+## Heat squads
+
+The [Heat Director](../building-blocks.md#heat-squads) can spend five squads. Three crawlers are the common response. The service gate can also send a Bulwark or a Strider followed by two crawlers. Operator drops the last crawler. Ironclad keeps three so every load still fits.
+
+| Room | Entries |
+|---|---|
+| Ingot gallery | Two branches of the extract main above the rack aisle and trench |
+| Casting floor | Wall extracts at 168° and 336°. Unit egress 3-F at 132° beside the Tool Crib |
+| Repair line | Low lane at 186° and pattern store at 202°, between the hanging loads |
+
+Leaving those rooms, taking the crane stairs, track or cab, watching the freight door or inspecting the satellite cancels any outstanding warning. The jam recalls the gallery and hall squads. The satellite scene’s completion clears the line. Only the scripted crews count toward progress. From the return through the tunnel the Titan gets the hall to itself unless `T.foundry.titanSquads` is enabled. The lift ride stays quiet.

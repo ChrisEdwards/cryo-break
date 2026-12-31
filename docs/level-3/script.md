@@ -2,7 +2,7 @@
 
 **The source of truth for Level 3's story and every line in it.** Chris went through all of it on 2026-12-26, and again after playing it on 2026-12-27 **[locked unless marked]**. What each room is and how it plays is in [README.md](README.md). The story rules for every level are in [STORY.md](../STORY.md) Parts 4–6. The reasons are decisions 225–237 in [DECISIONS.md](../DECISIONS.md).
 
-32 lines are recorded. The three squad lines are reserved while heat squads are off.
+32 lines are recorded. The two Foundry-specific HALCYON warnings are reserved. SPARK answers the shared warning.
 
 ## What the story does here
 
@@ -129,7 +129,7 @@ The counterweight drops; the platform rises. **As it climbs:**
 
 ## Whenever you run hot
 
-A squad earns a line, by the rules and rotation in the [Level 2 script](../level-2/script.md#lines-that-can-come-at-any-time). Level 3 adds:
+A squad earns a line, by the rules and rotation in the [Level 2 script](../level-2/script.md#lines-that-can-come-at-any-time). The first time HALCYON actually speaks, queue SPARK’s reply through the dialogue director. These two alternate HALCYON lines remain in reserve.
 - HALCYON: *"Please cool down, Engineer. I would rather send units than lose sleepers."*
 - HALCYON: *"Every degree you add is a risk to fourteen hundred people. More units are coming."*
-- SPARK, after one of them: *"We bring the heat, HALCYON brings friends."*
+- SPARK, once after the first warning: *"We bring the heat, HALCYON brings friends."*

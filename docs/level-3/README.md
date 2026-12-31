@@ -147,7 +147,7 @@ The level's one new weapon (decision 100). Foundries really use liquid nitrogen,
 | Furnace hall (G), furnace control (F), the strike | Leave for Level 5, without the Titan |
 | HALCYON's glowing crucible, on the casting floor | Goes cold. It isn't in the story, and she keeps the station cold |
 
-None of our levels has heat squads configured, so the *Whenever you run hot* lines need `b.reinforce()` here.
+The [heat squads](rooms.md#heat-squads) enter through six extract grilles and a service gate.
 
 ## Build order
 
