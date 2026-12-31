@@ -15,6 +15,7 @@ const lines = {
   drain: "There's the drain valve. Bottom of the pit.", supply: "There's the supply valve. Middle of the ice.",
   eels: "That's not water. Something's in the pipes.", pumpNext: 'One down. Pump hall next.', coilNext: 'One down. Coil vault next.',
   count: 'Fourteen seventy-two.', both: "That's both. Back to the tower hall.",
+  up: "That's both. Don't go back, go up. Top door's a shortcut to the tower hall.",
   locked: 'There is no rest for you up there, Engineer.', won: "Pipe's empty. Door's open. Inside, quick, before the heat gets out.",
 };
 const westToEast = [deck(65.3, -95.2), deck(64, -98), deck(64, -121), deck(72.5, -129), deck(94, -135), deck(121, -135), deck(134, -126),
@@ -151,6 +152,7 @@ function returnFight(way) {
   p.step(6);
 }
 const flowing = () => game.level.sounds.filter(({ kind }) => kind === 'pipe_run').length;
+const marker = () => { const o = document.getElementById('objective'); return o.style.display === 'block' ? o.querySelector('.ol').textContent : null; };
 const results = [];
 
 // ---- Coil Vault first: out of the south-west door and round the ring from the end nobody could enter before.
@@ -182,8 +184,11 @@ run(lowerToValve);
 valvePump();
 hear('both');
 check(log.at(-1) === lines.both, `The second valve was not announced: ${JSON.stringify(log)}`);
+check(marker()?.startsWith('TOWER HALL'), `No marker on the Pump Hall's upper door: ${marker()}`);
+aim(deck(170, -100)); p.step(0.1); await shot('ring-pump-marker');
 run(valveToHeader);
 run([deck(170, -104)]);
+check(marker() === null, `The marker outlived the header stair's door: ${marker()}`);
 check(near(deck(169, -108.4)), 'The header stair took its far checkpoint on the way back');
 run([...header.slice(0, 3).reverse(), ...westToEast.slice(7).reverse()]);
 check(near(J.DECK_EAST_CHECKPOINT), `The hall did not take its east deck checkpoint: ${game.checkpoint.pos.toArray()}`);
@@ -242,8 +247,9 @@ run([rim(170.6, -69.4), rim(170, -66.5), rim(172.6, -61.5), rim(174, -55), rim(1
 clear(G.GALLERY_FIGHT_CLEAR, G.GALLERY_ROUTES[0].slice(0, 3));
 run([...coilToPump.slice(0, 6).reverse(), G.COIL_ENTRY, C.COIL_LOW_CHECKPOINT]);
 valveCoil();
-hear('both');
-check(log.at(-1) === lines.both && game.objectiveText().startsWith('Climb to the Jacket Lane'), `Wrong ending in the vault: ${JSON.stringify(log)}`);
+hear('up');
+check(marker()?.startsWith('TOWER HALL'), `No marker on the vault's top door: ${marker()}`);
+check(log.at(-1) === lines.up && game.objectiveText().startsWith('Climb to the Jacket Lane'), `Wrong ending in the vault: ${JSON.stringify(log)}`);
 run([...C.COIL_CLIMB, C.JACKET_ENTRY, ...J.LANE_ROUTE.slice(9, 14).reverse()]);
 check(near(J.LANE_COIL_CHECKPOINT), 'The lane did not take a checkpoint at its vault end');
 const loops = flowing();
@@ -256,7 +262,7 @@ check(toward.length > 4 && toward.every((w, i) => i === 0 || w.z < toward[i - 1]
 check(water.length > 6 && game.zone.id === W.TOWER_HALL && near(J.DECK_WEST_CHECKPOINT), 'The run home did not end in the hall');
 returnFight([deck(64, -98), deck(64, -121)]);
 results.push({ order: 'pumps first', waterCues: water.length, lines: log.length });
-said(['pipe', 'card', 'opens', 'supply', 'eels', 'coilNext', 'count', 'drain', 'both', 'locked', 'won']);
+said(['pipe', 'card', 'opens', 'supply', 'eels', 'coilNext', 'count', 'drain', 'up', 'locked', 'won']);
 audio.play = play;
 detach();
 return { results, loops };

@@ -144,6 +144,7 @@ const DIRECTION: Record<string, string> = {
   'Hull temperature climbing. Units dispatched.': '[calm, clinical, crisply enunciated]',
   'Coolant canister. Shoot it.': '[urgent, crisp, clearly enunciated]',
   "That's both. Back to the tower hall.": '[brief relief, then purposeful]',
+  "That's both. Don't go back, go up. Top door's a shortcut to the tower hall.": '[brief relief, then quick and helpful]',
   'Brine pipe, right above them. Hit the joint.': '[quick, precise warning]',
   'Fourteen seventy-two.': '[quiet, reading the count]',
   "Then that's how many we save.": '[low, gravelly, quiet, steady resolve]',

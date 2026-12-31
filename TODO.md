@@ -56,7 +56,7 @@
 - [ ] 
 
 ## Room: Coil Vault
-- [ ] DISCUSS: After turning the valve, Spark says back to the tower hall and the path leads up the ramp and back out the way you came. Meaning people will likely never go up. Maybe spark should say a shortcut is to jut go up? But only if you came throught the other side first. 
+- [x] DISCUSS: After turning the valve, Spark says back to the tower hall and the path leads up the ramp and back out the way you came. Meaning people will likely never go up. Maybe spark should say a shortcut is to jut go up? But only if you came throught the other side first. 
 
 ## Room: Jacket Lane
 - [ ] 

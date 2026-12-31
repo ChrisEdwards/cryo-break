@@ -14,6 +14,7 @@ import {
   HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_PASSAGE, HEART_PLAN, MAIN, MAIN_FOOT, toDock, WAKE_SIGN,
 } from './heart-layout';
 import { day as daylit } from './heart-bounce';
+import { SPARK_GREEN } from './layout';
 import { LAST_CLIMB, RISER, TANK } from './riser-layout';
 import { GARDEN_AIRLOCK, GARDEN_DOOR, GARDEN_OPEN, GARDEN_PORTAL, GARDEN_STEP, TENDING_DECK } from './tower-layout';
 
@@ -27,7 +28,7 @@ const PERCH = new Vector3(...CRADLE), HOVER = PERCH.clone().add(new Vector3(0, 0
 /** Where he waits for the player: over the plants, on their side of the lamp. He comes down past its shade, not through it. */
 const LOOKOUT = new Vector3(dockAt(-0.9, -0.9)[0], GROUND + K.lookout, dockAt(-0.9, -0.9)[1]), LOWERED = LOOKOUT.clone().setY(HOVER.y);
 /** SPARK's own green, on the HUD only: the garden keeps its gold. */
-const SPARK_GREEN = '#3dffb0', CALL = 'heart-call';
+const CALL = 'heart-call';
 /** He swings out round the main on his way home, so the player sees where he goes. */
 const FLIGHT_BEND = new Vector3(109.2, GROUND + 9.5, -59);
 /** Past here is the garden's side of the sill. */

@@ -404,6 +404,7 @@ A 5 m wide lull between the Tower Hall's deck and the Pump Hall, at +5. Ammo and
 **Space** (41 × 43 m, 24 m high, floors from −3 to +5)
 - A walkway climbs 8 m round the walls.
 - The valve is at the bottom of the pit, at −7, on the foot of the irrigation main, under an amber flood. From either door you see its amber light; the wheel itself comes into view at the rail, a few steps in. Take the ramp by the gallery door, or jump the rail.
+- **The way on is up,** and the pit doesn't say so: its near ramp comes out beside the gallery door. From the valve, the Tower Hall is about 180 m by the top door and 230 m back through the gallery. SPARK's line and a marker send you up ([script](script.md)).
 - The middle landing, at +2, is the way to the Jacket Lane and a place to shoot from, with cells at its end.
 
 **The fight (intensity 2):** three crawlers cling to the ice, up high. The one by your door drops as you come in. Turning the wheel sends the water roaring up the glass beside you and wakes the other two, so you fight your way up and out. Freeze the one over the pit from the landing first and it falls and shatters.

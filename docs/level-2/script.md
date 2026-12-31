@@ -77,7 +77,7 @@ In play order. **Each line's trigger is in bold.**
   - SPARK: *"Fourteen seventy-two."* *(a beat)*
   - Player: *"Then that's how many we save."* Then quiet until the next room. (If you double back instead, it plays in the passage you take.)
 - **The Coil Vault.** As you enter, SPARK: *"There's the drain valve. Bottom of the pit."* One crawler meets you on the way down. You turn it, the water goes roaring up the glass beside you and wakes the rest, and you fight your way out.
-- **After your second valve.** SPARK: *"That's both. Back to the tower hall."*
+- **After your second valve and its fight** *(recorded, live)*. SPARK: *"That's both. Back to the tower hall."* In the Coil Vault, if you haven't been through the Jacket Lane yet: *"That's both. Don't go back, go up. Top door's a shortcut to the tower hall."* As he starts, a green **TOWER HALL** marker goes on the door that leads there, in either valve's room, until you are through it (decision 299).
 - **The Jacket Lane and the Seed Archive:** no lines. A breather.
 - **Back in the Tower Hall,** as the doors shut behind you and the last fight starts. HALCYON: *"There is no rest for you up there, Engineer."* When the last robot falls, SPARK: *"Pipe's empty. Door's open. Inside, quick, before the heat gets out."* It is a short skippable cut (`garden-door`): down the bridge past the empty pipe to the garden door, which lifts on *"Door's open."* It waits until nothing near you is still hunting. Then SPARK waits at the door under a green **GARDEN DOOR** marker until you go through. `scripts/playtests/garden-door.js` plays every case.
 

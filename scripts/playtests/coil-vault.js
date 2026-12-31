@@ -1,7 +1,7 @@
 // npm run playtest -- hydroponics --hud --run scripts/playtests/coil-vault.js
 const {
   COIL_CLIMB, COIL_FIGHT_CLEAR, COIL_HIGH_CHECKPOINT, COIL_LOW_CHECKPOINT, COIL_PIT, COIL_TOP, COIL_VAULT,
-  DRAIN_APPROACH, DRAIN_PATH, DRAIN_WHEEL, DROP_COOLANT, EAST_RECOVERY, JACKET_SILL, PIT_HANGER, RACKS, VALVE_LANDING,
+  DRAIN_APPROACH, DRAIN_PATH, DRAIN_WHEEL, DROP_COOLANT, EAST_RECOVERY, JACKET_ENTRY, JACKET_SILL, PIT_HANGER, RACKS, VALVE_LANDING,
 } = await import('/src/levels/hydroponics/coil-layout.ts');
 const {
   BAY_CRAWLERS, COIL_ENTRY, COIL_GALLERY_CHECKPOINT, COIL_SILL, GALLERY_COUNT_SEEN, GALLERY_FIGHT_CLEAR,
@@ -14,9 +14,10 @@ const lines = {
   entry: "There's the drain valve. Bottom of the pit.",
   supplyNext: 'One down. Pump hall next.',
   drainNext: 'One down. Coil vault next.',
-  both: "That's both. Back to the tower hall.",
+  both: "That's both. Don't go back, go up. Top door's a shortcut to the tower hall.",
 };
 const results = [];
+const marker = () => { const o = document.getElementById('objective'); return o.style.display === 'block' ? o.querySelector('.ol').textContent : null; };
 for (const fromHigh of [false, true]) {
   if (fromHigh) check(await c.load('hydroponics'), 'Could not reload Hydroponics');
   const game = c.game, player = game.player;
@@ -186,6 +187,16 @@ for (const fromHigh of [false, true]) {
   check(game.flags.has(heard), 'SPARK never finished the route hint');
   check(JSON.stringify(log) === JSON.stringify(expected), `Valve lines had the wrong timing or order: ${JSON.stringify(log)}`);
 
+  // The marker on the top door: from the pit it must say "up".
+  check(Boolean(marker()?.startsWith('TOWER HALL')) === !fromHigh, `Wrong marker after the vault: ${marker()}`);
+  if (!fromHigh) {
+    const at = player.pos.toArray(), { yaw, pitch } = player;
+    p.pose(DRAIN_APPROACH, DRAIN_WHEEL); await shot('coil-marker-at-valve');
+    p.pose(EAST_RECOVERY.high, COIL_CLIMB[2]); await shot('coil-marker-on-low-walk');
+    p.pose(COIL_CLIMB[10], COIL_CLIMB[13]); await shot('coil-marker-from-bridge');
+    player.teleport(new V(...at), yaw); player.pitch = pitch; p.step(0.1);
+  }
+
   game.playerDied();
   p.step(3.25);
   check(!player.dead && player.pos.distanceTo(checkpoint) < 0.2, 'Death did not restore the vault arrival checkpoint');
@@ -201,8 +212,11 @@ for (const fromHigh of [false, true]) {
     walk([...COIL_CLIMB.slice(0, -1).reverse(), COIL_ENTRY, COIL_GALLERY_CHECKPOINT]);
     check(game.checkpoint.pos.distanceTo(new V(...COIL_GALLERY_CHECKPOINT)) < 0.1, 'The vault return did not set the Coil-side gallery checkpoint');
   } else {
+    check(marker()?.startsWith('TOWER HALL'), 'A death or a restart lost the marker');
     walk(COIL_CLIMB.slice(1));
     check(COIL_TOP - player.pos.y < 0.2, 'Could not reach the upper sill from below');
+    walk([JACKET_ENTRY, [67.2, COIL_TOP, -37]]);
+    check(marker() === null, `The marker outlived the door: ${marker()} in ${game.zone?.id}`);
   }
   game.hud.logLine = logLine;
   results.push({ enteredFrom: fromHigh ? 'Jacket landing' : 'Brine Gallery', kills: roster.length, lines: log, peakDraws, peakTriangles });

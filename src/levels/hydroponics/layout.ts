@@ -11,6 +11,8 @@ export const SERVICE_DOOR = 'spire-maintenance';
 export const inShaft = (p: { x: number; z: number }) => p.x < SERVICE_DOOR_X + 0.45 && p.z < SPIRE.south + 0.5;
 export const SERVICE_YAW = -Math.PI / 2;
 export const LIFT_START_YAW = 0;
+/** SPARK's green, on every marker he leads you by. */
+export const SPARK_GREEN = '#3dffb0';
 
 export const LOBBY_FLOOR = SPIRE.landing;
 export const LOBBY_ENTRY_X = 10.25;

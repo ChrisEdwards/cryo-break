@@ -15,7 +15,7 @@ import { faceSpark, SPARK_LAMP, strandedLift } from './lift-script';
 import { quarantineBeats } from './quarantine-script';
 import { HEADER, PUMP_HALL } from './pump-layout';
 import { pumpHallBeats } from './pump-script';
-import { gardenBriefing, valveAnnouncements } from './ring-dialogue';
+import { gardenBriefing, valveAnnouncements, wayBackMarker } from './ring-dialogue';
 import { ringValves } from './ring-valves';
 import { GALLERY } from './gallery-layout';
 import { galleryBeats } from './gallery-script';
@@ -44,6 +44,7 @@ export function hydroponicsScript(g: Game): LevelScript {
   let ending: ReturnType<typeof endingBeats>;
   const briefing = gardenBriefing(g);
   const announceValves = valveAnnouncements(g, () => g.zone?.id !== GALLERY && pump.quiet() && coil.quiet(), () => g.zone?.id === TOWER_HALL);
+  const wayBack = wayBackMarker(g);
   const placeCheckpoint = arrivalCheckpoints(g, () => tower.checkpointAllowed());
   let goalGiven = false;
   const sparkAim = new THREE.Vector3(), sparkTarget = new THREE.Vector3();
@@ -95,6 +96,7 @@ export function hydroponicsScript(g: Game): LevelScript {
       heart.update(dt);
       ending.update(dt);
       announceValves();
+      wayBack.update();
 
       const p = g.player.pos;
       if (!g.player.dead && !tower.isReturn()) {
@@ -120,7 +122,7 @@ export function hydroponicsScript(g: Game): LevelScript {
     onEmit(id) { return tower.onEmit(id) ?? pump.onEmit(id) ?? coil?.onEmit(id) ?? heart?.onEmit(id) ?? ending?.onEmit(id); },
     hostilitiesHeld() { return heart.sheltered(); },
     camera(cam) { lift.camera(cam); },
-    dispose() { tower?.dispose(); heart?.dispose(); lift?.dispose(); coilMist?.dispose(); },
+    dispose() { tower?.dispose(); heart?.dispose(); lift?.dispose(); coilMist?.dispose(); wayBack.dispose(); },
     roster() { return tower.roster() ?? ending.roster(); },
     fractAllowed(id) { return pump.fractAllowed(id); },
     musicCue(zone) {

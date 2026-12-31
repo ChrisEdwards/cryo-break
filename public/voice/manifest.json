@@ -1013,6 +1013,12 @@
    "text": "That lever on the gantry runs the crane. Pull it, and bring the cab to us.",
    "file": "spark-ad2e5ba7.mp3",
    "sig": "e5224a1b"
+  },
+  "8f51e748": {
+   "who": "spark",
+   "text": "That's both. Don't go back, go up. Top door's a shortcut to the tower hall.",
+   "file": "spark-8f51e748.mp3",
+   "sig": "bb94939d"
   }
  }
 }

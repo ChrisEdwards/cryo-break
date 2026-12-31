@@ -6,8 +6,10 @@ import type { Game } from '../src/game/game';
 import { COIL_FIGHT_CLEAR, COIL_HIGH_CHECKPOINT, COIL_VAULT, RACKS } from '../src/levels/hydroponics/coil-layout';
 import { coilBeats } from '../src/levels/hydroponics/coil-script';
 import { COIL_OPEN, GALLERY } from '../src/levels/hydroponics/gallery-layout';
-import { valveAnnouncements } from '../src/levels/hydroponics/ring-dialogue';
+import { valveAnnouncements, wayBackMarker } from '../src/levels/hydroponics/ring-dialogue';
 import { DRAIN_OPEN, PUMP_FIGHT_CLEAR, ringValves, SUPPLY_SHUT } from '../src/levels/hydroponics/ring-valves';
+import { JACKET_LANE } from '../src/levels/hydroponics/jacket-layout';
+import { HEADER, PUMP_HALL } from '../src/levels/hydroponics/pump-layout';
 import { TOWER_RETURN_CLEAR } from '../src/levels/hydroponics/tower-layout';
 import { T } from '../src/tuning';
 
@@ -88,7 +90,7 @@ describe('Ring valve announcements', () => {
     });
     const flags = new Set<string>();
     const g = {
-      flags, player: { dead: false }, guide: { frame: { owns: false } },
+      flags, zone: undefined as { id: string } | undefined, player: { dead: false }, guide: { frame: { owns: false } },
       say: dialogue.say.bind(dialogue), dialogue, emit: (id: string) => { flags.add(id); },
     };
     const room = { quiet: true };
@@ -146,6 +148,62 @@ describe('Ring valve announcements', () => {
     g.player.dead = false;
     step(12);
     expect(said).toHaveLength(2);
+  });
+
+  const UP = "That's both. Don't go back, go up. Top door's a shortcut to the tower hall.";
+  const BACK = "That's both. Back to the tower hall.";
+  const bothDone = (flags: Set<string>) => { for (const id of [SUPPLY_SHUT, PUMP_FIGHT_CLEAR, DRAIN_OPEN, COIL_FIGHT_CLEAR]) flags.add(id); };
+
+  it.each([
+    ['up, from the vault, to a player who has not seen the lane', COIL_VAULT, false, UP],
+    ['back, from the vault, to a player who came by the lane', COIL_VAULT, true, BACK],
+    ['back, from the Pump Hall', PUMP_HALL, false, BACK],
+  ])('sends you %s', (_name, zone, seenLane, line) => {
+    const { said, flags, g, step } = session();
+    g.zone = { id: zone };
+    if (seenLane) flags.add('zone:' + JACKET_LANE);
+    bothDone(flags);
+    step(12);
+    expect(said).toEqual([line]);
+  });
+
+  it('finishes the shortcut line for a player already going through that door', () => {
+    const { said, flags, g, dialogue, step } = session();
+    g.zone = { id: COIL_VAULT };
+    bothDone(flags);
+    step(1);
+    expect(said).toEqual([UP]);
+    g.zone = { id: JACKET_LANE };
+    flags.add('zone:' + JACKET_LANE);
+    step(2);
+    expect(dialogue.current?.text).toBe(UP);
+    step(12);
+    expect(said).toEqual([UP]);
+  });
+
+  it('marks the door to the Tower Hall from when he speaks until you are through it', () => {
+    const { flags, g, step } = session();
+    const objective = vi.fn();
+    const marker = wayBackMarker(Object.assign(g, { hud: { objective } }) as unknown as Game);
+    const go = (id: string) => { g.zone = { id }; marker.update(); };
+    go(COIL_VAULT);
+    bothDone(flags);
+    marker.update();
+    expect(objective).not.toHaveBeenCalled();
+    step(1);
+    marker.update();
+    marker.update();
+    expect(objective).toHaveBeenCalledTimes(1);
+    expect(objective.mock.lastCall?.[2]).toBe('TOWER HALL');
+    // The long way round: nothing in the gallery, then the Pump Hall's own door.
+    go(GALLERY);
+    expect(objective.mock.lastCall?.[0]).toBeNull();
+    go(PUMP_HALL);
+    expect(objective.mock.lastCall?.[0]?.x).toBe(170);
+    go(HEADER);
+    expect(objective.mock.lastCall?.[0]).toBeNull();
+    go(PUMP_HALL);
+    expect(objective).toHaveBeenCalledTimes(4);
   });
 
   it('drops a queued first-valve instruction when both are now turned', () => {

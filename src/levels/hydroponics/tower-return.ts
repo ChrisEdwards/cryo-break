@@ -10,6 +10,7 @@ import { crane, type GuideHandle, type Shot } from '../../game/guided';
 import type { V3 } from '../../game/level';
 import { T } from '../../tuning';
 import { JACKET_HALL_DOOR, JACKET_LANE, LANE_HALL_ENTRY } from './jacket-layout';
+import { SPARK_GREEN } from './layout';
 import { HEADER, HEADER_DOOR, HEADER_PORTAL } from './pump-layout';
 import {
   BASIN_ICE, CHANNEL_RAMP, EAST_RAMP, GARDEN_OPEN, GARDEN_PORTAL, HALL_FLOOR, RETURN_CHECKPOINT, RETURN_POSTS, TENDING_DECK, TOWER_HALL, TOWER_RETURN_CLEAR, TOWER_SHUTTER,
@@ -44,8 +45,6 @@ const DOOR_SHOT: [Shot, Shot] = [
 const DOOR_MARK = new Vector3(GARDEN_PORTAL.x, TENDING_DECK + 2.6, -84.4);
 /** SPARK at the hatch, off the line you run. */
 const DOOR_POST = new Vector3(GARDEN_PORTAL.x + 1.55, TENDING_DECK + 2.15, -86.3);
-/** SPARK's green, as on the marker that leads to his dock. */
-const SPARK_GREEN = '#3dffb0';
 
 interface Unit { robot: Enemy; post: Vector3; group: number; out?: Vector3[]; anchor: Vector3; idle: number }
 
