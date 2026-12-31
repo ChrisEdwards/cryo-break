@@ -17,7 +17,7 @@ import type { Opening } from '../kit/run';
 import { lining } from './lining';
 import { ladderSpan, trenchWalls } from './gallery-trench';
 import { CART, trenchCart } from './trench-cart';
-import { gallery, ingot, plan, trench } from './layout';
+import { gallery, ingot, plan, trench, type Point } from './layout';
 const { PI } = Math;
 
 export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
@@ -95,8 +95,10 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
     );
     p.merge(rack, x, 2, z, yaw);
   }
-  keyFlood(b);
-  for (const a of [-19, 10, 21]) {
+  // The key crosses the bend from the racks onto the trench's far wall; the second lays its bars over the floor you walk in on.
+  louvredFlood(b, ingot(6.4, 74.6), 10.9, ingot(-4.4, 66), -0.7, 6200, 0.46);
+  louvredFlood(b, ingot(23, 75.4), 10.9, [-17.6, 11.6], 2, 4200, 0.55);
+  for (const a of [-19, 10]) {
     const [x, z] = ingot(a, 75.6),
       [u, v] = ingot(a - 1, 68);
     shopFlood(b, [x, 11.1, z], [u, -2, v], 2370, 0.48, 21, 12.2);
@@ -275,16 +277,16 @@ function rootStock(b: LevelBuilder, root: Group) {
   b.live(root, [-43, 5, 26]);
 }
 
-/** The gallery's key light, across the bend from the racks onto the trench's far wall. It hangs where the crane driver would
- * look straight into it, so it wears a glare louvre: nine blades on two arms, and their shadow bars the wall and the floor. */
-function keyFlood(b: LevelBuilder) {
-  const [x, z] = ingot(6.4, 74.6), [u, v] = ingot(-4.4, 66), from = new Vector3(x, 10.9, z), dir = new Vector3(u, -0.7, v).sub(from).normalize();
-  shopFlood(b, [x, 10.9, z], [u, -0.7, v], 0, 0.4, 28, 12.3);
+/** A flood that hangs where the crane driver would look straight into it, so it wears a glare louvre: nine blades on two
+ * arms, and their shadow bars whatever it lights. */
+function louvredFlood(b: LevelBuilder, [x, z]: Point, y: number, [u, v]: Point, floor: number, power: number, angle: number) {
+  const from = new Vector3(x, y, z), dir = new Vector3(u, floor, v).sub(from).normalize();
+  shopFlood(b, [x, y, z], [u, floor, v], 0, 0.4, 28, 12.3);
   const p = new Part(), blades = new Part(), out = 0.78, turned = new Matrix4().lookAt(new Vector3(), dir.clone().negate(), new Vector3(0, 1, 0)).setPosition(from);
-  for (const s of [-1, 1]) p.add('hullBlack', box(0.03, 0.05, 0.72, 0.004).translate(s * 0.37, 0, 0.5), { shade: 1.4, wear: 1 });
-  for (const s of [-1, 1]) p.add('hullBlack', box(0.03, 0.66, 0.05, 0.004).translate(s * 0.37, 0, out), { shade: 1.4, wear: 1 });
-  for (let k = -4; k <= 4; k++) blades.add('hullBlack', box(0.8, 0.034, 0.01, 0).rotateZ(0.42).translate(0, k * 0.072, out), { shade: 1.4 });
+  for (const s of [-1, 1]) p.add('hullBlack', box(0.03, 0.05, 0.72, 0.004).translate(s * 0.37, 0, 0.5), { shade: 0.05 });
+  for (const s of [-1, 1]) p.add('hullBlack', box(0.03, 0.66, 0.05, 0.004).translate(s * 0.37, 0, out), { shade: 0.05 });
+  for (let k = -4; k <= 4; k++) blades.add('hullBlack', box(0.8, 0.034, 0.01, 0).rotateZ(0.42).translate(0, k * 0.072, out), { shade: 0.03 });
   p.place(b, turned, 0, { shadow: false }); blades.place(b, turned, 0, { shadow: true });
   const at = from.clone().addScaledVector(dir, 0.2);
-  b.lamp(at.toArray(), 0xe6efff, 6200, 31, { spot: { dir: dir.toArray(), angle: 0.46, len: 28, beam: 0.012 } });
+  b.lamp(at.toArray(), 0xe6efff, power, 31, { spot: { dir: dir.toArray(), angle, len: 28 } });
 }

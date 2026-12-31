@@ -960,3 +960,103 @@ Model sheet, on SHEET. Attach the approved `IG2-v4`.
 ```text
 One arched roof frame from the inside of a space station's hull, 12 metres across and 4 high: a built-up steel rib 40 cm deep with a web, angle flanges, round lightening holes with rolled lips, riveted stiffeners, a bolted splice at the crown, a cast shoe at each end on a wall post, a forged clamp under the crown carrying a short length of riveted overhead beam, and two pale ceramic panels with their channels. Blue-black paint, worn at the edges, a little hoarfrost on the lower flange.
 ```
+
+### Batch 3 · the weakest view of each other room
+
+Second picture for each: the older target named beside its code, for its mood and materials only. Where the two disagree, the frame of the game wins.
+
+### FL1-v2
+
+Second picture: `FL1.jpeg`.
+
+```text
+The freight gate, from the casting floor. The frame's shapes are right, but the right-hand wall is a blank tile sheet and the lift beyond is a black hole. Give the wall on the right the lift's own working gear, kept flat to it: a gate-drive cabinet with a heavy conduit to the winch, a load plate, a rubber-edged corner guard, tyre scuffs at bumper height. Show the gate as a machine: counterweights on real roller chain, guide channels bright where the rollers run, greased sprockets, a hinged guard. The shaft beyond is lit from its own lamps so its ribs, guide rails and far wall read. A grey fan of frost lies on the sill.
+```
+
+### FL2-v2
+
+Second picture: `FL2.jpeg`.
+
+```text
+Standing on a round freight platform at the foot of a tall round shaft, looking back out through its gate at the foundry hall. The shaft wall in the frame is blank tile between thin posts. Rebuild it as a hoistway: two pairs of heavy guide rails on cast brackets with bright running faces and grease in the corners, rack teeth up one of them, an armoured cable tray and a trailing cable in a loop, level marks stencilled at each metre, a recessed maintenance ladder in a hooped cage, a shut inspection door with a number, patched tile and long soot streaks. Leave calm wall between these. The platform is chequer plate in wedge-shaped sections with tie-down rings and a worn track where loads roll on. Keep the rails, the gate opening and what shows through it exactly.
+```
+
+### TN2-v3
+
+Second picture: `TN2-v2.jpeg`.
+
+```text
+The last climb of a haulage tunnel, up a steep ramp to the foundry hall. In the frame the left wall is smooth flat card and the frames are plain orange boxes. Make the frames built-up steel portals with webs, flanges, bolted knee gussets and cast feet, their orange enamel scraped at cart height. The left wall is thick pale tile, some cracked, two replaced in another shade, with cart scars and a kick rail on brackets. The dark right wall is riveted plate with a rust run below a pipe joint. The haulage cable runs over real grooved sheaves on bearing blocks. The strip lights at the foot of the wall have guards and light the floor in pools. Ramp cleats are solid bars, worn in the middle.
+```
+
+### CF5-v2
+
+Second picture: `CF5.jpeg`.
+
+```text
+Along the wall of a huge round casting hall. The floor in the frame is empty and burnt out by a white glare on the right: replace the glare with soft light, and give the floor its history: big steel plates with lifting eyes, a wide burnished lane where ladles were hauled, old splashes of frozen metal in small flat scabs, a ring of soot round the mould table, painted keep-clear lines worn nearly away. Nothing new stands on the floor. The big orange shutter is ribbed roller plate with a bottom seal, dents and a guide channel each side. The black perforated post in front has real thickness, bolts and wear. The long wall behind keeps its bays, each with a different job.
+```
+
+### CR1-v3
+
+Second picture: `CR1-v2.jpeg`.
+
+```text
+A long, low dispatch and control room. In the frame its roof is a flat black board with round spots and the left half is empty. Make the roof a proper dropped ceiling: steel tees, pressed acoustic tiles, a few missing or sagging with cable trays above, prismatic lamps in frames, soot at the grilles. Keep the floor bare on the left but give it wear: a trodden path to the desks, chair-castor scuffs, floor boxes with brass lids. On the left wall, map drawers, a shift board, a row of coat hooks with coats, a clock stopped, a fire hose cabinet. Keep the round plotting table with its orange ring lamp as the hero, and every desk, chair, telephone and window where they are.
+```
+
+### LB1-v2
+
+Second picture: `LB1.jpeg`.
+
+```text
+A round, white, clean test laboratory for a small spacecraft. The walls in the frame are blank white sheets. Make them satin enamel panels with gaskets and quarter-turn fasteners, each bay with one job: a glove-box window, a rack of gas regulators, a pass-through hatch, a whiteboard with faint wiped marks, a cable feed-through panel with capped connectors, a tall air-return grille. One panel is off and leans beside its ribs and foam. The ring lamp has segmented diffusers, one of them dead. The floor is pale seamless vinyl with a coved edge, tyre marks and a taped keep-out circle. Cool, quiet and exact, a complete contrast with the foundry outside.
+```
+
+### RL2-v3
+
+Second picture: `RL2-v2.jpeg`.
+
+```text
+A curving repair line for heavy robots, seen along its lower floor. The frame is too dark on the left and at the end, and its floor is empty and glossy. Light each work station on the left from its own shaded strip, so that they step away round the bend as separate warm-white pools: a gauge board, a leg on a stand, a press, a row of hydraulic hoses. Give the floor worn yellow bay lines, an inset drag chain in a slot under the hanging frames, oil stains that stop at drip trays, and grating over a drain along the wall. The hanging orange frames and hooks keep their places. The test cell on the right keeps its window and its machine.
+```
+
+### RL3-v2
+
+Second picture: `RL3.jpeg`.
+
+```text
+The upper walkway of the same repair line, wide and bare. The floor in the frame is one dull sheet. Make it a real mezzanine: chequer plate and grating in bays between flush girders, an edge channel, a worn path down the middle, painted pick-up squares with numbers beside the wall where parts are set down. Along the left wall the big red casting patterns stand on numbered bases with chocks and chalk marks. The dark roof gets light: lattice trusses with the hoist rails hung from them, each lamp lighting the steel round it. Keep the rail, the hooks and the hanging gripper.
+```
+
+### CF3-v2
+
+Second picture: `CF3.jpeg`.
+
+```text
+In the pit beside a giant round mould table, looking along its curved flank. In the frame the flank is flat dark paint with spots. Make it a cast and riveted machine: thick plate in overlapping segments, a deep rack of gear teeth under the rim with old grease between them, bearing housings, grease nipples with lines, a hinged inspection door with dogs, heat colours and flaking scale near the top. The pit wall on the right is refractory brick and tile with a splash apron, drain slots, iron rungs, tide marks and scabs of frozen metal. Hard light comes down over the hall's edge and rakes along both.
+```
+
+### TN1-v3
+
+Second picture: `TN1-v2.jpeg`.
+
+```text
+The first stretch of a service tunnel: battery chargers on the right, blue portal frames, pipes on the left. The charger cabinets in the frame are plain boxes. Make each a real old charging rectifier: folded steel doors with hinges and a lock, louvres, two inset gauges, an isolator handle, copper lugs under a flap, a thick cable that hangs in a coil on a cast bracket and ends in a finger-safe plug. Their colours differ because they were bought years apart. Walls have cart scars, a dented duct in jointed lengths, pipe flanges with bolts, frost where a joint leaked. The floor has battery-acid etching under the chargers and yellow bay lines.
+```
+
+### RL1-v3
+
+Second picture: `RL1-v2.jpeg`.
+
+```text
+The way in to the repair line, from its entry floor over a ramp and a drop. In the frame the near floor and the ramp are empty grey and the right wall is blank tile. Give the ramp cleats and a worn track; give the floor edge a proper kerb channel, bolted. On the right wall the three coloured pipes run on brackets through valves with tags, and beside them stand a hose reel, an eyewash with its sign, and a slung rack of chains, kept flat to the wall. The frames hang along the line in different states of repair: one stripped to its spine, one half clad, one finished.
+```
+
+### QC1-v2
+
+Second picture: `QC1.jpeg`.
+
+```text
+A frozen quench channel: a deep steel trough where the water has drained away and its ice has broken. The frame's shapes are right. Improve the ice and metal only: ledges of thick clear ice with trapped bubbles, milky fracture planes and undersides that glow blue-green, frosted dark plate walls with scale and rivets, a tide line of mineral crust, broken slabs that lie as they fell with clean edges and snow in the joints. The quench basket is woven bar with cast corners, rimed on one side. The floor grating is wet-looking black ice with frost at the edges. Keep the overhead rail, pipes and gate valve.
+```

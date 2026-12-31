@@ -46,7 +46,7 @@ export function galleryRoof(b: LevelBuilder) {
   for (let k = 1; k < arches.length; k++) {
     const a = arches[k - 1], c = arches[k];
     for (let i = 0; i < N; i++) {
-      const t0 = i / N, t1 = (i + 1) / N, rows = 4, tone = (t: number) => 0.8 - 0.34 * sin(PI * t);
+      const t0 = i / N, t1 = (i + 1) / N, rows = 4, tone = (t: number) => 0.9 - 0.5 * sin(PI * t);
       solid.push([c.at(t0), c.at(t1), a.at(t1), a.at(t0)]);
       for (let j = 0; j < rows; j++) {
         const [p0, p1, q1, q0] = [mix(a.at(t0), c.at(t0), j / rows), mix(a.at(t1), c.at(t1), j / rows), mix(a.at(t1), c.at(t1), (j + 1) / rows), mix(a.at(t0), c.at(t0), (j + 1) / rows)];
@@ -74,6 +74,13 @@ export function galleryRoof(b: LevelBuilder) {
   beam(p);
   const [hx, hy, hz, turned] = hang(-9.4), size = new Matrix4().makeScale(1.5, 1.5, 1.5).setPosition(0, 0.155, 0);
   p.mergeAt(hoist(), new Matrix4().makeRotationY(turned).setPosition(hx, hy, hz).multiply(size));
+  // The parking lamp: a rigger hooks on here, so the hoist has a light of its own on the frame beside it.
+  const [lx, lz] = ingot(-6.9, 71.3), shade = new Part();
+  shade.add('hullBlack', turn([[0.27, 0], [0.285, 0], [0.12, 0.15], [0.08, 0.24], [0, 0.24]], 22), { shade: 1.6, wear: 1 });
+  shade.add('hullBlack', rod(0.022, 1.45, 8).translate(0, 0.2, 0), { shade: 1.4 });
+  shade.lens(turn([[0, -0.03], [0.1, 0], [0.12, 0.05], [0, 0.06]], 18), 0xffe9cc, 2.6);
+  p.merge(shade, lx, 10.75, lz, 0);
+  p.lamp(lx, 10.2, lz, 0xffe6c8, 70, 9);
   p.place(b, [0, 0, 0], 0, { shadow: false });
 }
 
@@ -85,9 +92,9 @@ function frame({ from, to, w, rise }: Arch, k: number) {
     const t = (i + 0.5) / n; if (abs(t - 0.5) < 0.03 || t < 0.05 || t > 0.95) continue;
     const [x, y] = on(t, DEEP / 2 + 0.01); holes.push(Array.from({ length: 12 }, (_, j): V2 => [x + 0.16 * cos((j * PI) / 6), y + 0.16 * sin((j * PI) / 6)]));
   }
-  q.add('hullBlack', plate([...curve(0.03), ...curve(DEEP).reverse()], 0.05, { holes, back: true, c: 0 }).translate(0, 0, 0.025), { shade: 1.5, wear: 0.4 });
-  const flange = (d: number, wide: number, thick: number, shade: number) => q.add('hullBlack', rib(curve(d), [[-wide, -thick], [wide, -thick], [wide, 0], [-wide, 0]]).rotateY(PI / 2), { shade, wear: 1 });
-  flange(0.03, 0.13, 0.04, 1.2); flange(DEEP, 0.2, 0.055, 2.2);
+  q.add('hullBlack', plate([...curve(0.03), ...curve(DEEP).reverse()], 0.05, { holes, back: true, c: 0 }).translate(0, 0, 0.025), { shade: 2.6, wear: 0.4 });
+  const flange = (d: number, wide: number, thick: number, shade: number, paint: 'hullBlack' | 'railSteel' = 'hullBlack') => q.add(paint, rib(curve(d), [[-wide, -thick], [wide, -thick], [wide, 0], [-wide, 0]]).rotateY(PI / 2), { shade, wear: 1 });
+  flange(0.03, 0.13, 0.04, 1.2); flange(DEEP, 0.2, 0.055, 0.5, 'railSteel');
   // Gusset stiffeners between every third pair of holes, on both faces.
   for (let i = 3; i < n; i += 3) {
     const t = i / n, [x, y] = on(t, DEEP / 2 + 0.01), [u, v] = on(t + 0.01, DEEP / 2 + 0.01), a = atan2(v - y, u - x);

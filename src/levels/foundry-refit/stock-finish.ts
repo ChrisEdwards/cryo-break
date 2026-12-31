@@ -25,7 +25,7 @@ export enum Finish {
   Scale,
 }
 
-const varying = 'varying vec4 vBlank,vExtent; varying vec3 vBay,vEye; varying float vHeat;\n';
+const varying = '#define STRIP 1.9\nvarying vec4 vBlank,vExtent; varying vec3 vBay,vEye; varying float vHeat;\n';
 export function stockFinish() {
   const m = new MeshStandardMaterial();
   let digits: CanvasTexture | undefined;
@@ -63,6 +63,10 @@ export function stockFinish() {
           totalEmissiveRadiance+=coat*.14*smoothstep(.0,.035,-vBlank.y);
         if (kind==${Finish.Bed}||kind==${Finish.Ghost})
           totalEmissiveRadiance+=vec3(.009,.008,.007)*smoothstep(.0,.35,vEye.y*-1.)*(.57+.56*bloom);
+        // Only ten lamps burn at once, and the bend holds ten racks: each rack's own strip light is worked out here.
+        vec3 strip=vec3(0.,5.9,-3.1)-vBay, turnedTo=normalize(cross(dFdx(vBay),dFdy(vBay)));
+        turnedTo*=sign(dot(turnedTo,vEye));
+        totalEmissiveRadiance+=coat*vec3(1.,.95,.88)*STRIP*max(0.,dot(turnedTo,normalize(strip)))/(1.+.09*dot(strip,strip));
         `,
         )
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughStock;')
