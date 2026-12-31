@@ -8,13 +8,14 @@ import { cleared, loaded, stockRun } from './stock-rack';
 import { stockFinish } from './stock-finish';
 import { shopFlood } from './shop-flood';
 import { steelDeck } from './deck-steel';
-import { Group } from 'three';
+import { Group, Matrix4, Vector3 } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, rod, tube } from '../kit/shape';
 import { deck } from '../kit/floor';
 import type { Opening } from '../kit/run';
 import { lining } from './lining';
+import { ladderSpan, trenchWalls } from './gallery-trench';
 import { CART, trenchCart } from './trench-cart';
 import { gallery, ingot, plan, trench } from './layout';
 const { PI } = Math;
@@ -94,7 +95,8 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
     );
     p.merge(rack, x, 2, z, yaw);
   }
-  for (const a of [-19, -5, 10, 21]) {
+  keyFlood(b);
+  for (const a of [-19, 10, 21]) {
     const [x, z] = ingot(a, 75.6),
       [u, v] = ingot(a - 1, 68);
     shopFlood(b, [x, 11.1, z], [u, -2, v], 2370, 0.48, 21, 12.2);
@@ -116,7 +118,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
       ];
     });
     {
-      const i = ladderBay[radius === 66 ? 'left' : 'right'];
+      const i = ladderSpan[radius === 66 ? 'left' : 'right'];
       const start = line[i],
         end = line[i + 1];
       // Stop the lip moulding short of both grabs and return it down the wall.
@@ -132,21 +134,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
       }
     }
   }
-  for (let i = 1; i < trench.length; i++) {
-    const a = trench[i - 1],
-      c = trench[i];
-    for (const side of ['left', 'right'] as const) {
-      const [x, z] = a[side],
-        dx = c[side][0] - x,
-        dz = c[side][1] - z;
-      const q = new Part(),
-        w = Math.hypot(dx, dz);
-      q.add('charcoal', box(w + 0.012, 5.13, 0.04, 0).translate(0, -0.57, 0), { wear: 0.95 });
-      q.add('hullBlack', box(0.13, 5.0, 0.15, 0.014).translate(-w / 2, -0.54, 0), { wear: 1 });
-      q.add('rubber', box(w, 0.23, 0.1).translate(0, -1.91, 0));
-      p.merge(q, x + dx / 2, 0, z + dz / 2, -Math.atan2(dz, dx));
-    }
-  }
+  trenchWalls(b);
   // Services along both walls where the trench is deep: two conduits and a sagging hose, each end turned into the wall.
   const low = trench.filter(({ y }) => y < 0.2);
   for (const side of ['left', 'right'] as const) {
@@ -157,7 +145,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
         w = Math.hypot(c[0] - a[0], c[1] - a[1]);
       return [a[0] + ((c[0] - a[0]) * d) / w, y, a[1] + ((c[1] - a[1]) * d) / w];
     };
-    const bay = ladderBay[side] - trench.indexOf(low[0]);
+    const bay = ladderSpan[side] - trench.indexOf(low[0]);
     for (const [y, r, paint] of [
       [1.34, 0.045, 'steel'],
       [1.18, 0.03, 'brass'],
@@ -227,12 +215,11 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
   }
   p.place(b, [0, 0, 0]);
 }
-// Centre each ladder between wall stiffeners. The rack-side landing
+// Each ladder is centred in its span of wall. The rack-side landing
 // is west of the siding buffer, with the through line 2.75 m from the lip.
-const ladderBay = { left: 19, right: 12 };
 function pitLadders(b: LevelBuilder, p: Part) {
   for (const side of ['left', 'right'] as const) {
-    const i = ladderBay[side],
+    const i = ladderSpan[side],
       a = trench[i],
       c = trench[i + 1];
     const yaw = Math.atan2(a[side][1] - c[side][1], c[side][0] - a[side][0]) + (side === 'left' ? 0 : PI);
@@ -286,4 +273,18 @@ function pitLadders(b: LevelBuilder, p: Part) {
 function rootStock(b: LevelBuilder, root: Group) {
   root.userData.noShadow = true;
   b.live(root, [-43, 5, 26]);
+}
+
+/** The gallery's key light, across the bend from the racks onto the trench's far wall. It hangs where the crane driver would
+ * look straight into it, so it wears a glare louvre: nine blades on two arms, and their shadow bars the wall and the floor. */
+function keyFlood(b: LevelBuilder) {
+  const [x, z] = ingot(6.4, 74.6), [u, v] = ingot(-4.4, 66), from = new Vector3(x, 10.9, z), dir = new Vector3(u, -0.7, v).sub(from).normalize();
+  shopFlood(b, [x, 10.9, z], [u, -0.7, v], 0, 0.4, 28, 12.3);
+  const p = new Part(), blades = new Part(), out = 0.78, turned = new Matrix4().lookAt(new Vector3(), dir.clone().negate(), new Vector3(0, 1, 0)).setPosition(from);
+  for (const s of [-1, 1]) p.add('hullBlack', box(0.03, 0.05, 0.72, 0.004).translate(s * 0.37, 0, 0.5), { shade: 1.4, wear: 1 });
+  for (const s of [-1, 1]) p.add('hullBlack', box(0.03, 0.66, 0.05, 0.004).translate(s * 0.37, 0, out), { shade: 1.4, wear: 1 });
+  for (let k = -4; k <= 4; k++) blades.add('hullBlack', box(0.8, 0.034, 0.01, 0).rotateZ(0.42).translate(0, k * 0.072, out), { shade: 1.4 });
+  p.place(b, turned, 0, { shadow: false }); blades.place(b, turned, 0, { shadow: true });
+  const at = from.clone().addScaledVector(dir, 0.2);
+  b.lamp(at.toArray(), 0xe6efff, 6200, 31, { spot: { dir: dir.toArray(), angle: 0.46, len: 28, beam: 0.012 } });
 }

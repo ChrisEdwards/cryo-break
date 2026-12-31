@@ -21,5 +21,5 @@ export function shopFlood(b: LevelBuilder, from: V3, target: V3, power: number, 
   }
   if (beam) glint(head, [-0.26, 0, 0.18], [0.26, 0, 0.18], 0xe4eeff, 255);
   head.place(b, from, Math.atan2(dx, dz), { shadow: false });
-  b.lamp([x + dir[0] * 0.52, y + dir[1] * 0.52, z + dir[2] * 0.52], 0xe2edff, power, reach, { spot: { dir, angle, len: reach, beam } });
+  if (power) b.lamp([x + dir[0] * 0.52, y + dir[1] * 0.52, z + dir[2] * 0.52], 0xe2edff, power, reach, { spot: { dir, angle, len: reach, beam } });
 }

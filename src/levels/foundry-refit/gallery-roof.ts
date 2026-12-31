@@ -1,4 +1,5 @@
 // The gallery's vault: arched hull frames that fan with the bend, ceramic between them, and the hoist beam they carry.
+import { Matrix4 } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { blockMesh } from '../shared/blockout';
 import { quads, type Quad } from '../shared/blockout-round';
@@ -8,9 +9,9 @@ import { box, Faces, plate, rib, rod, tube, turn, type V2 } from '../kit/shape';
 import { angles, gallery, ingot, trench, type Point } from './layout';
 
 const { PI, cos, sin, hypot, atan2, max, min, round, abs } = Math;
-const SPRING = 9.45, DEEP = 0.42, POST = 0.6, CENTRE: Point = [-43, -50.6];
+const SPRING = 9.45, DEEP = 0.56, POST = 0.6, CENTRE: Point = [-43, -50.6];
 /** The hoist beam: the radius it follows, the middle of its web, and its height. */
-export const BEAM = { r: 69, y: 10.78, tall: 0.5 } as const;
+export const BEAM = { r: 69, y: 10.7, tall: 0.62 } as const;
 
 /** One arch, from the inner wall's post to the outer wall's. `at(t, drop)` runs over it, 0 to 1 by angle, `drop` in from the skin. */
 interface Arch { from: Point; to: Point; w: number; rise: number; at: (t: number, drop?: number) => V3 }
@@ -45,7 +46,7 @@ export function galleryRoof(b: LevelBuilder) {
   for (let k = 1; k < arches.length; k++) {
     const a = arches[k - 1], c = arches[k];
     for (let i = 0; i < N; i++) {
-      const t0 = i / N, t1 = (i + 1) / N, rows = 4, tone = (t: number) => 0.62 - 0.26 * sin(PI * t);
+      const t0 = i / N, t1 = (i + 1) / N, rows = 4, tone = (t: number) => 0.8 - 0.34 * sin(PI * t);
       solid.push([c.at(t0), c.at(t1), a.at(t1), a.at(t0)]);
       for (let j = 0; j < rows; j++) {
         const [p0, p1, q1, q0] = [mix(a.at(t0), c.at(t0), j / rows), mix(a.at(t1), c.at(t1), j / rows), mix(a.at(t1), c.at(t1), (j + 1) / rows), mix(a.at(t0), c.at(t0), (j + 1) / rows)];
@@ -61,7 +62,7 @@ export function galleryRoof(b: LevelBuilder) {
   // Purlins tie frame to frame, and the wall plates carry every shoe between the posts.
   for (let k = 1; k < arches.length; k++) {
     const a = arches[k - 1], c = arches[k];
-    for (const t of [0.12, 0.25, 0.38, 0.62, 0.75, 0.88]) p.add('hullBlack', strut(a.at(t, 0.1), c.at(t, 0.1), 0.17, 0.09), { shade: 1.25, wear: 0.5 });
+    for (const t of [0.21, 0.4, 0.6, 0.79]) p.add('hullBlack', strut(a.at(t, 0.16), c.at(t, 0.16), 0.28, 0.13), { shade: 1.25, wear: 0.5 });
     for (const t of [0, 1]) {
       const [u, v] = [a.at(t, t ? 0.02 : 0.02), c.at(t, 0.02)];
       p.add('hullBlack', strut([u[0], SPRING - 0.2, u[2]], [v[0], SPRING - 0.2, v[2]], 0.36, 0.2, 0.01), { shade: 1.15, wear: 0.8 });
@@ -71,21 +72,22 @@ export function galleryRoof(b: LevelBuilder) {
   ends(p);
   services(p);
   beam(p);
-  p.merge(hoist(), ...hang(-8.6));
+  const [hx, hy, hz, turned] = hang(-9.4), size = new Matrix4().makeScale(1.5, 1.5, 1.5).setPosition(0, 0.155, 0);
+  p.mergeAt(hoist(), new Matrix4().makeRotationY(turned).setPosition(hx, hy, hz).multiply(size));
   p.place(b, [0, 0, 0], 0, { shadow: false });
 }
 
 /** Web with bored holes, two flanges, stiffeners, bolted splices, and a cast shoe at each foot. Drawn flat, then stood in its plane. */
 function frame({ from, to, w, rise }: Arch, k: number) {
   const q = new Part(), yaw = -atan2(to[1] - from[1], to[0] - from[0]), on = (t: number, d: number): V2 => { const a = PI * (1 - t); return [w / 2 + (w / 2 - d) * cos(a), SPRING + (rise - d) * sin(a)]; };
-  const curve = (d: number, n = 26) => Array.from({ length: n + 1 }, (_, i) => on(i / n, d)), n = max(6, round(w / 0.86)), holes: V2[][] = [];
+  const curve = (d: number, n = 26) => Array.from({ length: n + 1 }, (_, i) => on(i / n, d)), n = max(6, round(w / 0.98)), holes: V2[][] = [];
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n; if (abs(t - 0.5) < 0.03 || t < 0.05 || t > 0.95) continue;
-    const [x, y] = on(t, DEEP / 2 + 0.01); holes.push(Array.from({ length: 12 }, (_, j): V2 => [x + 0.112 * cos((j * PI) / 6), y + 0.112 * sin((j * PI) / 6)]));
+    const [x, y] = on(t, DEEP / 2 + 0.01); holes.push(Array.from({ length: 12 }, (_, j): V2 => [x + 0.16 * cos((j * PI) / 6), y + 0.16 * sin((j * PI) / 6)]));
   }
   q.add('hullBlack', plate([...curve(0.03), ...curve(DEEP).reverse()], 0.05, { holes, back: true, c: 0 }).translate(0, 0, 0.025), { shade: 1.5, wear: 0.4 });
   const flange = (d: number, wide: number, thick: number, shade: number) => q.add('hullBlack', rib(curve(d), [[-wide, -thick], [wide, -thick], [wide, 0], [-wide, 0]]).rotateY(PI / 2), { shade, wear: 1 });
-  flange(0.03, 0.1, 0.035, 1.2); flange(DEEP, 0.15, 0.045, 1.9);
+  flange(0.03, 0.13, 0.04, 1.2); flange(DEEP, 0.2, 0.055, 2.2);
   // Gusset stiffeners between every third pair of holes, on both faces.
   for (let i = 3; i < n; i += 3) {
     const t = i / n, [x, y] = on(t, DEEP / 2 + 0.01), [u, v] = on(t + 0.01, DEEP / 2 + 0.01), a = atan2(v - y, u - x);
@@ -179,7 +181,7 @@ function hang(a: number): [number, number, number, number] { const [x, z] = ingo
 
 /** Eight-tonne chain hoist, parked. Origin at the middle of the beam's web, the beam along x. */
 function hoist() {
-  const p = new Part(), h = BEAM.tall / 2, low = -h - 0.52, fall = -4.2;
+  const p = new Part(), h = BEAM.tall / 2, low = -h - 0.52, fall = -2.9;
   for (const s of [-1, 1]) {
     // Side plate, its spreader bolts, and two flanged wheels riding the lower flange.
     p.add('foundryOrange', plate([[-0.52, -h - 0.3], [0.52, -h - 0.3], [0.52, -h + 0.13], [0.4, -h + 0.25], [-0.4, -h + 0.25], [-0.52, -h + 0.13]], 0.03, { back: true, c: 0.005 }).translate(0, 0, s * 0.25 + 0.015), { wear: 1 });
