@@ -1,5 +1,6 @@
 // A bay spans whole facets between uprights. In its chord frame +Z faces
 // the wheel. The original curved collision wall stays in front of the plant.
+import { Quaternion, Vector3 } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part, hash } from '../kit/paint';
 import { box, Faces, plate, rod, tube, turn } from '../kit/shape';
@@ -497,6 +498,13 @@ export function castingBays(b: LevelBuilder) {
       light(4.76, 4, -1);
     }
     if (fit === store) light(0, 8, -0.3);
+    // The duct's straps cross the rim at chest height (casting-rim.ts): they stop you there.
+    if (fit === hood)
+      b.physics.addStaticBox(
+        new Vector3(centre[0] - (dz * 1.4) / w, 11.2, centre[2] + (dx * 1.4) / w),
+        new Vector3(0.2, 0.75, 1.4),
+        new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw),
+      );
     // The service tray used to cantilever from the tiled wall. Support it
     // across the new recess even where its clips land between two posts.
     p.add('steelDark', box(w, 0.66, 0.28, 0.018).translate(0, 9.47, -0.038));

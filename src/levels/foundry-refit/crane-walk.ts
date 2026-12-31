@@ -25,8 +25,8 @@ export const workLamps: V3[] = [
     [0, 17, -1],
     [-7, 21, -1],
   ].map(([u, y, d]) => stair(u, y, d)),
-  ...[54, 36, 18, 5].map((a) => feet(wheel(a, 30.16), 19.43)),
-  ...[-32, -43, -51, -65, -70.2].map((x): V3 => [x, 24.13, -31.91]),
+  ...[54, 36, 18, 5, 84, 103, 122, 141, 160, 175].map((a) => feet(wheel(a, 30.16), 19.43)),
+  ...[-32, -43, -51, -65, -70.2, -78.6].map((x): V3 => [x, 24.13, -31.91]),
 ];
 
 const rad = Math.PI / 180;
@@ -172,6 +172,40 @@ function loosePanel(b: LevelBuilder) {
   });
 }
 
+/** What use has left on the crown, from one angle to another: scratches along it, and the clips that hold the rail down. */
+function wornTrack(p: Part, from: number, to: number, clips: number, scratches: number) {
+  for (let i = 0; i < scratches; i++) {
+    const t = from + 1 + hash(i, 7) * (to - from - 1),
+      r = 31.23 + hash(i, 3) * 0.55;
+    p.add(
+      i % 4 ? 'dispatchSteel' : 'railSteel',
+      box(0.001 + hash(i) * 0.002, 0.009, 0.04 + hash(i, 9) * 0.31, 0)
+        .rotateY(-t * rad + 0.24 * hash(i, 12))
+        .translate(...at(t, r, deck - 0.012)),
+      { shade: 0.94 },
+    );
+  }
+  // The first length has its last clip at the stair head, so the next starts one along.
+  const gap = (to - from) / clips;
+  for (const [i, t] of span(from < 0 ? from : from + gap, to, clips - (from < 0 ? 0 : 1)).entries()) {
+    const clamp = new Part();
+    clamp.add('hullBlack', box(0.17, 0.032, 0.15, 0.006).translate(0, 0.015, 0));
+    clamp.add('rubber', rod(0.028, 0.009, 10).translate(-0.027, 0.031, 0));
+    // Here and there one has sheared off.
+    if (i !== 17 && i !== 35 && i !== 45 && i !== 74) {
+      clamp.add('rubber', box(0.045, 0.024, 0.073, 0).translate(0.084, 0.057, 0));
+      clamp.add('galvDark', box(0.16, 0.037, 0.097, 0.007).rotateZ(0.23).translate(0.025, 0.057, 0), {
+        frost: hash(i) * 0.28,
+        wear: 1.6,
+      });
+      clamp.add('steelDark', rod(0.045, 0.018, 12).translate(-0.027, 0.067, 0));
+      clamp.add('railSteel', rod(0.032, 0.033, 6).translate(-0.027, 0.083, 0), { shade: 0.68, frost: 0.13 });
+      clamp.add('steel', rod(0.018, 0.009, 8).translate(-0.027, 0.116, 0));
+    }
+    p.merge(clamp, ...at(t, 31.84), -t * rad);
+  }
+}
+
 function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
   // The flange runs up to the rail's foot. Its inner 70 cm remain clear even where the brackets are empty.
   for (const [r0, r1, y0, y1, paint] of [
@@ -213,17 +247,6 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
       ringBar(rect(r - 0.01, r + 0.01, 18.38, 18.414), 0, 360, { step: 1.5, bevel: 0 }).translate(-52, 0, -30),
       { frost: 0.35 },
     );
-  for (let i = 0; i < 70; i++) {
-    const t = hash(i, 7) * 68 - 3,
-      r = 31.23 + hash(i, 3) * 0.55;
-    p.add(
-      i % 4 ? 'dispatchSteel' : 'railSteel',
-      box(0.001 + hash(i) * 0.002, 0.009, 0.04 + hash(i, 9) * 0.31, 0)
-        .rotateY(-t * rad + 0.24 * hash(i, 12))
-        .translate(...at(t, r, deck - 0.012)),
-      { shade: 0.94 },
-    );
-  }
   const surface = (lo: number, hi: number, inside: number, outside: number) => {
     const ribs = span(lo, hi, Math.ceil((hi - lo) / 1.5)).map((t) => ({
       left: wheel(t, inside),
@@ -268,7 +291,8 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     [-4, -1.85],
     [1.85, 39],
     [46.5, 65],
-    [65, 356],
+    [65, 178.15],
+    [181.85, 356],
   ]) {
     const angles = span(a, c, Math.ceil((c - a) / 4.5));
     for (let i = 1; i < angles.length; i++) wire(b, p, at(angles[i - 1], 30.25), at(angles[i], 30.25), posts);
@@ -353,22 +377,7 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
         ),
       );
   }
-  for (const [i, t] of span(-4, 65, 53).entries()) {
-    const clamp = new Part();
-    clamp.add('hullBlack', box(0.17, 0.032, 0.15, 0.006).translate(0, 0.015, 0));
-    clamp.add('rubber', rod(0.028, 0.009, 10).translate(-0.027, 0.031, 0));
-    if (i !== 17 && i !== 35 && i !== 45) {
-      clamp.add('rubber', box(0.045, 0.024, 0.073, 0).translate(0.084, 0.057, 0));
-      clamp.add('galvDark', box(0.16, 0.037, 0.097, 0.007).rotateZ(0.23).translate(0.025, 0.057, 0), {
-        frost: hash(i) * 0.28,
-        wear: 1.6,
-      });
-      clamp.add('steelDark', rod(0.045, 0.018, 12).translate(-0.027, 0.067, 0));
-      clamp.add('railSteel', rod(0.032, 0.033, 6).translate(-0.027, 0.083, 0), { shade: 0.68, frost: 0.13 });
-      clamp.add('steel', rod(0.018, 0.009, 8).translate(-0.027, 0.116, 0));
-    }
-    p.merge(clamp, ...at(t, 31.84), -t * rad);
-  }
+  wornTrack(p, -4, 65, 53, 70);
   loosePanel(b);
 }
 
@@ -449,38 +458,43 @@ export function craneWalk(b: LevelBuilder) {
     b.physics_box([x, y - 0.05, z], [w / 2, 0.05, d / 2]);
     p.merge(lattice(Math.min(w, d), Math.max(w, d)), x, y, z, w > d ? Math.PI / 2 : 0);
   };
-  // A short spur off the fixed ring reaches the hanging ladder. The grab plane
-  // starts at deck height even though the steel stops 30 cm clear of it.
-  grate(-22.9, -21.78, -30.98, -29.02, deck - 0.012);
-  const ladder = b.ladder([-22.85, deck + 0.35, -30], [-22.85, top, -30], Math.PI / 2);
-  ladder.base.y = deck;
-  grate(-24.8, -22.95, -30.72, -29.28);
-  for (const side of [-1, 1]) {
-    const z = -30 + 0.98 * side;
-    wire(b, p, [-21.75, deck, z], [-22.9, deck, z], posts);
-    const edge = -30 + side * 0.68;
-    guard([-24.8, top, edge], [-22.98, top, edge]);
-    p.add(
-      'foundryOrange',
-      tube(
-        [
-          [-22.85, 23.35, -30 + side * 0.52],
-          [-22.85, 24, edge],
-          [-23.16, 24.08, edge],
-        ],
-        0.042,
-        8,
-      ),
-    );
-    p.add('steelDark', box(0.12, 4.41, 0.09, 0).translate(-23, 20.92, -30 + side * 0.52));
-    p.add('foundryOrange', box(3.15, 0.21, 0.14, 0).translate(-21.52, 21.1, -30 + side * 0.52));
-  }
-  p.add('steel', box(0.23, 0.2, 3.24, 0).translate(-23.2, 22.89, -30));
+  // Both ends of the bridge are boarded the same way, half a turn apart. A short spur off the fixed ring reaches the
+  // hanging ladder. The grab plane starts at deck height even though the steel stops 30 cm clear of it.
+  const board = (end: 1 | -1) => {
+    const on = (x: number) => (end > 0 ? x : -104 - x);
+    const across = (x0: number, x1: number): [number, number] => (end > 0 ? [x0, x1] : [on(x1), on(x0)]);
+    grate(...across(-22.9, -21.78), -30.98, -29.02, deck - 0.012);
+    const ladder = b.ladder([on(-22.85), deck + 0.35, -30], [on(-22.85), top, -30], (end * Math.PI) / 2);
+    ladder.base.y = deck;
+    grate(...across(-24.8, -22.95), -30.72, -29.28);
+    for (const side of [-1, 1]) {
+      const z = -30 + 0.98 * side;
+      wire(b, p, [on(-21.75), deck, z], [on(-22.9), deck, z], posts);
+      const edge = -30 + side * 0.68;
+      guard([on(-24.8), top, edge], [on(-22.98), top, edge]);
+      p.add(
+        'foundryOrange',
+        tube(
+          [
+            [on(-22.85), 23.35, -30 + side * 0.52],
+            [on(-22.85), 24, edge],
+            [on(-23.16), 24.08, edge],
+          ],
+          0.042,
+          8,
+        ),
+      );
+      p.add('steelDark', box(0.12, 4.41, 0.09, 0).translate(on(-23), 20.92, -30 + side * 0.52));
+      p.add('foundryOrange', box(3.15, 0.21, 0.14, 0).translate(on(-21.52), 21.1, -30 + side * 0.52));
+    }
+    p.add('steel', box(0.23, 0.2, 3.24, 0).translate(on(-23.2), 22.89, -30));
+  };
+  board(1);
 
   // Two square bends on each side of the drum. No floor beneath the machine or across the slots.
   grate(-52.45, -24.8, -30.45, -29.55);
   grate(-68, -63.55, -30.45, -29.55);
-  grate(-84, -76.6, -30.45, -29.55);
+  grate(-79.2, -76.6, -30.45, -29.55);
   for (const x of [-64, -52]) grate(x - 0.45, x + 0.45, -29.55, -27.85);
   grate(-64.45, -51.55, -27.85, -26.95);
   for (const [a, c, z] of [
@@ -490,8 +504,8 @@ export function craneWalk(b: LevelBuilder) {
     [-68, -64.45, -29.55],
     [-64.45, -51.55, -26.95],
     [-63.55, -52.45, -27.85],
-    [-84, -76.6, -30.45],
-    [-84, -76.6, -29.55],
+    [-79.2, -76.6, -30.45],
+    [-79.2, -76.6, -29.55],
   ])
     wire(b, p, [a, top, z], [c, top, z], posts);
   for (const x of [-64.45, -51.55]) wire(b, p, [x, top, -29.55], [x, top, -26.95], posts);
@@ -501,6 +515,10 @@ export function craneWalk(b: LevelBuilder) {
     p.add('steelDark', box(0.066, 0.09, 1.46, 0).rotateX(-0.7).translate(x, 22.46, -27.61));
   }
   // The grating and cables share the hall's non-casting steel batch.
+  p.place(b, [0, 0, 0], 0, { shadow: false });
+  // In a batch of its own: one more piece in the first makes the coplanar pass settle the stair head's gratings differently.
+  board(-1);
+  wornTrack(p, 65, 184.75, 92, 120);
   p.place(b, [0, 0, 0], 0, { shadow: false });
   solid([-71.45, 23.02, -30], [6.9, 0.16, 1.82], 'steel');
   b.ladder([-75.04, 16, -30], [-75.04, 23.1, -30], -Math.PI / 2);

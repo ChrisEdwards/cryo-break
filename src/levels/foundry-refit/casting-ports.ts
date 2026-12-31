@@ -1,6 +1,6 @@
 import { steelDeck } from './deck-steel';
 import { quads, type Quad } from '../shared/blockout-round';
-import { PlaneGeometry, DoubleSide, MeshStandardMaterial } from 'three';
+import { PlaneGeometry, DoubleSide, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { Part, put } from '../kit/paint';
 import { box, plate, type V2 } from '../kit/shape';
@@ -15,8 +15,18 @@ export function castingPorts(b: LevelBuilder) {
       dz = c[1] - a[1],
       w = Math.hypot(dx, dz);
     const p = foundryDoorFrame(w, h, kind);
+    const yaw = -Math.atan2(dz, dx), turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw);
+    // What stands out over a tall door bears, like the rim it interrupts. In the frame's own space, `z` out from the wall.
+    const bears = (wide: number, y0: number, y1: number, z: number) =>
+      b.physics.addStaticBox(
+        new Vector3(0, (y0 + y1) / 2, z / 2).applyQuaternion(turn).add(new Vector3((a[0] + c[0]) / 2, 0, (a[1] + c[1]) / 2)),
+        new Vector3(wide / 2, (y1 - y0) / 2, z / 2),
+        turn,
+      );
     if (kind === 'freight') {
       const y = h + 3.68;
+      bears(w + 2.7, h, h + 0.58, 1.32);
+      bears(w + 0.72, y - 0.89, y + 0.89, 0.6);
       p.add('hullBlack', box(w + 0.72, 1.78, 0.24, 0.06).translate(0, y, 0.48), { wear: 1.64 });
       for (const s of [-1, 1]) {
         p.add('steelDark', box(0.21, 2.26, 0.53, 0.018).translate(s * (w / 2 - 0.31), y - 0.31, 0.18));
@@ -38,11 +48,12 @@ export function castingPorts(b: LevelBuilder) {
       for (const s of [-1, 1]) p.lamp(s * 2.05, h * 0.54, 2.14, 0xb7daff, 11, 9);
     }
     if (kind === 'open') {
+      bears(w + 2.1, h + 0.47, h + 0.915, 0.55);
       for (const s of [-1, 1])
         p.add('hullBlack', box(0.6, h + 0.8, 0.32).translate(s * (w / 2 + 0.76), h / 2 + 0.4, 0.24));
       p.add('steel', box(w + 2.1, 0.45, 0.44).translate(0, h + 0.69, 0.33));
     }
-    p.place(b, [(a[0] + c[0]) / 2, 0, (a[1] + c[1]) / 2], -Math.atan2(dz, dx));
+    p.place(b, [(a[0] + c[0]) / 2, 0, (a[1] + c[1]) / 2], yaw);
   }
   // One unbroken sheet across the control room, with its sill and head following the arc.
   // Broad specular reflections here turn each desk pendant into a false flood on the far wall.

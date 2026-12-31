@@ -87,8 +87,9 @@
 - [ ] 
 
 ## Room: Casting Floor (first entry)
-- [ ] Should be a ladder on both sides of the crane so the player can run ether direction and get on and walk across to the cab.
-- [ ] You can fall through the rim that is above the doors allo the way around. We found this when jumping off the crane.
+- [x] Should be a ladder on both sides of the crane so the player can run ether direction and get on and walk across to the cab.
+- [x] You can fall through the rim that is above the doors allo the way around. We found this when jumping off the crane.
+- [ ] When you push the button in the crane to open the door, you can't really see it. Spark needs to tell you its open. Maybe a guided moment showing the door open so you see it happen.
 
 ## Room: Repair Line
 - [ ] 

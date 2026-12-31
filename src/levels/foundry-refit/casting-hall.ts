@@ -10,6 +10,7 @@ import { bounceVolume } from '../../render/materials/bounce-volume';
 import { RING, ringMaterial } from '../../render/materials/ring';
 import { castingCrane } from './casting-crane';
 import { castingPorts } from './casting-ports';
+import { castingRim } from './casting-rim';
 import { deck } from '../kit/floor';
 import { glint } from '../kit/glints';
 import { castingWheel } from './casting-wheel';
@@ -24,7 +25,9 @@ import * as L from './layout';
 
 const plan = (points: L.Point[]) => points.map(([x, z]): V2 => [x, -z]);
 
+/** Returns the angles its frames stand at. */
 function vault(b: LevelBuilder) {
+  const standing: number[] = [];
   const roof = new Part();
   roof.add(
     'hullBlack',
@@ -49,8 +52,10 @@ function vault(b: LevelBuilder) {
       const yaw = -Math.atan2(z + 30, x + 52);
       const base = a > start && a < end ? 5.35 : 0;
       // The service stair and manifold have their own full-height jambs.
-      if (!(a > 64 && a < 91) && !(a > 122 && a < 145))
+      if (!(a > 64 && a < 91) && !(a > 122 && a < 145)) {
         hullFrame(28 - base, 3.5, 3.5, 1.84).place(b, [x, base, z], yaw - Math.PI / 2, { shadow: false });
+        standing.push(a);
+      }
       // The crane-facing lower flange gathers melt in runs between dry spans.
       if (Math.abs(z + 30) < 10.7) {
         const random = makeRng(Math.round(137 * a)),
@@ -167,6 +172,7 @@ function vault(b: LevelBuilder) {
       );
   }
   roof.place(b, [0, 0, 0], 0, { shadow: false });
+  return standing;
 }
 
 export function castingHall(b: LevelBuilder, openings: Opening[]) {
@@ -176,7 +182,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
   );
   const bays = castingBays(b);
   castingLining(b, openings, bays.skip);
-  vault(b);
+  castingRim(b, bays.skip, vault(b));
   castingWheel(b);
   castingCrane(b);
   castingPorts(b);

@@ -22,6 +22,7 @@ Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s f
 | 3 | Orange stairs, south wall, +2 to +18.4 | run up two long flights | Open steel stairs in plain sight from the hall. Lamps wake one ahead of you, each with a clack |
 | 4 | Stair head | step out onto an open platform | **View 1.** The whole hall at once, 18 m below |
 | 5 | Track walk, east side, about 35 m | run a hanging strip of grating beside the rail, then the top of the track where the grating is gone | **View 2.** The hall turns under you and the crane grows. You look down into the control room you came through |
+| 5, 6 | **Or left at the stair head,** the west side, about 65 m | run the same grating, whole all the way, to the ladder on the crane's west end, 3 m from the cab | The crane swings across the hall as you come round under it, the freight door below you |
 | 6 | The crane's east end | climb the ladder bolted to the crane's own end | The crane's wheels standing on the rail, close enough to touch |
 | 7 | The beam, +23.1, about 50 m | run it | **View 3.** Dead straight to the lit cab, with the floor showing through the grating |
 | 8 | The winch | go round it on a bay that hangs out over the south side | **View 4.** Straight down into the ladle and along the frozen pour |
@@ -50,7 +51,7 @@ Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s f
 - **You don't have to find the crushed button first.** If you go straight up, the cab's button works and SPARK's line about it is dropped.
 - **The door opens once and stays open** until you are well inside the repair line and clear of the threshold. Then it drops, buckles and jams. It never lands on you. Behind you is shut, so you leave by the dispatch tunnel, where the Titan is waiting.
 - **Pressing the button is a checkpoint.** Death, Restart Checkpoint and a reload keep the door open, or jammed if you are past it. The `?titan` shortcut starts with it all done.
-- **You can jump off anywhere.** Rails stop a stumble, not a jump. No fall hurts yet. Every landing below the route is clear floor, the casting wheel or the ladle, and nothing wedges you. When fall damage comes (`TODO.md`), the way down may be beam, ladle, wheel, so keep pipes and lamps out of that line.
+- **You can jump off anywhere.** Rails stop a stumble, not a jump. No fall hurts yet. Every landing below the route is clear floor, the casting wheel, the ladle or the rim, and nothing wedges you. **The rim** is the girder and cable tray that run round the wall 10 m up, over the doors: it bears you, and so do the heads of the two tall doors (`casting-rim.ts`). No pad, dash or grab reaches it from below, so it is no refuge from the Titan (`tests/casting-rim.test.ts`). When fall damage comes (`TODO.md`), the way down may be beam, ladle, wheel, so keep pipes and lamps out of that line.
 - **The cab's glass stops shots both ways.**
 
 ## Measurements
@@ -65,8 +66,8 @@ x east, z south, metres. The hall is an oval, half-axes 37 × 33, middle [-52, -
 - **What moves with it:** the ladle hangs plumb under the bridge with its middle at [-58.15, -30], spout to the south as now, so the pour comes down at [-58.15, -27.6]. Turn the wheel of moulds about 21° so that one mould is under it. The cab's middle goes to [-72, 16, -30], 6 × 5. The two floodlights by the ladle, the lamp rods, and every collider for the beam, ladle, pour and cab go along.
 - **Clear the roof hub.** The hood in the middle hangs down to 24.45, only 1.35 m over the new deck, and two ducts at 25.2 cross it. Raise them so that everything over the deck is 2.6 m clear.
 - **The stairs** stand on the +2 walk between 64° and 91° in a recess 17.2 m wide. Today's model has short flights to +8 and is dressing only. Rebuild it as two flights of about 13.7 m, 31° steep, at least 1.5 m clear, up at the east end. The recess can go about 1 m deeper before it meets the gallery.
-- **The track walk** is inside the rail, 0.95 m wide, hung from the track's girder, deck at +18.4, **all the way round the hall.** Only the crane's east end has a ladder, so you still cross the whole bridge.
-- **Up onto the crane:** a ladder bolted to its east end beam, down to 30 cm above the walk. It would turn with the crane; nothing fixed to the wall touches the bridge.
+- **The track walk** is inside the rail, 0.95 m wide, hung from the track's girder, deck at +18.4, **all the way round the hall.** Both ends of the crane have a ladder (Chris), so either way round gets you to the cab: right is the gap, the loose panel and the bridge; left is the longer run and comes up beside the cab. Lamps wake along both.
+- **Up onto the crane:** a ladder bolted to each end beam, down to 30 cm above the walk; `board()` in `crane-walk.ts` builds both, half a turn apart. It would turn with the crane; nothing fixed to the wall touches the bridge.
 - **The beam's deck** is a 0.9 m strip of open grating you really see through, with open air between it and each girder. Full width only over the cab's hatch.
 - **The winch** fills the beam from x = -63 to -53, over the ladle. The bay round it stands out over the south side, where the pour is, 0.9 m wide and 10 m long.
 - **The freight door** is the opening the code calls `blue`, 4.6 m wide and 5 m high at [-89, -30]. From the cab it is dead ahead, 17 m away and about 45° below you, so the west glass runs down to the floor and some of the floor is glass. The bridge's west end and the brackets must not hide it.
@@ -130,7 +131,7 @@ Second build, 1600 × 900, draws and triangles just after a cut, while the lamps
 
 `CB7` is the heaviest place on the walk: 0.53 M of it is the hall, the rest is the rooms seen past the cab. Don't add to it.
 
-Files: `crane-stairs.ts`, `crane-truck.ts` (wheels), `crane-girder.ts`, `crane-cab.ts` with `crane-cab-gear.ts`, `crane-wreck.ts` (crushed button), `crane-walk.ts` (track, catwalk, deck).
+Files: `crane-stairs.ts`, `crane-truck.ts` (wheels), `crane-girder.ts`, `crane-cab.ts` with `crane-cab-gear.ts`, `crane-wreck.ts` (crushed button), `crane-walk.ts` (track, catwalk, deck), `casting-rim.ts` (the rim you can land on). Replays: `crane-balance.js` (east), `crane-west.js` (west, and jumps off the track all the way round), `foundry-doors.js` (every ladder).
 
 ## What to change
 

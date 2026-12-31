@@ -40,6 +40,11 @@ for(const offset of [-0.48,0,0.48]){
   need(pl.pos.y>23 && !pl.climb.active,'east ladder up '+offset);
   pl.yaw=-Math.PI/2;pl.pitch=-1;walk(1.47);
   need(pl.pos.y<18.5 && pl.pos.y>18.3 && !pl.climb.active,'east ladder down '+offset);
+  at(-82.75,18.44,-30+offset,-80,-30+offset);
+  walk(1.41);
+  need(pl.pos.y>23 && !pl.climb.active,'west ladder up '+offset);
+  pl.yaw=Math.PI/2;pl.pitch=-1;walk(1.47);
+  need(pl.pos.y<18.5 && pl.pos.y>18.3 && !pl.climb.active,'west ladder down '+offset);
   at(-76.4,16.05,-30+offset,-74,-30+offset);
   walk(1.95);
   need(pl.pos.y>23 && !pl.climb.active,'ladder up '+offset);

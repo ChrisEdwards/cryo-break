@@ -208,7 +208,8 @@ function crossFrame(detail: Part, a: number, x: number, lo: number, i: number) {
   }
   detail.add('dispatchSteel', plate([[-0.17, -0.1], [0.17, -0.1], [0.1, 0.12], [-0.1, 0.12]], 0.012, { back: true, c: 0.002 }).rotateY(PI / 2).translate(x + 0.045, (lo + 22.8) / 2, -30), { shade: 1.4, wear: 1.5 });
   for (const dz of [-0.09, 0, 0.09]) bolt(detail, 0.013, x + (dz ? 0.04 : -0.04), 23.012, -30 + dz * 13);
-  if (x < -63 || a > -53) {
+  // (None in the end panel: the boarding ladder comes up through it, as it does at the east end.)
+  if (i > 1 && (x < -63 || a > -53)) {
     const s = i % 2 ? 1 : -1, from: V3 = [a, bottomChord(a), -30 + 1.34 * s], to: V3 = [x, lo, -30 - 1.34 * s];
     detail.add('dispatchSteel', tube([from, to], 0.045, 6), { wear: 1.4, shade: 1.2 });
   }

@@ -1,5 +1,6 @@
 // Continuous input from the +2 walk to the far side of the freight opening.
-export function cross(g,p,V,r) {
+// `west`: left at the stair head and up the crane's west end, straight to the cab, instead of right and across the bridge.
+export function cross(g,p,V,r,west=false) {
   const pl=g.player, start=g.time.now;
   const check=(ok,where)=>{if(!ok) throw Error(where+' at '+pl.pos.toArray()+' ladder '+pl.climb.active);};
   const run=(keys=['KeyW'],t=1/60)=>p.step(t,{keys});
@@ -14,9 +15,9 @@ export function cross(g,p,V,r) {
     }
   }
   go(r['crane-stairs']);
-  go(r['crane-track'].slice(1));
-  go(r['crane-beam']);
-  pl.yaw=Math.PI/2;pl.pitch=-1.15;
+  go(r[west ? 'crane-track-west' : 'crane-track'].slice(1));
+  go(r[west ? 'crane-beam-west' : 'crane-beam']);
+  pl.yaw=west ? -Math.PI/2 : Math.PI/2;pl.pitch=-1.15;
   let grabbed=false;
   for(let i=0;i<240 && (pl.pos.y>16.1 || pl.climb.active);i++){run(); grabbed ||= pl.climb.active;}
   check(grabbed && pl.pos.y<16.1,'descend');
