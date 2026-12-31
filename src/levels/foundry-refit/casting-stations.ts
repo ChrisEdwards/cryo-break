@@ -45,7 +45,7 @@ export function lamp(q: Part, x: number, y: number, reach = 0.95, wide = 3.6, co
   return [x, y - 0.1, reach] as [number, number, number];
 }
 /** A bench on angle legs with a shelf. */
-function bench(q: Part, x: number, w: number, d: number, h: number, top: Paint, shade = 0.5) {
+export function bench(q: Part, x: number, w: number, d: number, h: number, top: Paint, shade = 0.5) {
   const n = Math.round(d / 0.24); for (let i = 0; i < n; i++) bar(q, top, x, h - 0.04, 0.04 + (i + 0.5) * (d / n), w, 0.08, d / n - 0.008, shade * pick(0.86, 1.1, w * 10, i), 0.008);
   bar(q, 'steelDark', x, 0.26, d / 2 + 0.04, w - 0.14, 0.03, d - 0.12, 0.9); bar(q, 'hullBlack', x, h - 0.12, d - 0.02, w - 0.1, 0.09, 0.03, 1.2);
   for (const s of [-1, 1]) for (const z of [0.1, d - 0.03]) { bar(q, 'hullBlack', x + s * (w / 2 - 0.09), (h - 0.08) / 2, z, 0.075, h - 0.08, 0.075, 1.2); bar(q, 'castDark', x + s * (w / 2 - 0.09), 0.012, z, 0.14, 0.024, 0.14, 1); }
@@ -65,7 +65,7 @@ function flask(w: number, d: number, h: number, seed: number, full = true) {
   return q;
 }
 /** The things they cast here, rough from the sand. 0 a valve body, 1 an elbow, 2 an impeller, 3 a flanged ring, 4 a bearing block. */
-function casting(kind: number, m: Paint = 'castGrey', shade = 0.7) {
+export function casting(kind: number, m: Paint = 'castGrey', shade = 0.7) {
   shade *= 0.62; const q = new Part(), o = { shade, wear: 1.1 };
   if (kind === 0) { q.add(m, turn([[0.0, 0], [0.17, 0], [0.17, 0.045], [0.1, 0.06], [0.16, 0.18], [0.17, 0.27], [0.13, 0.37], [0.1, 0.42], [0.15, 0.43], [0.15, 0.47], [0.05, 0.48], [0.05, 0.4]], 20), o); for (const s of [-1, 1]) q.add(m, turn([[0.09, 0], [0.09, 0.16], [0.155, 0.17], [0.155, 0.21], [0.07, 0.21], [0.07, 0.1]], 18).rotateZ(-s * PI / 2).translate(s * 0.08, 0.23, 0), o); }
   else if (kind === 1) { q.add(m, tube(Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * (PI / 2); return [0.26 - 0.26 * cos(a), 0.05 + 0.3 * sin(a), 0]; }), 0.1, 16), o); q.add(m, turn([[0.07, 0], [0.165, 0], [0.165, 0.045], [0.07, 0.045]], 20), o); q.add(m, turn([[0.07, 0], [0.165, 0], [0.165, 0.045], [0.07, 0.045]], 20).rotateZ(-PI / 2).translate(0.26, 0.35, 0), o); }

@@ -22,6 +22,7 @@ import { quads } from '../shared/blockout-round';
 import { lining } from './lining';
 import * as L from './layout';
 import type { strip } from './shell';
+import { glazing, storeBehind } from './loft-front';
 const { PI } = Math;
 export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnType<typeof strip>[], entry: L.Point[], end: L.Point[]) {
   lining(b, 'repair', L.repairOutline, -3, 13, gaps, 'scorched', 0.4);
@@ -94,6 +95,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     );
     for (const side of [-1, 1])
       q.decal({ kind: 'frost', w: 0.63, h: 0.25, seed: 3, strength: 0.46 }, w / 2 + side * (w / 2 - 0.37), -1.94, 0.014);
+    q.merge(glazing(i, w), 0, 0, 0);
     if (i === 3) {
       q.add('hullBlack', box(2.8, 0.58, 0.23).translate(w / 2, 1.85, 0.18));
       q.lens(box(2.61, 0.43, 0.025).translate(w / 2, 1.85, 0.31), 0xffb13a, 0.35);
@@ -102,6 +104,7 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
     }
     p.merge(q, v[0], 0, v[1], yaw + PI);
   }
+  storeBehind(p);
   for (const r of runs(L.recess).slice(-3))
     p.add(
       'hullBlack',

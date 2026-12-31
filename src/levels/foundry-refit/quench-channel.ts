@@ -12,6 +12,7 @@ import { hullFrame } from '../kit/foundry';
 import { foundryLamp, foundryFlood } from '../kit/foundry-fittings';
 import { quads, type Quad } from '../shared/blockout-round';
 import { mouthFloor, mouthHole, MOUTH_SPANS } from './quench-mouth';
+import { quenchServices } from './quench-services';
 import { channel, datum, feet, MOUTH, plan, WATERLINE, type Rib } from './layout';
 import { feedKerb, glazedTiles } from './quench-feed-wall';
 import { deck } from '../kit/floor';
@@ -66,6 +67,7 @@ export function quenchChannel(b: LevelBuilder) {
     under = new Part(),
     rail = new Part();
   const lamps: Streak[] = [];
+  const posts: number[] = [];
   let last = -80;
   for (const [i, r] of channel.entries()) {
     const z = r.left[1],
@@ -75,6 +77,7 @@ export function quenchChannel(b: LevelBuilder) {
       a = channel[i - 1];
     if (z - last > 3.65 && i < channel.length - 1) {
       last = z;
+      posts.push(z);
       if (i === 12 || i === 24) {
         const x = centre(r) - width(r) / 2 + 0.24;
         b.waterFlow({ kind: 'drip', from: [x, WATERLINE, z], to: [x, y + 0.38, z], period: 3.8 + hash(i), phase: 2.1, width: 0.024 });
@@ -143,6 +146,7 @@ export function quenchChannel(b: LevelBuilder) {
         );
     }
   }
+  quenchServices(shell, posts, WATERLINE);
   // Service joints and recessed drains at both changes of grade. Every strip is let into the deck to a depth of its own:
   // a shell's paint moves as one, so two undersides in a plane would shift every joint in the channel.
   for (const i of [4, 6, 12, 18, 24, 30, 36]) {
