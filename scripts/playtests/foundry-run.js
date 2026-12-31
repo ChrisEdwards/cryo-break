@@ -1,4 +1,5 @@
 // foundry-refit -e 'globalThis.high=true;globalThis.full=true' --run scripts/playtests/foundry-run.js
+// Add style ('hot', 'mixed', 'cold') for a one-line balance report. noSquads disables only dispatches.
 // high picks the racks, store overrides the second split. full uses recorded durations and
 // fights on to the report without a refill, and lists each change of music as [time, track, robots after you]. traceHits stops after casting and lists each
 // hit as [time, attack, health lost, player x, player z, active enemies].
@@ -8,6 +9,26 @@ const pl = g.player,
   report = [],
   high = globalThis.high;
 pl.god = false;
+const style = globalThis.style ?? 'mixed', hot = style === 'hot', cold = style === 'cold';
+if (!['mixed', 'hot', 'cold'].includes(style)) throw Error('unknown style ' + style);
+const director = g.director, heat = g.stationHeat, rooms = [], causes = [];
+if (globalThis.noSquads) director.core.def = { ...director.core.def, budget: 0 };
+let highTime = 0, squadDamage = 0;
+const updateDirector = director.update.bind(director);
+director.update = dt => {
+  const before = director.core.stats.promised, last = director.lastDispatch;
+  updateDirector(dt);
+  if (heat.reinforcementBandReached) highTime += dt;
+  if (director.core.stats.promised > before) rooms.push(g.zone.id);
+  if (director.lastDispatch !== last) causes.push(director.lastDispatch.blame[0]?.source ?? 'residual');
+};
+function summary() {
+  return [style, high ? 'high' : 'low', rooms.length + ' promised', rooms.join('/') || '-',
+    director.core.stats.refunded + ' refunded', causes.join('/') || '-', 'peak ' + heat.stats.peak.toFixed(3),
+    Math.round(highTime) + 's HIGH', g.stats.damageTaken.toFixed(1) + ' lost',
+    squadDamage.toFixed(1) + ' squad', g.stats.deaths + ' deaths', Math.round(g.time.now - startTime) + 's'].join(' ');
+}
+const startTime = g.time.now;
 const spoken = [];
 if (globalThis.full) {
   const { lines } = await import('/src/levels/foundry-refit/lines.ts');
@@ -49,23 +70,35 @@ audio.setMusicCue = (id) => {
 let acting,
   damage = {},
   hits = [];
-for (const e of g.enemies) {
-  const think = e.think.bind(e);
-  e.think = (dt) => {
-    acting = e;
-    try {
-      return think(dt);
-    } finally {
-      acting = null;
-    }
-  };
+function watch(e) {
+  for (const method of ['think', 'damage']) {
+    const original = e[method].bind(e);
+    e[method] = (...args) => {
+      const previous = acting;
+      acting = e;
+      try { return original(...args); } finally { acting = previous; }
+    };
+  }
+  return e;
 }
+g.enemies.forEach(watch);
+const spawn = g.spawnEnemy.bind(g);
+g.spawnEnemy = (...args) => watch(spawn(...args));
+// Remember the shooter on every checkout of a pooled orb, even if it dies before impact.
+const shots = g.projectiles, checkout = shots.get.bind(shots), shooters = new WeakMap();
+shots.get = shape => {
+  const shot = checkout(shape);
+  if (shape === 'orb') shooters.set(shot, director.owns(acting));
+  return shot;
+};
 const hurt = pl.damage.bind(pl);
 pl.damage = (amount, from) => {
   const before = g.stats.damageTaken;
   hurt(amount, from);
   const paid = g.stats.damageTaken - before;
   if (!paid) return;
+  if (director.owns(acting) || (!acting && from && shots.list.some(q =>
+    q.active && q.enemy && shooters.get(q) && q.pos.clone().sub(q.vel).equals(from)))) squadDamage += paid;
   const id = g.script.titan
     ? 'titan.' + ({ 8: 'stomp', 9: 'grab', 11: 'ram', 15: 'charge' }[amount] ?? g.script.titan.mode)
     : amount === 9
@@ -109,7 +142,7 @@ const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 
 let error = new V();
 const storeRack = g.pickups.find((item) => item.pos.x < -110 && item.pos.y > 3 && item.kind === 'coolant');
 const check = (ok, why) => {
-  if (!ok) throw Error(why + ' ' + JSON.stringify([pl.pos.toArray(), pl.health, damage, report, [...g.flags]]));
+  if (!ok) throw Error(summary() + ' ' + why + ' ' + JSON.stringify([pl.pos.toArray(), pl.health, damage, report, [...g.flags]]));
 };
 function step(keys = [], fire = false, dt = 0.1) {
   p.step(dt, { keys, fire });
@@ -167,8 +200,7 @@ function fight(id, path, wave = g.waves.find((x) => x.def.id === id)) {
       target += dir;
     }
     const keys = i % 12 < 8 ? moveToward(path[target]) : [];
-    const foes = wave.stages
-      .flat()
+    const foes = wave.stages.flat().concat(director.live())
       .filter((e) => !e.dead && !e.suspended && !e.stowed)
       .sort((a, b) => a.pos.distanceTo(pl.pos) - b.pos.distanceTo(pl.pos));
     const e =
@@ -188,9 +220,11 @@ function fight(id, path, wave = g.waves.find((x) => x.def.id === id)) {
     if (i % 5 === 0)
       error.set(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(Math.min(2.5, range * 0.12));
     if (i % 22 === 16 && !id.startsWith('hooks')) keys.push('Space');
-    const gun =
-      w.coolant && w.reload.ready && !e.frozen && range < 16 && range > 3 && e.mode !== 'latched'
+    const gun = hot && e.mode === 'latched' && w.cells ? 'pulse' :
+      !hot && w.coolant && w.reload.ready && !e.frozen && range < 16 && range > 3 && e.mode !== 'latched'
         ? 'quench'
+        : cold
+          ? range < 3 && e.mode !== 'latched' ? 'wrench' : 'pulse'
         : w.lanceAmmo && ['bulwark', 'strider', 'torch'].includes(e.type) && !e.frozen
           ? 'lance'
           : range < 10 && w.cells >= 4
@@ -282,9 +316,11 @@ error.setScalar(0);
 go(r.crib.slice(1, 4));
 const crew = g.script.crawlers;
 check(crew.length > 0, 'crawler lesson');
-w.select('quench');
-for (let i = 0; i < 25 && !crew[0].frozen; i++) step([], aim(crew[0].chest) > 0.96);
-check(crew[0].frozen, 'first freeze');
+if (!hot) {
+  w.select('quench');
+  for (let i = 0; i < 25 && !crew[0].frozen; i++) step([], aim(crew[0].chest) > 0.96);
+  check(crew[0].frozen, 'first freeze');
+}
 fight('lesson', [r.crib[3], r.crib[4]], {
   stages: [crew],
   get done() {
@@ -359,9 +395,10 @@ go(r.tunnel.slice(6));
 check(g.script.titan, 'boss');
 if (globalThis.full) {
   globalThis.human = true;
+  globalThis.cold = !hot;
   const { fightTitan } = await import('/scripts/playtests/titan-player.js');
   const fight = await fightTitan({ g, p, V, shot });
-  check(fight.win, 'boss ' + JSON.stringify([fight.time, fight.left, fight.health]));
+  check(fight.win, 'boss ' + JSON.stringify([fight.time, fight.left, fight.health, fight.trace]));
   report.push(['Titan', fight.time, fight.health, fight.remaining, Math.round(fight.damage), fight.peak, damage]);
   // Regain the ring and follow it to the north gate.
   if (pl.pos.y < -0.5) {
@@ -377,4 +414,4 @@ if (globalThis.full) {
   check(g.finished, 'report');
   report.push(['report', Math.round(elapsed + fight.time), spoken.length, storeRack?.taken, spoken.at(-1)], ['music', ...cues]);
 }
-return report;
+return globalThis.style && globalThis.full ? { caseLines: [summary()] } : report;

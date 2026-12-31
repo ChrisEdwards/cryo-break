@@ -54,7 +54,8 @@ export async function fightTitan({ g, p, V, shot }) {
     if (attack) attacks[attack][1]++;
     reach[attack] = Math.max(reach[attack] ?? 0, round(Math.hypot(boss.pos.x - pl.pos.x, boss.pos.z - pl.pos.z)));
   };
-  const cold = globalThis.cold ?? true,
+  const hot = globalThis.style === 'hot',
+    cold = globalThis.cold ?? true,
     clumsy = globalThis.clumsy ?? false; // clumsy: twice the aim error, dodges 4 in 10, slower on the trigger
   const human = !!globalThis.human,
     wrenchOnly = !!globalThis.wrenchOnly; // freeze it with the charged wrench and nothing else: is that the quick way round the gun?
@@ -76,7 +77,7 @@ export async function fightTitan({ g, p, V, shot }) {
     cryo0 = g.stats.cryo,
     dry = 0;
   const dt = 0.1;
-  for (let frame = 0; frame < 1900 && !boss.dead && !pl.dead; frame++) {
+  for (let frame = 0; frame < (hot ? 3000 : 1900) && !boss.dead && !pl.dead; frame++) {
     elapsed += dt;
     if (globalThis.film && frame % 30 === 0) await shot('fight-' + String(frame / 10).padStart(3, '0'));
     peak = Math.max(peak, g.stationHeat.level);
@@ -123,8 +124,10 @@ export async function fightTitan({ g, p, V, shot }) {
       if (!target) lap++;
       hold = attempt = 0;
     }
-    history.push(boss.chest.add(new V(0, 1.35, 0)));
-    const aim = history[Math.max(0, frame - (human ? 6 : 3))].clone().sub(pl.eye());
+    // With no freeze, shoot below the plate until it breaks, then follow the exposed core.
+    history.push(hot ? (boss.plateGone ? boss.rig.core.getWorldPosition(new V()) : boss.chest)
+      : boss.chest.add(new V(0, 1.35, 0)));
+    const aim = history[Math.max(0, frame - (human && !hot ? 6 : 3))].clone().sub(pl.eye());
     if (frame % 5 === 0) {
       if (human) sawIce = boss.frozen > 0;
       ex = (random() - 0.5) * (clumsy ? 0.36 : 0.16);
@@ -162,20 +165,20 @@ export async function fightTitan({ g, p, V, shot }) {
     const near = Math.hypot(boss.pos.x - pos.x, boss.pos.z - pos.z);
     const ice = cold && (human ? sawIce : boss.frozen > 0),
       spray = cold && !ice && !wrenchOnly && w.coolant > 0 && near < 17;
-    const melee = wrenchOnly ? near < 9 : human && (near < 5 || (w.current === 'wrench' && near < 6) || (!w.coolant && !ice && near < 8));
+    const melee = hot ? false : wrenchOnly ? near < 9 : human && (near < 5 || (w.current === 'wrench' && near < 6) || (!w.coolant && !ice && near < 8));
     const gun = melee
       ? 'wrench'
       : ice
-        ? w.lanceAmmo
+        ? w.lanceAmmo && globalThis.style !== 'cold'
           ? 'lance'
           : near < 3.6
             ? 'wrench'
             : 'pulse'
         : spray && w.reload.ready // while it loads, another gun
           ? 'quench'
-          : !cold && elapsed < 8 && w.lanceAmmo
+          : !cold && (hot || elapsed < 8) && w.lanceAmmo
             ? 'lance'
-            : !cold && aim.length() < 13 && w.cells >= 4
+            : !cold && aim.length() < (hot ? 16 : 13) && w.cells >= 4
               ? 'scatter'
               : 'pulse';
     if (w.current !== gun) w.select(gun);
@@ -191,11 +194,13 @@ export async function fightTitan({ g, p, V, shot }) {
       keys.length = 0;
       keys.push('KeyW');
     }
-    // out of coolant: go and get some
+    // Break off the lap for ammunition in sight. Don't run into the wheel for a distant pickup.
+    const seekCells = hot && w.cells < 55;
     const flask =
-      !melee && cold && w.coolant < 3 && !ice
+      seekCells || (!melee && cold && w.coolant < 3 && !ice)
         ? g.pickups
-            .filter((q) => q.kind === 'coolant' && !q.taken && q.pos.y < 2 && q.pos.y > 0)
+            .filter((q) => q.kind === (seekCells ? 'cells' : 'coolant') && !q.taken && q.pos.y < 2 && q.pos.y > 0 &&
+              (!seekCells || g.physics.los(pl.eye(), q.pos)))
             .sort((a, b) => a.pos.distanceTo(pos) - b.pos.distanceTo(pos))[0]
         : null;
     if (flask && !keys.includes('Space')) {
@@ -218,7 +223,7 @@ export async function fightTitan({ g, p, V, shot }) {
               ? Math.abs(miss) < (clumsy ? 0.35 : 0.2) && (!clumsy || frame % 20 < 8)
               : gun === 'wrench'
                 ? frame % 6 < 2
-                : Math.abs(miss) < 0.23 && frame % 20 < 12 && w.heat < 0.9) &&
+                : Math.abs(miss) < (hot ? 0.13 : 0.23) && (hot || frame % 20 < 12) && w.heat < 0.9) &&
             g.physics.los(pl.eye(), boss.chest);
     health0 = pl.health;
     held = w.coolant;
