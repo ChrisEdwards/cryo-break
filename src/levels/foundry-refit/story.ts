@@ -39,7 +39,7 @@ export function story(g: Game) {
   let boarding: Vector3 | undefined;
   /** when the freight door may start up, once you are looking at it */
   let doorAt: number | undefined;
-  let calm = 0;
+  let calm = 0, answeredSquad = false;
   const bay = bench(0).map((v, i) => v - (i ? 0 : 10.5));
   let fought = 0,
     told = false,
@@ -105,6 +105,12 @@ export function story(g: Game) {
     },
     tick(dt: number, titan?: Titan) {
       cues.update();
+      // Wait for an actual broadcast. A queued promise may expire behind other dialogue.
+      const line = g.dialogue.current;
+      if (!answeredSquad && line?.who === 'halcyon' && line.opts.key?.startsWith('squad_')) {
+        answeredSquad = true;
+        talk('heat', [lines.heat[2]]);
+      }
       const p = g.player.pos,
         zone = g.zone?.id;
       const idle = !guide || guide.state === 'ended';

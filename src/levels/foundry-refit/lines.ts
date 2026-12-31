@@ -1,6 +1,6 @@
 import type { GuideLine } from '../../game/guided';
 
-// The locked script is in docs/level-3/script.md. Heat lines are reserved for the squad pass.
+// The locked script is in docs/level-3/script.md.
 export const lines = {
   arrival: [
     { who: 'spark', text: 'This was all underwater until you pulled the plug.' },
