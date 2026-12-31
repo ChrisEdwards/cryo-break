@@ -78,10 +78,10 @@
 - [ ] 
 
 ## Room: Control Room
-- [ ] THere was a pause when it loaded the titan.
+- [x] THere was a pause when it loaded the titan.
 
 ## Room: Ingot Gallery
-- [ ] There was a pause when entering this room and something loaded.
+- [x] There was a pause when entering this room and something loaded.
 
 ## Room: Tool Crib
 - [ ] 

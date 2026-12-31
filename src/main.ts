@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { displayRatio, setOutputSize } from './render/output-size';
 import { Warming, compileScene } from './render/moving-shadow-draws';
+import { Uploads } from './render/uploads';
 import { ShaderWatch } from './render/shader-watch';
 import { easels, openStudio, paintsDry, staffed } from './render/painters';
 import { signFont } from './render/sign-font';
@@ -107,7 +108,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
   clock = took('page', clock); screen.progress.finish('engine'); await breathe();
 
   // ---- per level: a fresh Game (scene, physics world, robots...) and the Post chain that draws it
-  let game!: Game, post!: Post, loading = false, warming: Warming | null = null;
+  let game!: Game, post!: Post, loading = false, warming: Warming | null = null, uploads: Uploads | null = null;
   let difficulty: Difficulty = 'veteran';
   let run: RunState | null = null;
   let settings: SettingsScreen | null = null;
@@ -127,7 +128,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
   }
   async function tryLevel(def: LevelDef, loadout: Loadout, crew: LevelCrew | null, thorough: boolean, afresh = false) {
     const progress = screen.progress;
-    loading = true; openStudio(); warming?.dispose(); warming = null;
+    loading = true; openStudio(); warming?.dispose(); warming = null; uploads?.dispose(); uploads = null;
     await shaders.settle(); // what the driver is still at (behind the title) would hold up the first shader that is asked for here
     // the shared set grows as levels generate their own surfaces: everything in it survives the swap
     if (game) { game.dispose(new Set(Object.values(mats)), keepTex); post.dispose(); }
@@ -173,7 +174,8 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     if (g.foliage) { g.foliage.prewarm(renderer, g.scene, g.camera, g.spotPool, p.composer.inputBuffer); clock = took('foliage', clock); }
     progress.count('frame', draws - 1, draws); await breathe();
     // The first whole picture, behind the loading screen: the lamps' shadow maps and the passes after the world get ready in it.
-    if (!playtest) { g.idle(1 / 60); renderFrame(1 / 60); clock = took('first picture', clock); }
+    if (!playtest) { g.idle(1 / 60); const away = warm.casters(); try { renderFrame(1 / 60); } finally { away(); } clock = took('first picture', clock); }
+    uploads = new Uploads(renderer, g.scene); // what that picture didn't show
     progress.finish('frame'); await breathe();
     // Only now those with moving shadows: the driver takes its work in order, and all the rest is needed first.
     if (thorough) { await finishWarming(warm); took('moving shadows', clock); }
@@ -349,7 +351,8 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     const { progress } = screen, from = performance.now(), before = shaders.done;
     const tell = (left = 0) => { shaders.look(); progress.count('shadows', shaders.done - before, shaders.total - before + left, shaders.on, left > 0); };
     await w.extra(async (left) => { tell(left); await breathe(); });
-    while (!w.done && (playtest || performance.now() - from < PATIENCE)) { tell(); await (w.step(4) ? breathe() : wait(4)); }
+    while (!w.done && (playtest || performance.now() - from < PATIENCE)) { tell(); uploads?.step(); await (w.step(4) ? breathe() : wait(4)); }
+    while (uploads?.left) { uploads.step(); await breathe(); }
     if (!w.done) screen.note(`${w.left} of the shaders with moving shadows weren't ready, and finish during play`);
   }
   /** The loading screen has been drawn. (A hidden tab draws no frames: don't wait for one there.) */
@@ -628,6 +631,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
   screen.after = () => { const more = shaders.done < shaders.total; return { what: `${game.started ? 'in play' : 'at the title'}${more ? `, compiling shaders ${shaders.done} of ${shaders.total} (${shaders.on})` : ''}`, busy: more }; };
   /** A frame's share of what is left of the shaders: behind the title, and in play if the driver was slow. */
   function warmMore() {
+    uploads?.step();
     const w = warming; if (!w) return;
     if (w.done) { warming = null; prep.textContent = ''; return; }
     shaders.look(); w.step();

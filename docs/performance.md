@@ -58,6 +58,15 @@ On a normal visit loading is as fast as before or a little faster (`load-time --
 
 **The picture:** all 215 photo spots, a live robot near in each, two moments, against the whole shader on the same frame. 191 are identical. 24 have stray pixels, 10 of them over 2/255: 2 to 9 pixels each, worst 41/255 (`jacket-lane-south`, once, not seen again). In empty rooms the worst are `ip1` and `last-climb-up`: about 150 scattered pixels over 2/255, up to 46. No missing shadow was found in the crops looked at. At least the `ip1` ones come with the patch shader's early discard; why is not known. Without it they go, and so does much of the gain.
 
+## Built: no pauses on entering a room
+
+2026-12-31, Foundry, built game, 1920x1080, every shader new to the driver (`scripts/pauses.ts`). Frames of 0.8 to 0.9 s and 0.2 s on entering the control room, 0.11 s as the Titan came in, 0.3 and 0.2 s in the ingot gallery. After: none over 50 ms (worst 31) on a quiet run, and no shader made in play on that route.
+
+- The hanging frames' skin, the quench gun on its cradle and the bolts' batches joined the scene after its shaders were made. They are there from the load now. So is the Titan, unseen.
+- The Titan's skin (three pictures, 113 MB) went to the card in one frame. `Uploads` (`src/render/uploads.ts`) sends what the first picture didn't show, one picture a frame, behind the title or the loading screen. The card holds the Titan's 144 MB from the start, not from the control room on.
+- One of each kind of shadow caster is drawn with the first picture (`Warming.casters`): the first instanced thing to come near a spot lamp cost 40 to 60 ms.
+- Loading takes as long as before: 4.21 s against 4.11 (medians of 6 pairs, faster in 3).
+
 ## Windows: why the browser froze
 
 Reported 2026-12-23 from an RTX 3060: Opera reached the title and froze, Chrome never got that far. **Likely cause: shader compiling. Not yet proven on that machine.**

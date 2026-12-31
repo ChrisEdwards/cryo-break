@@ -44,6 +44,7 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 | Where does the frame time go, and which view is dearest? | `--run scripts/playtests/frame-time.js` | ms per view, the page's share, what each part costs, median and worst. Needs a quiet machine |
 | Does any room flash black? | `npm run bad-pixels -- <level> [zone ...]` | stands, walks its routes and fights in every zone, a minute at a time; lists each zone, names the mesh and shader to blame, and fails on a zone it missed. For a scripted scene, `watch` in `scripts/playtests/bad-pixels.js` |
 | Does a walk stumble? | `--run scripts/playtests/stumbles.js` | counts frames over 50 ms on the level's routes and in a fight; compare with a copy of main, on a quiet Mac |
+| Does the game pause on entering a room? | `node scripts/pauses.ts [level] --walk a,b` (no `playtest`; the built game in its own time, 2 min) | every frame over 50 ms, with the mesh and shader behind it; fails if a shader was made or a big picture sent in one |
 | Do moving shadows change the picture? | `--run scripts/playtests/same-picture.js` | every photo spot, both ways of drawing, robots in (`CLEARED` for empty rooms) |
 | Is the loading screen's picture out of date? | `--png --size 2560x1440 --run scripts/playtests/loading-art.js` | one PNG to turn into `public/loading/<id>.avif` |
 | Is the level-select card out of date? | `--run scripts/playtests/level-card.js` | the card, gun in hand, no prompts. Reshoot after a refit; show an early room, never a surprise |

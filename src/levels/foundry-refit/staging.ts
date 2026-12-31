@@ -24,6 +24,10 @@ export function crossing(g: Game) {
   });
   const rig = buildTitan(root, { armor: paint, dark: frame, steel: frame, rubber: frame, eye });
   rig.lensMat.emissive.setHex(0x9fd8ff);
+  // In the scene from the start, unseen, so that its shaders and its skin are on the card before it walks in.
+  root.name='HX-8 off shift';
+  root.visible=false;
+  g.scene.add(root);
   root.traverse((o) => {
     if (o instanceof THREE.Mesh) setLevelMeshShadows(o, false);
   });
@@ -47,17 +51,16 @@ export function crossing(g: Game) {
     released=false;
     dock.closed=false;
     dock.pose(0,0);
-    root.name='HX-8 off shift';
     root.position.copy(path.getPointAt(0));
     const dir=path.getTangentAt(0);
     root.rotation.y=Math.atan2(-dir.x,-dir.z);
     eye.emissiveIntensity=4;
     rig.lensMat.emissiveIntensity=5;
     motor.settle();
-    g.scene.add(root);
+    root.visible=true;
   }
   function stow(closed:boolean){
-    root.removeFromParent();
+    root.visible=false;
     t=-1;
     dock.closed=closed;
     dock.pose(0,0);

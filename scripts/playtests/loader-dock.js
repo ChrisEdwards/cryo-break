@@ -4,7 +4,7 @@ g.player.god = true;
 g.dialogue.sink.start = () => false;
 g.player.teleport(new V(-24.8, 2.08, -4.75), 0);
 p.step(.4);
-const robot = () => g.scene.getObjectByName('HX-8 off shift');
+const robot = () => { const r = g.scene.getObjectByName('HX-8 off shift'); return !!r && r.visible; };
 const check = (ok, why) => { if (!ok) throw new Error(why); };
 const leaf = g.script.bayLeaf;
 const dock = g.script.dock;
