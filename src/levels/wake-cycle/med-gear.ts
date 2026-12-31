@@ -237,6 +237,42 @@ export function gasBay(): Part {
 }
 
 /** Instruments laid out in a row under sealed film, on a wheeled stand. */
+/** Lead aprons for whoever stays in the room while the ring turns: three on their rail, one hook empty, collars on a shelf over
+ *  them. Shallow, so a shoulder passes it. */
+export function aprons(): Part {
+  const p = new Part(), W = 1.9, y = 1.62;
+  p.add('plum', panel(W, 0.2, 0.035, 0.05, 0.008).translate(0, y, 0.035), {});
+  for (const x of [-1, -0.34, 0.34, 1]) p.add('stainless', hexBolt(0.013).translate(x * (W / 2 - 0.1), y + 0.065, 0.035), {});
+  p.add('pearl', tray(W, 0.2, 0.03, 0.05, 0.008).translate(0, 1.93, 0.1), {});
+  for (const s of [-1, 1]) p.add('pearl', box(0.03, 0.16, 0.16, 0.006).translate(s * (W / 2 - 0.18), 1.83, 0.08), {});
+  p.lens(box(W - 0.5, 0.01, 0.03, 0.003).translate(0, 1.897, 0.16), DAY, 1.4); p.wash(0xdfe4ff, 0.34, W, 0.8, 0, 1.55, 0.012);
+  // Thyroid collars, rolled.
+  for (let i = 0; i < 5; i++) p.add((['chalk', 'plum', 'chalk', 'linen', 'chalk'] as const)[i]!, turn([[0.05, 0], [0.07, 0.006], [0.072, 0.05], [0.07, 0.094], [0.05, 0.1]], 22).translate(-0.72 + i * 0.22 + (i > 2 ? 0.3 : 0), 1.93, 0.1), {});
+  for (let i = 0; i < 4; i++) {
+    const x = (i - 1.5) * 0.44;
+    p.add('stainless', wire(bent([[x, y, 0.03], [x, y, 0.13], [x, y + 0.05, 0.13]], 0.03), 0.009, 10), {});
+    if (i === 2) continue;
+    // Hung by its neck: narrow at the shoulders, full at the hem, in soft vertical folds.
+    const seed = i * 2.7, L = 1.0 + 0.08 * hash(i, 4), n = 22, m = 14, f = new Faces(), lead: Paint = (['chalk', 'plum', 'chalk', 'linen'] as const)[i]!;
+    const at = (u: number, v: number): V3 => {
+      const half = 0.075 + 0.115 * Math.min(1, v / 0.16) ** 0.6 + 0.012 * v, dip = v < 0.02 ? 0.035 * (1 - (u * 1.2) ** 2) : 0;
+      return [x + u * half, y - 0.02 - dip - v * L, 0.085 + 0.03 * (1 - u * u) + (0.004 + 0.016 * v) * Math.sin(u * 5.2 + seed + v * 0.8) + 0.008 * Math.sin(v * 5 + seed)];
+    };
+    const V = Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, k): Vert => {
+      const u = k / n * 2 - 1, v = j / m, a = new THREE.Vector3(...at(u + 0.03, v)).sub(new THREE.Vector3(...at(u - 0.03, v))), c = new THREE.Vector3(...at(u, v + 0.03)).sub(new THREE.Vector3(...at(u, Math.max(0.021, v - 0.03)))), nn = c.cross(a).normalize();
+      return { p: at(u, v), n: [nn.x, nn.y, nn.z], uv: [u * 0.2, v * L], shade: 0.78 + 0.22 * Math.min(1, (1 - Math.abs(u)) * 4) };
+    }));
+    for (let j = 0; j < m; j++) for (let k = 0; k < n; k++) f.quad(V[j]![k]!, V[j + 1]![k]!, V[j + 1]![k + 1]!, V[j]![k + 1]!);
+    p.add(lead, f.build(), {});
+    const edge: V3[] = [...V.map((r) => r[0]!.p), ...V[m]!.map((q) => q.p).slice(1), ...V.map((r) => r[n]!.p).reverse().slice(1)] as V3[];
+    p.add(lead === 'plum' ? 'chalk' : 'plum', wire(edge, 0.007, 6), {});
+    // Its tag, and the wall side: a flat dark back, so no wall shows through at the hem.
+    p.add('pearlWarm', panel(0.07, 0.045, 0.003, 0.006, 0.001).translate(x + 0.05, y - 0.36, 0.135), {});
+    p.add('ink', box(0.26, L - 0.3, 0.03, 0.01).translate(x, y - 0.06 - L / 2, 0.05), {});
+  }
+  return p;
+}
+
 export function trolley(): Part {
   const p = new Part(), w = 0.86, d = 0.5;
   for (const x of [-1, 1]) for (const z of [-1, 1]) {

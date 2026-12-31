@@ -11,12 +11,14 @@ import { box, plate, tube, turn, type V2, type V3 } from '../kit/shape';
 import { roundRect } from '../kit/access';
 import { MED_FLOOR } from './med-floor';
 import { DAY } from './med-light';
-import { DECK_Y, EDGE, FIRST, LAST, RAMP, theatreRoof } from './med-plan';
+import { BACK, DECK_Y, EDGE, FIRST, LAST, RAMP, theatreRoof } from './med-plan';
 
 const LOW = -91.75, HIGH = -71.3, INNER = RAMP.x + RAMP.width / 2, MID = (FIRST + LAST) / 2, SPAN = LAST - FIRST;
 /** Its own round columns, by z. */
 export const COLUMNS = [-85.24, -79.28, -75.65] as const;
-export const STAIR = { steps: 12, tread: 0.38, z: HIGH - 1.13, half: 1.13 } as const;
+const HALF = 1.4;
+/** Wide enough to run up two abreast. `gate` is where the deck's guard stops for it. */
+export const STAIR = { steps: 12, tread: 0.38, z: HIGH - HALF, half: HALF, rail: HALF + 0.04, gate: HIGH - 2 * HALF - 0.04 } as const;
 
 export function buildGallery(b: LevelBuilder) {
   front(b); deckEdge(b); rails(b); ramp(b); stair(b);
@@ -102,11 +104,11 @@ export function railing(p: Part, a: V3, c: V3, o: { height?: number; rail?: Pain
 }
 function rails(b: LevelBuilder) {
   const p = new Part(), y = DECK_Y;
-  railing(p, [EDGE, y, LOW + 0.07], [EDGE, y, FIRST - 0.12]); railing(p, [EDGE, y, LAST + 0.12], [EDGE, y, HIGH - 2.3]);
+  railing(p, [EDGE, y, LOW + 0.07], [EDGE, y, FIRST - 0.12]); railing(p, [EDGE, y, LAST + 0.12], [EDGE, y, STAIR.gate]);
   railing(p, [INNER, y, RAMP.head], [INNER, y, HIGH - 0.03], { height: 0.99, ends: [true, true] });
-  railing(p, [-45.93, y, LOW + 0.03], [EDGE - 0.08, y, LOW + 0.03], { height: 1.02 }); railing(p, [INNER + 0.08, y, HIGH], [EDGE - 0.02, y, HIGH], { height: 1.02 });
+  railing(p, [BACK + 0.07, y, LOW + 0.03], [EDGE - 0.08, y, LOW + 0.03], { height: 1.02 }); railing(p, [INNER + 0.08, y, HIGH], [EDGE - 0.02, y, HIGH], { height: 1.02 });
   // A plum kick strip under every guard that stands over a drop.
-  p.add('plum', box(0.05, 0.11, HIGH - 2.3 - LAST - 0.1, 0.01).translate(EDGE, y + 0.055, (HIGH - 2.3 + LAST + 0.1) / 2), {}); p.add('plum', box(0.05, 0.11, FIRST - 0.1 - LOW, 0.01).translate(EDGE, y + 0.055, (FIRST - 0.1 + LOW) / 2), {});
+  p.add('plum', box(0.05, 0.11, STAIR.gate - LAST - 0.1, 0.01).translate(EDGE, y + 0.055, (STAIR.gate + LAST + 0.1) / 2), {}); p.add('plum', box(0.05, 0.11, FIRST - 0.1 - LOW, 0.01).translate(EDGE, y + 0.055, (FIRST - 0.1 + LOW) / 2), {});
   p.add('plum', box(0.05, 0.11, HIGH - RAMP.head, 0.01).translate(INNER, y + 0.055, (HIGH + RAMP.head) / 2), {});
   p.place(b, [0, 0, 0]);
 }
@@ -127,12 +129,12 @@ function ramp(b: LevelBuilder) {
   const wedge = (g: number): V2[] => [[0.9 + g * 6, 0], [run, 0], [run, DECK_Y - 0.26 - g], [0.9 + g * 6, (0.9 + g * 6) * DECK_Y / run - 0.12 - g]];
   q.merge(new Part().add('plum', plate(wedge(0), 0.05, { c: 0.006 }), {}).add('plum', plate([[4.2, 0.12], [9.2, 0.12], [9.2, 9.2 * DECK_Y / run - 0.4], [4.2, 4.2 * DECK_Y / run - 0.4]], 0.014, { c: 0.005 }).translate(0, 0, 0.014), {}).add('plum', plate([[9.3, 0.12], [run - 0.1, 0.12], [run - 0.1, DECK_Y - 0.42], [9.3, 9.3 * DECK_Y / run - 0.4]], 0.014, { c: 0.005 }).translate(0, 0, 0.014), {}), INNER + 0.02, 0, RAMP.foot, Math.PI / 2);
   // Small white foot lamps along the wall side.
-  for (let i = 0; i < 6; i++) { const z = RAMP.foot - 1.2 - i * 2.5, y = (RAMP.foot - z) * DECK_Y / run; q.add('pearl', plate(roundRect(0.34, 0.12, 0.05), 0.04, { c: 0.012 }).rotateY(Math.PI / 2).translate(-45.86, y + 0.42, z), {}); q.lens(box(0.008, 0.03, 0.22, 0.002).translate(-45.855, y + 0.42, z), DAY, 1.6); }
+  for (let i = 0; i < 6; i++) { const z = RAMP.foot - 1.2 - i * 2.5, y = (RAMP.foot - z) * DECK_Y / run; q.add('pearl', plate(roundRect(0.34, 0.12, 0.05), 0.04, { c: 0.012 }).rotateY(Math.PI / 2).translate(BACK + 0.14, y + 0.42, z), {}); q.lens(box(0.008, 0.03, 0.22, 0.002).translate(BACK + 0.145, y + 0.42, z), DAY, 1.6); }
   q.place(b, [0, 0, 0]);
 }
 
 function stair(b: LevelBuilder) {
-  const p = new Part(), { steps, tread, z, half } = STAIR, up = DECK_Y / steps, east = EDGE + steps * tread;
+  const p = new Part(), { steps, tread, z, half, rail } = STAIR, up = DECK_Y / steps, east = EDGE + steps * tread;
   for (let i = 0; i < steps; i++) {
     const x = east - (i + 1) * tread, y = (i + 1) * up;
     p.add('plum', box(tread, up + 0.02, half * 2 - 0.1, 0.006, { open: ['-y'] }).translate(x + tread / 2, y - up / 2 - 0.01, z), { shade: 0.8 });
@@ -144,7 +146,7 @@ function stair(b: LevelBuilder) {
     const side: V2[] = [[0, 0], [steps * tread + 0.02, 0], [steps * tread + 0.02, up + 0.04], [0, DECK_Y + 0.04]];
     const g = plate(s > 0 ? side : side.map(([x, y]): V2 => [-x, y]).reverse(), 0.06, { c: 0.01 });
     p.add('plum', s > 0 ? g.translate(EDGE, 0, z + half + 0.05) : g.rotateY(Math.PI).translate(EDGE, 0, z - half - 0.05), {});
-    railing(p, [EDGE, DECK_Y, z + s * 1.17], [east - 0.1, 0.06, z + s * 1.17], { height: 1.0, every: 1.5 });
+    railing(p, [EDGE, DECK_Y, z + s * rail], [east - 0.1, 0.06, z + s * rail], { height: 1.0, every: 1.5 });
   }
   p.place(b, [0, 0, 0]);
 }

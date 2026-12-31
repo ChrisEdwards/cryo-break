@@ -7,7 +7,7 @@ import { RING, ringMaterial } from '../../render/materials/ring';
 import { glowSheet, SOFT_GLOW, softGlowMaterial } from '../../render/materials/soft-glow';
 import { eachTier } from '../../render/tiers';
 import { power } from '../kit/pulse';
-import { CROWN, DECK_Y, DOOR_H, DOORS, EDGE, SCRUB, TABLE, WALL } from './med-plan';
+import { BACK, CROWN, DECK_Y, DOOR_H, DOORS, EDGE, SCRUB, STAIR_LAMP, TABLE, WALL } from './med-plan';
 
 export const MED_RING = 'ring-med';
 /** Quilting drawn this much larger than the pods' bay has it. */
@@ -20,7 +20,7 @@ export const DAY = 0xf1f2ff, POOL = 0xf3f6ff, VIOLET = 0xa88eff;
 const ease = (a: number, b: number, v: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 let field: BounceField | null = null;
 export const medBounce = () => field ??= bounceVolume({
-  min: [-46.6, -0.6, -93.6], max: [-20.4, 8.4, -68.4], cell: 0.6, color: 0xe6e8f8, strength: power,
+  min: [BACK - 0.6, -0.6, -93.6], max: [-20.4, 8.4, -68.4], cell: 0.6, color: 0xe6e8f8, strength: power,
   sample(x, y, z) {
     if (x > WALL) {
       // A lit ceiling: even, from above, and thinner in the corners and down by the skirting.
@@ -31,22 +31,24 @@ export const medBounce = () => field ??= bounceVolume({
     const take = (dx: number, dy: number, dz: number, k: number) => { const l = Math.hypot(dx, dy, dz) || 1; light += k; fx += dx / l * k; fy += dy / l * k; fz += dz / l * k; };
     // Up off the pale floor under the table, and down the dome from the window.
     const dx = TABLE[0] - x, dz = TABLE[1] - z, d = dx * dx + dz * dz + (y - 0.4) ** 2, shut = x < EDGE - 0.1 && y < 3.3 && y > 1.9 ? 0.15 : 1;
-    take(dx, 0.4 - y, dz, shut * 1.35 / (1 + d / 7));
+    take(dx, 0.4 - y, dz, shut * 1.7 / (1 + d / 10.5));
     if (y > 4.6) {
       const r2 = dx * dx + dz * dz; take(dx * 0.3, -6, dz * 0.3, 0.5 / (1 + r2 / 30)); take(dx, CROWN - 0.3 - y, dz, 0.3 / (1 + r2 / 14));
     }
     // A little down every wall from the cornice, so that the padding shows its stitches and not only its dark.
-    const near = Math.min(x + 46, z + 93, -69 - z), wall = WALL - 0.3 - x; if (y < 5.6) take(near === x + 46 ? 0.35 : 0, 1, near === z + 93 ? 0.35 : near === -69 - z ? -0.35 : 0, 0.2 * ease(1.4, 0.2, Math.min(near, wall)) * ease(-0.5, 5, y));
+    const near = Math.min(x - BACK, z + 93, -69 - z), wall = WALL - 0.3 - x; if (y < 5.6) take(near === x - BACK ? 0.35 : 0, 1, near === z + 93 ? 0.35 : near === -69 - z ? -0.35 : 0, 0.2 * ease(1.4, 0.2, Math.min(near, wall)) * ease(-0.5, 5, y));
     // Down off the dome onto the dark floor, so that it reads as a floor.
-    if (y < 1.2 && x > EDGE) take(0, 1, 0, 0.55 / (1 + (dx * dx + dz * dz) / 40));
+    if (y < 1.2 && x > EDGE) take(0, 1, 0, 0.75 / (1 + (dx * dx + dz * dz) / 60));
     // Daylight through the two doorways, a couple of metres and no more.
     for (const [at, w] of DOORS) if (y < DOOR_H + 0.6) take(1, 0.3, (at - z) * 0.2, 0.5 * Math.exp(-(WALL - 0.3 - x) / 1.5) * ease(w / 2 + 1, w / 2 - 0.4, Math.abs(z - at)));
     // The sterilising strips over the scrub trough.
     if (z < -90) take(-35.2 - x, 2.9 - y, -92.8 - z, 0.10 / (0.5 + (x + 35.2) ** 2 * 0.4 + (z + 92.8) ** 2));
+    // Down from the lamp over the stair's foot, on to the treads and the walls either side.
+    if (x > EDGE || y > DECK_Y) { const ax = STAIR_LAMP[0] - x, az = STAIR_LAMP[1] - z; take(ax, 6 - y, az, 1.5 / (1 + (ax * ax + az * az) / 5 + (5 - y) ** 2 / 40)); }
     // The gallery's own small lamps.
     if (x < EDGE && y > DECK_Y) take(0, 1, 0, 0.8);
     // Under it, what its lamps throw back off the floor: overhead stays readable.
-    if (x < EDGE + 0.3 && y < DECK_Y) take(0, -1, 0, 0.42 * ease(-45.5, -43, x) * ease(0.4, 2, y));
+    if (x < EDGE + 0.3 && y < DECK_Y) take(0, -1, 0, 0.42 * ease(BACK + 0.5, BACK + 3, x) * ease(0.4, 2, y));
     const l = Math.hypot(fx, fy, fz) || 1, one = Math.min(0.92, l / light);
     return { light: light * 1.45, from: [fx / l * one, fy / l * one, fz / l * one] };
   },
@@ -83,6 +85,7 @@ export function medLamps(b: LevelBuilder) {
   // The pool: straight down from the window.
   b.lamp([TABLE[0], CROWN - 0.35, TABLE[1]], POOL, 620, 12, { spot: { dir: [0, -1, 0], angle: 0.325, len: 8, beam: 0.035 } });
   b.lamp([-35.2, 2.5, -91.6], VIOLET, 2.2, 4.5);
-  b.lamp([-42.7, 5, -84.9], DAY, 9, 6); b.lamp([-42.7, 5, -76.6], DAY, 9, 6);
-  b.lamp([-42.6, 1.8, SCRUB + 5.4], DAY, 1.4, 4.5);
+  b.lamp([BACK + 3.3, 5, -84.9], DAY, 9, 6); b.lamp([BACK + 3.3, 5, -76.6], DAY, 9, 6);
+  b.lamp([STAIR_LAMP[0], 5.3, STAIR_LAMP[1]], DAY, 13, 5.6);
+  b.lamp([BACK + 3.4, 1.8, SCRUB + 5.4], DAY, 1.4, 4.5);
 }
