@@ -1,4 +1,5 @@
 import { Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
+import { laneDeck } from './lane-deck';
 import type { LevelBuilder } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, rod, plate, tube, turn, type G, type V2, type V3 } from '../kit/shape';
@@ -332,6 +333,7 @@ function hoistRail(b: LevelBuilder) {
 }
 
 export function patterns(b: LevelBuilder) {
+  laneDeck(b, [...stations]);
   hoistRail(b);
   for (const {
     at: [x, , z],

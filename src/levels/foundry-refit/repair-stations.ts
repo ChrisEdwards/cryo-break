@@ -6,6 +6,7 @@ import { blockMesh } from '../shared/blockout';
 import { collidersOnly, hash, Part, pick, type Coat, type Paint } from '../kit/paint';
 import { gauge, handwheel, pipe, support } from '../kit/pipes';
 import { box, plate, rod, tube, turn, type V2 } from '../kit/shape';
+import { hoseReel, mainValve } from './lane-deck';
 import { feet, repair, widthAt as widthIn } from './layout';
 
 const { PI, sin, cos, hypot, atan2 } = Math, DECK = -3, WALL = 59 * cos(PI / 90) - 0.02;
@@ -51,8 +52,8 @@ function lined(q: Part, a: number) {
 }
 /** Painted working area on the deck: worn through where people stood. */
 function bayLines(q: Part) {
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) if (hash(s, i, 77) > 0.2) bar(q, 'foundryAmber', s * 1.92, 0.008, 0.2 + i * 0.42, 0.07, 0.012, 0.36, 0.003, 0.55, { wear: 2 });
-  for (let i = 0; i < 9; i++) if (i % 4 !== 2) bar(q, 'foundryAmber', -1.7 + i * 0.425, 0.008, 1.82, 0.38, 0.012, 0.07, 0.003, 0.55, { wear: 2 });
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) if (hash(s, i, 77) > 0.2) bar(q, 'foundryAmber', s * 1.92, 0.008, 0.2 + i * 0.42, 0.07, 0.012, 0.36, 0.003, 0.8, { wear: 2 });
+  for (let i = 0; i < 9; i++) if (i % 4 !== 2) bar(q, 'foundryAmber', -1.7 + i * 0.425, 0.008, 1.82, 0.38, 0.012, 0.07, 0.003, 0.8, { wear: 2 });
 }
 /** Hooded strip over a bench, and the pool it throws. */
 function strip3(q: Part, x: number, y: number, z: number, w: number, power = 15) {
@@ -60,6 +61,8 @@ function strip3(q: Part, x: number, y: number, z: number, w: number, power = 15)
   for (const s of [-1, 1]) q.add('hullBlack', tube([[x + s * w * 0.4, y + 0.1, 0.02], [x + s * w * 0.4, y + 0.1, z - 0.02], [x + s * w * 0.4, y + 0.03, z]], 0.015, 6));
   q.lens(box(w - 0.12, 0.03, 0.09).translate(x, y - 0.05, z), 0xfff0d8, 2);
   q.lamp(x, y - 0.75, z + 1.15, 0xffecd2, power, 7);
+  // Ten lamps can't light eight stations at once, so each pool is also laid on the wall and the deck and never goes out.
+  q.wash(0xffc98a, 0.42, w * 1.9, 3.4, x, y - 1.05, 0.05); q.wash(0xffc98a, 0.5, w * 1.7, 2.9, x, 0.03, 1.35, 0, -PI / 2);
 }
 function bench(q: Part, x: number, w: number, d = 0.74, h = 0.9, top: Paint = 'dispatchTop') {
   bar(q, top, x, h - 0.03, d / 2 + 0.03, w, 0.06, d, 0.008);
@@ -398,6 +401,9 @@ function arrival(p: Part) {
     q.add('castDark', rod(r * 1.15, 0.2, 14).translate(0, -0.1, 0)); q.merge(handwheel(0.12 - i * 0.012, i === 1 ? 'red' : 'castTeal', 0.05), 0, 0, 0.14); q.add('steel', rod(0.014, 0.14, 8).rotateX(PI / 2));
     p.merge(q, x, 1.25 + i * 0.05, z, PI / 2 - (a * PI) / 180);
   }
+  // The line's own shut-offs, and washing-down water, where the ramp starts.
+  for (const [y, r, paint, wheel, title, a] of [[2.75, 0.095, 'castTeal', 'castTeal', 'WATER', 163.3], [3.12, 0.07, 'fireOxide', 'red', 'AIR', 162.4], [3.42, 0.05, 'foundryAmber', 'foundryAmber', 'POWER GAS', 161.6]] as const) p.merge(mainValve(r, paint, wheel, title), ...at(a, y, 0.42), PI / 2 - (a * PI) / 180);
+  p.merge(hoseReel(), ...at(162.4, 1.05, 0.24), PI / 2 - (162.4 * PI) / 180);
   // Slings and hooks on a rail, longest first.
   const q = new Part();
   bar(q, 'steelDark', 0, 2.12, 0.07, 2.7, 0.12, 0.09); bar(q, 'dispatchSage', 0, 1.35, 0.015, 2.8, 1.75, 0.02, 0.004, 0.62);

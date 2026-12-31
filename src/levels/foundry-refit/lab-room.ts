@@ -250,7 +250,7 @@ function board() {
   p.add('ink', turn([[0.095, 0], [0.1, 0], [0.1, 0.004], [0.095, 0.004], [0.095, 0]], 30).rotateX(PI / 2).translate(-0.62, 1.905, 0.04)); for (const [r, a, k] of [[0.2, 0.3, 0.5], [0.3, -0.5, 0.42], [0.34, 0.78, 0.61]] as const) { p.add(r === 0.3 ? 'red' : 'ink', turn([[r, 0], [r + 0.005, 0], [r + 0.005, 0.004], [r, 0.004], [r, 0]], 48).rotateX(PI / 2).scale(1, k, 1).rotateZ(a).translate(-0.62, 1.905, 0.04)); p.add('red', face(0.013, 0.006, 10).translate(-0.62 + Math.cos(a) * r, 1.905 + Math.sin(a) * r, 0.04)); }
   for (const [k, [x, y, w, h, t]] of ([[0.12, 1.98, 0.42, 0.3, 0.02], [0.6, 2.0, 0.34, 0.42, -0.03], [1.0, 1.96, 0.26, 0.34, 0.04], [0.14, 1.55, 0.36, 0.44, -0.02], [0.62, 1.48, 0.44, 0.32, 0.03], [1.02, 1.5, 0.22, 0.3, -0.05]] as const).entries()) {
     p.add(k === 4 ? 'linen' : 'pearlWarm', box(w, h, 0.003, 0).rotateZ(t).translate(x, y, 0.043), { shade: 1.05 - 0.06 * (k % 3) }); p.add('red', face(0.008, 0.01, 8).translate(x, y + h * 0.44, 0.044));
-    for (let j = 0; j < 7; j++) p.add('ink', box(w * (0.35 + 0.4 * hash(k, j)), 0.004, 0.001, 0).rotateZ(t).translate(x - w * 0.08, y + h * (0.32 - j * 0.1), 0.0452));
+    for (let j = 0; j < 7; j++) p.add('ink', box(w * (0.35 + 0.4 * hash(k, j)), 0.004, 0.001, 0).rotateZ(t).translate(x - w * 0.08, y + h * (0.32 - j * 0.1), 0.0474));
   }
   line([-0.62, 1.611, 0.04], [-0.62, 2.2, 0.04], 0.0015); line([-1.08, 1.905, 0.04], [-0.16, 1.905, 0.04], 0.0015);
   // The pencilled extrapolation ends just where the red arrow points.
@@ -284,14 +284,16 @@ export function labRoom(b: LevelBuilder) {
   }
   const w = place(112, 10.18); board().place(b, [w.x, -3, w.z], w.yaw, { shadow: false });
   // A ladder tray and three mains round the walls, over everything, with drops to the racks. Both ends turn into the wall.
-  const p = new Part(), ring = (from: number, to: number, r: number, y: number, dip = 0): P3[] => {
+  const p = new Part(), ring = (from: number, to: number, r: number, y: number, dip = -1): P3[] => {
     const n = Math.round((to - from) / 4), pts: P3[] = [];
-    for (let k = 0; k <= n; k++) { const a = ((from + ((to - from) * k) / n) * PI) / 180, rr = k === 0 || k === n ? 10.6 : r; pts.push([-65 + rr * Math.cos(a), y - (k % 2) * dip, -115 + rr * Math.sin(a)]); }
+    for (let k = 0; k <= n; k++) { const a = ((from + ((to - from) * k) / n) * PI) / 180, on = (rr: number): P3 => [-65 + rr * Math.cos(a), y - (k % 2) * Math.max(0, dip), -115 + rr * Math.sin(a)], last = k === 0 || k === n; if (last && dip >= 0) { pts.push(on(10.6)); continue; } if (k === 0) pts.push(on(10.6), on(r + 0.06)); pts.push(on(r)); if (k === n) pts.push(on(r + 0.06), on(10.6)); }
     return pts;
   };
   for (const [from, to] of [[170, 393], [66, 131]]) {
     for (const [r, y, size, c] of [[9.72, 1.42, 0.018, 'galv'], [10.08, 1.42, 0.018, 'galv'], [10.02, 1.95, 0.075, 'jacket'], [10.06, 2.16, 0.045, 'whiteCool'], [10.06, 1.76, 0.035, 'aluminiumDark']] as const) p.add(c, tube(ring(from, to, r, y), size, 10));
     for (let k = 0; k < 5; k++) p.add((['rubber', 'pvcGrey', 'rubber', 'tubeOrange', 'pvcBlue'] as const)[k], tube(ring(from + 0.5, to - 0.5, 9.78 + k * 0.062, 1.46, 0.012 * (k % 3)), 0.02, 7));
+    // Each end goes through one flanged plate.
+    for (const a of [from, to]) { const s = place(a, 10.21), q = new Part(); q.add('steelDark', box(0.4, 1.06, 0.12, 0.012).translate(0, 1.78, 0), { shade: 0.9, wear: 1 }); for (const e of [-1, 1]) for (const y of [1.34, 1.78, 2.22]) q.add('steelDark', face(0.015, 0.014, 6).translate(e * 0.16, y, 0.065)); p.merge(q, s.x, 0, s.z, s.yaw); }
     for (let a = from + 6; a < to - 4; a += 7.5) {
       const s = place(a, 9.9), q = new Part();
       q.add('galv', box(0.05, 0.03, 0.42).translate(0, 1.39, 0)); q.add('aluminiumDark', box(0.06, 1.0, 0.05, 0.004).translate(0, 1.8, -0.34)); q.add('aluminiumDark', box(0.05, 0.05, 0.42, 0.004).translate(0, 1.36, -0.14)); for (const [y, r] of [[1.95, 0.09], [2.16, 0.058]]) q.add('aluminiumDark', turn([[r - 0.012, -0.02], [r, -0.02], [r, 0.02], [r - 0.012, 0.02], [r - 0.012, -0.02]], 16).rotateZ(PI / 2).translate(0, y, r > 0.07 ? -0.12 : -0.16)); 

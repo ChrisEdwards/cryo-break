@@ -1,3 +1,4 @@
+import { hoodIron, labFittings, labPost } from './lab-lining';
 import { MeshStandardMaterial } from 'three';
 import { glint } from '../kit/glints';
 import { inspectionScale, terminal, screenYaw, wingRack, clearance } from './inspection-layout';
@@ -141,22 +142,9 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
         q.add('aluminiumDark', box(width - 0.018, 0.106, 0.114).translate(x, -2.941, 0.074));
       }
     }
-    // Flanged vertical supports stand at every other joint. Keep the
-    // doorway returns clear of the adjacent jambs.
-    if (!r.gaps.length && r.edge % 2 === 0 && r.edge !== short.length && r.edge !== 0) {
-      q.add('aluminiumDark', box(0.124, 9.96, 0.103, 0.008).translate(0.012, 2, 0.084));
-      q.add('chalk', box(0.092, 9.92, 0.038, 0.007).translate(0.012, 2, 0.151));
-      for (const y of [-2.38, -1.94, 2.48, 6.69]) {
-        q.add('railSteel', box(0.158, 0.196, 0.053, 0.011).translate(0.012, y, 0.156));
-        for (const e of [-1, 1])
-          q.add(
-            'steelDark',
-            rod(0.016, 0.013, 8)
-              .rotateX(PI / 2)
-              .translate(0.012, y + 0.061 * e, 0.18),
-          );
-      }
-    }
+    // Channel posts stand over the joints; between them the wall works for a living. Keep the doorway returns clear.
+    if (!r.gaps.length && r.edge !== short.length && r.edge !== 0) labPost(q, 0.012);
+    if (!r.gaps.length) labFittings(b, q, r.edge, w, r.matrix);
     q.place(b, r.matrix, 0, { shadow: false });
   }
   p.add(
@@ -171,11 +159,11 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
   for (let j = 0; j < 20; j++) {
     const a = (j * PI) / 10;
     p.add(
-      'pearlCool',
+      'hullBlack',
       box(9.85, 0.155, 0.105, 0.009)
         .rotateY(a)
         .translate(-65 + 5.36 * Math.cos(a), 6.844, -115 - 5.36 * Math.sin(a)),
-      { shade: 0.72 },
+      { shade: 1.25, wear: 0.6 },
     );
   }
   p.add('pearlCool', rod(0.56, 0.24, 36).translate(-65, 6.69, -115));
@@ -216,6 +204,7 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
       ).translate(-64, 0, -117),
     );
   }
+  hoodIron(p, -64, -117);
   const arc = PI / 12;
   for (let j = 0; j < 24; j++) {
     const a = j * arc;
@@ -233,9 +222,12 @@ export function lastBay(b: LevelBuilder, openings: Opening[]) {
       ).translate(-64, 0, -117);
     p.add('pearlCool', segment(5.315, 5.357, 3.006, 0.55, 0.004));
     p.add('chalk', segment(4.135, 5.287, 2.804, 0.083, 0.0001));
-    p.lens(segment(4.266, 4.784, 2.764, 0.062, 0.006), 0xf7f8ff, 0.81);
+    // One tube of the twenty-four has gone, and its cover with it.
+    const dead = j === 23;
+    if (dead) p.add('black', segment(4.266, 4.784, 2.778, 0.04, 0.006), { shade: 1.6 }); else p.lens(segment(4.266, 4.784, 2.764, 0.062, 0.006), 0xf7f8ff, 0.81);
+    p.add('aluminiumDark', turn([[4.24, 2.752], [4.81, 2.752], [4.81, 2.8], [4.24, 2.8], [4.24, 2.752]], 1, { from: a - 0.004, arc: 0.008 }).translate(-64, 0, -117), { shade: 0.7 });
     const point = (a: number, r: number, y: number): V3 => [-64 + Math.cos(a) * r, y, -117 - Math.sin(a) * r];
-    glint(p, point(a + 0.01, 4.52, 2.76), point(a + arc - 0.01, 4.52, 2.76), 0xf7f6ff, 38);
+    if (!dead) glint(p, point(a + 0.01, 4.52, 2.76), point(a + arc - 0.01, 4.52, 2.76), 0xf7f6ff, 38);
     // Stop the near ring light before the locker doors. Otherwise SPARK casts a disc over the strip-lit bank.
     if (j % 6 === 1) p.lamp(...point(a, 4.51, 1.61), 0xf3f7ff, 19, j === 19 ? 5.3 : 14);
     if (j === 15 || j === 22) {

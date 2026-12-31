@@ -54,7 +54,7 @@ export interface DoorDef {
 }
 /** A way through with no door, named in `sees` as a door is: what it says of `sight` holds for it always. `size` is the clear
  * opening, and `axis` a door's. */
-export interface OpeningDef { id: string; pos: V3; size: V3; axis: 'x' | 'z' }
+export interface OpeningDef { id: string; pos: V3; size: V3; axis: 'x' | 'z'; /** stands square across a slanting mouth, for the view through it only: not a doorway to walk by */ askew?: boolean }
 /** stack: a pile of cast ingots (breaks into ingots) */
 export interface FractDef {
   id: string; min: V3; max: V3; kind: 'glass' | 'ice' | 'panel' | 'crate' | 'stack'; hp: number; secret?: string;

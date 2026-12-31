@@ -177,6 +177,8 @@ export const RING_PAINTS = p({
   // pinholed ceiling board, the colour thirty years of smoke left it
   fibreTile: { layer: 'perf', tint: 0x8c8982, metal: 0, rough: 0.3, relief: 0.35, wear: 'chalk', trodden: true },
   // the Tool Crib's ramp: black chequered plate, scuffed too often for frost to settle
+  /** Chequer for a long level lane: at a shallow angle more metal mirrors the environment's teal. */
+  lanePlate: { layer: 'treadSteel', tint: 0x4c4843, metal: 0.08, rough: 0.2, relief: 1.7, wear: 'polish', trodden: true },
   rampPlate: { layer: 'treadSteel', tint: 0x383634, metal: 0.45, rough: -0.02, relief: 1.7, wear: 'polish', trodden: true },
   wornPath: { layer: 'treadSteel', tint: 0x858890, metal: 0.58, rough: -0.18, wear: 'polish' },
   frozenMetal: { layer: 'oxide', tint: 0x7b7f88, metal: 0.42, rough: 0.16, relief: 0.55, wear: 'polish' },

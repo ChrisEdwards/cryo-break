@@ -18,7 +18,7 @@ for (const def of EVERY_LEVEL) describe(`Level ${def.number} (${def.id}): doorwa
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }) });
     const b = new LevelBuilder(physics); def.build(b); physics.step();
     vi.unstubAllGlobals();
-    doors = [...b.data.doors, ...b.data.openings];
+    doors = [...b.data.doors, ...b.data.openings.filter((o) => !o.askew)];
     broken = b.data.fracts.filter((f) => f.secret).map(({ id, min, max }) => {
       const size = max.map((v, i) => v - min[i]!) as V3;
       return { id, size, pos: max.map((v, i) => (v + min[i]!) / 2) as V3, axis: size[0] > size[2] ? 'x' : 'z' };
