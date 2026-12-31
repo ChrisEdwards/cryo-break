@@ -1,5 +1,6 @@
 // Level 1 from the title to Level 2's first minute, played by scripts/playtests/level-1-run.js, and what happened, in order.
-//   node scripts/level-1-run.ts [--root <another checkout>] [--out dir] [--mortal] [--skip]
+//   node scripts/level-1-run.ts [--root <another checkout>] [--out dir] [--mortal] [--skip] [--to <stage>]
+// Exits 1 only if it stopped short or the page threw. `--to pulse` stops at a stage (13 s), for trying a change to the script many times.
 // To compare with an older version: `git worktree add --detach playtest-out/base <commit>`, link node_modules, run this
 // with `--root playtest-out/base`, and `diff` the two events.txt (times left out). Remove the worktree before `npm test`.
 import { chromium } from 'playwright-core';
@@ -25,7 +26,7 @@ await page.waitForFunction(() => (window as any).__cryo?.playtest, null, { timeo
 await page.evaluate(() => document.getElementById('startBtn')!.click());
 await page.waitForFunction(() => { const g = (window as any).__cryo.game; return g.def.id === 'wake-cycle' && g.started; }, null, { timeout: 120_000 });
 await page.addScriptTag({ content: readFileSync(join(HERE, 'scripts/playtests/level-1-run.js'), 'utf8') });
-const got = await page.evaluate((o) => (window as any).playLevel1({ c: (window as any).__cryo, shot: (window as any).__shot }, o), { mortal: args.includes('--mortal'), skip: args.includes('--skip') }) as { log: [number, string, string][]; problems: string[]; peak: Record<string, number> };
+const got = await page.evaluate((o) => (window as any).playLevel1({ c: (window as any).__cryo, shot: (window as any).__shot }, o), { mortal: args.includes('--mortal'), skip: args.includes('--skip'), to: after('--to') ?? null }) as { log: [number, string, string][]; snags: string[]; stopped: string | null; peak: Record<string, number> };
 let arrival = 'not reached';
 if (got.log.some(([, kind]) => kind === 'finish')) {
   arrival = await page.evaluate(() => document.getElementById('nextBtn')!.textContent!);
@@ -35,6 +36,6 @@ if (got.log.some(([, kind]) => kind === 'finish')) {
 }
 writeFileSync(join(out, 'events.txt'), got.log.filter(([, kind]) => kind !== 'drop').map(([, kind, what]) => `${kind}\t${what}`).join('\n') + '\n');
 writeFileSync(join(out, 'timed.txt'), got.log.map((l) => l.join('\t')).join('\n') + '\n');
-console.log(`${got.log.length} events, ${got.log.at(-1)?.[0]}s; ${arrival}\npeak draws ${JSON.stringify(got.peak)}\nproblems:\n${got.problems.join('\n') || 'none'}\npage errors: ${[...errors].join(' | ') || 'none'}`);
+console.log(`${got.log.length} events, ${got.log.at(-1)?.[0]}s; ${arrival}\npeak draws ${JSON.stringify(got.peak)}\nsnags it got past (usually its own clumsiness in a fight; a new one on an open route is worth a look):\n${got.snags.join('\n') || 'none'}\nstopped short: ${got.stopped ?? 'no'}\npage errors: ${[...errors].join(' | ') || 'none'}`);
 await browser.close(); await server.close();
-process.exit(got.problems.length || errors.size ? 1 : 0);
+process.exit(got.stopped || errors.size ? 1 : 0);

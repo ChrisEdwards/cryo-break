@@ -5,8 +5,8 @@
 (() => {
 const FRAME = 1 / 60, r1 = (n) => +n.toFixed(1);
 globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = false, to = null } = {}) {
-  const p = c.playtest, g = c.game, { player } = g, w = g.weapons, log = [], seen = new Set(), problems = [], views = [];
-  const now = () => g.time.now, note = (kind, what) => log.push([r1(clock), kind, what]);
+  const p = c.playtest, g = c.game, { player } = g, w = g.weapons, log = [], seen = new Set(), snags = [], views = []; let stopped = null;
+  const REACHED = new Error(`reached "${to}"`), now = () => g.time.now, note = (kind, what) => log.push([r1(clock), kind, what]);
   let clock = 0, frames = 0, stageName = 'start', peak = {}, objective = '', zone = '';
   const once = (kind, what) => { const k = `${kind} ${what}`; if (!seen.has(k)) { seen.add(k); note(kind, what); } };
   const wrap = (o, name, before) => { const was = o[name]; o[name] = function (...a) { before(...a); return was.apply(this, a); }; };
@@ -67,7 +67,7 @@ globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = fa
       let best = Infinity, better = clock, tries = 0; const from = clock;
       while (!stop() && !(Math.hypot(player.pos.x - to[0], player.pos.z - to[2]) < near && Math.abs(player.pos.y - to[1]) < 1.4)) {
         const d = Math.hypot(player.pos.x - to[0], player.pos.z - to[2]); if (d < best - 0.2) { best = d; better = clock; }
-        if (clock - better > 1.5) { problems.push(`stuck at ${where()} going to ${to}`); const side = tries++ % 2 ? 'KeyA' : 'KeyD', long = 24 + 12 * tries; for (let i = 0; i < long; i++) { look([to[0], to[1] + 1, to[2]]); step({ keys: i < 3 ? ['KeyW', 'Space'] : i < long * 0.7 ? [side] : ['KeyW', side] }); } better = clock; best = Infinity; }
+        if (clock - better > 1.5) { { const foe = armed && foes()[0]; snags.push(`stuck at ${where()} going to ${to}${foe ? `, after a ${foe.type} at ${foe.pos.toArray().map(r1)}` : ''}`); } const side = tries++ % 2 ? 'KeyA' : 'KeyD', long = 24 + 12 * tries; for (let i = 0; i < long; i++) { look([to[0], to[1] + 1, to[2]]); step({ keys: i < 3 ? ['KeyW', 'Space'] : i < long * 0.7 ? [side] : ['KeyW', side] }); } better = clock; best = Infinity; }
         if (clock - from > limit) throw new Error(`could not get to ${to}: ${where()}`);
         act(to, armed);
       }
@@ -89,7 +89,7 @@ globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = fa
   function breakIt(at, done, seconds = 12) { until(`break ${at.map(r1)}`, done, seconds, () => { look(at); return w.owned.has('pulse') ? { fire: w.heat < 0.85 } : swing(); }); }
   const panel = (id) => g.fracts.find((f) => f.def.id === id), middle = (f) => f.def.min.map((v, i) => (v + f.def.max[i]) / 2), dead = (id) => () => { const f = panel(id); return !f || f.dead || f.broken; };
   const quiet = (s = 14) => { for (let t = 0; t < s && g.dialogue.current; t += FRAME) step(); };
-  async function stage(name) { stageName = name; note('stage', name); p.render(); await shot(name); if (name === to) throw new Error('stop'); }
+  async function stage(name) { stageName = name; note('stage', name); p.render(); await shot(name); if (name === to) throw REACHED; }
   try {
     watch(); await stage('first-frame');
     if (skip) { wait(5.5); until('skip', () => g.script.coldOpen.phase === 'free', 6, { keys: ['Space'] }); }
@@ -100,7 +100,8 @@ globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = fa
     fight([[0, 0, -14], [0, 0, -10]], () => { const o = g.script.openingWasp; return o.dead; }, 60); quiet(); await stage('first wasp down');
     { const h = middle(panel('pod13')); go([[-5, 0, h[2]], [-6.9, h[1] - 1.1, h[2]]], { near: 0.5 }); breakIt(h, dead('pod13')); const t = g.level.triggers.find((q) => q.id === 'secret_S1'), m = t.min.map((v, i) => (v + t.max[i]) / 2);
       go([[-9.5, h[1] - 1.1, h[2]], [m[0], m[1], h[2]], [m[0], m[1], -1.7]], { near: 0.45 }); wait(0.5); await stage('secret 1'); go([[m[0], m[1], h[2]], [-9.5, m[1], h[2]], [-6.5, m[1], h[2]], [0, 0, -12]], { near: 0.5 }); }
-    go([[0, 0, -20], [0, 0, -26.5], [0, 0, -30], [3.4, 0, -30]], { near: 0.6 }); until('the Pulse Repeater', () => w.owned.has('pulse'), 3, { keys: ['KeyW'] }); await stage('pulse');
+    // the gun first: with only the wrench it would run off the edge after a Wasp hovering over the pit
+    go([[0, 0, -20], [0, 0, -26.5], [0, 0, -30], [3.4, 0, -30]], { near: 0.6, armed: false, stop: () => w.owned.has('pulse') }); until('the Pulse Repeater', () => w.owned.has('pulse'), 3, { keys: ['KeyW'] }); await stage('pulse');
     go([[1.2, 0, -30], [0, 0, -31.2]]); player.yaw = 0; player.pitch = 0; until('the edge', () => player.pos.z < -35.2, 3, { keys: ['KeyW'] }); step({ keys: ['KeyW', 'Space'] }); wait(0.24, { keys: ['KeyW'] }); step({ keys: ['KeyW', 'ShiftLeft'] }); until('over the pit', () => player.grounded, 3, { keys: ['KeyW'] });
     note('landed', player.pos.z < -44 ? 'far side' : 'fell'); const corridor = () => g.waves.filter((q) => /corridor/.test(q.def.id)).every((q) => q.done);
     fight([[0, 0, -46], [1.4, 0, -48], [-1.4, 0, -48]], corridor, 90); await stage('corridor clear');
@@ -131,7 +132,7 @@ globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = fa
     go([[-12, 0, -88], [-8, 0, -90.5], [-2.4, 0, -91.5], [-2.4, 1.2, -97], [0, 1.2, -99.6], [0, 1.2, -102.2], [0.6, 1.2, -104.8]], { near: 0.6 }); await stage('aboard');
     if (!p.work('exit')) throw new Error('the lift button'); wait(4); await stage('the climb');
     until('the report', () => finished, 120); await stage('report');
-  } catch (e) { problems.push(`${stageName}: ${e.message}`); note('stopped', e.message); try { p.render(); await shot('stopped'); } catch {} }
-  return { log, problems, peak, health: player.health };
+  } catch (e) { note('stopped', e.message); if (e !== REACHED) stopped = `${stageName}: ${e.message}`; try { p.render(); await shot('stopped'); } catch {} }
+  return { log, snags, stopped, peak, health: player.health };
 };
 })();

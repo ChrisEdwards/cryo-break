@@ -24,7 +24,7 @@ It starts its own dev server and headless Chrome (about 5 s), so put everything 
 | Does one spot look right? | `shots=name` | one 960×540 image, draw calls and triangles |
 | Does the level look right? | `shots` | one contact sheet, draw calls and triangles per view |
 | How close is a room to its reference picture? | `compare=ph1,ph2` | one 2568×720 image per camera: picture left, frame right |
-| Does the whole level still play, line by line? | `node scripts/level-1-run.ts` (Level 1, title to Level 2, 50 s), `full-run.js` (Level 2) | a line of totals; the events in `events.txt`, to `diff` with another checkout's |
+| Does the whole level still play, line by line? | `node scripts/level-1-run.ts` (Level 1, title to Level 2, 50 s; exits 1 only if it stopped short; `--to pulse` ends at a stage), `full-run.js` (Level 2) | a line of totals; the events in `events.txt`, to `diff` with another checkout's |
 | Can the Titan be beaten, and what does it cost in heat? | `foundry-refit -e 'globalThis.trial=1;globalThis.cold=true' --run scripts/playtests/titan-run.js` | time, damage, peak heat; `cold=false` uses the hot guns only. Run two or three trials |
 | Do its legs, the wrench and the quench gun work up close? | `foundry-refit --run scripts/playtests/titan-close.js` | fails with the numbers. Clear other robots first when you time a run: a stray crawler shoved the test player and looked like a collision bug |
 | Do lines keep their order however fast you run? | `wake-cycle --sheet --run scripts/playtests/card-return.js` (`globalThis.ONLY` picks cases) | the crane to the strike at five paces, each line timed by its real clip. Copy its `sink` for other scenes: stepped play runs faster than the audio, so unstubbed voice timings mean nothing |
@@ -92,8 +92,6 @@ Options: `--intro` (keep the level's opening), `--hud`, `--size WxH`, `--quality
 ## What it can't tell you
 
 Sound, how mouse look and hits feel, and real frame rate. Routes that need a jump, dash or climb aren't walked: drive them with `p.step`. Say in your report what you couldn't check.
-
-`level-1-run.ts` stops at *could not get to 3.4,0,-30* in more than half its runs: its player falls in the corridor's pit and can't line up on the Pulse Repeater. That is the script, not the level (5 of 8 runs on 2026-12-30, old code and new). Run it again.
 
 ## Keep this cheap
 
