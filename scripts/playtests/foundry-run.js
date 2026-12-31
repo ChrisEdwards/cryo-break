@@ -391,7 +391,8 @@ report.push(['bay', Math.round(elapsed), pl.health, storeRack?.taken]);
 go(r.tunnel.slice(2, 4));
 go([[-47.5, -6, -90]]);
 fight('ambush', [[-47.5, -6, -91], [-44.2, -6, -87.5], [-47.5, -6, -84], [-50.8, -6, -87.5]]);
-go(r.tunnel.slice(6));
+// A shove can carry us around the bend. Don't cut back through its inner wall.
+go(r.tunnel.slice(Math.max(6, nearest(r.tunnel))));
 check(g.script.titan, 'boss');
 if (globalThis.full) {
   globalThis.human = true;

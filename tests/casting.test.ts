@@ -147,6 +147,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
     expect(script.squadsHeld()).toBe(true);
     flags.add('casting_live');
     expect(script.squadsHeld()).toBe(false);
+    flags.add('casting_clear'); // the lift fixture has no combat waves
     const open = () => {
       physics.step();
       return physics.los(new Vector3(-40, 2, -54), new Vector3(-32, 2, -68));
