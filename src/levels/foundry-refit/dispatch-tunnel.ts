@@ -47,6 +47,7 @@ export function dispatchTunnel(b: LevelBuilder) {
     outline: plan(tunnel),
     levels: [-6, -3, 0],
   });
+  let ramp = 0;
   const top: Quad[] = [],
     p = new Part();
   for (const [i, r] of tunnel.entries()) {
@@ -62,13 +63,12 @@ export function dispatchTunnel(b: LevelBuilder) {
         [1, 1, 0, 4, lining[2]],
       ] as const) {
         const f = new Faces();
-        f.flat(point(a, lo, h0), point(r, lo, h0), point(r, hi, h1), point(a, hi, h1), [
-          [i * 2, 0],
-          [(i + 1) * 2, 0],
-          [(i + 1) * 2, 5],
-          [i * 2, 5],
-        ]);
-        p.add(paint, f.build());
+        // Up the ramp the tile is laid in true 60 cm squares (1.2 of the paint's units), so patches can sit in its joints.
+        const true60 = stretchOf(i) === 'climb' && lo === 1 && hi === 1, u0 = true60 ? ramp * 2 : i * 2, v1 = true60 ? 8 : 5;
+        if (true60) ramp += Math.hypot(r.right[0] - a.right[0], r.right[1] - a.right[1]);
+        const u1 = true60 ? ramp * 2 : u0 + 2;
+        f.flat(point(a, lo, h0), point(r, lo, h0), point(r, hi, h1), point(a, hi, h1), [[u0, 0], [u1, 0], [u1, v1], [u0, v1]]);
+        p.add(paint, f.build(), true60 ? { shade: 0.8 } : {});
       }
       const bay = i > loading.first - 1 && i <= loading.last + 1;
       const kind = stretchOf(i);
@@ -191,4 +191,12 @@ export function dispatchTunnel(b: LevelBuilder) {
   tunnelStretches(b, p);
   b.geo(floor, quads(top), { floor: true });
   p.place(b, [0, 0, 0], 0, { shadow: false });
+  // The lining throws no shadow, so while the hall above isn't drawn its lamps would shine down through the roof. A plain skin outside
+  // the lining stops them.
+  const skin = new Faces(), uv: [V2, V2, V2, V2] = [[0, 0], [0, 1], [1, 1], [1, 0]];
+  for (let i = 1; i < tunnel.length; i++) for (const back of [0.16, 0.2]) {
+    const [a, r] = [tunnel[i - 1]!, tunnel[i]!], at = (q: Rib, side: 0 | 1, h: number) => point(q, side ? 1 + back / 4 : -back / 4, h ? 4 + back : 0);
+    for (const quad of [[at(a, 0, 0), at(r, 0, 0), at(r, 0, 1), at(a, 0, 1)], [at(a, 1, 1), at(r, 1, 1), at(r, 1, 0), at(a, 1, 0)], [at(a, 0, 1), at(r, 0, 1), at(r, 1, 1), at(a, 1, 1)]] as [V3, V3, V3, V3][]) skin.flat(...(back < 0.2 ? quad : ([...quad].reverse() as [V3, V3, V3, V3])), uv);
+  }
+  new Part().add('black', skin.build(), { shadow: true }).place(b, [0, 0, 0]);
 }

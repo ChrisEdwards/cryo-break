@@ -285,6 +285,8 @@ function repair(b: LevelBuilder) {
     });
     lastBay(b, gaps);
   });
+  // Two bends hide either end of the tunnel from most of it. Each mouth stands askew, so its opening is a wider square-on one just inside.
+  b.data.openings.push({ id: 'tunnel-head', axis: 'x', pos: [-74.7, 1.7, -57.9], size: [5.6, 5, 0.3] }, { id: 'tunnel-foot', axis: 'x', pos: [-57.4, -1.6, -105], size: [6, 5.2, 0.3] });
   zone(
     b,
     'tunnel',
@@ -294,7 +296,7 @@ function repair(b: LevelBuilder) {
     4,
     [-55, -4.5, -104],
     -2,
-    ['last', 'cast', 'loader', 'lift', 'repair', 'crib', 'gallery', 'channel', 'control'],
+    ['last', 'repair@tunnel-foot', ...['cast', 'loader', 'lift', 'repair', 'crib', 'gallery', 'channel', 'control'].map((room) => room + '@tunnel-head')],
     () => {
       collidersOnly(b, () => passage(b, L.tunnel, (r) => r.y + 4, -6.25));
       const [dx, dy, dz] = L.cradleHalf;

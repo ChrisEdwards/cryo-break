@@ -21,10 +21,11 @@ export type Decal =
   /** A gauge's printed face. `at` is where its needle sits, 0..1; leave it out to hang a needle that moves. */
   | { kind: 'dial'; dark?: boolean; unit: string; max: number; at?: number; w: number }
   /** What eleven years left: `drip` runs down from its top edge, `leak` is mineral, `rust` bleeds, `scuff` is boots and
-   * trolleys, `bloom` is damp, `handprint` is polish round a latch, `frost` is rime in a corner. */
-  | { kind: 'drip' | 'leak' | 'rust' | 'scuff' | 'bloom' | 'frost'; w: number; h: number; seed?: number; strength?: number; color?: number };
+   * trolleys, `bloom` is damp, `handprint` is polish round a latch, `frost` is rime in a corner,
+   * `crack` is one tile broken from an edge. */
+  | { kind: 'drip' | 'leak' | 'rust' | 'scuff' | 'bloom' | 'frost' | 'crack'; w: number; h: number; seed?: number; strength?: number; color?: number };
 
-const W = 2048, H = 5632, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost']);
+const W = 2048, H = 5632, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost', 'crack']);
 interface Cell { d: Decal; x: number; y: number; w: number; h: number }
 class Atlas {
   cells = new Map<string, Cell>(); full = 0;
@@ -194,13 +195,17 @@ function grain(c: CanvasRenderingContext2D, w: number, h: number, rnd: () => num
 }
 /** Dirt is painted by adding many soft marks: no hard shape anywhere, and nothing reaches the cell's border. */
 function grime(c: CanvasRenderingContext2D, kind: string, w: number, h: number, rnd: () => number) {
-  const tone = { drip: ['34,31,24', '58,50,36'], leak: ['176,186,180', '140,150,140'], rust: ['96,48,22', '130,74,34'], scuff: ['14,15,16', '60,60,58'], bloom: ['30,30,24', '58,54,40'], frost: ['216,232,238', '236,246,250'] }[kind]!;
+  const tone = { drip: ['34,31,24', '58,50,36'], leak: ['176,186,180', '140,150,140'], rust: ['96,48,22', '130,74,34'], scuff: ['14,15,16', '60,60,58'], bloom: ['30,30,24', '58,54,40'], frost: ['216,232,238', '236,246,250'], crack: ['16,14,12', '40,34,28'] }[kind]!;
   const ink = (a: number) => `rgba(${tone[rnd() < 0.6 ? 0 : 1]},${a})`;
   const blob = (x: number, y: number, r: number, a: number, sx = 1, sy = 1) => {
     c.save(); c.translate(x, y); c.scale(sx, sy); const g = c.createRadialGradient(0, 0, 0, 0, 0, r), t = tone[rnd() < 0.6 ? 0 : 1];
     g.addColorStop(0, `rgba(${t},${a})`); g.addColorStop(0.55, `rgba(${t},${a * 0.45})`); g.addColorStop(1, `rgba(${t},0)`); c.fillStyle = g; c.fillRect(-r, -r, 2 * r, 2 * r); c.restore();
   };
-  if (kind === 'drip' || kind === 'rust' || kind === 'leak') {
+  if (kind === 'crack') {
+    // One blow: legs that wander out from it, forking as they thin.
+    const leg = (x: number, y: number, a: number, wide: number, left: number) => { while (left > 0 && wide > 0.35) { const l = Math.min(left, w * (0.03 + rnd() * 0.05)), nx = x + Math.cos(a) * l, ny = y + Math.sin(a) * l; c.strokeStyle = ink(0.95); c.lineWidth = wide; c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(nx, ny); c.stroke(); x = nx; y = ny; left -= l; a += (rnd() - 0.5) * 0.7; wide *= 0.96; if (rnd() < 0.1) leg(x, y, a + (rnd() < 0.5 ? -1 : 1) * (0.5 + rnd() * 0.6), wide * 0.7, left * 0.6); } };
+    const x = w * (0.35 + rnd() * 0.3), y = h * (0.35 + rnd() * 0.3), a = rnd() * 6.3; for (let i = 0; i < 3; i++) leg(x, y, a + [0, 2.7, 4.4][i]! + (rnd() - 0.5) * 0.5, Math.max(1.4, w * 0.013), w * 0.6); blob(x, y, w * 0.035, 0.5);
+  } else if (kind === 'drip' || kind === 'rust' || kind === 'leak') {
     for (let i = 0; i < 34; i++) {
       const x = w * (0.08 + 0.84 * (0.5 + (rnd() - 0.5) * (0.35 + rnd() * 0.65))), len = h * (0.15 + rnd() ** 1.6 * 0.78), wide = w * (0.004 + rnd() ** 3 * 0.045);
       const g = c.createLinearGradient(0, 0, 0, len), a = 0.12 + rnd() * 0.4; const t = tone[rnd() < 0.6 ? 0 : 1];

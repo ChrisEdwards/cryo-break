@@ -124,7 +124,7 @@ for (const def of EVERY_LEVEL) describe(`Level ${def.number} (${def.id}): no z-f
   it('nothing is drawn across an open doorway', () => expect(hung).toEqual([]));
   it('the build separated its coplanar surfaces', () => expect(moved).toBeGreaterThan(0));
   it(`what the player can see shares no plane (under ${all} m2 in all, no patch over ${patch} m2)`, () => {
-    const list = visible.slice(0, 5).map((f) => `${f.a}/${f.b} at ${f.at.map((v) => v.toFixed(1))} ${(f.area * 1e4).toFixed(0)} cm2`).join('; ');
+    const list = visible.slice(0, Number((globalThis as { process?: { env: Record<string, string> } }).process?.env.ZFIGHTS ?? 5)).map((f) => `${f.a}/${f.b} at ${f.at.map((v) => v.toFixed(1))} ${(f.area * 1e4).toFixed(0)} cm2`).join('; ');
     expect(visible.reduce((s, f) => s + f.area, 0), list).toBeLessThan(all);
     expect(visible[0]?.area ?? 0, list).toBeLessThan(patch);
   });

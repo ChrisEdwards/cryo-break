@@ -8,6 +8,7 @@ import { collidersOnly, hash, Part, pick, type Paint } from '../kit/paint';
 import { cableTray, gauge } from '../kit/pipes';
 import { ball, box, plate, rod, tube, turn, type V2 } from '../kit/shape';
 import { loading, tunnel, type Rib } from './layout';
+import { builtPortal, cleat, footLamp, lead, rectifier, rivetedPlate, sheaveStand, struckTile } from './tunnel-portals';
 
 const { PI, sin, cos, atan2, hypot } = Math;
 export type Stretch = 'lock' | 'bay' | 'charge' | 'pipes' | 'climb';
@@ -106,20 +107,10 @@ function charging(b: LevelBuilder, p: Part, on: On) {
     p.merge(q, ...point(r, 0.5, 0), ribYaw(r));
   }
   for (let i = 18; i <= 22; i++) {
-    const { long } = panel(i, 0), q = new Part(), n = i - 17, w = 1.22, h = 1.85;
-    bar(q, 'castDark', 0, 0.06, 0.2, w + 0.06, 0.12, 0.4);
-    bar(q, n === 3 ? 'dispatchCream' : 'lockerBlue', 0, 0.12 + h / 2, 0.2, w, h, 0.36, 0.018, n === 3 ? 0.62 : 0.55);
-    bar(q, 'dispatchSteel', 0, 1.55, 0.392, w - 0.18, 0.5, 0.02, 0.006);
-    q.decal({ kind: 'dial', unit: 'V', max: 60, at: n === 2 ? 0.34 : 0, w: 0.2 }, -0.36, 1.58, 0.405);
-    q.decal({ kind: 'dial', unit: 'A', max: 200, at: 0, w: 0.2 }, -0.08, 1.58, 0.405);
-    q.lens(rod(0.024, 0.016, 14).rotateX(PI / 2).translate(0.2, 1.64, 0.4), n === 2 ? 0x5fd07a : 0x2a1512, n === 2 ? 1.6 : 0.2);
-    q.add('castDark', box(0.05, 0.12, 0.05, 0.01).rotateX(-0.5).translate(0.36, 1.58, 0.42)); q.decal({ kind: 'stencil', text: String(n), size: 0.2, color: 0xe0d6bd, worn: 0.25 }, 0.36, 1.1, 0.384);
-    for (let k = 0; k < 7; k++) bar(q, 'black', -0.18, 0.4 + k * 0.05, 0.383, 0.6, 0.018, 0.006, 0);
-    // The lead: looped on its hook, except where it was dropped.
-    const loop = (turns: number, x: number, y: number, R: number): V3[] => Array.from({ length: turns * 14 }, (_, k) => { const a = (k / 14) * PI * 2 + PI / 2; return [x + R * cos(a) * (0.8 + 0.04 * sin(k)), y - R + R * 1.25 * sin(a), 0.44 + k * 0.0032]; });
-    if (n !== 4) { q.add('steel', tube([[0.02, 1.2, 0.38], [0.02, 1.2, 0.53], [0.02, 1.26, 0.55]], 0.014, 6)); q.add('rubber', tube([[0.36, 0.86, 0.38], [0.34, 0.8, 0.46], ...loop(3, 0.02, 1.2, 0.2)], 0.021, 8)); q.add('foundryAmber', box(0.1, 0.18, 0.09, 0.014).rotateZ(0.2).translate(-0.2, 0.86, 0.5), { shade: 0.75, wear: 1.6 }); }
-    else { q.add('rubber', tube([[0.36, 0.86, 0.38], [0.36, 0.7, 0.5], [0.32, 0.2, 0.56], [0.1, 0.025, 0.66], [-0.35, 0.025, 0.9], [-0.5, 0.025, 1.3], [-0.1, 0.025, 1.5], [0.2, 0.05, 1.42]], 0.021, 8)); q.add('foundryAmber', box(0.1, 0.09, 0.18, 0.014).rotateY(1.1).translate(0.28, 0.05, 1.4), { shade: 0.75, wear: 1.6 }); }
-    q.add('galvDark', tube([[0.3, 1.97, 0.15], [0.3, 3.3, 0.15], [0.3, 3.46, 0.3]], 0.026, 8));
+    const { long } = panel(i, 0), q = new Part(), n = i - 17, w = 1.22;
+    rectifier(q, n); lead(q, n === 4);
+    // Where a tug stands to be charged, taped out on the deck.
+    q.decal({ kind: 'hazard', w: 1.5, h: 0.07 }, 0, 0.012, 1.12, 0, -PI / 2); for (const e of [-1, 1]) q.decal({ kind: 'hazard', w: 0.62, h: 0.07 }, e * 0.75, 0.012, 0.78, PI / 2, -PI / 2);
     on(i, 0, q, [w + 0.06, 2, 0.42]);
     // Opposite: bumpers all along, and what hangs over them.
     const o = new Part();
@@ -127,7 +118,7 @@ function charging(b: LevelBuilder, p: Part, on: On) {
     if (n === 1 || n === 4) for (let k = 0; k < 3; k++) { const x = -0.5 + k * 0.5, y = 2.0 - 0.02 * k; if (n === 4 && k === 1) continue; o.add('rubber', turn([[0.13, 0], [0.21, 0.005], [0.225, 0.03], [0.225, 0.11], [0.21, 0.135], [0.13, 0.14]], 28).rotateX(PI / 2).translate(x, y, 0.06)); o.add('foundryAmber', turn([[0.03, 0.02], [0.13, 0.02], [0.13, 0.12], [0.06, 0.1], [0.03, 0.1]], 20).rotateX(PI / 2).translate(x, y, 0.06), { shade: 0.7, wear: 1.5 }); o.add('steel', rod(0.016, 0.24, 8).rotateX(PI / 2).translate(x, y, 0)); }
     if (n === 2) for (let k = 0; k < 3; k++) { const y = 1.55 + k * 0.32; for (const e of [-0.5, 0.5]) o.add('steelDark', tube([[e, y, 0.02], [e, y, 0.16], [e, y + 0.07, 0.18]], 0.014, 6)); if (k === 1) continue; o.add('foundryAmber', rod(0.028, 1.3, 12).rotateZ(PI / 2).translate(0.65, y + 0.045, 0.11), { shade: 0.75, wear: 1.6 }); for (const e of [-0.69, 0.69]) o.add('castDark', turn([[0.03, 0], [0.06, 0], [0.06, 0.03], [0.03, 0.03], [0.03, 0]], 16).rotateX(PI / 2).translate(e, y + 0.045, 0.095)); }
     if (n === 3) { bar(o, 'dispatchSage', 0, 1.9, 0.12, 1.1, 0.9, 0.22, 0.012, 0.7); for (const e of [-1, 1]) { bar(o, 'dispatchSage', e * 0.275, 1.9, 0.238, 0.52, 0.84, 0.02, 0.006, 0.8); bar(o, 'castSteel', e * 0.06, 1.9, 0.262, 0.02, 0.14, 0.03, 0.005); } o.decal({ kind: 'plate', title: 'FUSES', w: 0.24, h: 0.07 }, -0.275, 2.16, 0.252); }
-    if (n === 5) { o.add('red', turn([[0, 0], [0.085, 0.004], [0.09, 0.03], [0.09, 0.47], [0.07, 0.54], [0.028, 0.57], [0, 0.6]], 20).translate(-0.3, 1.35, 0.14), { shade: 0.7, wear: 1.4 }); o.add('rubber', tube([[-0.27, 1.95, 0.14], [-0.16, 1.88, 0.16], [-0.17, 1.5, 0.18]], 0.012, 7)); bar(o, 'castGrey', 0.35, 1.7, 0.09, 0.4, 0.5, 0.14, 0.02, 0.7); gauge(o, [0.35, 1.78, 0.18], [0, 0, 1], { r: 0.085, unit: 'kPa', max: 800, value: 0 }); o.add('hoseGreen', tube(loop(3, 0.35, 1.5, 0.2).map(([x, y, z]): V3 => [x, y, z - 0.24]), 0.014, 7)); }
+    if (n === 5) { o.add('red', turn([[0, 0], [0.085, 0.004], [0.09, 0.03], [0.09, 0.47], [0.07, 0.54], [0.028, 0.57], [0, 0.6]], 20).translate(-0.3, 1.35, 0.14), { shade: 0.7, wear: 1.4 }); o.add('rubber', tube([[-0.27, 1.95, 0.14], [-0.16, 1.88, 0.16], [-0.17, 1.5, 0.18]], 0.012, 7)); bar(o, 'castGrey', 0.35, 1.7, 0.09, 0.4, 0.5, 0.14, 0.02, 0.7); gauge(o, [0.35, 1.78, 0.18], [0, 0, 1], { r: 0.085, unit: 'kPa', max: 800, value: 0 }); o.add('hoseGreen', tube(Array.from({ length: 73 }, (_, k): V3 => { const a = (k / 24) * PI * 2 + PI / 2; return [0.35 + 0.17 * cos(a), 1.3 + 0.24 * sin(a), 0.2 + k * 0.0009]; }), 0.014, 7)); }
     on(i, 1, o);
   }
   // Open tray and a duct in place of a ceiling, two pendant strips under them.
@@ -135,7 +126,13 @@ function charging(b: LevelBuilder, p: Part, on: On) {
     const a = tunnel[i - 1]!, r = tunnel[i]!, u = point(a, 0.3, 3.5), v = point(r, 0.3, 3.5), l = hypot(v[0] - u[0], v[2] - u[2]);
     if (i > 17) p.merge(cableTray(l + 0.02, { width: 0.42, cables: 7, seed: i, hang: 0, loops: 0 }), ...u, -atan2(v[2] - u[2], v[0] - u[0]));
   }
-  p.add('galv', tube([point(tunnel[17]!, 1.04, 3.3), ...tunnel.slice(17, 24).map((r) => point(r, 0.79, 3.3)), point(tunnel[23]!, 1.04, 3.3)], 0.23, 18), { shade: 0.75 });
+  // The duct is rolled sheet: a band at every joint, bolted at the bottom, and a strap up to the roof.
+  const duct = tunnel.slice(17, 24).map((r) => point(r, 0.79, 3.3));
+  p.add('stainless', tube([point(tunnel[17]!, 1.04, 3.3), ...duct, point(tunnel[23]!, 1.04, 3.3)], 0.23, 22), { shade: 0.5, wear: 0.5 });
+  for (let i = 1; i < duct.length; i++) for (const g of [0.02, 0.5]) { const u = duct[i - 1]!, v = duct[i]!, l = hypot(v[0] - u[0], v[2] - u[2]), q = new Part();
+    q.add('galvDark', turn([[0.228, -0.045], [0.243, -0.045], [0.243, -0.03], [0.236, -0.025], [0.236, 0.025], [0.243, 0.03], [0.243, 0.045], [0.228, 0.045]], 24).rotateZ(PI / 2), { shade: 0.8, wear: 1.3 });
+    if (g > 0.1) for (const e of [-1, 1]) bar(q, 'steelDark', 0, 0.36, e * 0.238, 0.05, 0.7, 0.008, 0.001);
+    p.merge(q, ...mix(u, v, g + 0.05 / l), -atan2(v[2] - u[2], v[0] - u[0])); }
   for (const i of [18, 20]) {
     const r = tunnel[i]!, q = new Part();
     bar(q, 'hullBlack', 0, 3.08, 0, 0.2, 0.1, 1.25, 0.02); q.lens(box(0.12, 0.03, 1.12).translate(0, 3.02, 0), 0xfff0d6, 2); for (const z of [-0.5, 0.5]) q.add('steel', tube([[0, 3.12, z], [0, 3.95, z]], 0.008, 5));
@@ -167,31 +164,26 @@ function pipeGallery(b: LevelBuilder, p: Part, on: On) {
 /** Orange portals up the ramp, the winch rope along one wall, treads only where people walk. */
 function climb(b: LevelBuilder, p: Part, on: On) {
   const rope: V3[] = [];
+  let walked = 0;
   for (let i = 30; i <= 39; i++) {
     const a = tunnel[i - 1]!, r = tunnel[i]!, d = width(r) / 2;
     if (i % 2 === 0) {
       const q = new Part();
-      for (const s of [-1, 1]) {
-        bar(q, 'craneOrange', s * (d - 0.17), 1.85, 0, 0.3, 3.7, 0.36, 0.02, 0.85);
-        bar(q, 'hullBlack', s * (d - 0.17), 0.14, 0, 0.38, 0.28, 0.46, 0.02);
-        q.add('craneOrange', plate([[0, 0], [0.95, 0], [0.82, -0.16], [0.16, -0.82], [0, -0.95]].map(([x, y]): V2 => [s < 0 ? x! : -x!, y!])[s < 0 ? 'reverse' : 'slice'](), 0.2, { back: true, c: 0.012 }).translate(s * (d - 0.31), 3.5, 0.1), { shade: 0.75, wear: 1.5 });
-        // Chevrons on the edge a load would catch.
-        for (let k = 0; k < 6; k++) q.add(k % 2 ? 'black' : 'foundryAmber', plate([[-0.14, 0], [0.14, 0.12], [0.14, 0.27], [-0.14, 0.15]], 0.006, { c: 0 }).translate(s * (d - 0.17), 0.5 + k * 0.15, 0.183), { shade: 0.75, wear: 1.8 });
-        for (const y of [0.9, 2.4]) for (const e of [-1, 1]) q.add('steel', rod(0.022, 0.02, 6).rotateX(PI / 2).translate(s * (d - 0.17) + e * 0.09, y + 0.7, 0.18));
-      }
-      bar(q, 'craneOrange', 0, 3.66, 0, 2 * d - 0.1, 0.34, 0.34, 0.02, 0.85);
-      // Sheave for the rope, low on the right.
-      q.add('castDark', turn([[0.03, 0], [0.16, 0], [0.16, 0.02], [0.12, 0.035], [0.12, 0.05], [0.16, 0.065], [0.16, 0.085], [0.03, 0.085]], 26).rotateZ(PI / 2).translate(d - 0.34, 0.98, 0)); bar(q, 'steelDark', d - 0.38, 0.98, 0, 0.12, 0.07, 0.07, 0.008);
+      builtPortal(q, d, i); sheaveStand(q, d - 0.385);
       p.merge(q, ...point(r, 0.5, 0), ribYaw(r));
     }
     rope.push(point(r, 1 - 0.385 / (2 * d), 1.13));
-    // Treads on the walking strip; the wheels' side stays smooth. A lit line either side, climbing.
-    for (let k = 0; k < 4; k++) { const g = (k + 0.5) / 4, at = (t: number) => mix(point(a, t, 0.018), point(r, t, 0.018), g); p.add('railSteel', tube([at(0.62), at(0.75), at(0.88)], 0.022, 6), { shade: 0.6, wear: 1 }); }
-    for (const t of [0.02, 0.98]) { const u = mix(point(a, t, 0.62), point(r, t, 0.62), 0.12), v = mix(point(a, t, 0.62), point(r, t, 0.62), 0.88); p.add('hullBlack', tube([u, v], 0.045, 6)); p.lens(tube([mix(u, v, 0.06), mix(u, v, 0.94)].map((c, k): V3 => { const o = point(k ? r : a, 0.5, 0), l = hypot(o[0] - c[0], o[2] - c[2]); return [c[0] + ((o[0] - c[0]) / l) * 0.032, c[1], c[2] + ((o[2] - c[2]) / l) * 0.032]; }), 0.02, 6), 0xffb35c, 1.15); }
+    // Cleats on the walking strip; the wheels' side stays smooth. Guarded lamps low on both walls, climbing.
+    for (let k = 0; k < 4; k++) { const g = (k + 0.5) / 4, side = g > 0.75;
+      // The deck is two triangles between ribs, split from a.left to r.right: stay on the one this cleat lies on.
+      const [o, u, v] = side ? [point(a, 0, 0.014), point(r, 0, 0.014), point(r, 1, 0.014)] : [point(a, 0, 0.014), point(r, 1, 0.014), point(a, 1, 0.014)];
+      const at = (t: number): V3 => [0, 1, 2].map((m) => (side ? o[m]! + g * (u[m]! - o[m]!) + t * (v[m]! - u[m]!) : o[m]! + t * (v[m]! - o[m]!) + g * (u[m]! - v[m]!))) as V3; cleat(p, at(0.62), at(0.88), i * 4 + k); }
+    for (const t of [0.012, 0.988]) { const c = point(a, 0.5, 0), o = point(a, t, 0), l = hypot(c[0] - o[0], c[2] - o[2]); footLamp(p, mix(point(a, t, 0.58), point(r, t, 0.58), 0.16), mix(point(a, t, 0.58), point(r, t, 0.58), 0.84), [(c[0] - o[0]) / l, 0, (c[2] - o[2]) / l]); }
+    struckTile(p, a, r, walked, i, panel(i, 1).yaw); walked += panel(i, 1).long;
+    { const { yaw, long } = panel(i, 0), up = (r.y - a.y) * Math.sign((r.left[0] - a.left[0]) * cos(yaw) - (r.left[1] - a.left[1]) * sin(yaw)), q = new Part(); rivetedPlate(q, long, up, i); on(i, 0, q); }
     if (i % 2) {
       const { long } = panel(i, 0), q = new Part();
-      // Plated walls with chock boxes, and a lineman's phone.
-      for (const e of [-1, 1]) for (let k = 0; k < 5; k++) q.add('steel', rod(0.018, 0.014, 6).rotateX(PI / 2).translate(e * (long / 2 - 0.12), 0.9 + k * 0.6, 0.004));
+      // Chock boxes, and a lineman's phone.
       if (i === 33 || i === 37) { bar(q, 'foundryAmber', 0, 0.95, 0.12, 0.7, 0.34, 0.22, 0.01, 0.7); for (let k = 0; k < 3; k++) q.add('storeTimber', plate([[0, 0], [0.24, 0], [0.24, 0.14], [0, 0.015]], 0.14, { back: true, c: 0.004 }).rotateZ(1.2).translate(-0.2 + k * 0.2, 1.05, 0.2), { shade: 0.65 }); }
       if (i === 35) { bar(q, 'castTeal', 0, 1.62, 0.09, 0.26, 0.38, 0.14, 0.03, 0.75); q.add('rubber', tube([[-0.1, 1.76, 0.19], [-0.11, 1.62, 0.22], [-0.1, 1.48, 0.19]], 0.024, 8)); q.add('rubber', tube([[-0.1, 1.46, 0.18], [-0.06, 1.3, 0.16], [0.02, 1.34, 0.14], [0.06, 1.44, 0.1]], 0.007, 6)); }
       on(i, 0, q);
