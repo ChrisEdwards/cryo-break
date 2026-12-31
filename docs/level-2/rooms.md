@@ -116,7 +116,7 @@ The stranded lift car hangs below the sealed *DECK 3 · HYDROPONICS* landing (de
 
 The freight ramp brings you down to the lobby side of the sealed lift shutter, beside a live *DECK 3* HULL ΔT monitor. Follow the floor markers past the security rack (Scatter-Blaster and cells) to the staggered plant-transfer shutters.
 
-- **The caged Eel:** an inspection Eel moves from behind frosted polycarbonate into the caged section of the pass-through, then retreats down a dry irrigation main. It's a safe first look at something you fight later. Its motion is described in [robots.md](robots.md).
+- **The caged Eel:** an inspection Eel moves from behind frosted polycarbonate into the caged section of the pass-through, then retreats down a dry main that runs from the end of the cage into the wall. It's a safe first look at something you fight later. Its motion is described in [robots.md](robots.md).
 - **The hand release:** hold **E** on the amber lever to swing the trolley gate. It's the one hand-worked bypass the route depends on, and the two water valves use the same interaction, so nothing new has to be taught. The way on is the nursery's isolation shutter.
 - **What you see:** a white-panelled lobby on slotted steel columns, with the frozen shutter burning red at one end and the green *PLANT TRANSFER* sign at the other; an iced freight ramp on trestles; an amber security rack. Then a washdown lock: spray arch, floor drains, hose reels, a frosted polycarbonate inspection case along one wall and a yellow trolley gate at the end. The intake turns sage, for the Nursery beyond. [`quarantine-dress.ts`](../../src/levels/hydroponics/quarantine-dress.ts).
 - **Cost:** 73 to 176 draws and 42,000 to 258,000 triangles a view. The intake looks into the Nursery: 348,000.
@@ -513,12 +513,13 @@ A cold, dry horseshoe vault off the Jacket Lane (23 × 25 m, 7 m high, at +5): t
 
 **The longest climb in the level,** in two parts, with the water tank between them.
 - **Out of the garden, in silence (0 to +26).** The first 17.6 m winds up the outside of the main (decision 171): three ladders a quarter turn apart, joined by curved decks, so the garden turns below you and shrinks as you go. The last deck looks down on SPARK's dock. A hatch beside it leads inside the drained main for 8.4 m more, through the garden's ceiling and into the tank.
-- **The last climb (+32 to +44).** 12 m up the inside of the main, from the tank's top hatch to the Foundry's quench channel. A small light at the top. It waits for SPARK's last line. Then a fade and the report.
+- **The last climb (+32 to +44).** 12 m up the inside of the main, from the tank's top hatch to the Foundry's quench channel. Dark at the top, with the Foundry's steel showing in cold light. It waits for SPARK's last line. Then a fade and the report.
 - SPARK lights the way.
 
 **What was built** (`main-pipe.ts`, `riser-decks.ts`, `riser-bore.ts`)
 - **Outside:** rolled teal plate with weld beads, five bolted joints, conduits, a sight glass, inspection marks, chips through to primer and cold sweat, drawn for a face 40 cm away. The decks are framed perforated plate, solid from below.
 - **Inside:** the same pipe lined, with lime lines, rivulets, instrument lines and machined joint rings. Cold lamps on the first climb. On the last climb the ring lamps stay amber under cold white light from the quench channel.
+- **Over the last climb** (`riser-view.ts`) is the Foundry's own quench channel, dark, seen through the throat: roof steel, crane rail, the grate thrown open. It uses the Foundry's functions, so change the look there.
 - **Cost, whole view:** at most 1.18 M triangles and 153 draws with the garden behind the hatch; 81 draws and 465,000 on the last climb.
 
 ## 12 Water tank

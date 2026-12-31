@@ -142,7 +142,7 @@ export function wallRun(b: LevelBuilder, run: Run, style: WallStyle, o: Pick<Wal
     if (edge) { if (i === 0 && Math.abs(run.turn[0]) > 0.01) corner(b, run, x, floor, roofAt(0.02), run.turn[0], style); return; }
     ringFrame(b, run, x, floor, roofAt(x), style, hash(seed, i, 31));
   });
-  for (const g of run.gaps) doorSurround(b, run, g, floor, style);
+  for (const g of run.gaps) if (!g.bare) doorSurround(b, run, g, floor, style);
 }
 
 /** One ring frame: a hat section up the wall with a slotted cap, turning in under the roof. */

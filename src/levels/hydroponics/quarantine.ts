@@ -16,6 +16,12 @@ export const RACK: V3 = [12.35, FLOOR + 1.27, -89.42];
 export const INSPECTION_Z = -94.69;
 export const INSPECTION_Y = FLOOR + 1.32;
 export const INSPECTION_FLANGE: V3 = [24.07, INSPECTION_Y, -95.62];
+/** The main the caged Eel leaves by: out through the end of the cage, into the wall, and down out of sight round a bend. */
+export const INSPECTION_BORE = 0.42;
+export const INSPECTION_LINE: V3[] = (() => {
+  const [x, y, z] = INSPECTION_FLANGE, bend = 0.85, turnAt = x + 1.28;
+  return [[x, y, z], [x + 0.64, y, z], ...Array.from({ length: 9 }, (_, i): V3 => { const a = i / 8 * Math.PI / 2; return [turnAt + Math.sin(a) * bend, y - bend + Math.cos(a) * bend, z]; }), [turnAt + bend, y - bend - 0.7, z]];
+})();
 
 export function buildQuarantine(b: LevelBuilder) {
   b.data.zones.push({
@@ -105,7 +111,7 @@ const lockRoof = (x: number, z: number) => FLOOR + 4.75 - (x - TRANSFER_X) * 0.0
 function buildTransferLock(b: LevelBuilder) {
   const z = INSPECTION_Z;
   collidersOnly(b, () => lockStructure(b));
-  dressLock(b, lockRoof, z, INSPECTION_FLANGE);
+  dressLock(b, lockRoof, z, { flange: INSPECTION_FLANGE, line: INSPECTION_LINE, bore: INSPECTION_BORE });
   // The tray pass-through has its own pressure envelope and backed-up lighting.
   b.box([18.31, FLOOR + 0.79, z - 0.016], [21.86, FLOOR + 2.18, z + 0.021], 'glass');
   b.condensation({ pos: [20.085, FLOOR + 1.485, z + 0.028], size: [3.55, 1.39], yaw: 0, amount: 0.26, seed: 31, tint: 0x9fbfca });
@@ -135,6 +141,8 @@ function lockStructure(b: LevelBuilder) {
   b.box([17.6, FLOOR + 0.77, z - 0.16], [18.31, FLOOR + 2.2, z + 0.19], 'steel');
   b.box([23.94, FLOOR + 0.77, z - 0.24], [24.18, FLOOR + 3.11, z + 0.21], 'steel');
   b.box([24.08, FLOOR, -96.6], [24.27, FLOOR + 3.24, z + 0.03], 'gunmetal');
+  // The main runs on from the end of the cage into the wall. As high as the cage, so there is nothing to land on behind it.
+  b.box([24.27, FLOOR, -96.5], [25.75, FLOOR + 3.24, INSPECTION_FLANGE[2] + 0.56], 'gunmetal');
   // The dry transfer opening has a fixed personnel grille. The Eel clears it behind the bars.
   b.physics_box([22.91, FLOOR + 1.48, z], [1.07, 0.70, 0.07]);
   // The post the release stands on. A recessed station on the hinge side gives the cart and swinging leaf their full width.

@@ -322,7 +322,7 @@ function tubeOf(points: P[], r: number | ((t: number) => number), seg: number, o
     return hoseOf(kept.map((p) => p.slice(0, 3)), radius, Math.min(seg, sides(big, COARSE)), o, big);
   });
 }
-interface TubeOptions { caps?: boolean; swap?: boolean }
+interface TubeOptions { caps?: boolean; swap?: boolean; /** The lining of a bore: seen from within, not from outside. */ inside?: boolean }
 function hoseOf(points: P[], r: number | ((t: number) => number), seg: number, o: TubeOptions, wide?: number): G {
   const f = new Faces(), F = frames(points), radius = typeof r === 'number' ? () => r : r, last = F.length - 1;
   const at: number[] = [0]; for (let i = 1; i <= last; i++) at.push(at[i - 1]! + Math.hypot(...sub(points[i]!, points[i - 1]!)));
@@ -331,9 +331,12 @@ function hoseOf(points: P[], r: number | ((t: number) => number), seg: number, o
     const a = k / seg * Math.PI * 2, { p, n, b } = F[i]!, c = Math.cos(a), s = Math.sin(a), rr = radius(at[i]! / total);
     const m: V3 = [n[0] * c + b[0] * s, n[1] * c + b[1] * s, n[2] * c + b[2] * s];
     const uv: P = o.swap ? [at[i]!, k / seg * Math.PI * 2 * big] : [k / seg * Math.PI * 2 * big, at[i]!];
-    return { p: [p[0]! + m[0] * rr, p[1]! + m[1] * rr, p[2]! + m[2] * rr], n: m, uv, shade: 0.9 + 0.1 * m[1] };
+    return { p: [p[0]! + m[0] * rr, p[1]! + m[1] * rr, p[2]! + m[2] * rr], n: o.inside ? [-m[0], -m[1], -m[2]] : m, uv, shade: 0.9 + 0.1 * m[1] };
   };
-  for (let i = 0; i < last; i++) for (let k = 0; k < seg; k++) f.quad(ring(i, k), ring(i, k + 1), ring(i + 1, k + 1), ring(i + 1, k));
+  for (let i = 0; i < last; i++) for (let k = 0; k < seg; k++) {
+    if (o.inside) f.quad(ring(i, k + 1), ring(i, k), ring(i + 1, k), ring(i + 1, k + 1));
+    else f.quad(ring(i, k), ring(i, k + 1), ring(i + 1, k + 1), ring(i + 1, k));
+  }
   if (o.caps) for (const [i, s] of [[0, -1], [last, 1]] as const) {
     const { p, t } = F[i]!, n: V3 = [t[0] * s, t[1] * s, t[2] * s], c: Vert = { p, n, uv: [0, 0] };
     for (let k = 0; k < seg; k++) { const a = { ...ring(i, k), n }, b = { ...ring(i, k + 1), n }; if (s > 0) f.tri(c, a, b); else f.tri(c, b, a); }

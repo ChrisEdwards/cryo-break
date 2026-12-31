@@ -6,7 +6,7 @@ import type { Outline } from '../shared/blockout';
 import type { V3 } from './shape';
 
 /** As `blockWalls` takes them: where along which edge, how wide, and its height range. */
-export interface Opening { edge: number; along: number; width: number; bottom: number; top: number }
+export interface Opening { edge: number; along: number; width: number; bottom: number; top: number; /** No doorway trim: a pipe goes through, and whoever draws it covers the edge. */ bare?: boolean }
 /** The blockout's walls are 0.32 thick and centred on the outline. */
 export const WALL_FACE = 0.16;
 
@@ -18,7 +18,7 @@ export interface Run {
   yaw: number;
   matrix: THREE.Matrix4;
   /** Doorways, in this run's x. */
-  gaps: { from: number; to: number; bottom: number; top: number }[];
+  gaps: { from: number; to: number; bottom: number; top: number; bare?: boolean }[];
   /** Corner turn at each end, radians: positive is an inside corner. */
   turn: [number, number];
   /** World point for a place on this run. */
@@ -51,7 +51,7 @@ export function runs(outline: Outline, o: RunOptions = {}): Run[] {
     const yaw = -Math.atan2(uz, ux), matrix = new THREE.Matrix4().makeRotationY(yaw).setPosition(from[0] - uz * face, 0, from[1] + ux * face);
     const gaps = (o.openings ?? []).filter((p) => p.edge === i).map((p) => {
       const x = flip ? length - p.along : p.along;
-      return { from: x - p.width / 2, to: x + p.width / 2, bottom: p.bottom, top: p.top };
+      return { from: x - p.width / 2, to: x + p.width / 2, bottom: p.bottom, top: p.top, bare: p.bare };
     }).sort((a, b) => a.from - b.from);
     const before = o.open && i === 0 ? 0 : bend(i - 1, i), after = o.open && i === count - 1 ? 0 : bend(i, i + 1);
     out.push({

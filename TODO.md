@@ -43,7 +43,7 @@
 - [ ] 
 
 ## Room: Quarantine
-- [ ] The eel just goes through the wall as it exits. Looks bad.
+- [x] The eel just goes through the wall as it exits. Looks bad.
   
 ## Room: Nursery
 - [ ] 
@@ -69,7 +69,7 @@
 - [x] Some of the walkway patterns don't mesh right on the ground. Make them seamless and correct.
 
 ## Room: Water Tank
-- [ ] When climbing the pipe out, it needs to match the entry of level three. RIght now it looks like you are climbing into a light, but the next level is a pipe with dark entry.
+- [x] When climbing the pipe out, it needs to match the entry of level three. RIght now it looks like you are climbing into a light, but the next level is a pipe with dark entry.
 
 # Level: 3. Foundry
 - [ ] 
@@ -108,6 +108,6 @@
 
 
 Other
-- [ ] Make the scatter blaster shoot a circle (or horizontal ellipse) area rather than a horizontal line. i.e. Have it scatter up and down too.
+- [x] Make the scatter blaster shoot a circle (or horizontal ellipse) area rather than a horizontal line. i.e. Have it scatter up and down too.
 - [x] Discuss: Would be nice to have a crouch mechanic. Or some way to really see the notes or other detail closer up.
 - [ ] Update the system to use full 3d audio for a VERY immersive experience. We did this in the blackout-watch repo if you want to look there for ideas.

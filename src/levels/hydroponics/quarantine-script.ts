@@ -12,13 +12,14 @@ import { makeInspectionEel } from './inspection-eel';
 import {
   BYPASS, GATE_HINGE_Z, GATE_W, GATE_X, LEVER_POS, LOBBY_FLOOR as FLOOR, NURSERY_SILL, NURSERY_X, NURSERY_Z, TRANSFER_X, TRANSFER_Z,
 } from './layout';
-import { RACK } from './quarantine';
+import { INSPECTION_FLANGE, RACK } from './quarantine';
 
 const GATE_HEIGHT = 2.47;
 const GATE_DEPTH = 0.16;
 const LEAF_W = GATE_W - 0.12;
 const AMBER = 0xffae56;
 const GREEN = 0x83ffd0;
+const FROST = new THREE.Color(0.8, 0.88, 0.9);
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Stainless frame, bars you can see the Nursery through, a yellow pressed kick panel and a counterweight box at the latch. */
@@ -92,7 +93,7 @@ export function quarantineBeats(g: Game) {
   installSigns(g);
   const hinge = { x: GATE_X, y: FLOOR + 1.12, z: GATE_HINGE_Z };
   const stop = { ...hinge, x: GATE_X + LEAF_W };
-  let open = 0, watching = false, inspection = 0, eelGone = false, hinted = false, searching = 0;
+  let open = 0, watching = false, inspection = 0, eelGone = false, hinted = false, searching = 0, nextKnock = 0;
   return {
     update(dt: number) {
       const p = g.player.pos;
@@ -113,7 +114,18 @@ export function quarantineBeats(g: Game) {
         inspection += dt;
         eelGone = !eel.update(inspection);
         if (before < 1.47 && inspection >= 1.47) audio.play('hauler_track', { pos: eel.head.position, pitch: 1.22, volume: 0.68 });
-        if (eelGone) audio.play('lift_clack', { pos: { x: 24.07, y: FLOOR + 1.32, z: -95.62 }, volume: 0.45 });
+        // The main shakes as it goes down it, and the last of it knocks somewhere behind the wall.
+        const deep = eel.inside;
+        if (deep > 0 && deep < 1.15 && inspection >= nextKnock) {
+          nextKnock = inspection + 0.24;
+          const joint = new THREE.Vector3(...INSPECTION_FLANGE).add(new THREE.Vector3(0.5, 0, 0));
+          audio.play('pipe_rattle', { pos: joint, volume: 0.34 + 0.2 * Math.min(1, deep), pitch: 1.18 - 0.2 * deep });
+          for (let i = 0; i < 9; i++) {
+            const a = Math.random() * Math.PI * 2, out = new THREE.Vector3(0, Math.cos(a), Math.sin(a));
+            g.fx.smoke.spawn(joint.clone().addScaledVector(out, 0.62), out.multiplyScalar(0.35 + Math.random() * 0.5), FROST, 0.03 + Math.random() * 0.07, 0.4 + Math.random() * 0.5, 2.4, 0.6, 0.35, 0.55);
+          }
+        }
+        if (eelGone) audio.play('lift_clack', { pos: { x: 26.2, y: FLOOR, z: INSPECTION_FLANGE[2] }, volume: 0.4, pitch: 0.8 });
       }
       // The lever is lit and signed. SPARK only steps in for a player who is still looking for it.
       const atGate = () => g.player.pos.x > 22 && g.player.pos.x < GATE_X && !g.flags.has(BYPASS);

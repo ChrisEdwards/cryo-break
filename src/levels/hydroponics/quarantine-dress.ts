@@ -262,17 +262,20 @@ function trayTrolley(b: LevelBuilder) {
 }
 
 /* ------------------------------------------------------------------ the washdown lock */
-export function dressLock(b: LevelBuilder, roof: Height, cageZ: number, flange: V3) {
+interface InspectionMain { flange: V3; line: V3[]; bore: number }
+export function dressLock(b: LevelBuilder, roof: Height, cageZ: number, main: InspectionMain) {
   const plan: Outline = [[TRANSFER_X, -96.9], [18.7, -98.05], [23.15, -97.75], [GATE_X, -92.69], [GATE_X, -88.67], [22.6, -88.67], [TRANSFER_X, -90.55]];
+  const hole = mainThroughWall(main.flange, main.bore), [, axis] = main.flange;
   walls(b, {
     outline: plan, face: 0, floor: FLOOR, roof, seed: 29, services: 'none',
     style: steel({ panel: 'white', lower: 'tank', frame: 'aluminium', metal: 'stainless', band: null, kinds: ['plain', 'plain', 'split', 'plain'], lowerKinds: ['plain'], pitch: 2.0, frost: 0.16, row: 1.45, plinth: 'pvcTeal' }),
-    openings: [{ edge: 3, along: GATE_Z + 92.69, width: GATE_W, bottom: FLOOR, top: FLOOR + 2.51 }, { edge: 6, along: -90.55 - TRANSFER_Z, width: TRANSFER_W, bottom: FLOOR, top: FLOOR + 4.4 }],
+    openings: [{ edge: 2, along: hole.from, width: hole.long * 2 + 0.04, bottom: axis - hole.tall - 0.02, top: axis + hole.tall + 0.02, bare: true }, { edge: 3, along: GATE_Z + 92.69, width: GATE_W, bottom: FLOOR, top: FLOOR + 2.51 }, { edge: 6, along: -90.55 - TRANSFER_Z, width: TRANSFER_W, bottom: FLOOR, top: FLOOR + 4.4 }],
   });
   sheetRoof(b, [TRANSFER_X + 0.02, -98.05, GATE_X, -88.67], roof, { px: 1.5, pz: 1.9, seed: 21, frost: 0.14, lots: ['white', 'whiteCool', 'white', 'tank'], beam: 'aluminium', deep: 0.14 });
   deck(b, PLAN, plan, FLOOR, 0.2);
   const p = new Part();
-  cage(p, cageZ, flange);
+  cage(p, cageZ, main);
+  inspectionMain(p, main);
   sprayArch(p);
   gateStation(p);
   // Rails for the plant trolley, let into the floor.
@@ -304,7 +307,7 @@ export function dressLock(b: LevelBuilder, roof: Height, cageZ: number, flange: 
 
 /** The inspection chamber: a stainless bench, a hood, thick frosted polycarbonate at one end and bars at the other, and a lit
  * diffuser behind, so whatever is inside is a clear shape from the door. */
-function cage(p: Part, z: number, flange: V3) {
+function cage(p: Part, z: number, { flange, bore }: InspectionMain) {
   const q = new Part(), frost = 0.2, coat = { slide: true as const, frost }, X0 = 17.6, X1 = 24.08, L = X1 - X0, back = -96.5;
   const Y = (y: number) => FLOOR + y;
   // Bench: panelled doors under a rolled top.
@@ -348,9 +351,9 @@ function cage(p: Part, z: number, flange: V3) {
   q.merge(growStrip(3.4, { color: COLD, strength: 2.4 }), 20.2, Y(2.6), -95.5, 0, Math.PI / 2);
   // The bore it leaves by.
   const [fx, fy, fz] = flange, port = new Part();
-  port.add('steelDark', box(1.7, 2.3, 0.1, 0.01).translate(0, 0.25, -0.12), coat);
-  port.add('castTeal', turn([[0.44, 0], [0.44, 0.16], [0.52, 0.18], [0.66, 0.18], [0.68, 0.15], [0.68, 0]], 28).rotateX(Math.PI / 2), { slide: true, frost: 0.3 });
-  port.add('black', turn([[0.44, 0.02], [0, 0.02]], 24).rotateX(Math.PI / 2).translate(0, 0, -0.06), {});
+  // The end of the cage, closed from the floor to the top of the hood.
+  port.add('stainless', plate([[-0.9, -1.3], [1.09, -1.3], [1.09, 1.785], [-0.9, 1.785]], 0.15, { c: 0.01, back: true, holes: [oval(bore + 0.03, bore + 0.03)] }).translate(0, 0, -0.016), { ...coat, shade: 0.86 });
+  port.add('castTeal', turn([[bore, -0.19], [bore, 0.16], [0.52, 0.18], [0.66, 0.18], [0.68, 0.15], [0.68, -0.066]], 28).rotateX(Math.PI / 2), { slide: true, frost: 0.3 });
   for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; port.add('stainless', hexBolt(0.028).translate(Math.cos(a) * 0.6, Math.sin(a) * 0.6, 0.18), { frost }); }
   for (let k = 0; k < 7; k++) { const a = Math.PI * (0.1 + k * 0.13); port.ice(ball(0.045 + hash(k) * 0.03, 6).translate(Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0.16), 0.8); }
   q.merge(port, fx, fy, fz, -Math.PI / 2);
@@ -358,6 +361,49 @@ function cage(p: Part, z: number, flange: V3) {
   for (const [y, zz, r, paint] of [[3.34, z - 0.35, 0.12, 'pvcWhite'], [3.62, z - 0.65, 0.085, 'copper']] as const) { const line = pipe(q, [[17.4, Y(y), zz], [24.2, Y(y), zz], [24.2, Y(y), -96.7]], r, { paint, joint: 'castTeal', frost: 0.25, ice: 0.22, seg: 12 }); for (const s of [1.2, 3.6, 5.9]) support(q, line.station(s), r, { kind: 'stand', reach: 0.24, frost }); }
   p.merge(q);
 }
+
+const oval = (rx: number, ry: number): V2[] => Array.from({ length: 40 }, (_, i): V2 => { const a = i / 40 * Math.PI * 2; return [Math.cos(a) * rx, Math.sin(a) * ry]; });
+/** The main itself, from the end of the cage to the wall and on behind it: lined and dark inside, so what goes in is seen to go
+ * down a pipe, and is round the bend before it is gone. */
+function inspectionMain(p: Part, { flange, line, bore }: InspectionMain) {
+  const [x, y, z] = flange, R = bore + 0.09, frost = 0.26, coat = { slide: true as const, frost };
+  p.add('steelDark', tube([[x - 0.02, y, z], ...line.slice(1)], bore, 28, { inside: true }), { slide: true, wet: 0.5, shade: 0.5 });
+  for (const s of [0.42, 0.92]) p.add('castDark', turn([[bore + 0.004, -0.03], [bore - 0.012, -0.022], [bore - 0.012, 0.022], [bore + 0.004, 0.03]], 28).rotateZ(Math.PI / 2).translate(x + s, y, z), { shade: 0.6 });
+  const [ex, ey, ez] = line.at(-1)!;
+  p.add('black', turn([[bore, 0], [0, 0]], 28).translate(ex, ey + 0.01, ez), {});
+  // Outside: a short length of teal main with a bolted joint, lagged with frost where the cold gets out.
+  p.add('castTeal', tube([[x + 0.12, y, z], [x + 1.6, y, z]], R, 28), coat);
+  for (const [at, r, w] of [[x + 0.17, R + 0.13, 0.05], [x + 0.45, R + 0.11, 0.045], [x + 0.55, R + 0.11, 0.045]] as const) {
+    p.add('castTeal', turn([[R - 0.01, -w], [r - 0.01, -w], [r, -w + 0.01], [r, w - 0.01], [r - 0.01, w], [R - 0.01, w]], 28).rotateZ(Math.PI / 2).translate(at, y, z), coat);
+    for (let k = 0; k < 14; k++) { const a = (k + 0.5) / 14 * Math.PI * 2; for (const s of [-1, 1]) p.add('stainless', hexBolt(0.02).rotateY(s * Math.PI / 2).translate(at + s * w, y + Math.cos(a) * (R + 0.062), z + Math.sin(a) * (R + 0.062)), { frost }); }
+  }
+  p.add('rubber', turn([[R, -0.006], [R + 0.1, -0.006], [R + 0.1, 0.006], [R, 0.006]], 28).rotateZ(Math.PI / 2).translate(x + 0.5, y, z), {});
+  fringe(p, [x + 0.24, y - R + 0.01, z + 0.1], [x + 0.95, y - R + 0.01, z + 0.1], { max: 0.3, seed: 12, cover: 0.6 });
+  rime(p, [x + 0.24, y + R, z], [x + 0.9, y + R, z], { r: 0.045, seed: 14 });
+  // The saddle that carries it, down to the floor.
+  p.add('galvDark', box(0.16, 0.05, 0.94, 0.006).translate(x + 0.72, FLOOR + 0.03, z), coat);
+  for (const s of [-1, 1]) p.add('galvDark', box(0.1, y - FLOOR - 0.16, 0.07, 0.006).translate(x + 0.72, FLOOR + (y - FLOOR - 0.16) / 2, z + s * 0.36), coat);
+  p.add('galvDark', ringArc(R + 0.02, 0.12).translate(x + 0.72, y, z), coat);
+  // A cover plate over the square hole cut for it. The wall runs at a slant, so the pipe goes through it as an oval.
+  const { at, long, tall, along: [dx, dz] } = mainThroughWall(flange, bore);
+  const cover = new Part(), w = long + 0.24, h = tall + 0.24, c = 0.14;
+  cover.add('stainless', plate([[-w, -h + c], [-w + c, -h], [w - c, -h], [w, -h + c], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c]], 0.03, { c: 0.006, back: true, holes: [oval(long + 0.015, tall + 0.015)] }), coat);
+  cover.add('rubber', plate(oval(long + 0.05, tall + 0.05), 0.02, { c: 0.004, holes: [oval(long - 0.01, tall - 0.01)] }).translate(0, 0, 0.014), {});
+  for (const s of [-1, 1]) {
+    for (let k = 0; k < 5; k++) cover.add('stainless', hexBolt(0.016).translate((w - c - 0.04) * (k - 2) / 2, s * (h - 0.05), 0), { frost });
+    for (let k = 0; k < 4; k++) cover.add('stainless', hexBolt(0.016).translate(s * (w - 0.05), (h - c - 0.02) * (k - 1.5) / 1.5, 0), { frost });
+  }
+  p.merge(cover, at - dz * 0.1, y, z + dx * 0.1, Math.atan2(-dz, dx));
+  p.decal({ kind: 'plate', title: 'INSPECTION MAIN', lines: ['DRY LINE', 'NO ENTRY'], w: 0.26, h: 0.13 }, x + 0.98, y + 0.06, z + R + 0.004);
+}
+/** Where the main goes through the lock's slanted east wall: how far along it, and the oval it makes there. */
+const EAST: Outline = [[23.15, -97.75], [GATE_X, -92.69]];
+function mainThroughWall([, , z]: V3, bore: number) {
+  const [[ax, az], [cx, cz]] = EAST as [[number, number], [number, number]], L = Math.hypot(cx - ax, cz - az), dx = (cx - ax) / L, dz = (cz - az) / L, tall = bore + 0.09;
+  return { at: ax + (z - az) * dx / dz, from: (z - az) / dz, long: tall / dz, tall, along: [dx, dz] as const };
+}
+/** The lower half of a hoop round the x axis: what a pipe lies in. */
+const ringArc = (r: number, w: number) => tube(Array.from({ length: 17 }, (_, i): V3 => { const a = Math.PI * (0.08 + 0.84 * i / 16); return [0, -Math.sin(a) * r, Math.cos(a) * r]; }), w / 4, 8);
 
 /** The arch every load rolled through: a stainless hoop with nozzles, its pump box, and the ice it was last wet with. */
 function sprayArch(p: Part) {
