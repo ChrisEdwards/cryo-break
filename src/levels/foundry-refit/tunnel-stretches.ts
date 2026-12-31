@@ -60,7 +60,7 @@ function dustLock(b: LevelBuilder, p: Part, on: On) {
   }
   for (const [i, power] of [[2, 15], [5, 17]] as const) b.lamp(point(tunnel[i]!, 0.5, 2.9), 0xe6f0ff, power, 8);
   // Blue rubbing strips at the height of a trolley, both sides, and grilles that drew the dust away.
-  for (let i = 2; i <= 6; i++) for (const s of [0, 1] as const) {
+  for (let i = 2; i <= 7; i++) for (const s of [0, 1] as const) {
     const { long } = panel(i, s), q = new Part();
     bar(q, 'pvcBlue', 0, 0.86, 0.03, long - 0.26, 0.15, 0.05, 0.012, 0.85);
     // Panel joints, each under a pressed bead, with quarter-turn fasteners.
@@ -74,6 +74,26 @@ function dustLock(b: LevelBuilder, p: Part, on: On) {
         q.add(m, rod(R, 1.02, 26).rotateZ(PI / 2).translate(0.51, y, 0.21), { shade: 0.9 }); q.add('stainless', rod(0.022, 1.24, 10).rotateZ(PI / 2).translate(0.62, y, 0.21));
         for (const e of [-1, 1]) bar(q, 'steel', e * 0.6, y, 0.13, 0.03, 0.06, 0.2);
         q.add(m, box(1.0, 0.36, 0.004, 0).rotateX(0.05).translate(0, y - 0.16, 0.21 + R), { shade: 0.95 });
+      }
+    }
+    if (i === 7) {
+      // The lock's outer end: a rolled guard on the corner where crates turn in, and what a crew needs before they go through.
+      const e = (Math.sign((tunnel[7]!.left[0] - tunnel[6]!.left[0]) * cos(panel(7, s).yaw) - (tunnel[7]!.left[1] - tunnel[6]!.left[1]) * sin(panel(7, s).yaw)) * long) / 2, m = e > 0 ? 1 : -1;
+      bar(q, 'stainless', e - m * 0.07, 1.95, 0.05, 0.13, 3.9, 0.1, 0.02, 0.8);
+      for (const y of [0.35, 0.95, 1.55]) q.add('steel', rod(0.014, 0.01, 6).rotateX(PI / 2).translate(e - m * 0.115, y, 0.1));
+      for (const y of [0.44, 1.06]) q.decal({ kind: 'hazard', w: 0.62, h: 0.07 }, e - m * 0.07, y, 0.101, 0, 0, PI / 2);
+      const c = -m * 0.12;
+      if (s) {
+        // A suction wand on its cradle, hose coiled, the pipe it draws through.
+        q.add('stainless', tube([[c - 0.42, 3.9, 0.12], [c - 0.42, 1.2, 0.12]], 0.05, 14), { shade: 0.75 }); for (const y of [1.5, 2.5, 3.4]) bar(q, 'steelDark', c - 0.42, y, 0.06, 0.15, 0.04, 0.13);
+        for (let k = 0; k < 3; k++) q.add('rubberGrey', tube(Array.from({ length: 33 }, (_, j): V3 => { const a = (j / 32) * PI * 2; return [c + 0.02 + (0.27 - k * 0.012) * sin(a), 1.62 + (0.36 + k * 0.01) * cos(a), 0.1 + k * 0.045]; }), 0.024, 8), { shade: 0.7 });
+        q.add('rubberGrey', tube([[c - 0.42, 1.22, 0.12], [c - 0.4, 1.08, 0.16], [c - 0.2, 1.14, 0.2], [c - 0.05, 1.27, 0.19]], 0.024, 8), { shade: 0.7 });
+        bar(q, 'steelDark', c + 0.02, 1.98, 0.09, 0.12, 0.05, 0.18); q.add('stainless', tube([[c + 0.42, 1.2, 0.1], [c + 0.42, 2.05, 0.1], [c + 0.36, 2.2, 0.12]], 0.022, 10)); q.add('black', plate([[-0.14, 0], [0.14, 0], [0.04, 0.12], [-0.04, 0.12]], 0.05, { back: true, c: 0.006 }).translate(c + 0.42, 1.1, 0.12), { shade: 1.4 }); for (const y of [1.4, 1.95]) bar(q, 'steelDark', c + 0.42, y, 0.05, 0.07, 0.03, 0.1);
+      } else {
+        // The dust count in three lamps, all dark now, and a glazed notice of what may come in.
+        bar(q, 'pearlCool', c - 0.3, 1.78, 0.045, 0.34, 0.72, 0.09, 0.014, 0.72); for (const [k, m2] of ['red', 'foundryAmber', 'hoseGreen'].entries()) { q.add('black', turn([[0.075, 0], [0.075, 0.035], [0.062, 0.035], [0.06, 0]], 20).rotateX(PI / 2).translate(c - 0.3, 1.99 - k * 0.2, 0.09)); q.add(m2 as Paint, ball(0.06, 14, 7).scale(1, 1, 0.5).translate(c - 0.3, 1.99 - k * 0.2, 0.09), { shade: 0.35 }); }
+        q.add('steelDark', tube([[c - 0.3, 2.14, 0.05], [c - 0.3, 3.86, 0.05]], 0.012, 7));
+        bar(q, 'steelDark', c + 0.3, 1.78, 0.02, 0.62, 0.82, 0.03, 0.006, 1.2); bar(q, 'chalk', c + 0.3, 1.78, 0.036, 0.55, 0.75, 0.004, 0, 0.6); for (let k = 0; k < 9; k++) bar(q, 'ink', c + 0.26 - 0.03 * (k % 3), 2.0 - k * 0.06, 0.039, 0.36 - 0.07 * (k % 3), 0.01, 0.002, 0); bar(q, 'pvcBlue', c + 0.3, 2.08, 0.039, 0.5, 0.07, 0.003, 0);
       }
     }
     if (i === 5 && s === 0) {

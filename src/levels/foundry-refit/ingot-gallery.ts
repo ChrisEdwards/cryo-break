@@ -2,6 +2,7 @@ import { checking } from './gallery-checking';
 import { coldSaw } from './gallery-saw';
 import { galleryTrack, trenchDeck } from './gallery-track';
 import { galleryRoof } from './gallery-roof';
+import { galleryLoft } from './gallery-loft';
 import { galleryStores } from './gallery-stores';
 import { galleryLining } from './gallery-wall';
 import { cleared, loaded, stockRun } from './stock-rack';
@@ -187,14 +188,7 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
   // The trolley is parked on the level stretch beneath the rack-side lip.
   b.physics_box([-43, -3 + CART.half[1], 20.6], [...CART.half]);
   p.merge(trenchCart(), -43, -3, 20.6);
-  for (const x of [-75, -63.4]) p.add('hullBlack', box(0.36, 3.26, 0.38).translate(x, 3.63, 10.92));
-  p.add('charcoal', box(11.85, 0.29, 6.1).translate(-69, 5.17, 13.65));
-  p.add('foundryOrange', box(12.14, 0.49, 0.45).translate(-69, 5.25, 16.67));
-  p.add('charcoal', box(3, 3, 0.42).translate(-73.5, 3.5, 16.6));
-  p.lens(box(3.3, 0.17, 0.28).translate(-68.7, 4.92, 14), 0x6bb9ff, 2.5);
-  p.add('foundryOrange', box(0.47, 0.51, 6.1).translate(-63.2, 5.22, 13.68));
-  p.lens(box(0.14, 0.16, 4.93).translate(-63.03, 4.88, 13.68), 0x69aaff, 3);
-  p.lamp(-63.1, 4.06, 14, 0x95bfff, 39, 14);
+  galleryLoft(b);
   for (const j of [6, 15, 24, 30]) {
     const {
       left: [x, z],
@@ -203,7 +197,6 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
     p.lens(box(1.4, 0.045, 0.13).translate(x, 1.47, z + 0.14), 0xfff4e1, 2.4);
     p.lamp(x, 0.68, z + 2.05, 0xfff0e0, 24, 9);
   }
-  p.lamp(-68.7, 4.28, 14, 0x8cbfff, 26, 8);
   for (const x of [-15, -32, -47, -60]) {
     for (const dx of [-0.87, 0.87]) p.add('steel', box(0.09, 5, 0.1).translate(x + dx, 11.5, 8.32));
     p.add('steel', box(2.35, 0.26, 0.47).translate(x, 9, 8.32));

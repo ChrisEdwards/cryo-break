@@ -352,6 +352,15 @@ function patched(): Stand {
     }
   }
   q.decal({ kind: 'rust', w: 0.9, h: 1.0, seed: 7, strength: 0.6 }, 0.42, 0.62, 0.012);
+  // The rusted one is the way in to the winch's brake: an angle round it, hinges on the left, two dogs, a pressed cross.
+  for (const s of [-1, 1]) { bar(q, 'steelDark', 0.42 + s * 0.53, 1.55, 0.045, 0.06, 1.37, 0.07, 0.004, 1.2); bar(q, 'steelDark', 0.42, 1.55 + s * 0.655, 0.045, 1.12, 0.06, 0.07, 0.004, 1.2); }
+  for (const s of [-1, 1]) q.add('rustChip', box(1.02, 0.05, 0.02, 0.008).rotateZ(s * 0.86).translate(0.42, 1.55, 0.052), { shade: 1.15 });
+  for (const y of [1.15, 1.95]) { q.add('castDark', rod(0.022, 0.14, 10).translate(-0.05, y - 0.07, 0.085)); bar(q, 'castDark', 0.06, y, 0.062, 0.2, 0.06, 0.016); q.add('castDark', rod(0.03, 0.05, 12).rotateX(PI / 2).translate(0.85, y, 0.05)); q.add('railSteel', box(0.17, 0.028, 0.02, 0.006).rotateZ(y > 1.5 ? 0.12 : -0.5).translate(0.82, y, 0.105), { shade: 0.8 }); }
+  bar(q, 'brass', 0.42, 2.04, 0.052, 0.26, 0.07, 0.006, 0.001, 0.8);
+  // The sage one breathes for the cable duct behind the wall.
+  for (const s of [-1, 1]) { bar(q, 'dispatchSage', 0.35 + s * 0.37, 3.1, 0.05, 0.05, 1.46, 0.05, 0.004, 0.8); bar(q, 'dispatchSage', 0.35, 3.1 + s * 0.72, 0.05, 0.78, 0.05, 0.05, 0.004, 0.8); }
+  bar(q, 'black', 0.35, 3.1, 0.045, 0.66, 1.36, 0.006, 0);
+  for (let i = 0; i < 13; i++) q.add('dispatchSage', box(0.68, 0.085, 0.008, 0.002).rotateX(-0.75).translate(0.35, 2.5 + i * 0.1, 0.066), { shade: 0.75 + 0.1 * hash(i, 4), wear: 1 });
   // Isolator with its handle down, conduit from the roof, cable away to the winch.
   bar(q, 'castDark', -0.62, 1.55, 0.14, 0.52, 0.78, 0.2, 0.02);
   bar(q, 'coldSageDeep', -0.62, 1.55, 0.25, 0.44, 0.7, 0.03, 0.01);
