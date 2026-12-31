@@ -13,7 +13,7 @@ if (g.def.id === 'foundry-refit') {
   for (const [name, y] of [['foot', Z.HIGH_SHELF + 0.05], ['last', fades - 0.05], ['black', fades + 2.4]]) {
     const at = last.base.clone().addScaledVector(last.out, T.climb.standOff).setY(y);
     g.player.teleport(at, Math.atan2(last.out.x, last.out.z), 0.95);
-    p.step(0.6);
+    for (let i = 0; i < 36; i++) { g.player.pos.y = y; p.step(1 / 60); } // held there: a player who slides down takes the lamps with them
     p.camera([at.x, y + 1.62, at.z], [at.x - last.out.x * 2, y + 1.62 + 2 * Math.tan(0.95), at.z - last.out.z * 2]);
     settle(); await shot(name);
     p.camera();

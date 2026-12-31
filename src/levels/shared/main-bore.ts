@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { AMBER, bulkhead, type Glow } from '../kit/fixtures';
 import { fringe, rime } from '../kit/ice';
-import { pick } from '../kit/paint';
+import { pick, type Paint } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
 import { box, plate as cutPlate, rod } from '../kit/shape';
 import { boltCircle, clear, facing, grating, Part, pol, pool, print, rect, ringBar, type Gap } from '../kit/round';
@@ -83,10 +83,10 @@ export function throatIce(p: Part, y: number) {
 /** The grate over the mouth, flat, its middle at the origin and its hinge at -`GRATE.r` along x. It stands open at `GRATE.open`
  * when you climb out, and falls shut behind you. */
 export const GRATE = { r: 1.19, open: 1.48, lift: 0.024 } as const;
-export function feedGrate() {
+export function feedGrate(orange: Paint = 'foundryOrange') {
   const { r } = GRATE, grate = new Part();
   grating(grate, 0.14, r, 0, 360, 0, { pitch: 0.085, cross: 0.14, depth: 0.046, frame: 'railSteel' });
-  grate.add('foundryOrange', ringBar(rect(0, 0.14, -0.05, 0.006), 0, 360, { bevel: 0.006 }), { wear: 0.7 });
+  grate.add(orange, ringBar(rect(0, 0.14, -0.05, 0.006), 0, 360, { bevel: 0.006 }), { wear: 0.7 });
   for (const dz of [-0.24, 0.24]) grate.add('cutSteel', rod(0.055, 0.28, 12).rotateX(Math.PI / 2).translate(-r, 0, dz));
   return grate;
 }

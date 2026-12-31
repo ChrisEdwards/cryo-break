@@ -12,6 +12,8 @@ import { box, Faces } from '../kit/shape';
 
 /** As much of the channel as the throat shows. */
 const SEEN = channel.filter((r) => r.left[1] < -58);
+/** Its orange and its tiles, in paints this level has already fetched: the Foundry's own would add 1.4 MB for a glimpse. */
+const ORANGE = 'craneOrange', TILE = 'cream';
 /** Degrees the Foundry's ladder stands at, round its mouth. */
 const LADDER_THERE = 90;
 
@@ -21,8 +23,8 @@ export function channelOverhead(b: LevelBuilder, axis: V3, y: number, ladder: nu
   const to = new THREE.Matrix4().makeRotationY(yaw).setPosition(axis[0], y, axis[2]).multiply(new THREE.Matrix4().makeTranslation(-MOUTH.x, -MOUTH.y, -MOUTH.z));
   const at = (x: number, h: number, z: number): V3 => new THREE.Vector3(x, h, z).applyMatrix4(to).toArray();
   const hall = new Part(), rail = new Part();
-  crown(hall, rail, SEEN);
-  const face = (paint: 'hullBlack' | 'hallCeramic', shade: number, a: V3, c: V3, d: V3, e: V3) => {
+  crown(hall, rail, SEEN, ORANGE);
+  const face = (paint: 'hullBlack' | typeof TILE, shade: number, a: V3, c: V3, d: V3, e: V3) => {
     const f = new Faces(), run = Math.hypot(c[0] - a[0], c[2] - a[2]), up = Math.hypot(e[0] - a[0], e[1] - a[1], e[2] - a[2]);
     f.flat(a, e, d, c, [[0, 0], [0, up * 2], [run * 2, up * 2], [run * 2, 0]]);
     hall.add(paint, f.build(), { shade, shadow: false });
@@ -31,7 +33,7 @@ export function channelOverhead(b: LevelBuilder, axis: V3, y: number, ladder: nu
     const a = SEEN[i - 1]!, r = SEEN[i]!, lift = (v: typeof a, h: number) => datum(v) + h;
     face('hullBlack', 0.27, feet(a.right, lift(a, 8)), feet(a.left, lift(a, 8)), feet(r.left, lift(r, 8)), feet(r.right, lift(r, 8)));
     for (const [u, v, side] of [[a, r, 'left'], [r, a, 'right']] as const) {
-      face('hallCeramic', 0.4, feet(u[side], u.y), feet(v[side], v.y), feet(v[side], lift(v, 5.16)), feet(u[side], lift(u, 5.16)));
+      face(TILE, 0.4, feet(u[side], u.y), feet(v[side], v.y), feet(v[side], lift(v, 5.16)), feet(u[side], lift(u, 5.16)));
       face('hullBlack', 0.4, feet(u[side], lift(u, 5.16)), feet(v[side], lift(v, 5.16)), feet(v[side], lift(v, 8)), feet(u[side], lift(u, 8)));
     }
   }
@@ -51,7 +53,7 @@ export function channelOverhead(b: LevelBuilder, axis: V3, y: number, ladder: nu
   b.geo('hullDark', deck.applyMatrix4(to), { castShadow: false });
   const mouth = new Part(), ice = new Part(), ring = new THREE.Matrix4().makeRotationY(yaw).setPosition(axis[0], y, axis[2]);
   boreRim(mouth, 0);
-  mouth.mergeAt(feedGrate(), new THREE.Matrix4().makeTranslation(-GRATE.r, GRATE.lift, 0).multiply(new THREE.Matrix4().makeRotationZ(GRATE.open)).multiply(new THREE.Matrix4().makeTranslation(GRATE.r, 0, 0)));
+  mouth.mergeAt(feedGrate(ORANGE), new THREE.Matrix4().makeTranslation(-GRATE.r, GRATE.lift, 0).multiply(new THREE.Matrix4().makeRotationZ(GRATE.open)).multiply(new THREE.Matrix4().makeTranslation(GRATE.r, 0, 0)));
   throatIce(ice, 0);
   mouth.place(b, ring); ice.place(b, ring);
 }

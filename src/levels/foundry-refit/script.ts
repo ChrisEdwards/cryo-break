@@ -107,7 +107,7 @@ export class Casting {
     this.mouth = new Shutter(g, L.returning, 4, 0, 'service');
     this.issued = new Shutter(g, L.issue, 4, 0, 'service');
     this.lock(false);
-    this.layOut();
+    if (!g.weapons.owned.has('quench')) this.layOut();
   }
   /** The gun on its cradle. Laid out with the level, so that its shaders are ready when the crib comes into view. */
   private layOut() {

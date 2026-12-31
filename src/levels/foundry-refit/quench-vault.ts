@@ -1,5 +1,5 @@
 import type { V3 } from '../../game/level';
-import { Part, hash } from '../kit/paint';
+import { Part, hash, type Paint } from '../kit/paint';
 import { box, tube, Faces } from '../kit/shape';
 import { rime } from '../kit/ice';
 import { channel, datum, WATERLINE, type Point, type Rib } from './layout';
@@ -12,7 +12,7 @@ export const railX = (r: Rib) => centre(r) + Math.min(4, width(r) * 0.29)
   + 1.02 * Math.max(0, 1 - ((r.left[1] + 51) / 4.95) ** 2) ** 2;
 
 /** Pipes, cables and the crane rail under the channel's roof. Hydroponics draws the first stretch over its last ladder. */
-export function crown(p: Part, rail: Part, ribs: readonly Rib[] = channel) {
+export function crown(p: Part, rail: Part, ribs: readonly Rib[] = channel, orange: Paint = 'foundryOrange') {
   const line = (k: number, h: number, d = 0): V3[] => ribs.map((r) => [r.left[0] + width(r) * k + d, datum(r) + h, r.left[1]]);
   for (const k of [0.13, 0.36, 0.51, 0.65, 0.86]) {
     p.add('hullBlack', tube(line(k, 7.84), 0.117, 6), { shade: 0.43 });
@@ -57,13 +57,13 @@ export function crown(p: Part, rail: Part, ribs: readonly Rib[] = channel) {
         );
       }
     }
-    rail.add('foundryOrange', f.build());
+    rail.add(orange, f.build());
   }
   for (const [i, r] of ribs.entries()) {
     const x = railX(r),
       z = r.left[1],
       y = datum(r);
-    rail.add('foundryOrange', box(0.38, 0.39, 0.054, 0.004).translate(x, y + 6.56, z), { wear: 0.7 });
+    rail.add(orange, box(0.38, 0.39, 0.054, 0.004).translate(x, y + 6.56, z), { wear: 0.7 });
     if (i % 2) continue;
     for (const d of [-1, 1]) {
       rail.add('railSteel', box(0.025, 0.32, 0.41, 0.006).translate(x + d * 0.056, y + 6.55, z));
