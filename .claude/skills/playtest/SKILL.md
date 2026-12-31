@@ -93,6 +93,8 @@ Options: `--intro` (keep the level's opening), `--hud`, `--size WxH`, `--quality
 
 Sound, how mouse look and hits feel, and real frame rate. Routes that need a jump, dash or climb aren't walked: drive them with `p.step`. Say in your report what you couldn't check.
 
+`level-1-run.ts` stops at *could not get to 3.4,0,-30* in about half its runs: its player falls in the corridor's pit and can't line up on the Pulse Repeater. That is the script, not the level (4 of 7 runs on 2026-12-30, old code and new). Run it again.
+
 ## Keep this cheap
 
 This skill and `scripts/playtest.ts` should get leaner with use. Improve them in the same change whenever:
