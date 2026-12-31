@@ -276,7 +276,7 @@ Every enemy runs one shared state machine:
 - **Wave 2:** a Bulwark shield wall + a Strider on the catwalk. Coolant canisters are dropped through cargo chutes, a design gift to the player.
 - **Wave 3, BULWARK PRIME** breaks through the floor beneath the core array; the deck plates buckle and fly:
   - **Phase 1 (100–66%):** three orbiting shield segments. Shoot each one off and it shatters into a shower of hard-light fragments. Slam shockwaves (jump them) and charges.
-  - **Phase 2 (66–33%):** a charge **demolishes a section of the catwalk**, which collapses into the arena as permanent physical debris and changes the cover layout. Wasps reinforce on each slam. Chutes drop coolant; freeze it and its exposed core takes ×3 damage.
+  - **Phase 2 (66–33%):** the catwalk is no refuge in any phase: it **leaps up after you**, or punches the walk from below (decision 301). Wasps reinforce on each slam. Chutes drop coolant; freeze it and its exposed core takes ×3 damage.
   - **Phase 3 (<33%):** its armour is stripped and burning. Faster charges with shorter tells; it tears pieces off the arena and throws them.
   - **Kill:** a 0.8 s time-freeze, then a total Cryo-Break. The chassis detonates into hundreds of pieces, the shockwave blows out every remaining light and glass panel in the atrium, and debris rains down for several seconds in the emergency light.
 - Shutters open. The core array stutters and a third of its panels go dark. HALCYON: *"Noted."*

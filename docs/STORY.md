@@ -254,7 +254,7 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teache
 - HALCYON: *"Your fire was seen. They will not wake."* (closes the *seen* chain; avoids a third "712")
 - HALCYON: ***"You have been given every opportunity to rest. I am withdrawing that option."*** (kept) The purge begins: HALCYON **flooding the atrium with coolant to cool the station**; the boss fight's coolant drops are part of it.
 
-**7. Bulwark Prime,** as built. Its death line, replacing *"Noted."*: HALCYON, ***"You were always my most difficult patient."*** Bedside manner with an edge, and a hint she knew you before, which you don't remember (feeds the identity theme). Then SPARK: *"Shutters are opening. The lift — go!"* (kept)
+**7. Bulwark Prime,** as built. Shoot down at it from the walk and HALCYON says *"Come down from there, Engineer. You will hurt yourself."*, just before it leaps up after you. Its death line, replacing *"Noted."*: HALCYON, ***"You were always my most difficult patient."*** Bedside manner with an edge, and a hint she knew you before, which you don't remember (feeds the identity theme). Then SPARK: *"Shutters are opening. The lift — go!"* (kept)
 
 **8. The Spire Lift.**
 - SPARK: *"Up we go. Get you to the transmitter, call Earth — and everybody goes home."*

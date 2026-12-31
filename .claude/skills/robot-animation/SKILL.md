@@ -120,6 +120,18 @@ Worked example: [flock.ts](../../../src/game/flock.ts).
 - For cover, choose the side by which half of the clump the drone is in, and finish each step with a swept check so none ends inside a wall. Losing sight of the player needs its own rule: look for a nearby point that sees both.
 - Small bodies vanish in a dark hall. The tell has to be light: halos that grow with the charge read at 10 m when the ring of bodies did not.
 
+### A leap
+
+Worked example: [biped-leap.ts](../../../src/game/biped-leap.ts), planned by [leap-plan.ts](../../../src/game/leap-plan.ts).
+
+- **Let the physics set the timing.** The push lasts `2 × stroke / take-off speed` (0.1 s here), so the hips leave at exactly the arc's speed. The landing folds as a spring struck once at the fall speed: `v·t·e^(−ωt)`. No seam to hide at either end.
+- **Order sells the weight:** arms start up 0.1 s before the legs let go, then hips, knees, ankles. Landing runs the other way: legs, trunk, arms, each later and slower. One foot touches 0.045 s before the other.
+- **A held pose in the air looks like a pole.** Arms straight up for the whole flight read as a statue. Dive into it, fold the knees unevenly, float the arms down, arch back for the wind-up, whip over: four poses in 1.3 s.
+- **Give every joint a value and a speed, and hand both to the next move** (`Channel`). Nothing popped at any join at 30, 60 or 144 Hz. The test's limit is 45 rad/s: a knee taking a 14 m/s fall really does fold at 42.
+- On the first landing frame carry the feet down with the last of the fall, or the knee jumps 0.36 rad.
+- Pick a landing by the room for shoulders and head, not by the collider. Facing the wall, Prime fits a 3 m walk; facing along it, its shoulders are in the wall.
+- Film it from the side, close, with shields off and little steam. Each of those hid the pose.
+
 ### A hand that holds something
 
 The player's hands work this way (`src/render/grip.ts`).

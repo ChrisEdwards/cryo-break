@@ -1019,6 +1019,30 @@
    "text": "That's both. Don't go back, go up. Top door's a shortcut to the tower hall.",
    "file": "spark-8f51e748.mp3",
    "sig": "bb94939d"
+  },
+  "1afd28bf": {
+   "who": "spark",
+   "text": "It's coming up after you! Move!",
+   "file": "spark-1afd28bf.mp3",
+   "sig": "1d506011"
+  },
+  "f20d47b5": {
+   "who": "spark",
+   "text": "It's right underneath you! Get clear!",
+   "file": "spark-f20d47b5.mp3",
+   "sig": "74a5b727"
+  },
+  "d631ee0b": {
+   "who": "halcyon",
+   "text": "Come down from there, Engineer. You will hurt yourself.",
+   "file": "halcyon-d631ee0b.mp3",
+   "sig": "b85c3e09"
+  },
+  "f1ee5c03": {
+   "who": "spark",
+   "text": "It landed badly! Hit the cell on its back!",
+   "file": "spark-f1ee5c03.mp3",
+   "sig": "05abb5de"
   }
  }
 }

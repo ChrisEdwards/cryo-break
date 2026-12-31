@@ -496,6 +496,25 @@ export const T = {
     surge: 6, // s at most its reactor then runs too hot for the wrench's cold: over once it has made its rush
     throwOut: 13.5, throwUp: 7.5, throwReach: 10, // m/s, m/s, m: how the bursting ice throws you
     walk: [3.6, 4.7, 5.8], charge: [18, 21, 24], windup: [0.75, 0.6, 0.5], // by armour lost
+    // You can't shoot down at it from a walk for long: it jumps up to you, or punches the walk from below (src/game/prime-high-ground.ts)
+    high: {
+      over: 3, // m above its feet that counts as out of its reach
+      grace: [3, 2.4, 1.8], // s up there before it does something about it, by armour lost
+      again: 0.45, // share of that wait already served when it comes for you a second time
+      standoff: 8, near: 4.5, far: 15, // m from where it would land: where it waits, and the shortest and longest leap
+      hurry: 1.3, // how much faster than its walk it goes to get there
+      patience: 1.6, // s past the wait before it stops walking round and leaps across the hall
+      gather: [0.95, 0.85, 0.75], hopGather: 0.55, // s it coils: up to you, and back down
+      commit: 0.2, // s before take-off the ring on the floor stops following you
+      gravity: 24, lifts: [1.5, 2.1, 2.9], // m/s²; m over the higher end it may jump, lowest that clears
+      lead: [0.96, 0.7, 0.4, 0], // shares of your speed it aims ahead by: the first that is still on the walk
+      radius: 3.4, body: 1.9, damage: 26, // m the landing hurts to, m it lands on you, health
+      ripple: 8, pop: 5, // m along the walk the jolt lifts you, and how hard (m/s)
+      hopRadius: 2.6, hopDamage: 14, // coming back down
+      throwUp: 10.5, throwOut: 9, throwFor: 0.55, // m/s, m/s, s: over the rail
+      settle: 0.7, daze: 1.6, // s down after a landing that hit you, and one that missed
+      punch: { near: 3.1, share: 0.5, hit: 0.72, time: 1.4, radius: 2.3, damage: 20, reach: [4.2, 6.6], turn: 9 }, // m; share of the wait; s; s; m; health; m its fist can meet a floor at; rad/s
+    },
   },
   // hitPad (m): how far outside a robot's collider your shot may pass and still hit it (generous hit volumes, scaled
   // up x1.35 for the small ones: drones and crawlers). Bosses never get it: where you hit them matters.

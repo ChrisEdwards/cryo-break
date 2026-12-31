@@ -294,7 +294,7 @@ export abstract class Enemy {
     this.baseUpdate(dt);
     if (this.frozen > 0) {
       this.frozen -= dt;
-      if (!this.flying || this.type !== 'wasp') this.move(new THREE.Vector3(0, -8 * dt, 0));
+      if (!this.flying || this.type !== 'wasp') this.sink(dt);
       else { this.vel.y -= 20 * dt; this.move(this.vel.clone().multiplyScalar(dt)); }
       if (this.frozen <= 0) audio.play('enemy_part_break', { pos: this.chest, volume: 0.4 });
       this.egress = null; // frozen on its way out: it drops where it is, and thaws into its own AI
@@ -307,6 +307,8 @@ export abstract class Enemy {
     this.root.rotation.y = this.yaw;
   }
   abstract think(dt: number): void;
+  /** frozen solid: what it weighs */
+  protected sink(dt: number) { this.move(new THREE.Vector3(0, -8 * dt, 0)); }
   /** follow the egress lane: walkers on the floor (with gravity), fliers straight through the air. The character
    *  controller still collides, so a unit never passes through you or the port; with no progress for a moment its own
    *  AI takes over where it stands */
@@ -637,8 +639,8 @@ export class Bulwark extends Enemy {
         this.stagger -= dt;
         if (dist > 2.2) delta.addScaledVector(this.forward(), sp * dt);
         this.cooldown -= dt;
-        if (this.cooldown <= 0 && dist < 2.6 * reach) { this.mode = 'slam'; this.mt = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 1.3 }); }
-        else if (this.cooldown <= 0 && dist < 11 * s && dist > 3.5 && this.canSee() && this.wantToken()) {
+        if (this.cooldown <= 0 && dist < 2.6 * reach && this.onMyLevel) { this.mode = 'slam'; this.mt = 0; audio.play('bulwark_windup', { pos: this.chest, pitch: 1.3 }); }
+        else if (this.cooldown <= 0 && dist < 11 * s && dist > 3.5 && this.onMyLevel && this.canSee() && this.wantToken()) {
           this.mode = 'windup'; this.mt = 0; audio.play('bulwark_windup', { pos: this.chest });
         }
         break;
@@ -699,6 +701,8 @@ export class Bulwark extends Enemy {
     this.animLegs(dt, action, progress);
   }
   onWarp() { this.motor.reset(); }
+  /** are you where its fists and its charge could reach? */
+  protected get onMyLevel() { return true; }
   private landing = (fp: THREE.Vector3) => {
     audio.play('bulwark_stomp', { pos: fp, volume: 0.35 * this.scale });
     for (let k = 0; k < 5; k++) this.g.fx.smoke.spawn(fp.clone().add(new THREE.Vector3(rnd(-0.2, 0.2), 0.05, rnd(-0.2, 0.2))), new THREE.Vector3(rnd(-0.8, 0.8), rnd(0.1, 0.4), rnd(-0.8, 0.8)), new THREE.Color(0.35, 0.36, 0.38), 0.25 * this.scale, rnd(0.5, 0.9), 0, 1.5, 1, 0.22);
