@@ -1604,3 +1604,183 @@ Second picture: `TL6.jpeg`.
 ```text
 The jamb of a pressure door between a tool crib and a casting hall. The ring is pale forged steel with bolts and a rubber seal. Beside it on the floor a hand pump with a long lever, its pipe climbing the jamb in clips past a small gauge and a cock with an orange lever. A rack of long skimmers and a board of iron ladles beyond, grated steps, a shelf of bushes and an orange toolbox. Through the opening, the hall with the frozen ladle.
 ```
+
+### Batch 8 · Chris's notes of 31 December
+
+Views over the plate (POLISHED); the picture named beside the code is for mood and materials only. FM codes go on SHEET. One loader's arm goes through all eight RS stations: two burnt-orange side plates 1.5 m long with oval lightening holes, a round steel boss at one end and a two-jawed steel gripper at the other. Draw it the same every time.
+
+### RL11
+
+Second picture: `RL10.jpeg`.
+
+```text
+Close to the glass of a load-test cell in a robot repair hall. It must be plain at one glance what it is for: a mended robot arm proves behind glass that it can still lift. The orange frame is bolted to a cast bed plate with T-slots. Its arm reaches over to the right and holds a stack of seven slotted iron weights clear of the floor on a hook and shackle; beside the stack stands a tall steel scale with a sliding pointer, and a tell-tale chain hangs slack under it. The three gauges on the left have thin hoses to the arm's cylinders; one hose has burst, its braid splayed and frosted, which is why the test stopped. A trolley of spare weights, a second arm waiting on the wall with a tag, a safety net behind, a caged lamp over the load. On our side, on the sill below the glass: a small sloping control desk with two levers, a red stop knob, a clipboard and a grease pencil. The room behind goes back into shelves of labelled parts.
+```
+
+### RL12
+
+Second picture: `PM1.jpeg`.
+
+```text
+Add one thing to the empty wall on the left, between the steel post and the red wooden pipe elbow on its stand: a display that shows how such an elbow was cast. A low steel stand at knee height, under the hanging hook. On it, left to right: half of a red-painted wooden elbow pattern lying flat side up, pale laminated timber and two brass dowels in its joint; a heavy cast-iron moulding box split open like a book, the lower half flat, the upper half propped upright behind it on a steel strut, packed with black sand, and in both faces the clean smooth hollow of the same elbow with its pouring channel; then the elbow itself in raw grey steel, flanges at both ends, one flange cut bright, the stub of its feeder still on. All three are plainly the same shape and size, 60 cm long. A trowel and a brush lie in the spilled sand. A guarded lamp on the post lights it from the side.
+```
+
+### RS1
+
+Second picture: `TL1-v2.jpeg`.
+
+```text
+Goods-in of a robot repair line. A heavy blue-and-orange pallet rack, bolted to the floor and the wall, with worn beam faces: stamped steel bins of joints and seals, a new ram in end caps and greased paper, three grippers wired to a board, and on the lowest shelf, on two timber cradles, a loader's orange arm just arrived, scraped, dirty, one plate bent, a card tied to it. Beside the rack a platform scale with a sprung dial, a steel stand-up desk with a ledger, a spike of dockets and an enamel lamp, a sack truck against the wall.
+```
+
+### RS2
+
+Second picture: `TL1-v2.jpeg`.
+
+```text
+The stripping stand. The orange arm hangs level in two web slings from two chain blocks on a yellow wall beam, its weight half on two adjustable steel stands with vee tops. One side plate is off and leans in a padded rack; inside, the ram, hoses and gear sector are in view, one pin half drawn by a screw puller. A steel drip tray with old frozen oil beneath. A red tool cabinet with one drawer open on fitted sockets, a magnetic dish of bolts laid out in order, a wall board of pullers and drifts with worn outlines, hoses capped and hooked up by length, a rag bin.
+```
+
+### RS3
+
+Second picture: `TL1-v2.jpeg`.
+
+```text
+The wash. A deep green enamelled tank of welded plate with a rolled rim, chipped, on box feet: a lifting basket of black gripper jaws and links hangs half out of it from a small hand hoist, over dull frozen fluid. A steel splash back, a fume hood with a lip, filter panels and a riveted duct going up; a pump and filter pot at the end with pipe and a wheel valve; a scrubbing sink with a gooseneck and brushes, a rail with a rubber apron and long gloves, a slatted duckboard on the floor, a drain.
+```
+
+### RS4
+
+Second picture: `TL1-v2.jpeg`.
+
+```text
+The welding bay. A thick steel table with a grid of holes, spattered and scorched, the orange side plate clamped to it with three screw clamps and an angle block, a bright new seam half way along a crack, chalk marks where it goes on. An old blue wheeled welding set with louvres, dials and coiled leads, the torch in its holder, the earth clamp on the table. A jointed extraction arm with a round hood, drawn down over the work. A red strip curtain on a rail to the left, a helmet on a peg, gas bottles chained in a two-wheel cart, a rod oven, a stool. No arc, no sparks: long cold.
+```
+
+### RS5
+
+Second picture: `TL1-v2.jpeg`.
+
+```text
+The hydraulics bench. A steel-topped bench with a raised lip and a drain: the arm's ram lies in two vee clamps, the polished rod drawn half out, its gland, seals and wipers laid in order on a cloth. Above it a panel of four brass-rimmed gauges with block valves and neat bent steel pipe between them, a hand pump with a long lever at the right end. Hoses on a wall rail by length with brass ends, a rack of fittings in small steel drawers, a hose press with dies, a green waste-oil can under the bench, a jointed lamp pulled low.
+```
+
+### RS6
+
+Second picture: `TL1-v2.jpeg`.
+
+```text
+The fitting stand. The arm stands upright, bolted by its boss to a cast pedestal with a worm-gear turning head and a crank, both side plates on again, one row of bolts home and one with the bolts only started, a long torque wrench left on the last. A step stool. Behind, a wall board of graded spanners with worn outlines, one missing; a shelf of shims in labelled tins; a stout bench with a leg vice, a surface plate with a dial gauge on its stand, a drawing held by two magnets, a jointed lamp.
+```
+
+### RS7
+
+Second picture: `TL1-v2.jpeg`.
+
+```text
+The paint shop. Orange side plates, one in red primer, one masked with paper and tape, one finished, hang from hooks on an overhead rail against a stained steel back wall with filter panels at the foot, layers of overspray ghosting the shapes of older parts. A spray gun on its hook with a red hose, a pressure pot, a regulator with a gauge; a wheeled steel bench with strained tins, a mixing stick, stencil plates and a brush jar; a respirator and overalls on pegs; folded paper on the floor under the parts.
+```
+
+### RS8
+
+Second picture: `TL1-v2.jpeg`.
+
+```text
+Goods-out. The finished orange arm, clean and bright, lies strapped in a timber and steel cradle on a pallet, plastic caps on its hoses, a wax seal and a tag. Beside it a half-built crate with its lid leaning on the wall, a strapping machine on a post with a coil of steel band, a nail box and hammer, a roll of wrapping paper on a bench cutter, a stencil and ink pad, a wall rack of flat boards and corner pieces, a low hand-pallet truck with its handle up, an enamel lamp on a bracket.
+```
+
+### RL13
+
+Second picture: `TL1-v2.jpeg`.
+
+```text
+A pattern maker's bench at the end of a store of wooden patterns, the place of one careful person. A thick laminated hardwood top, dark with use, with a wooden front vice and a tail vice, planed hollows and glue drips, on a riveted steel frame with banks of real drawers with cup handles, one open on gouges in felt. On the bench a half-made pattern for a pump wheel, pale and crisp, its blades pencilled and three of them carved, curls of shavings round it, a brass-backed plane, a mallet, dividers, a glue pot. On the wall a fitted rack of chisels and gouges of different widths with worn handles, two empty places; a full-size drawing pinned under a steel rule; French curves and templates on nails; bow saws; a jar of red varnish. A jointed enamel lamp pulled low, a round stool with a dished seat, an apron on a hook. Warm lamplight, deep shade under the bench.
+```
+
+### TN9
+
+Second picture: `TN7.jpeg`.
+
+```text
+A burst water main in a service tunnel, and now there is a pipe to burst. Add it along this wall in front of the ribs: two dark steel mains, one above the other, 25 cm and 15 cm across, on cast wall brackets at every rib, with bolted flanges and a red wheel valve, running out of the picture to the left and turning into the wall through a flanged collar on the right. Where the ice is now, the upper main has split along its seam between two ribs: a mouth of torn steel 80 cm long, the edges peeled outward. The ice comes out of that mouth and from nowhere else: a thick tongue, a frozen curtain over the lower main and the hand rail, icicles, mounds at the foot, the sheet on the floor. Hoar on both mains fades away from the break. A repair clamp and a spanner lie unused beside the ice.
+```
+
+### FL6
+
+Second picture: `CF1-v2.jpeg`.
+
+```text
+The freight lift's gate in a casting hall, marked by the people who work there and for nobody else. Take away the big black sign board above the gate and everything that carried it, and leave the plain riveted steel lintel and the small orange warning lamp. In its place, the words FREIGHT 1 sprayed once through a cut stencil straight on to the left leaf at shoulder height, letters 25 cm tall, dull off-white, with the stencil's bridges, soft overspray, one letter doubled, half worn off by loads. Below it a small riveted enamel load plate, chipped, too small to read. Chalk marks, a paper tag on a wire, scrapes at the height of a cart. The orange frame is chipped where loads have struck it.
+```
+
+### CB4
+
+Second picture: `CB2.jpeg`.
+
+```text
+How people board an old polar crane from the fixed walkway round the hall. The square platform under the ladder now belongs to the crane and goes round with it: a small grated step 1 m by 2 m, in the crane's own burnt orange, hung from the orange girder above by four flat steel hangers with diagonal braces and bolted gussets, the ladder's feet fixed to it. It touches the walkway nowhere: a clear dark gap of 5 cm between its edge, with a chequered lip, and the walkway's edge. The walkway's rail has no fixed opening here, only two sagging safety cables unhooked and hung on a post, because the crane can stop anywhere. The fixed walkway stays grey steel, so that the two colours tell what moves.
+```
+
+### CB5
+
+Second picture: `CB2.jpeg`.
+
+```text
+A narrow grated walkway round a hall, 18 metres up, that has lost some of its floor. In three places along the curve ahead one or two floor panels are gone and the way is open to the hall far below: the nearest gap 8 m ahead and 2.5 m long, the others further round. The curved side beams run on across each gap, bare, with empty clips and one or two bent hold-down bolts. At one gap a panel hangs down by a corner. The orange edge cable goes on past, sagging where a post has gone. The edges before and after each gap are whole, square and lit by a small guarded lamp, so that a runner can see where to jump and where to land.
+```
+
+### IG11
+
+Second picture: `IG2-v4.jpeg`.
+
+```text
+The top of a storage loft in an ingot store, seen from just outside its rail. Somebody on the night shift made a hiding place of it. Behind the front row of crates, in a gap that can't be seen from the floor: a bed roll on two pallets, a crate for a table with a hand of playing cards laid down as they were eleven years ago, an enamel kettle on a small electric ring with its cable run along the wall, two mugs with ice in them, a caged hand lamp on a hook, a coat on a nail, tally marks chalked on the wall. At the back an open steel locker with a heavy tool case in it. In front, only dusty crates, drums and a tarpaulin, as before. The rail, the orange girder and the brace stay.
+```
+
+### IG10
+
+Second picture: `IG2-v4.jpeg`.
+
+```text
+The same loft from the floor of the store, with a way up that you only find by looking. Nothing leads to it openly: no stair, no ladder on the loft, no sign. On the hidden, far side of the tall steel stock rack at the left, flat rungs are welded between its uprights from knee height to the top, worn bright in the middle; from here you see only their ends. A grated board lies across the top of the rack as if it were stored there, and points at the loft, a jump away, where one length of its rail is a chain, unhooked at one end. A thin line of warm light shows under the crates on top of the loft.
+```
+
+### RL14
+
+Second picture: `RL9.jpeg`.
+
+```text
+The end of the overhead hook rail in a repair hall, near the yellow door of the last bay. The orange rail no longer runs into the wall. It comes round its bend well clear of the glazed wall and the tiles, by 80 cm or more, and ends in the open in front of the door with a bolted end stop, a rubber buffer and a red-painted tip. Every 3 m it hangs from the roof beams on a pair of steel rods with a cross piece, two of them close to the end. An empty trolley with its chain and hook is parked against the stop.
+```
+
+### FM45
+
+Model sheet, on SHEET. Attach the approved `PM1`.
+
+```text
+How a pipe elbow is cast, in three pieces of the same shape and size, 60 cm long: a red-painted wooden half pattern with dowels, its flat joint showing laminated timber; an iron moulding box in two halves with lugs, pins and trunnions, packed with black sand, the smooth hollow of the elbow and its pouring channel in both faces; the raw grey steel casting with a flange at each end, the feeder stub and a thin seam along the joint. Each alone, then the three together.
+```
+
+### FM46
+
+Model sheet, on SHEET. Attach the approved `RL6`.
+
+```text
+The upper arm of a loader robot: two burnt-orange plates 1.5 m long with oval lightening holes and folded edges, spacers and through bolts, a round steel boss with a bolted bearing cap at one end, a hydraulic ram with hoses between the plates, a gear sector, a two-jawed steel gripper with serrated faces at the other end. Complete, then with one side plate off.
+```
+
+### FM47
+
+Model sheet, on SHEET. Attach the approved `TL1-v2`.
+
+```text
+Workshop furniture of one maker: a steel bench with a lipped top, riveted legs and a bank of drawers with cup handles; a leg vice; a red wheeled tool cabinet with one drawer open on fitted sockets; a wall board of spanners with worn outlines; a jointed enamel lamp on a clamp; a round stool; a chain block with its hook; a vee-topped stand.
+```
+
+### FM48
+
+Model sheet, on SHEET. Attach the approved `RL10`.
+
+```text
+A load-test rig: a cast bed plate with T-slots, an orange robot arm bolted to a welded frame, a stack of slotted iron weights on a hook and shackle, a tall steel scale with a sliding pointer, a panel of three gauges with thin hoses, a trolley of spare weights, and a small sloping control desk with two levers and a red stop knob.
+```
