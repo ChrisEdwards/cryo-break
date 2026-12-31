@@ -21,9 +21,12 @@ it.each(['done', 'skipped'] as const)('waits until nothing is after you in the b
   const crawler = { dead: false, pos: new Vector3(-66, -3, -112) };
   const guided = vi.fn((_target: unknown, _lines: unknown, _opts: GuideOpts) => ({ state: 'ended' }));
   const checkpoint = { pos: new Vector3(), yaw: 0 };
+  const reinforcement = { ...crawler };
   const scene = story({
     flags,
-    enemies: [crawler, { dead: false, pos: new Vector3(-105, 0, -70) }],
+    dialogue: { current: null },
+    director: { owns: (e: unknown) => e === reinforcement },
+    enemies: [crawler, reinforcement, { dead: false, pos: new Vector3(-105, 0, -70) }],
     zone: { id: 'last' },
     player: { eye: () => new Vector3(-67, -1, -111), pos: new Vector3(-67, -3, -111) },
     checkpoint,
@@ -48,7 +51,7 @@ it.each(['done', 'skipped'] as const)('waits until nothing is after you in the b
 
 it('only points out the control room after channel clearance and before entry', () => {
   const zone = { id: 'channel' }, say = vi.fn();
-  const scene = story({ zone, say, enemies: [], flags: new Set(), player: { pos: new Vector3() } } as unknown as Game);
+  const scene = story({ zone, say, dialogue: { current: null }, enemies: [], flags: new Set(), player: { pos: new Vector3() } } as unknown as Game);
   scene.tick(0.1);
   expect(say).not.toHaveBeenCalled();
   scene.event('channel_clear');

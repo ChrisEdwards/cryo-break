@@ -34,6 +34,15 @@ it('keeps both triangles of each curved tread facing the same way, even at flare
   }
 });
 
+it('holds heat squads from the first stair through the track and cab while leaving the decks live', () => {
+  for (const key of ['crane-stairs', 'crane-track', 'crane-track-west', 'crane-beam-west'] as const)
+    for (const [x,y,z] of config.routes[key].slice(key === 'crane-stairs' ? 1 : 0))
+      expect(L.onCrane({ x,y,z }), key + ' ' + [x,y,z]).toBe(true);
+  expect(L.onCrane(new Vector3(...L.cabSwitch))).toBe(true);
+  for (const [base, deck] of L.pads) for (const pos of [base, deck])
+    expect(L.onCrane(new Vector3(...pos))).toBe(false);
+});
+
 it('keeps the views, overhead clearance and continuous routes from the riser to the lift', async () => {
   const physics = new Physics();
   await physics.init();
@@ -41,6 +50,10 @@ it('keeps the views, overhead clearance and continuous routes from the riser to 
     const b = new LevelBuilder(physics);
     foundryRefit.build(b);
     expect(b.materialNames().filter(name => name.startsWith('blockout-'))).toEqual([]);
+    expect(b.data.reinforce).toMatchObject({ doors: false, budget: 5 });
+    expect(b.data.squadPorts.map(p => p.zones?.join() + '/' + p.kind).sort()).toEqual([
+      'cast/gate', 'cast/vent', 'cast/vent', 'gallery/vent', 'gallery/vent', 'repair/vent', 'repair/vent',
+    ]);
     physics.step();
     for (const path of L.galleryPaths) {
       for (let i = 1; i < path.length; i++) {

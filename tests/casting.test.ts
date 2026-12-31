@@ -11,7 +11,7 @@ import { ring } from '../src/levels/foundry-refit/pursuit';
 import { arch } from '../src/levels/foundry-refit/layout';
 
 vi.mock('../src/levels/foundry-refit/story', () => ({
-  story: () => ({ tick: vi.fn(), notice: vi.fn(), reset: vi.fn() }),
+  story: () => ({ doorHeld: () => false, tick: vi.fn(), notice: vi.fn(), reset: vi.fn() }),
 }));
 vi.mock('../src/audio', () => ({ audio: { play: vi.fn(), setMusicCue: vi.fn() } }));
 
@@ -77,6 +77,7 @@ it.each([
     crawlers = Array.from({length: 3}, () => ({dead: false, stowed: true, readiness: 0, release: vi.fn(), alert: vi.fn()}));
   const collectPickup = vi.fn(() => owned.add('quench'));
   const script = new Casting({
+    director: { inbound: null },
     player: { pos },
     cards: new Set(),
     zone,
@@ -117,6 +118,8 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
     const pickups: unknown[] = [];
     const script = new Casting({
       physics,
+      director: { inbound: null, ports: [{ def: { zones: ['cast'] } }] },
+      guide: { active: null },
       scene: new Scene(),
       mats: {},
       player: { pos },
@@ -139,6 +142,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
       hud: { boss: vi.fn(), toast: vi.fn(), objective: vi.fn() },
     } as unknown as Game);
     script.init();
+    expect(script.squadsHeld()).toBe(false);
     const open = () => {
       physics.step();
       return physics.los(new Vector3(-40, 2, -54), new Vector3(-32, 2, -68));
@@ -155,6 +159,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
       pos.set(-73, 0, -54);
       script.update();
       expect(script.titan).toBeDefined();
+      expect(script.squadsHeld()).toBe(!T.foundry.titanSquads);
       expect(open()).toBe(false);
     };
     arrive();
@@ -167,6 +172,7 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
     script.update(T.foundry.gateOpen);
     expect(open()).toBe(true);
     expect(flags.has('titan_dead')).toBe(true);
+    expect(script.squadsHeld()).toBe(true);
     expect(spawnEnemy).toHaveBeenCalledTimes(2);
   } finally {
     physics.world.free();

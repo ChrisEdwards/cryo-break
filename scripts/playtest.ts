@@ -314,6 +314,8 @@ try {
       mkdirSync(opt.out, { recursive: true });
       writeFileSync(join(opt.out, 'result.json'), result);
       console.log(`${result.slice(0, 600)}… (${result.length} chars, all of it in ${join(opt.out, 'result.json')})`);
+    } else if (result?.startsWith('{"caseLines":')) {
+      for (const line of JSON.parse(result).caseLines) console.log(line);
     } else if (result !== undefined) console.log(result);
     // a replay that hands back what it had when it failed
     const { error } = (result?.startsWith('{"error"') ? JSON.parse(result) : {}) as { error?: string };
