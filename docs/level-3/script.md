@@ -89,7 +89,7 @@ He isn't owning up to something he hid: seeing it brings the memory back (Chris)
 
 ### The papers in the room
 
-Approved by Chris on 2026-12-29. Read by looking; no voice line mentions them. Not built yet. None may hint at the order, the threshold or the key (Level 4).
+Approved by Chris on 2026-12-29. Read by looking; no voice line mentions them. Built (`lab-room.ts`, `bay-papers.webp`). None may hint at the order, the threshold or the key (Level 4).
 
 | Where | Words | What it does |
 |---|---|---|

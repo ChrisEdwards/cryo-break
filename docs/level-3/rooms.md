@@ -2,7 +2,7 @@
 
 ## Casting floor
 
-The refit is still a blockout level. Start with `?level=foundry-refit`. The Crib entrance looks across the pouring trench toward the twelve moulds. The load hangs on the north side of the wheel. A single flood throws its silhouette onto the western lining. The old collision shell, including the crane cab and all four launches, still owns movement and shots.
+The Crib entrance looks across the pouring trench toward the twelve moulds. The load hangs on the north side of the wheel. A single flood throws its silhouette onto the western lining. The old collision shell, including the crane cab and all four launches, still owns movement and shots.
 
 The floor and raised decks share a plate material. The ramps use the collider triangles, including the diagonal at each bend. The control room owns the view behind the glazing. The hall owns the continuous sill, glass and head. The gate in CF1 sits partly behind the wheel because the built opening is farther west than in the concept.
 
@@ -82,6 +82,22 @@ Round six at 480 × 270. Active figures are 24-frame profiles with shadows. Time
 | CR2 · glass | 352 | 1,265,812 | 448 | 1,419,339 | 8.7 → 8.2 ms |
 
 Both exceed the active targets of 214 and 287. The lining and furniture share the kit batch. In round five’s 24-frame draw trace, the control zone accounted for nine main draws per camera and 11 / 9 shadow draws. Casting and repair together averaged 108 / 145 draws including shadows. Draws without a zone averaged 115 / 189. Merging the remaining control materials alone cannot close the gap.
+
+## The polish · 31 December
+
+What each part is for and where it is built. It adds to the tables below; costs are still draws and thousands of triangles at the reference cameras (1600 × 900, robots out).
+
+| Room | What was added | Code | Cost |
+|---|---|---|---|
+| Casting hall, the wall at working height | One job to a bay, in the order a casting meets them: skimmers (106°), sand (155), core stove (169), moulding boxes (207), slag pots (221), scrap going back (245), fettling (338), inspection (352), stacked to go (6). Each has a guarded enamel lamp whose light is laid on tile and floor and fed to the hall's bounce. New cover, with colliders | `casting-stations.ts` | WS1–WS8 42–131, 43–469; CF1 262, 1277 |
+| The pit round the mould table | Ring gear, oilers; the plate wall with tide mark, rungs, drain, coping, cables and a lamp to every ninth plate | `casting-pit.ts` | CF7 |
+| Control room, the end behind the table | Drawings rolled and flat, the pour board stopped part-way down its fifth row, duty hooks, the urn; stools, an open plan drawer, paint walked off round the table; the dropped ceiling | `control-planning.ts`, `control-ceiling.ts` | CR3 64, 335 |
+| Ingot gallery, under the loft | A riveted loft tied to the wall, lockers, coats and boots, a wash trough with a frozen tap, the time clock | `gallery-loft.ts` | TL8 123, 707 |
+| Quench channel, below the old waterline | Agitator jets, thermocouple wells, risers with valves, sealed lamps: one to a bay | `quench-services.ts` | QC4 114, 472; QC1 146, 896 |
+| Repair line, the glazed front | Steel windows, one starred, one boarded; behind them a store with a lamp still on | `loft-front.ts` | RL9 178, 700 |
+| Dispatch tunnel | The dust lock's suction hose, dust-count lamps and notice | `tunnel-stretches.ts` | TN8 66, 262 |
+
+The dark under each standing thing is `Part.shade` ([building blocks](../building-blocks.md)).
 
 ## Four rooms given a job · 30 December
 

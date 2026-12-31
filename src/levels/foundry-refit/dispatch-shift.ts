@@ -92,11 +92,12 @@ export function model(p: Part) {
   p.add('steelDark', ring(0.185, 0.024, 0.03).translate(0, 1.09, 0));
   for (let i = 0; i < 12; i++) {
     const a = (i * PI) / 6;
+    // Turned brass, as model makers do it, dulled by twelve years of thumbs.
     const q = new Part();
-    q.add('brass', box(0.094, 0.049, 0.72).translate(0, 1.029, 0.468));
+    q.add('steelDark', box(0.094, 0.049, 0.72).translate(0, 1.029, 0.468));
     q.add('steelDark', box(0.028, 0.016, 0.55, 0.003).translate(0, 1.056, 0.484));
     q.add(
-      'dispatchSteel',
+      'brass',
       turn(
         [
           [0.111, 0],
@@ -109,6 +110,7 @@ export function model(p: Part) {
         ],
         16,
       ).translate(0, 1.072, 0.941),
+      { shade: 0.62 + 0.03 * (i % 4), wear: 0.8 },
     );
     q.add('railSteel', ring(0.165, 0.008, 0.039, 24).translate(0, 1.2, 0.941), { wear: 0.65, shade: 0.68 });
     for (const sign of [-1, 1]) {

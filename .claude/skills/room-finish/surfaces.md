@@ -6,6 +6,8 @@ Read before you choose or write a material, and when something looks like plasti
 - On TL2 and TN2 the deck plan changed the flats but left tread on the slopes. Set `under` and select `uDeckUnder` off-plan before sampling the deck textures (see `steelDeck`).
 - **Relief made for a wall looks like stucco on a casting.** Turn it down on smooth, rounded things.
 - **Two paints that blend by `shade` need nearly the same tint.** With the scorched ceramic 20 % darker than the clean one, soft soot turned into a chequerboard of tiles.
+- **Bare iron lit close is plaster.** Nine stations in `castDark` and `steelDark` at full shade came out as pale as the tile behind. At 0.34 and 0.42 they read as iron and the painted things beside them came forward (`Iron` in `casting-stations.ts`, WS2 to WS4). Darken a sub-part once, not again each time it is merged.
+- **A prop with nothing dark under it floats.** `Part.shade(w, d, x, y, z)` lays a soft contact shadow; it costs one small cell of the print sheet for the whole game.
 - **A dark metal in a dark room is a hole.** Pale metal needs something bright to mirror: check paints in the room's own light.
 - **A brushed bar under a warm lamp is a broom handle.** Rails, struts and thin tube take a steel paint without grain (`railSteel`), and an amber key light stays pale (`0xffb673`, not `0xffa247`).
 - **A pale plate under a warm lamp is plaster.** Make a hero door out of depth: ring, dished lid, dogs, wheel, on a darker leaf.
