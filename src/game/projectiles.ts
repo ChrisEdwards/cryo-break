@@ -10,6 +10,8 @@ const _foliageEnd = new THREE.Vector3();
 import { audio } from '../audio';
 
 interface Proj {
+  /** heard on its way past (audio/emitters.ts) */
+  readonly whirr: 'flight';
   shape: ProjectileShape; pos: THREE.Vector3; vel: THREE.Vector3; life: number; dmg: number;
   enemy: boolean; kind: DamageInfo['kind']; color: number; size: number; active: boolean; trail: number; whooshed: boolean; shot?: Shot;
 }
@@ -35,7 +37,7 @@ export class Projectiles {
   private get(shape: ProjectileShape) {
     let p = this.list.find((x) => !x.active && x.shape === shape);
     if (!p) {
-      p = { shape, pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, dmg: 0, enemy: false,
+      p = { whirr: 'flight', shape, pos: new THREE.Vector3(), vel: new THREE.Vector3(), life: 0, dmg: 0, enemy: false,
         kind: 'bolt', color: 0, size: 0, active: false, trail: 0, whooshed: false };
       this.list.push(p);
     }

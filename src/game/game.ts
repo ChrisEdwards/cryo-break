@@ -52,6 +52,8 @@ import { gradeLetter, gradeScore } from './reinforce';
 import { HullTicks, type HullTick } from './hullticks';
 import { Sleepers } from './sleepers';
 import { audio } from '../audio';
+import type { Mover } from '../audio/emitters';
+import { LevelSound } from './sound-world';
 import { voice } from '../audio/voice';
 import type { Hud } from '../ui/hud';
 import type { Post } from '../render/post';
@@ -125,6 +127,8 @@ export class Game {
   /** the level's built data (zones, doors, waves...) */
   level!: LevelData;
   enemies: Enemy[] = [];
+  /** robots and shots heard in motion, gathered each frame */
+  private movers: Mover[] = [];
   difficulty: Difficulty = 'veteran';
   get diff() { return T.difficulty[this.difficulty]; }
   settings = { sensitivity: T.player.sensitivity, fov: T.player.fov, shake: 1, invertY: false, bob: 1, doorAssist: true, pace: 1 };
@@ -304,6 +308,7 @@ export class Game {
     this.dropModels = new DropModels(this.scene, mats.steel);
     for (const p of this.level.pickups) this.addPickup(p.kind, v3(p.pos), p.amount ?? 0, false, p.lockedUntil, p.flag, p.rackYaw, p.cardBeacon);
     // environment sound: fluorescent buzz follows each lamp's flicker; sparks and steam leaks are seen as well as heard
+    audio.setWorld(new LevelSound(this.physics));
     audio.setEmitters(this.level.sounds, (i) => this.lamps[i]?.level ?? 1, (kind, p) => {
       const pos = new THREE.Vector3(p.x, p.y, p.z);
       if (kind === 'spark') { this.fx.sparkBurst(pos, { x: 0, y: -1, z: 0 } as THREE.Vector3, 14 + Math.floor(Math.random() * 20), 0xffd8a0, 4); this.fx.flash(pos, 0xbfd8ff, 12, 4, 0.08); }
@@ -1240,7 +1245,10 @@ export class Game {
     const fw = this.player.forward();
     audio.setListener(this.player.eye(), fw, { x: 0, y: 1, z: 0 });
     audio.placeSpark(this.spark.position);
-    audio.updateEmitters(dt);
+    this.movers.length = 0;
+    for (const e of this.enemies) if (e.whirr && !e.dead && e.frozen <= 0 && e.root.visible) this.movers.push(e as Enemy & Mover);
+    for (const p of this.projectiles.list) if (p.active && p.enemy) this.movers.push(p);
+    audio.update(dt, this.movers, !!shot);
     this.hud.update(this, dt);
   }
 
@@ -1701,7 +1709,7 @@ export class Game {
     this.fx.dispose();
     this.guide.clear(); this.restraint.clear();
     voice.stop();
-    audio.setEmitters([], () => 1, () => {});
+    audio.setEmitters([], () => 1, () => {}); audio.setWorld(null);
     const texKeys = ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'alphaMap', 'bumpMap', 'lightMap'] as const;
     for (const m of keep) for (const k of texKeys) { const t = (m as unknown as Record<string, unknown>)[k]; if (t instanceof THREE.Texture) keepTex.add(t); }
     const mats = new Set<THREE.Material>(), geos = new Set<THREE.BufferGeometry>();

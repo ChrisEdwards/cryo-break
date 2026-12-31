@@ -797,5 +797,27 @@ export const T = {
     // interruptions
     breakDamage: 8, // damage taken during a moment that hands control straight back (unless the moment says otherwise)
   },
+  /** where sounds seem to come from (src/audio/space.ts finds the way, stage.ts places them) */
+  sound: {
+    binaural: 28, // voices through the ear model at once; the rest are panned by level. Halves by itself on a machine that falls behind
+    routes: 3, // lasting sounds re-routed per frame
+    // the listener's fan of rays
+    reach: 26, refresh: 0.12, // m, and s for a whole turn of it
+    // what a wall takes: at once, per metre between its faces, at most (dB); and what is left of the treble (Hz)
+    wall: 13, perMetre: 5, most: 32, wallHz: 700, glass: 6, glassHz: 2600,
+    // round a corner or by a doorway: dB at once, dB for a full turn back, and how fast the treble goes with the turn
+    bend: 1.5, turn: 13, dull: 4,
+    edge: 0.82, edgeHz: 7000, // a head's width from being in plain view
+    behindShade: 0.45, // of the treble left when it is right behind you: generic ears confuse front and back
+    height: 7, // dB at 8 kHz, up for above and down for below: the ear's own cue for height
+    size: 0.8, // m: how big a thing is unless it says so. Closer than that it is all round you, not a point
+    glide: [0.05, 0.28], // s: a sound moves to its new place this fast, slower when a way opens or shuts
+    // what walls may take from sounds that must be heard, dB
+    shakes: 5, warns: 8,
+    dip: 0.6, // the room tone, while a warning sounds
+    speed: 343, lateFrom: 12, // m/s; blasts further off than this (m) are seen before they are heard
+    spark: { far: 26, lost: 3.5, wall: 3, wallHz: 6500, wet: [0.1, 0.26] }, // SPARK stays clear: dB lost at `far` m and behind a wall
+    movers: 6, // robots and shots heard in motion at once
+  },
 };
 export type Difficulty = keyof typeof T.difficulty;

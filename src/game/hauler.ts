@@ -218,7 +218,7 @@ export class Hauler extends Enemy {
           const aim = pl.pos.clone().add(lead), down = g.physics.ray(aim.clone().add(new THREE.Vector3(0, 1.5, 0)), new THREE.Vector3(0, -1, 0), 6, Q_WORLD);
           this.target.copy(down ? down.point : pl.pos);
           this.mark = slag(g).mark(this.target, 2.1);
-          audio.play('slag_gurgle', { pos: this.chest });
+          audio.play('slag_gurgle', { follow: this.mid });
         }
         break;
       }
@@ -248,7 +248,7 @@ export class Hauler extends Enemy {
       case 'ram': {
         this.faceToward(pl.pos, 1.6, dt);
         want = dist > 2.4 ? 3.6 : 0;
-        if (this.cooldown <= 0 && dist < 3.2 && this.wantToken()) { this.hmode = 'shove'; this.mt = 0; this.lunged = false; audio.play('bulwark_windup', { pos: this.chest, pitch: 0.6 }); }
+        if (this.cooldown <= 0 && dist < 3.2 && this.wantToken()) { this.hmode = 'shove'; this.mt = 0; this.lunged = false; audio.play('bulwark_windup', { follow: this.mid, pitch: 0.6 }); }
         break;
       }
       case 'shove': {
@@ -259,7 +259,7 @@ export class Hauler extends Enemy {
           shove = -0.13 * Math.exp(-6 * (this.mt - 0.5));
           if (!this.lunged) {
             this.lunged = true; this.move(this.forward().multiplyScalar(1.1).add(gravity));
-            audio.play('bulwark_slam', { pos: this.chest, pitch: 0.7 }); g.fx.addTrauma(0.3);
+            audio.play('bulwark_slam', { follow: this.mid, pitch: 0.7 }); g.fx.addTrauma(0.3);
             const rel = pl.pos.clone().sub(this.pos).setY(0);
             if (rel.length() < 3.2 && rel.normalize().dot(this.forward()) > 0.3) { pl.damage(20, this.chest); pl.impulse(rel.multiplyScalar(9).setY(4)); }
           }
@@ -288,7 +288,7 @@ export class Hauler extends Enemy {
     rig.chassis.rotation.x += (pitch - rig.chassis.rotation.x) * response;
     rig.chassis.rotation.z += (roll - rig.chassis.rotation.z) * response;
     this.root.position.copy(this.pos); this.root.rotation.y = this.yaw;
-    this.trackT -= Math.abs(distance) + Math.abs(turn) * 0.86; if (this.trackT <= 0) { this.trackT = 1.6; audio.play('hauler_track', { pos: this.pos, volume: 0.6 }); }
+    this.trackT -= Math.abs(distance) + Math.abs(turn) * 0.86; if (this.trackT <= 0) { this.trackT = 1.6; audio.play('hauler_track', { follow: this.mid, volume: 0.6 }); }
     // the crucible: tilt and heat (coils and melt run from orange to white while it loads a throw)
     if (!this.spilled) {
       rig.crucible.rotation.x += (tilt - rig.crucible.rotation.x) * Math.min(1, dt * (this.hmode === 'throw' ? 30 : 8));

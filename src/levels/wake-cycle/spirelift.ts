@@ -140,7 +140,7 @@ export class SpireLift {
     lc.setGate(GATE_UP * (1 - gate * gate) + bounce);
     if (crossed(GATE_TIME)) g.fx.addTrauma(0.12);
     if (crossed(HORN_TIME)) {
-      audio.play('lift_klaxon', { pos: lc.lamp.pos });
+      audio.play('lift_klaxon', { follow: () => lc.lamp.pos });
       for (const b of lc.beacons) b.on = true;
     }
 

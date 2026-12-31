@@ -156,11 +156,11 @@ export class HighGround {
       const look = g.player.pos.clone().sub(to.to).setY(0), want = look.lengthSq() > 1 ? facing(look) : facing(to.run);
       act.yaw1 = e.yaw + wrap(want - e.yaw); c.spin = (act.yaw1 - act.yaw0) / to.time;
       this.mark.aim(H.hopRadius);
-      audio.play('bulwark_windup', { pos: e.chest, pitch: 0.95 });
+      audio.play('bulwark_windup', { follow: e.mid, pitch: 0.95 });
     } else if (move === 'leap') {
       c.time = H.gather[e.lost]!;
       this.mark.aim(H.radius);
-      audio.play('bulwark_windup', { pos: e.chest, pitch: 0.6, volume: 1.2 }); audio.play('prime_surge', { pos: e.chest, volume: 0.8 });
+      audio.play('bulwark_windup', { follow: e.mid, pitch: 0.6, volume: 1.2 }); audio.play('prime_surge', { follow: e.mid, volume: 0.8 });
       g.say('spark', "It's coming up after you! Move!", { key: 'prime_leap', cooldown: 25, limit: 2, priority: 'urgent', maxWait: 0.5, valid: () => this.act?.move === 'leap' && this.act.stage !== 'land' });
     } else {
       const pl = g.player.pos, away = Math.atan2(-(pl.z - e.pos.z), pl.x - e.pos.x);
@@ -169,7 +169,7 @@ export class HighGround {
       c.arm = Math.abs(right) <= Math.abs(left) ? 1 : 0; act.yaw1 = e.yaw + (c.arm ? right : left);
       c.hit = H.punch.hit; c.time = H.punch.time; c.reach = this.overhead() ?? 5.7;
       this.mark.aim(H.punch.radius);
-      audio.play('bulwark_windup', { pos: e.chest, pitch: 0.8, volume: 1.2 });
+      audio.play('bulwark_windup', { follow: e.mid, pitch: 0.8, volume: 1.2 });
       g.say('spark', "It's right underneath you! Get clear!", { key: 'prime_under', cooldown: 25, limit: 2, priority: 'urgent', maxWait: 0.4, valid: () => this.act?.move === 'punch' && !this.act.struck });
     }
     this.act = act;
@@ -198,7 +198,7 @@ export class HighGround {
       if (a.move === 'leap' && !this.track(a, dt)) { this.cancel(); e.animLegs(dt); return; }
       if (a.t > c.time * 0.5) this.jets(dt, 0.35);
       const strain = clamp(a.t / c.time, 0, 1) ** 2 * this.near(1); rumble.hold('prime', 0.22 * strain, 0.6 * strain);
-      if (!a.struck && a.t > c.time - 0.22) { a.struck = true; audio.play('prime_leap', { pos: e.pos, volume: 1.3 }); } // the recording's own wind-up: its blast comes as it leaves the floor
+      if (!a.struck && a.t > c.time - 0.22) { a.struck = true; audio.play('prime_leap', { follow: e.mid, volume: 1.3 }); } // the recording's own wind-up: its blast comes as it leaves the floor
       if (a.t < c.time) { c.t = a.t; this.show(a, (a.t / (c.time + (a.arc?.time ?? 1.1)))); e.animLegs(dt, 'gather'); return; }
       this.launch(a);
     }
@@ -271,7 +271,7 @@ export class HighGround {
     // the floor takes the push
     const f = e.pos.clone().add(new THREE.Vector3(0, 0.15, 0));
     g.fx.groundBlast(f, 26, 7); g.fx.sparkBurst(f, UP, 40, 0xffa050, 10); g.fx.flash(f, 0xff8a3a, 70, 11, 0.2); g.fx.addTrauma(this.near(0.35));
-    audio.play('steam_burst', { pos: e.chest, volume: 1 });
+    audio.play('steam_burst', { follow: e.mid, volume: 1 });
     quake(g, e.pos, { power: 0.4 });
   }
   /** Along the arc. Nothing in the air can change its mind: not gunfire, not ice (`statue`: frozen on the way) */
@@ -320,7 +320,7 @@ export class HighGround {
     a.crash = true; this.topple = 0; this.unmark(); this.arrive();
     if (fall) { a.arc = fall; a.t = 0; a.move = 'hop'; a.perch = null; }
     e.g.fx.shards(e.chest, 60, e.g.fx.iceMat, 0.14, 9, 1.4); e.g.fx.flash(e.chest, 0xcff2ff, 130, 18, 0.3); e.g.hitstop(0.07); e.g.fx.addTrauma(0.25);
-    audio.play('ice_creak', { pos: e.chest, volume: 1.2 });
+    audio.play('ice_creak', { follow: e.mid, volume: 1.2 });
   }
   private touch(a: Act, statue: boolean) {
     const e = this.e, g = e.g, pl = g.player, c = e.motion.cue, up = a.move === 'leap';
@@ -343,17 +343,17 @@ export class HighGround {
     const f = e.pos.clone().add(new THREE.Vector3(0, 0.15, 0)), k = up ? 1 : 0.75;
     g.fx.addTrauma(this.near(0.7 * k)); if (d < 14) g.hitstop(0.05);
     g.fx.groundBlast(f, 44, 11); g.fx.sparkBurst(f, UP, 80, 0xffb060, 14); g.fx.flash(f, 0xff9a4a, 150 * k, 16, 0.25);
-    audio.play('prime_land', { pos: e.pos, volume: up ? 1.5 : 1.15, pitch: up ? 1 : 1.06 }); audio.play('impact_sub', { pos: e.pos, volume: 0.7 * k }); audio.play('bulwark_slam', { pos: e.pos, volume: 1.1 * k, pitch: 0.82 }); // the boom, and the crunch that small speakers can carry
+    audio.play('prime_land', { follow: e.mid, volume: up ? 1.5 : 1.15, pitch: up ? 1 : 1.06 }); audio.play('impact_sub', { follow: e.mid, volume: 0.7 * k }); audio.play('bulwark_slam', { follow: e.mid, volume: 1.1 * k, pitch: 0.82 }); // the boom, and the crunch that small speakers can carry
     if (d < H.ring && !pl.dead) audio.play('ears_ring', { bypass: true, volume: 1 - 0.7 * d / H.ring });
     const drop = a.perch?.drop; quake(g, e.pos, { power: k, along: up && drop ? new THREE.Vector3(-drop.z, 0, drop.x) : undefined });
-    if (up) { audio.play('structure_strain', { pos: e.pos, volume: 0.9 }); this.shake(e.pos, a.perch!.drop); }
+    if (up) { audio.play('structure_strain', { follow: e.mid, volume: 0.9 }); this.shake(e.pos, a.perch!.drop); }
   }
 
   /** It comes down as a block of ice, and breaks: the hammer blow it was working up to, landed on itself */
   private smash(up: boolean) {
     const e = this.e, g = e.g, f = e.pos.clone().add(new THREE.Vector3(0, 0.2, 0));
     this.act = null; this.perched = up; this.linger = 0.4;
-    audio.play('prime_crash', { pos: e.pos, volume: 1.5 }); audio.play('impact_sub', { pos: e.pos, volume: 1 });
+    audio.play('prime_crash', { follow: e.mid, volume: 1.5 }); audio.play('impact_sub', { follow: e.mid, volume: 1 });
     g.fx.groundBlast(f, 44, 12); g.fx.shards(f, 60, g.fx.iceMat, 0.24, 13, 2);
     quake(g, e.pos, { power: 1 });
     e.breakIce();

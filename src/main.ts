@@ -215,7 +215,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     rawInput = v.raw as boolean;
     game.settings.pace = Number(v.pace); voice.enabled = v.voice as boolean; voice.volume = v.master as number;
     if (!voice.enabled) voice.stop();
-    audio.setVolumes({ master: v.master as number, music: v.music as number, sfx: v.sfx as number });
+    audio.setVolumes({ master: v.master as number, music: v.music as number, sfx: v.sfx as number }); audio.setOutput(v.output as 'headphones' | 'speakers');
     post.configure({ gamma: v.gamma as number, bloom: v.bloom as number, grain: v.grain as boolean, aberration: v.aberration as boolean, ao: v.ao as boolean });
     drawnShare = v.scale as number; fitPixels();
     post.setSize(innerWidth, innerHeight);

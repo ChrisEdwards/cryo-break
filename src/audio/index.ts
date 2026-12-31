@@ -7,11 +7,15 @@ import { Reverb } from './reverb';
 import { Music } from './music';
 import type { CueId } from './score';
 import type { Who } from './lines';
-import { Emitters, type EmitterDef, type EmitterKind } from './emitters';
+import { Emitters, type EmitterDef, type EmitterKind, type Mover } from './emitters';
 import { Ambience } from './ambience';
 import { RecordedScore } from './recorded';
 import { samples } from './samples';
 import { levelOf, PLAYER_POCKET, voiceChain, voicePan } from './voice-chain';
+import { Stage, type Spot } from './stage';
+import { lateBy, sizeOf, wallOf, warns } from './placing';
+import type { SoundWorld } from './space';
+import { T } from '../tuning';
 
 export type { Vec3, SfxName, PlayOpts } from './types';
 
@@ -25,6 +29,9 @@ interface ActiveVoice {
   send: GainNode;
   tail: AudioNode[];
   end: number;
+  spot?: Spot;
+  /** as heard when it began: the quietest gives way when there are too many */
+  loud: number;
 }
 
 class AudioEngine {
@@ -74,23 +81,24 @@ class AudioEngine {
     return this.isReady;
   }
 
-  init(): Promise<void> {
+  /** `offline`: a context of your own to render into, for measuring (scripts/playtests/sound.js) */
+  init(offline?: OfflineAudioContext): Promise<void> {
     if (this.initPromise) return this.initPromise;
-    this.initPromise = this.doInit().catch((err) => {
+    this.initPromise = this.doInit(offline).catch((err) => {
       this.initPromise = null; // allow retry
       console.warn('[audio] init failed', err);
     });
     return this.initPromise;
   }
 
-  private async doInit(): Promise<void> {
+  private async doInit(offline?: OfflineAudioContext): Promise<void> {
     if (typeof window === 'undefined') return;
     const Ctor: typeof AudioContext | undefined =
       window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) throw new Error('Web Audio unavailable');
-    const ctx = new Ctor({ latencyHint: 'interactive' });
+    const ctx = offline as unknown as AudioContext | undefined ?? new Ctor({ latencyHint: 'interactive' });
     this.ctx = ctx;
-    if (ctx.state === 'suspended') void ctx.resume(); // never await: resume() hangs until a real user gesture
+    if (ctx.state === 'suspended' && !offline) void ctx.resume(); // never await: resume() hangs until a real user gesture
 
     // ---- master chain: volume -> slow-mo lowpass -> compressor -> limiter -> soft ceiling
     this.masterIn = ctx.createGain();
@@ -139,7 +147,10 @@ class AudioEngine {
     this.musicBus.connect(this.duckBus);
     this.ambBus = ctx.createGain();
     this.ambBus.gain.value = 0.55 * this.vol.sfx;
-    this.ambBus.connect(this.duckBus);
+    this.dip = ctx.createGain();
+    this.ambBus.connect(this.dip); this.dip.connect(this.duckBus);
+    this.stage = new Stage(ctx); this.stage.headphones = this.headphones; this.stage.setWorld(this.world);
+    Object.assign(this.stage.ear, this.listenerPos); Object.assign(this.stage.facing, this.listenerForward);
     this.sfxBus = ctx.createGain();
     this.sfxBus.gain.value = this.vol.sfx;
     this.pocketEq = ctx.createBiquadFilter(); this.pocketEq.type = 'peaking'; this.pocketEq.frequency.value = PLAYER_POCKET.hz; this.pocketEq.Q.value = PLAYER_POCKET.q; this.pocketEq.gain.value = 0;
@@ -151,7 +162,7 @@ class AudioEngine {
     this.reverbSend = ctx.createGain();
     this.reverbSend.gain.value = 1;
     this.reverbSend.connect(this.reverb.input);
-    const rvReturn = ctx.createGain();
+    const rvReturn = this.reverbReturn = ctx.createGain();
     rvReturn.gain.value = 0.85;
     this.reverb.output.connect(rvReturn);
     rvReturn.connect(this.masterIn);
@@ -165,10 +176,10 @@ class AudioEngine {
     this.recorded = new RecordedScore(ctx, recGain, (import.meta.env?.BASE_URL ?? '/') + 'music/');
     await this.recorded.load();
     void samples.load(ctx); // recorded SFX arrive in the background; synth recipes cover anything not yet decoded
-    this.ambience = new Ambience(ctx, this.ambBus, musicSend, this.noises);
+    this.ambience = new Ambience(ctx, this.ambBus, musicSend, this.noises, this.stage);
     this.music.setIntensity(this.intensity); this.music.setCue(this.cue);
     // environment emitters (hum, fans, pods, sparks...) on the ambience bus
-    this.emitters = new Emitters(ctx, this.ambBus, this.noises, (name, pos, volume) => this.play(name, { pos, volume }));
+    this.emitters = new Emitters(ctx, this.ambBus, this.sfxBus, this.stage, this.noises, (name, pos, volume) => this.play(name, { pos, volume }));
     if (this.pendingEmitters) { this.emitters.defs = this.pendingEmitters.defs; this.emitters.lampLevel = this.pendingEmitters.lamp; this.emitters.onEvent = this.pendingEmitters.ev; }
     // early reflections: a stereo slapback off the room's walls for gunfire and blasts (timing follows the zone)
     this.slapIn = ctx.createGain();
@@ -176,6 +187,7 @@ class AudioEngine {
     const slapOut = ctx.createGain(); slapOut.gain.value = 0.3;
     const merger = ctx.createChannelMerger(2);
     for (let ch = 0; ch < 2; ch++) { const d = ctx.createDelay(0.5); this.slapDelays.push(d); this.slapIn.connect(d); d.connect(merger, 0, ch); }
+    this.slapWalls = slapLp;
     merger.connect(slapLp); slapLp.connect(slapOut); slapOut.connect(this.sfxBus);
     this.setSlap(this.pendingReverb);
     this.isReady = true;
@@ -216,7 +228,7 @@ class AudioEngine {
     if (!this.isReady || !ctx || this.paused) return;
     const def = SFX[name];
     if (!def) return;
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state === 'suspended' && !('startRendering' in ctx)) void ctx.resume();
     const now = ctx.currentTime;
     if (def.minGap !== undefined) {
       const last = this.lastPlayed.get(name) ?? -1;
@@ -224,49 +236,32 @@ class AudioEngine {
       this.lastPlayed.set(name, now);
     }
     this.prune();
-    while (this.voices.length >= MAX_VOICES) this.steal(this.voices.shift() as ActiveVoice, now);
+    const pos = opts?.follow?.() ?? opts?.pos, volume = opts?.volume ?? 1, d = pos ? this.stage.distance(pos) : 0;
+    const loud = volume * (warns(name) ? 3 : 1) * 2.5 / Math.max(2.5, d);
+    if (this.voices.length >= MAX_VOICES && !this.makeRoom(loud, now)) return;
 
     const pitchOpt = clamp(opts?.pitch ?? 1, 0.25, 4);
     const rate = (def.precise ? 1 : 1 + (Math.random() * 2 - 1) * 0.05) * pitchOpt * this.timePitch;
     const out = ctx.createGain();
-    out.gain.value = (opts?.volume ?? 1) * (def.gain ?? 1);
+    out.gain.value = volume * (def.gain ?? 1);
     const send = ctx.createGain();
     const tail: AudioNode[] = [];
-    const pos = opts?.pos;
+    const bus = opts?.bypass ? this.bypassBus : this.sfxBus;
+    let spot: Spot | undefined, late = 0;
     if (pos) {
-      const dx = pos.x - this.listenerPos.x;
-      const dy = pos.y - this.listenerPos.y;
-      const dz = pos.z - this.listenerPos.z;
-      const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      // distance low-pass (air absorption) then HRTF panner
-      const lp = ctx.createBiquadFilter();
-      lp.type = 'lowpass';
-      lp.frequency.value = clamp(22000 / (1 + d * 0.12), 1800, 20000);
-      lp.Q.value = 0.5;
-      const pan = ctx.createPanner();
-      pan.panningModel = 'HRTF';
-      pan.distanceModel = 'inverse';
-      pan.refDistance = 2.5;
-      pan.maxDistance = 120;
-      pan.rolloffFactor = 1.25;
-      if (pan.positionX) {
-        pan.positionX.value = pos.x; pan.positionY.value = pos.y; pan.positionZ.value = pos.z;
-      } else {
-        pan.setPosition(pos.x, pos.y, pos.z);
-      }
-      out.connect(lp);
-      lp.connect(pan);
-      pan.connect(opts?.bypass ? this.bypassBus : this.sfxBus);
-      send.gain.value = 1 / (1 + d * 0.04);
-      tail.push(lp, pan);
+      // Its own room keeps some of what a wall takes from it, so a sound next door is mostly its echo.
+      spot = this.stage.place(pos, { ...wallOf(name), size: sizeOf(name), follow: opts?.follow }, bus, send.gain, (h) => Math.sqrt(h.gain) / (1 + h.dist * 0.04));
+      out.connect(spot.input);
+      if (!opts?.swell && !opts?.interruptible) late = lateBy(name, spot.heard.dist);
+      if (warns(name) && d < 40) { const g = this.dip.gain; g.cancelScheduledValues(now); g.setTargetAtTime(T.sound.dip, now, 0.03); g.setTargetAtTime(1, now + 0.35, 0.3); }
     } else {
-      out.connect(opts?.bypass ? this.bypassBus : this.sfxBus);
+      out.connect(bus);
       send.gain.value = opts?.bypass ? 0 : 1;
     }
     send.connect(this.reverbSend);
-    if (def.slap && this.slapIn) { const sl = ctx.createGain(); sl.gain.value = def.slap; out.connect(sl); sl.connect(this.slapIn); tail.push(sl); }
+    if (def.slap && this.slapIn) this.echo(out, def.slap, tail);
 
-    const voice = new Voice(ctx, this.noises, now + 0.004, rate, out, send);
+    const voice = new Voice(ctx, this.noises, now + late + 0.004, rate, out, send);
     const take = samples.take(name);
     if (take) {
       // recorded take: same positioning, reverb and slapback as a synth recipe; level from the recording brief
@@ -274,12 +269,13 @@ class AudioEngine {
       out.gain.value = (opts?.volume ?? 1) * take.gain;
       const wet = ctx.createGain(); wet.gain.value = 0.35;
       src.connect(out); out.connect(wet); wet.connect(send);
-      src.start(now + 0.002, take.offset);
-      voice.sources.push(src); voice.end = now + (take.buf.duration - take.offset) / rate + 0.05;
+      src.start(now + late + 0.002, take.offset);
+      voice.sources.push(src); voice.end = now + late + (take.buf.duration - take.offset) / rate + 0.05;
       tail.push(wet);
     } else def.run(voice);
     if (opts?.swell) { const full = out.gain.value; out.gain.setValueAtTime(full * 0.05, now); out.gain.exponentialRampToValueAtTime(full, now + opts.swell); }
-    const active = { voice, out, send, tail, end: voice.end };
+    if (spot) spot.lasting = voice.end - now > 0.35;
+    const active: ActiveVoice = { voice, out, send, tail, end: voice.end, spot, loud };
     this.voices.push(active);
     if (opts?.interruptible) return () => {
       const i = this.voices.indexOf(active);
@@ -287,6 +283,28 @@ class AudioEngine {
       this.voices.splice(i, 1);
       this.steal(active, ctx.currentTime);
     };
+  }
+
+  /** too many at once is mud: the quietest gives way, or the newcomer if that is it */
+  private makeRoom(loud: number, now: number): boolean {
+    let low = 0;
+    for (let i = 1; i < this.voices.length; i++) if (this.voices[i]!.loud < this.voices[low]!.loud) low = i;
+    if (this.voices[low]!.loud > loud) return false;
+    this.steal(this.voices.splice(low, 1)[0]!, now);
+    return true;
+  }
+
+  /** the room answers a gun or a blast: off the walls to your left and right, as far off as they are */
+  private echo(from: AudioNode, amount: number, tail: AudioNode[]) {
+    const ctx = this.ctx!, walls = this.stage.space?.walls(this.listenerForward) ?? [];
+    const feed = ctx.createGain(); feed.gain.value = amount; from.connect(feed); tail.push(feed);
+    if (!walls.length) { feed.connect(this.slapIn); return; }
+    for (const w of walls) {
+      // nearer than some 4 m the answer runs into the shot itself, so it is the second bounce you hear
+      const delay = ctx.createDelay(0.5), level = ctx.createGain(), pan = ctx.createStereoPanner(), path = 2 * w.dist * (w.dist < 4 ? 2.4 : 1);
+      delay.delayTime.value = clamp(path / T.sound.speed, 0.022, 0.4); level.gain.value = 1 / (1 + w.dist / 14); pan.pan.value = clamp(w.pan, -0.9, 0.9);
+      feed.connect(delay).connect(level).connect(pan).connect(this.slapWalls); tail.push(delay, level, pan);
+    }
   }
 
   private steal(v: ActiveVoice, now: number): void {
@@ -297,7 +315,7 @@ class AudioEngine {
   }
 
   private release(v: ActiveVoice): void {
-    try { v.out.disconnect(); v.send.disconnect(); for (const n of v.tail) n.disconnect(); } catch { /* ignore */ }
+    try { v.out.disconnect(); v.send.disconnect(); v.spot?.drop(); for (const n of v.tail) n.disconnect(); } catch { /* ignore */ }
   }
 
   private prune(): void {
@@ -315,16 +333,62 @@ class AudioEngine {
     this.listenerPos = pos; this.listenerForward = forward;
     const ctx = this.ctx;
     if (!this.isReady || !ctx) return;
-    const l = ctx.listener;
+    const l = ctx.listener, st = this.stage, far = st.distance(pos) > 3 || !this.listening;
+    Object.assign(st.ear, pos); Object.assign(st.facing, forward); this.listening = true;
     if (l.positionX) {
-      const t = ctx.currentTime;
-      l.positionX.setValueAtTime(pos.x, t); l.positionY.setValueAtTime(pos.y, t); l.positionZ.setValueAtTime(pos.z, t);
-      l.forwardX.setValueAtTime(forward.x, t); l.forwardY.setValueAtTime(forward.y, t); l.forwardZ.setValueAtTime(forward.z, t);
-      l.upX.setValueAtTime(up.x, t); l.upY.setValueAtTime(up.y, t); l.upZ.setValueAtTime(up.z, t);
+      // A frame's step is a step in level too: glide, or running past something close buzzes at the frame rate.
+      const t = ctx.currentTime, go = (p: AudioParam, to: number) => { if (far) { p.cancelScheduledValues(t); p.setValueAtTime(to, t); } else p.setTargetAtTime(to, t, 0.012); };
+      go(l.positionX, pos.x); go(l.positionY, pos.y); go(l.positionZ, pos.z);
+      go(l.forwardX, forward.x); go(l.forwardY, forward.y); go(l.forwardZ, forward.z);
+      go(l.upX, up.x); go(l.upY, up.y); go(l.upZ, up.z);
     } else {
       l.setPosition(pos.x, pos.y, pos.z);
       l.setOrientation(forward.x, forward.y, forward.z, up.x, up.y, up.z);
     }
+  }
+  private listening = false;
+
+  // ------------------------------------------------------------------ the world round you
+  private stage!: Stage;
+  private dip!: GainNode;
+  private reverbReturn!: GainNode;
+  private slapWalls!: AudioNode;
+  private world: SoundWorld | null = null;
+  private headphones = true;
+  /** the level's walls, as sound meets them; null between levels */
+  setWorld(world: SoundWorld | null): void {
+    this.world = world;
+    if (this.stage) this.stage.setWorld(world);
+  }
+  /** headphones: through a model of your ears, so above, below and behind are where they are. Speakers: by level only, which is all they can do */
+  setOutput(to: 'headphones' | 'speakers'): void {
+    this.headphones = to === 'headphones';
+    if (this.stage) this.stage.setHeadphones(this.headphones);
+  }
+  /** once a frame, after setListener: `movers` are the robots and shots heard in motion; `away` while a guided moment shows another place */
+  update(dt: number, movers: readonly Mover[] = [], away = false): void {
+    if (!this.isReady || this.paused) return;
+    this.stage.away = away;
+    this.stage.update(dt);
+    this.emitters?.update(dt, this.listenerPos, movers);
+    // a nook of a great hall rings less than the middle of it
+    const s = this.stage.space, usual = { corridor: 4, ward: 5.5, hall: 9, vault: 9 }[this.pendingReverb];
+    if (s) this.reverbReturn.gain.setTargetAtTime(0.85 * clamp((s.size / usual) ** 0.45, 0.6, 1.25), this.ctx!.currentTime, 0.4);
+    this.watchClock();
+  }
+  private clock: { wall: number; audio: number } | null = null;
+  private late = 0;
+  /** The audio clock falls behind the wall's when the machine can't keep up, and that is a gap in the sound. Do less from then on. */
+  private watchClock(): void {
+    const ctx = this.ctx!, wall = performance.now() / 1000, audio = ctx.currentTime, was = this.clock;
+    if (ctx.state !== 'running' || document.hidden) { this.clock = null; return; }
+    if (was && wall - was.wall < 1) return;
+    this.clock = { wall, audio };
+    if (!was || wall - was.wall > 2) return; // the page stalled: that isn't the mixer's doing
+    const lost = wall - was.wall - (audio - was.audio);
+    if (lost < 0.1 + 2 * (ctx.baseLatency || 0) || ++this.late < 2 || this.stage.most <= 4) return;
+    this.late = 0; this.stage.most = Math.max(4, this.stage.most >> 1);
+    console.info(`[audio] fell behind by ${Math.round(lost * 1000)} ms: ${this.stage.most} binaural voices from now on`);
   }
 
   // ------------------------------------------------------------------ recorded dialogue
@@ -359,11 +423,16 @@ class AudioEngine {
   playLine(buf: AudioBuffer, who: Who, volume = 1): { stop(): void; ended: Promise<void> } | null {
     const ctx = this.ctx;
     if (!this.isReady || !ctx) return null;
-    if (ctx.state === 'suspended' && !this.paused) void ctx.resume();
+    if (ctx.state === 'suspended' && !this.paused && !('startRendering' in ctx)) void ctx.resume();
     const t = ctx.currentTime;
     const src = ctx.createBufferSource(); src.buffer = buf;
-    const { out, send, pan, meter: tap } = voiceChain(ctx, src, who, volume, this.masterIn);
-    send.connect(this.reverb.input);
+    // on headphones SPARK is where he hovers, all round you; he is on your comms too, so his words never get far or muffled
+    const K = T.sound.spark, room = ctx.createGain();
+    const spot = who === 'spark' && this.stage.headphones && this.sparkPos ? this.stage.place(this.sparkPos,
+      { steady: { far: K.far, lost: K.lost }, wall: K.wall, wallHz: K.wallHz, follow: () => this.sparkPos }, this.masterIn, room.gain, (h) => lerp(K.wet[0]!, K.wet[1]!, clamp(h.dist / K.far, 0, 1)) / K.wet[0]!) : null;
+    if (spot) spot.lasting = true;
+    const { out, send, pan, meter: tap } = voiceChain(ctx, src, who, volume, this.masterIn, spot?.input);
+    send.connect(room); room.connect(this.reverb.input);
     if (pan) { pan.pan.value = this.sparkPan(); this.sparkVoice = pan; }
     let meter: AnalyserNode | null = null;
     if (tap) {
@@ -377,11 +446,11 @@ class AudioEngine {
     if (who === 'player') this.pocket(buf.duration + 0.1);
     let resolve!: () => void;
     const ended = new Promise<void>((r) => (resolve = r));
-    src.onended = () => { resolve(); unmeter(); setTimeout(() => { out.disconnect(); send.disconnect(); }, 3000); };
+    src.onended = () => { resolve(); unmeter(); setTimeout(() => { out.disconnect(); send.disconnect(); room.disconnect(); spot?.drop(); }, 3000); };
     return { stop: () => { const n = ctx.currentTime; unmeter(); if (who === 'player') this.pocket(0); out.gain.setTargetAtTime(0, n, 0.03); try { src.stop(n + 0.15); } catch { /* already ended */ } }, ended };
   }
 
-  /** SPARK's voice comes from SPARK: call with his position every frame, after setListener */
+  /** SPARK's voice comes from SPARK: call with his position every frame, after setListener. (Speakers pan it here; headphones follow it in the stage.) */
   placeSpark(pos: Vec3): void {
     this.sparkPos = pos;
     if (this.sparkVoice && this.ctx) this.sparkVoice.pan.setTargetAtTime(this.sparkPan(), this.ctx.currentTime, 0.08);
@@ -460,7 +529,6 @@ class AudioEngine {
     this.pendingEmitters = { defs, lamp, ev };
     if (this.emitters) { this.emitters.defs = defs; this.emitters.lampLevel = lamp; this.emitters.onEvent = ev; }
   }
-  updateEmitters(dt: number): void { if (this.isReady && !this.paused && this.emitters) this.emitters.update(dt, this.listenerPos); }
 
   private hushed = 0;
   /**

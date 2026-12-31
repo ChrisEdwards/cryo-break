@@ -364,7 +364,7 @@ export class ColdStorage {
   /** One surge: the contactor bangs in, the wheels flare, ice shakes loose. */
   private surge(power: number) {
     const g = this.game;
-    audio.play('crane_strain', { pos: this.railPoint, volume: 1.3 * power, pitch: rnd(0.94, 1.06) });
+    audio.play('crane_strain', { follow: () => this.railPoint, volume: 1.3 * power, pitch: rnd(0.94, 1.06) });
     for (const side of [-1, 1]) {
       const p = new THREE.Vector3(CRANE.home + rnd(-0.94, 0.94), TROLLEY_Y + 0.12, CRANE.z + side * (CRANE.gauge + 0.2));
       g.fx.flash(p, 0xffa04a, 34 * power, 7.5, 0.16);
@@ -452,7 +452,7 @@ export class ColdStorage {
         break;
       case 'running': {
         const t = this.elapsed;
-        if (before < 0 && t >= 0) audio.play('crane_drive', { pos: this.railPoint, volume: 1.05 });
+        if (before < 0 && t >= 0) audio.play('crane_drive', { follow: () => this.railPoint, volume: 1.05 });
         if (before < CHEER && t >= CHEER) this.cheer();
         const x = THREE.MathUtils.lerp(CRANE.home, CRANE.dock, THREE.MathUtils.smootherstep(t, 0, 3.3));
         const y = THREE.MathUtils.lerp(CRANE.parkY, CRANE.dockY, THREE.MathUtils.smootherstep(t, 3.15, 5.4));

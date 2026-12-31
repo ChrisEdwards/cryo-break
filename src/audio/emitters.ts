@@ -4,6 +4,8 @@
 // stutters; event emitters (sparks, steam, drips...) fire one-shots and tell the game so it can show sparks or steam.
 import { NoiseBank, rand } from './synth';
 import { samples } from './samples';
+import type { Spot, Stage } from './stage';
+import { T } from '../tuning';
 import type { SfxName, Vec3 } from './types';
 
 export type EmitterKind = 'buzz' | 'fan' | 'pod' | 'spark' | 'drip' | 'trickle' | 'steam' | 'core' | 'terminal' | 'transformer' | 'ice' | 'pipe_water' | 'pipe_run';
@@ -27,8 +29,17 @@ const EVENTS: Partial<Record<EmitterKind, { gap: [number, number]; sfx: SfxName 
 };
 const MAX_LIVE = 12;
 
+/** panner and walls, by kind: how big it is (m), full level up to `ref` m, how fast it falls, how much a wall may take */
+const PLACE: Partial<Record<EmitterKind, { size?: number; ref?: number; rolloff?: number; wall?: number }>> = {
+  pipe_water: { size: 2.4, ref: 2.6, rolloff: 1.3 }, pipe_run: { size: 2, ref: 2.6, rolloff: 1.3 }, core: { size: 5 }, fan: { size: 1.3 }, buzz: { size: 1.2 }, transformer: { size: 1.4 }, ice: { size: 3 },
+};
+/** What moves and is heard moving: a Wasp's rotors, a shot on its way past. `pos` is its own live position. */
+export interface Mover { whirr: 'rotor' | 'flight'; pos: Vec3 }
+const MOVES = { rotor: { range: 22, size: 0.7, ref: 1.6, rolloff: 1.5, wall: 16 }, flight: { range: 13, size: 0.5, ref: 1.2, rolloff: 2, wall: 30 } } as const;
+
+interface Moving { spot: Spot; out: GainNode; nodes: AudioNode[]; srcs: AudioScheduledSourceNode[]; at: Vec3; /** a shot from the pool is somewhere else once it is over */ life: { gone: boolean } }
 interface Live {
-  def: EmitterDef; out: GainNode; pan: PannerNode; nodes: AudioNode[]; srcs: AudioScheduledSourceNode[]; next: number; level: number;
+  def: EmitterDef; out: GainNode; spot: Spot; nodes: AudioNode[]; srcs: AudioScheduledSourceNode[]; next: number; level: number;
   mix?: (now: number) => void;
 }
 
@@ -40,10 +51,51 @@ export class Emitters {
   lampLevel: (i: number) => number = () => 1;
   onEvent: (kind: EmitterKind, pos: Vec3) => void = () => {};
 
-  constructor(private ctx: AudioContext, private bus: AudioNode, private noises: NoiseBank, private play: (name: SfxName, pos: Vec3, vol: number) => void) {}
+  constructor(private ctx: AudioContext, private bus: AudioNode, private moverBus: AudioNode, private stage: Stage, private noises: NoiseBank, private play: (name: SfxName, pos: Vec3, vol: number) => void) {}
 
-  update(dt: number, ear: Vec3): void {
+  private moving = new Map<Mover, Moving>();
+  /** the nearest robots and shots that hum: made as they come near, gone as they die or leave */
+  private move(movers: readonly Mover[], now: number) {
+    const far = (m: Mover) => this.stage.distance(m.pos) / MOVES[m.whirr].range;
+    const want = new Set(movers.filter((m) => far(m) < 1).sort((a, b) => far(a) - far(b)).slice(0, T.sound.movers));
+    for (const [m, l] of this.moving) if (!want.has(m)) {
+      this.moving.delete(m); l.life.gone = true;
+      l.out.gain.setTargetAtTime(0, now, m.whirr === 'flight' ? 0.02 : 0.12);
+      setTimeout(() => { for (const s of l.srcs) { try { s.stop(); } catch { /* */ } } for (const n of l.nodes) n.disconnect(); l.spot.drop(); }, 700);
+    }
+    for (const m of want) {
+      const l = this.moving.get(m);
+      if (!l) { this.moving.set(m, this.launch(m, now)); continue; }
+      if (Math.hypot(m.pos.x - l.at.x, m.pos.y - l.at.y, m.pos.z - l.at.z) > 5) l.spot.jump(); // a shot from the pool, fired again
+      l.at = { x: m.pos.x, y: m.pos.y, z: m.pos.z };
+    }
+  }
+  private launch(m: Mover, now: number): Moving {
+    const ctx = this.ctx, k = MOVES[m.whirr], nodes: AudioNode[] = [], srcs: AudioScheduledSourceNode[] = [], out = ctx.createGain(), bend: AudioParam[] = [];
+    out.gain.value = 0; nodes.push(out);
+    const loop = (buf: AudioBuffer, rate: number, to: AudioNode) => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; s.connect(to); s.start(now, Math.random() * buf.duration); srcs.push(s); bend.push(s.detune); };
+    const band = (f: number, q: number, g: number, to: AudioNode) => { const b = ctx.createBiquadFilter(), n = ctx.createGain(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; n.gain.value = g; b.connect(n).connect(to); nodes.push(b, n); return b; };
+    let level = 1;
+    if (m.whirr === 'rotor') { // small ducted fans under load: the station's own fan, wound up, with the air it throws
+      const fan = samples.loop('fan'), chop = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
+      lfo.frequency.value = rand(27, 34); depth.gain.value = 0.28; lfo.connect(depth).connect(chop.gain); lfo.start(now); srcs.push(lfo); chop.connect(out); nodes.push(chop, depth);
+      if (fan) loop(fan.buf, rand(1.9, 2.15), chop);
+      loop(this.noises.get('pink'), 1, band(1300, 0.8, 0.5, chop));
+      level = 0.42;
+    } else { // a ball of plasma tearing the air: noise only, no pitch
+      loop(this.noises.get('white'), 1, band(900, 0.7, 0.55, out)); loop(this.noises.get('pink'), 1.3, band(2600, 0.9, 0.5, out));
+      level = 0.6;
+    }
+    const life = { gone: false };
+    const spot = this.stage.place(m.pos, { ...k, follow: () => (life.gone ? null : m.pos), doppler: bend }, this.moverBus);
+    const moving: Moving = { spot, out, nodes, srcs, at: { x: m.pos.x, y: m.pos.y, z: m.pos.z }, life };
+    spot.lasting = true; out.connect(spot.input); out.gain.setTargetAtTime(level, now, m.whirr === 'flight' ? 0.03 : 0.25);
+    return moving;
+  }
+
+  update(dt: number, ear: Vec3, movers: readonly Mover[]): void {
     const now = this.ctx.currentTime;
+    this.move(movers, now);
     this.timer -= dt;
     if (this.timer <= 0) {
       this.timer = 0.3;
@@ -71,19 +123,18 @@ export class Emitters {
     }
   }
 
-  stopAll(): void { const now = this.ctx.currentTime; for (const l of this.live.values()) this.kill(l, now); this.live.clear(); }
+  stopAll(): void { const now = this.ctx.currentTime; this.move([], now); for (const l of this.live.values()) this.kill(l, now); this.live.clear(); }
 
   private kill(l: Live, now: number) {
     l.out.gain.cancelScheduledValues(now); l.out.gain.setTargetAtTime(0, now, 0.15);
-    setTimeout(() => { for (const s of l.srcs) { try { s.stop(); } catch { /* */ } } for (const n of l.nodes) { try { n.disconnect(); } catch { /* */ } } }, 900);
+    setTimeout(() => { for (const s of l.srcs) { try { s.stop(); } catch { /* */ } } for (const n of l.nodes) { try { n.disconnect(); } catch { /* */ } } l.spot.drop(); }, 900);
   }
 
   private spawn(d: EmitterDef, now: number): Live {
     const ctx = this.ctx, nodes: AudioNode[] = [], srcs: AudioScheduledSourceNode[] = [];
-    const pan = ctx.createPanner(); pan.panningModel = 'equalpower'; pan.distanceModel = 'inverse'; pan.refDistance = 1.5; pan.rolloffFactor = 1.6; pan.maxDistance = 60;
-    if (d.kind === 'pipe_water' || d.kind === 'pipe_run') { pan.refDistance = 2.6; pan.rolloffFactor = 1.3; }
-    pan.positionX.value = d.pos[0]; pan.positionY.value = d.pos[1]; pan.positionZ.value = d.pos[2];
-    const out = ctx.createGain(); out.gain.value = 0; out.connect(pan); pan.connect(this.bus); nodes.push(out, pan);
+    const spot = this.stage.place(vec(d.pos), { ref: 1.5, rolloff: 1.6, ...PLACE[d.kind] }, this.bus);
+    spot.lasting = true;
+    const out = ctx.createGain(); out.gain.value = 0; out.connect(spot.input); nodes.push(out);
     const g = (v: number, to: AudioNode = out) => { const n = ctx.createGain(); n.gain.value = v; n.connect(to); nodes.push(n); return n; };
     const f = (type: BiquadFilterType, fr: number, q: number, to: AudioNode) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = fr; n.Q.value = q; n.connect(to); nodes.push(n); return n; };
     const osc = (type: OscillatorType, fr: number, to: AudioNode, det = 0) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = fr; o.detune.value = det; o.connect(to); o.start(now); srcs.push(o); return o; };
@@ -173,7 +224,7 @@ export class Emitters {
     }
     out.gain.setTargetAtTime(level, now, 0.3);
     const ev = EVENTS[d.kind];
-    return { def: d, out, pan, nodes, srcs, next: now + (ev ? rand(0.2, ev.gap[1]) : 1e9), level: d.kind === 'buzz' ? 1 : level, mix };
+    return { def: d, out, spot, nodes, srcs, next: now + (ev ? rand(0.2, ev.gap[1]) : 1e9), level: d.kind === 'buzz' ? 1 : level, mix };
   }
 }
 

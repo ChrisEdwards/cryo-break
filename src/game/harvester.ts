@@ -197,7 +197,7 @@ export class Harvester extends Enemy {
           this.struck = false;
           this.lungeStall = 0;
           this.vel.copy(this.target).sub(this.pos).setY(0).normalize().multiplyScalar(K.lungeSpeed);
-          audio.play('harvester_grip', { pos: this.chest, pitch: 0.65 });
+          audio.play('harvester_grip', { follow: this.mid, pitch: 0.65 });
         }
         break;
       case 'lunge': this.lunge(dt); break;
@@ -348,7 +348,7 @@ export class Harvester extends Enemy {
     this.vel.set(0, 0, 0);
     this.mode = 'warning';
     this.phase = 0;
-    audio.play('harvester_warning', { pos: this.chest });
+    audio.play('harvester_warning', { follow: this.mid });
     return true;
   }
 
@@ -369,7 +369,7 @@ export class Harvester extends Enemy {
     this.compression = 1;
     this.cooldown = K.dropRecovery;
     this.vel.set(0, 0, 0);
-    audio.play('harvester_grip', { pos: this.pos, pitch: 0.6 });
+    audio.play('harvester_grip', { follow: this.mid, pitch: 0.6 });
   }
 
   private stalk(dt: number, target: V) {
@@ -383,7 +383,7 @@ export class Harvester extends Enemy {
       this.faceToward(target, 100, dt);
       this.mode = 'windup';
       this.phase = 0;
-      audio.play('harvester_warning', { pos: this.chest, pitch: 1.35, volume: 0.75 });
+      audio.play('harvester_warning', { follow: this.mid, pitch: 1.35, volume: 0.75 });
       return;
     }
     this.repath -= dt;

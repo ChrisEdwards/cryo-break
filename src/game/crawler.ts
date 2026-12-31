@@ -52,7 +52,7 @@ export class Crawler extends Enemy {
     else this.gait(dt, this.readiness * 2.5, 0.35 * this.readiness);
     this.rig.magMat.emissiveIntensity = this.readiness * 2.5;
   }
-  stride(dt: number, speed: number) { this.gait(dt, speed * 1.6, 0); if (Math.random() < dt * 3) audio.play('crawler_skitter', { pos: this.pos, volume: 0.5 }); }
+  stride(dt: number, speed: number) { this.gait(dt, speed * 1.6, 0); if (Math.random() < dt * 3) audio.play('crawler_skitter', { follow: this.mid, volume: 0.5 }); }
   onWarp() {
     this.mode = 'skitter'; this.mt = 0; this.air = false; this.cooldown = 1;
     this.stuck = 0; this.root.rotation.x = 0; this.releaseToken();
@@ -62,7 +62,7 @@ export class Crawler extends Enemy {
     if (this.suspended) this.release();
     this.mode = 'skitter'; this.rig.magMat.emissiveIntensity = 0; this.unlatch();
   }
-  onRelease() { this.vel.set(rnd(-1, 1), 0, rnd(-1, 1)); this.air = true; this.root.rotation.z = 0; audio.play('impact_metal', { pos: this.chest, pitch: 1.8, volume: 0.6 }); this.g.fx.sparkBurst(this.chest, { x: 0, y: -1, z: 0 } as THREE.Vector3, 16, 0xffd8a0, 4); }
+  onRelease() { this.vel.set(rnd(-1, 1), 0, rnd(-1, 1)); this.air = true; this.root.rotation.z = 0; audio.play('impact_metal', { follow: this.mid, pitch: 1.8, volume: 0.6 }); this.g.fx.sparkBurst(this.chest, { x: 0, y: -1, z: 0 } as THREE.Vector3, 16, 0xffd8a0, 4); }
 
   think(dt: number) {
     const pl = this.g.player, eye = pl.eye();
@@ -74,7 +74,7 @@ export class Crawler extends Enemy {
     if (this.air) {
       this.vel.y -= GRAV * dt;
       const r = this.move(this.vel.clone().multiplyScalar(dt));
-      if (r.grounded && this.vel.y < 0) { this.air = false; this.vel.set(0, 0, 0); audio.play('land_heavy', { pos: this.pos, pitch: 2.2, volume: 0.4 }); }
+      if (r.grounded && this.vel.y < 0) { this.air = false; this.vel.set(0, 0, 0); audio.play('land_heavy', { follow: this.mid, pitch: 2.2, volume: 0.4 }); }
       this.gait(dt, 0, 0); return;
     }
     if (!this.alerted) { this.move(new THREE.Vector3(0, -6 * dt, 0)); this.gait(dt, 0, 0); this.yaw += Math.sin(this.g.time.now * 0.6 + this.id) * dt * 0.4; return; }
@@ -98,21 +98,21 @@ export class Crawler extends Enemy {
         const { moved: travel } = this.move(new THREE.Vector3(this.vel.x * dt, -6 * dt, this.vel.z * dt));
         this.faceToward(this.pos.clone().add(this.vel), 10, dt);
         this.gait(dt, Math.hypot(travel.x, travel.z) / Math.max(dt, 0.001), 0);
-        if (Math.random() < dt * 2.5 && this.vel.lengthSq() > 4) audio.play('crawler_skitter', { pos: this.pos, volume: 0.6 });
+        if (Math.random() < dt * 2.5 && this.vel.lengthSq() > 4) audio.play('crawler_skitter', { follow: this.mid, volume: 0.6 });
         // stuck at the foot of a wall with you up on the ledge (a casting pit, a rack): jump up after you
         const moved = Math.hypot(this.pos.x - this.lastX, this.pos.z - this.lastZ); this.lastX = this.pos.x; this.lastZ = this.pos.z;
         this.stuck = moved < sp * dt * 0.25 && pl.pos.y > this.pos.y + 1.2 ? this.stuck + dt : 0;
         if (this.stuck > 0.5 && !this.crippled && !this.chasePoint) {
           const climb = pl.pos.y - this.pos.y + 1.4, h = toP.clone().setY(0).normalize();
           this.vel.set(h.x * 4.5, Math.sqrt(2 * GRAV * climb), h.z * 4.5);
-          this.mode = 'leap'; this.mt = 0; this.stuck = 0; audio.play('wasp_fire', { pos: this.chest, pitch: 0.8, volume: 0.4 });
+          this.mode = 'leap'; this.mt = 0; this.stuck = 0; audio.play('wasp_fire', { follow: this.mid, pitch: 0.8, volume: 0.4 });
           break;
         }
         const see = dist < 22 && this.canSee();
         if (this.cooldown <= 0 && see && this.wantToken()) {
           if (!this.crippled && dist > 2 && dist < 7.5) { this.mode = 'crouch'; this.ranged = false; }
           else if (dist >= 7.5 || this.crippled) { this.mode = 'crouch'; this.ranged = true; }
-          if (this.mode === 'crouch') { this.mt = 0; audio.play('wasp_charge', { pos: this.chest, pitch: 1.9, volume: 0.8 }); }
+          if (this.mode === 'crouch') { this.mt = 0; audio.play('wasp_charge', { follow: this.mid, pitch: 1.9, volume: 0.8 }); }
         }
         break;
       }
@@ -131,7 +131,7 @@ export class Crawler extends Enemy {
             // leap: a ballistic arc at where you'll be, a little high so it meets your chest
             const t = 0.5, aim = pl.pos.clone().addScaledVector(new THREE.Vector3(pl.vel.x, 0, pl.vel.z), t * 0.5).add(new THREE.Vector3(0, 1.0, 0));
             this.vel.set((aim.x - this.pos.x) / t, (aim.y - this.pos.y + 0.5 * GRAV * t * t) / t, (aim.z - this.pos.z) / t);
-            this.mode = 'leap'; audio.play('wasp_fire', { pos: this.chest, pitch: 0.7, volume: 0.6 });
+            this.mode = 'leap'; audio.play('wasp_fire', { follow: this.mid, pitch: 0.7, volume: 0.6 });
             this.g.fx.smoke.spawn(this.pos.clone(), new THREE.Vector3(0, 0.5, 0), new THREE.Color(0.4, 0.4, 0.42), 0.3, 0.5, 0, 2, 1, 0.3);
           }
         }
@@ -182,7 +182,7 @@ export class Crawler extends Enemy {
   standDown() { super.standDown(); this.unlatch(); }
   private latch() {
     this.mode = 'latched'; this.mt = 0; this.vel.set(0, 0, 0);
-    audio.play('bulwark_slam', { pos: this.chest, pitch: 2.4, volume: 0.7 }); this.g.fx.addTrauma(0.3);
+    audio.play('bulwark_slam', { follow: this.mid, pitch: 2.4, volume: 0.7 }); this.g.fx.addTrauma(0.3);
     this.g.player.damage(6, this.chest);
   }
   /** let go (hurled off, or done): it springs away from your face, or along the wall if you're up against one */

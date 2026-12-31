@@ -40,6 +40,9 @@ export const SCHEMA: Setting[] = [
   { id: 'music', tab: 'audio', label: 'MUSIC', kind: 'range', min: 0, max: 1, step: 0.01, def: 0.8, fmt: pct },
   { id: 'sfx', tab: 'audio', label: 'EFFECTS', kind: 'range', min: 0, max: 1, step: 0.01, def: 1, fmt: pct },
 
+  { id: 'output', tab: 'audio', label: 'LISTENING ON', kind: 'choice', options: [['headphones', 'HEADPHONES'], ['speakers', 'SPEAKERS']], def: 'headphones',
+    hint: 'Headphones place every sound around you: behind, above and below too.' },
+
   { id: 'shake', tab: 'gameplay', label: 'CAMERA SHAKE', kind: 'range', min: 0, max: 1.5, step: 0.05, def: 1, fmt: pct },
   { id: 'bob', tab: 'gameplay', label: 'HEAD BOB', kind: 'range', min: 0, max: 1.5, step: 0.05, def: 1, fmt: pct },
   { id: 'voice', tab: 'audio', label: 'SPOKEN DIALOGUE', kind: 'toggle', def: true, hint: "Characters speak their lines aloud using your system's voices." },

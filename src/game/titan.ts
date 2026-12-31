@@ -490,8 +490,8 @@ export class Titan extends Enemy {
           tgt(claw.ex, 0.28); tgt(claw.sy, 0);
           this.torsoYaw = -0.36 * this.sweepDir;
           this.aimLights(this.aimPt, 2);
-          if (this.mt < dt * 1.5) { audio.play('titan_groan', { pos: this.chest, pitch: high ? 1.3 : 0.75 }); this.dust(); }
-          if (this.mt >= 1.02) { this.mode = 'sweep'; this.mt = 0; audio.play('torch_sweep', { pos: this.chest, pitch: 0.4 }); }
+          if (this.mt < dt * 1.5) { audio.play('titan_groan', { follow: this.mid, pitch: high ? 1.3 : 0.75 }); this.dust(); }
+          if (this.mt >= 1.02) { this.mode = 'sweep'; this.mt = 0; audio.play('torch_sweep', { follow: this.mid, pitch: 0.4 }); }
           break;
         }
         // draw the claw back across the body, crouch, lights flick to the far side of the sweep
@@ -501,8 +501,8 @@ export class Titan extends Enemy {
         this.face(pl.pos, dt, 0.5);
         this.torsoYaw = -0.38 * this.sweepDir;
         this.aimLights(this.pos.clone().addScaledVector(this.forward(), 5).addScaledVector(this.right(), -this.sweepDir * 5), 2);
-        if (this.mt < dt * 1.5) { audio.play('titan_groan', { pos: this.chest, pitch: 1.2 }); this.dust(); }
-        if (this.mt > 1.1) { this.mode = 'sweep'; this.mt = 0; this.hitOnce = false; audio.play('torch_sweep', { pos: this.chest, pitch: 0.4 }); }
+        if (this.mt < dt * 1.5) { audio.play('titan_groan', { follow: this.mid, pitch: 1.2 }); this.dust(); }
+        if (this.mt > 1.1) { this.mode = 'sweep'; this.mt = 0; this.hitOnce = false; audio.play('torch_sweep', { follow: this.mid, pitch: 0.4 }); }
         break;
       }
       case 'sweep': {
@@ -536,7 +536,7 @@ export class Titan extends Enemy {
           tgt(arm.sz, (i ? 1 : -1) * (0.25 + 0.42 * lift)); tgt(arm.ex, 0.49);
         }
         this.aimLights(this.pos, 2);
-        if (this.mt < dt * 1.5) audio.play('titan_groan', { pos: this.chest, pitch: 0.8 });
+        if (this.mt < dt * 1.5) audio.play('titan_groan', { follow: this.mid, pitch: 0.8 });
         if (this.mt > 0.9) { M.bob.v -= 4; this.mode = 'stomp'; this.mt = 0; this.slam(f.plant); }
         break;
       }
@@ -546,7 +546,7 @@ export class Titan extends Enemy {
         if (this.casting && this.mt < T.titan.charge.wind - 0.2) this.aimPt.copy(this.lead(T.titan.charge.wind - this.mt));
         this.face(this.casting ? this.aimPt : pl.pos, dt, this.casting ? 4.5 : 2.2);
         this.aimLights(this.casting ? this.aimPt : pl.pos, 2); rig.lensMat.emissive.setHex(Math.sin(this.mt * 30) > 0 ? 0xff5a20 : 0xdff2ff);
-        if (this.mt < dt * 1.5) { audio.play('titan_horn', { pos: this.chest }); this.dust(); }
+        if (this.mt < dt * 1.5) { audio.play('titan_horn', { follow: this.mid }); this.dust(); }
         if (this.mt >= T.titan.charge.wind) { this.mode = 'charge'; this.mt = 0; this.chargeDir.copy(this.forward()); this.hitOnce = false; rig.lensMat.emissive.setHex(0xdff2ff); if (this.casting) this.launch(); }
         break;
       }
@@ -727,8 +727,8 @@ export class Titan extends Enemy {
     this.mode = 'staggered'; this.mt = 0; this.vel.setScalar(0);
     M.bob.v -= 3.2;
     M.pitch.v += 1.5;
-    audio.play('boss_slam', { pos: this.chest });
-    audio.play('titan_groan', { pos: this.chest, pitch: 0.6 });
+    audio.play('boss_slam', { follow: this.mid });
+    audio.play('titan_groan', { follow: this.mid, pitch: 0.6 });
     g.fx.addTrauma(0.5);
     g.fx.sparkBurst(this.chest.addScaledVector(this.chargeDir, 2), this.chargeDir.clone().negate(), 60, 0xffc070, 12);
     this.releaseToken();
@@ -885,7 +885,7 @@ export class Titan extends Enemy {
     this.recoil = undefined;
     this.frozen = this.casting ? 4.5 : 3.2; this.frost = 0; this.releaseToken(); this.g.onFrozen(this);
     if (this.mode !== 'anchored' && this.mode !== 'enter') { this.mode = 'walk'; this.mt = 0; }
-    audio.play('freeze', { pos: this.chest }); this.g.fx.frostCloud(this.chest, this.casting ? 2.5 : 5);
+    audio.play('freeze', { follow: this.mid }); this.g.fx.frostCloud(this.chest, this.casting ? 2.5 : 5);
     // LINE TODO (spark): it's frozen: hit an arm hard, now
   }
   quenchHit(amount: number) {

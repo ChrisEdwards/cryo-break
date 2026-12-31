@@ -106,13 +106,13 @@ export function quarantineBeats(g: Game) {
       }
       if (!watching && p.x > TRANSFER_X + 0.54 && p.x < GATE_X) {
         watching = true;
-        audio.play('crawler_skitter', { pos: eel.head.position, pitch: 0.71, volume: 0.74 });
+        audio.play('crawler_skitter', { follow: () => eel.head.position, pitch: 0.71, volume: 0.74 });
       }
       if (watching && !eelGone) {
         const before = inspection;
         inspection += dt;
         eelGone = !eel.update(inspection);
-        if (before < 1.47 && inspection >= 1.47) audio.play('hauler_track', { pos: eel.head.position, pitch: 1.22, volume: 0.68 });
+        if (before < 1.47 && inspection >= 1.47) audio.play('hauler_track', { follow: () => eel.head.position, pitch: 1.22, volume: 0.68 });
         if (eelGone) audio.play('lift_clack', { pos: { x: 24.07, y: FLOOR + 1.32, z: -95.62 }, volume: 0.45 });
       }
       // The lever is lit and signed. SPARK only steps in for a player who is still looking for it.
