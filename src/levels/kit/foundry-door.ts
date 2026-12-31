@@ -6,7 +6,7 @@ import { AMBER } from './fixtures';
 import { molding } from './molding';
 import { Part, type Paint } from './paint';
 import { hexBolt } from './panels';
-import { bend, box, tube, type V3 } from './shape';
+import { bend, box, Faces, tube, type V2, type V3 } from './shape';
 
 export type FoundryDoor = 'blue' | 'amber' | 'freight' | 'service' | 'open';
 const BLUE = 0x186bff;
@@ -75,7 +75,13 @@ export function foundryLeaves(w: number, h: number, kind: FoundryDoor, open = 0)
         q.add(amber ? 'hullBlack' : paint,box(0.086,h-0.51,0.031,0.007).translate(s*(W-0.065),0,0.102),{shade:0.7});
         for (let x=-W+0.16;x<W;x+=0.36) q.add('steel',hexBolt(0.018,0.006).translate(x,s*(H-0.14),0.114));
       }
-      {
+      if (lift) {
+        // A roller curtain: interlocked slats, each a shallow curve, with its hook shadowed under the one above.
+        const wide = span-0.24, low = -H+0.31, tall = h-0.62, n = Math.round(tall/0.27), s = tall/n, arc = 5, f = new Faces();
+        const at = (i: number, k: number, x: number, lot: number) => { const t = k/arc, a = (t-0.5)*2.2, z = 0.088+0.032*(Math.cos(a)-Math.cos(1.1))/(1-Math.cos(1.1)); return { p: [x, low+(i+t)*s, z] as V3, n: [0, Math.sin(a)*0.8, Math.cos(a)] as V3, uv: [x*0.6+lot*3, (i+t)*s] as V2, shade: (0.72+0.12*lot)*(k === 0 ? 0.6 : k === arc ? 0.86 : 1) }; };
+        for (let i=0;i<n;i++) { const lot = ((i*7919)%13)/13, cols = Math.max(1,Math.round(wide/2.4)); for (let c=0;c<cols;c++) { const x0=-wide/2+wide*c/cols, x1=-wide/2+wide*(c+1)/cols; for (let k=0;k<arc;k++) f.quad(at(i,k,x0,lot),at(i,k,x1,lot),at(i,k+1,x1,lot),at(i,k+1,x0,lot)); } }
+        q.add(paint,f.build(),{wear:1.1});
+      } else {
         const rows = amber ? 3 : Math.max(2,Math.round(h/1.8)), step = (h-0.64)/rows;
         for (let i=0;i<rows;i++) {
           const y = -H+0.32+(i+0.5)*step;
@@ -87,7 +93,6 @@ export function foundryLeaves(w: number, h: number, kind: FoundryDoor, open = 0)
       // The bottom binding catches carts. Darker than the surrounding enamel.
       for (const y of [-H+0.29,H-0.29])
         q.add('steel',box(span-0.24,0.029,0.024,0.005).translate(0,y,0.098),{shade:0.48});
-      if (lift) for (const y of [-0.85,0.85]) q.add('hullBlack',box(span-0.23,0.085,0.018,0.007).translate(0,y,0.104));
       if (!lift) {
         const x = -side*(yaw ? -1 : 1)*(W-0.23);
         if (amber) {

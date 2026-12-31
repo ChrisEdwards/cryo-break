@@ -1,4 +1,5 @@
 import type { LevelBuilder, V3 } from '../../game/level';
+import { pitWall, ringGear } from './casting-pit';
 import { quads } from '../shared/blockout-round';
 
 import { hexBolt } from '../kit/panels';
@@ -150,10 +151,12 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
         [run, 0],
       ]);
       run += step;
-      if (i % 3 === 0 && l < -0.5) p.add('steel', tube([at(a, l), at(a, -0.04)], 0.052, 8));
+      if (side === 'left' && i % 3 === 0 && l < -0.5) p.add('steel', tube([at(a, l), at(a, -0.04)], 0.052, 8));
     }
-    p.add(side === 'left' ? 'hullBlack' : 'hallScorched', lining.build(), { shade: side === 'left' ? 0.86 : 0.38 });
+    if (side === 'right') pitWall(p);
+    else p.add('hullBlack', lining.build(), { shade: 0.86 });
     if (side === 'left') {
+      ringGear(p);
       // The lower bearing race is visible only from inside the trench.
       p.add(
         'foundryOrange',
@@ -167,15 +170,6 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
           96,
         ).translate(-52, 0, -30),
       );
-      for (let i = 0; i < 100; i++) {
-        const a = 2 * Math.PI * (i / 160 - 0.0625);
-        p.add(
-          'steel',
-          box(0.19, 0.13, 0.17, 0)
-            .translate(0, -0.35, 9.36)
-            .rotateY(Math.PI / 2 - a),
-        );
-      }
       for (let a = 18; a <= 162; a += 12) {
         const seam = new Part();
         seam.add('steel', box(0.14, 2.95, 0.04, 0).translate(0, -1.5, 0));
@@ -208,7 +202,7 @@ export function castingSurfaces(b: LevelBuilder, surfaces: ReturnType<typeof str
         panel.add('hullBlack', box(1.23, 1.26, 0.16, 0.075));
         panel.add('steel', box(1.07, 1.09, 0.12, 0.056).translate(0, 0, 0.09), { shade: 0.42 });
         for (const x of [-0.49, 0.49])
-          for (const y of [-0.4, 0, 0.4]) panel.add('railSteel', box(0.13, 0.19, 0.12).translate(x, y, 0.13), { frost: 0.22 });
+          for (const y of [-0.4, 0, 0.4]) panel.add('railSteel', box(0.13, 0.19, 0.12).translate(x, y, 0.13), { shade: 0.55, wear: 1.3 });
         for (const x of [-0.43, 0, 0.43]) for (const y of [-0.47, 0.47]) panel.add('cutSteel', hexBolt(0.043).translate(x, y, 0.15));
         for (const y of [-0.33, 0.33])
           panel.add(

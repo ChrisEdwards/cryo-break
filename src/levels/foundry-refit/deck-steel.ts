@@ -60,10 +60,12 @@ export function steelDeck(b: LevelBuilder, options: Omit<FloorOptions, 'base' | 
           '#include <opaque_fragment>',
           `float plateLuma = dot(outgoingLight, vec3(0.2126,0.7152,0.0722));
            outgoingLight = mix(vec3(1.043,0.992,0.953)*plateLuma, outgoingLight, 0.18 + 0.82*smoothstep(0.32,1.5,plateLuma));
+           // A flood mirrored head-on is a white hole in the floor. Past this knee it only grows by a quarter.
+           outgoingLight *= plateLuma > 0.8 ? (0.8 + (plateLuma - 0.8) * 0.25) / plateLuma : 1.0;
            #include <opaque_fragment>`,
         );
       };
-      m.customProgramCacheKey = () => key + (wheel ? ' casting plates' : ' shop plates');
+      m.customProgramCacheKey = () => key + (wheel ? ' casting plates, knee' : ' shop plates, knee');
     },
   });
 }
