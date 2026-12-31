@@ -11,9 +11,9 @@ import { parseArgs } from 'node:util';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { values: opt, positionals: [robot, ...views] } = parseArgs({ allowPositionals: true, options: {
   pose: { type: 'string' }, rig: { type: 'string', default: '0' }, frost: { type: 'boolean' }, atlas: { type: 'boolean' }, at: { type: 'string', default: '0.3' },
-  settle: { type: 'string', default: '1.6' }, size: { type: 'string', default: '640x480' }, eval: { type: 'string', short: 'e' }, name: { type: 'string', default: 'show' },
+  settle: { type: 'string', default: '1.6' }, size: { type: 'string', default: '640x480' }, eval: { type: 'string', short: 'e' }, name: { type: 'string', default: 'show' }, cols: { type: 'string' },
 } });
-if (!robot) { console.log('usage: npm run -s showroom -- <robot> [az,el,dist ...] [--pose p[,q]] [--rig n] [--frost] [--at height] [-e js]'); process.exit(1); }
+if (!robot) { console.log('usage: npm run -s showroom -- <robot> [az,el,dist ...] [--pose p[,q]] [--rig n] [--frost] [--at height] [--cols n] [--settle s] [-e js]'); process.exit(1); }
 const [width, height] = opt.size!.split('x').map(Number) as [number, number];
 const server = await createServer({ root: ROOT, logLevel: 'silent', cacheDir: join(ROOT, 'node_modules/.vite-playtest'), server: { port: 5400, hmr: false, watch: null } });
 await server.listen();
@@ -37,7 +37,7 @@ try {
       tiles.push({ name: `${pose} ${view}`, jpeg: await page.screenshot({ type: 'jpeg', quality: 82 }) });
     }
   }
-  const cols = Math.min(3, Math.ceil(Math.sqrt(tiles.length))), sheet = await browser.newPage({ viewport: { width: cols * width, height } });
+  const cols = Number(opt.cols ?? Math.min(3, Math.ceil(Math.sqrt(tiles.length)))), sheet = await browser.newPage({ viewport: { width: cols * width, height } });
   await sheet.setContent(`<body style="margin:0;display:grid;grid-template-columns:repeat(${cols},${width}px);background:#000">${tiles.map((t) => `<div style="position:relative"><img style="display:block" src="data:image/jpeg;base64,${t.jpeg.toString('base64')}"><b style="position:absolute;left:0;top:0;padding:2px 6px;background:#000c;color:#0ff;font:14px monospace">${t.name}</b></div>`).join('')}</body>`);
   mkdirSync(join(ROOT, 'playtest-out'), { recursive: true });
   const file = join(ROOT, 'playtest-out', `${robot}-${opt.name}.jpg`);

@@ -8,7 +8,9 @@ export const T = {
     },
     harvester: {
       stride: 2.45, drop: 0.16, response: 17, windPitch: 0.22, lungePitch: -0.31,
-      carry: 0.13, // s for a hand to get from what it was doing to a new mode's pose
+      carry: 0.13, mount: 0.24, // s for a hand to get from what it was doing to a new mode's pose, and on or off an upright
+      // on a rail: how much of the arm's angle the chest takes, how far it tips to the arm that holds, how far the shoulders turn
+      follow: 0.78, tilt: 0.36, twist: 0.62, settle: 13, give: 0.11, climbStep: 1.4, untwist: 9,
       behind: 0.5, stepMin: 0.13, stepMax: 0.24, // m the body leaves a standing hand behind before it steps; s a step takes
       gaze: 0.5, // rad its lens can turn in the hub
     },
@@ -286,8 +288,10 @@ export const T = {
   },
   harvester: {
     hp: 65, radius: 0.53, center: 0.65, halfHeight: 0.12,
-    gripSpacing: 1.48, hang: 2.23, swingRadius: 1.35, swingSpeed: 5.4, climbSpeed: 4.5,
-    holds: [0.21, 0.38], aside: 0.5, // m from a cleat to each hand of a pair; m its chest keeps off an upright it climbs
+    gripSpacing: 1.48, hang: 2.23, climbSpeed: 3.6,
+    span: 3.1, // m at most between two handholds: past about 1.4 arm lengths an ape would have to let go and fly
+    swingSpeed: 5.4, strollSpeed: 3.7, reachTime: 0.36, // m/s hunting and on its round; s to lean back and reach from a standstill
+    besideCorner: 0.24, aside: 0.86, // m from a cleat where beams meet to its hand; m its chest keeps off an upright it climbs
     groundSpeed: 7.2, groundTime: 3.4, gravity: 26, dropWarn: 0.55, dropMaxReach: 10.5,
     dropSpeed: 8.5, dropRecovery: 0.48, dropCooldown: 2.3, freezeImpact: 5.5,
     lungeReach: 6.3, lungeWarn: 0.46, lungeSpeed: 16, lungeTime: 0.34, lungeDamage: 18,

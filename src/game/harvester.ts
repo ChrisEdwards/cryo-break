@@ -6,19 +6,19 @@ import { T } from '../tuning';
 import { Enemy, type DamageInfo } from './enemies';
 import type { Game } from './game';
 import { footTurn, handTurn, HarvesterBody } from './harvester-body';
+import { HarvesterSwing, makeStride, strideAt, swingBody, type Hold, type Stride } from './harvester-swing';
 import { gripPath, type GripCourse } from './harvester-grips';
 import { Q_WORLD } from './physics';
 
 const K = T.harvester;
 const DOWN = new THREE.Vector3(0, -1, 0);
 const UP = new THREE.Vector3(0, 1, 0);
-const clamp = THREE.MathUtils.clamp;
+const { clamp, lerp, smootherstep: smoother } = THREE.MathUtils;
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 type V = THREE.Vector3;
 type Q = THREE.Quaternion;
 const vec = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const smooth = THREE.MathUtils.smoothstep;
-/** A hand's hold on the world: where, and turned how. */
-interface Hold { at: V; turn: Q }
 /** A hand used as a foot. `t` runs 0 to 1 through a step; 1 is standing. */
 interface Foot extends Hold { from: V; to: V; turned: Q; t: number; time: number }
 type Mode = 'rail' | 'warning' | 'fall' | 'ground' | 'windup' | 'lunge';
@@ -30,17 +30,6 @@ interface Course {
   groundTarget(from: V, to: V): V | null;
   playerTarget(): V;
   onGrip?(from: V, to: V): void;
-}
-
-export function swingBody(a: V, b: V, t: number) {
-  const half = Math.hypot(b.x - a.x, b.z - a.z) / 2;
-  const angle = Math.asin(clamp(half / K.swingRadius, 0, 1));
-  const phase = angle * (2 * t - 1);
-  const travel = half > 0.001 ? 0.5 + Math.sin(phase) * K.swingRadius / (2 * half) : t;
-  const dip = K.swingRadius * (Math.cos(phase) - Math.cos(angle));
-  const p = a.clone().lerp(b, travel);
-  p.y -= K.hang + K.center + dip;
-  return p;
 }
 
 export class Harvester extends Enemy {
@@ -56,6 +45,12 @@ export class Harvester extends Enemy {
   private points: V[] = [];
   private here = -1;
   private next = -1;
+  /** The hold after next. The free hand is already on its way there, so it is a promise. */
+  private then = -1;
+  private arc: Stride | null = null;
+  private turnFrom = 0;
+  private turnBy = 0;
+  private fromRest = false;
   private route: number[] = [];
   private blocked = new Set<string>();
   private phase = 0;
@@ -75,17 +70,16 @@ export class Harvester extends Enemy {
   private struck = false;
   private lungeStall = 0;
   private model: HarvesterBody;
-  /** On a rail: where each hand holds now, and where it goes on this link. */
-  private holds: Hold[] = [];
-  private goals: Hold[] = [];
+  private rail: HarvesterSwing;
   private feet: Foot[] = [];
   /** Where each hand was last shown, in the root's space, and how much of that is left in the picture after a change of mode. */
   private shown: Hold[] = Array.from({ length: 4 }, () => ({ at: vec(), turn: new THREE.Quaternion() }));
   private left: Hold[] = [];
   private carry = 0;
+  private carryTime = 1;
+  private crouch = 0;
+  private seam = '';
   private posed: Mode | null = null;
-  /** How far the chest leans back from an upright it is climbing. */
-  private aside = 0;
   private gaze = new THREE.Vector2();
   private rack = { angle: 0, speed: 0, pitch: 0 };
   private shadow = new THREE.Mesh(new THREE.CircleGeometry(1.35, 24).rotateX(-Math.PI / 2),
@@ -100,6 +94,7 @@ export class Harvester extends Enemy {
     this.armorMat.userData.uEAmt.value = 0.16;
     this.darkMat.userData.uEAmt.value = 0.08;
     this.model = new HarvesterBody(this.root, this.rm);
+    this.rail = new HarvesterSwing(this.model);
     this.poseArms();
     this.shadow.visible = false;
     this.shadow.userData.noShadow = true;
@@ -131,8 +126,9 @@ export class Harvester extends Enemy {
     this.here = i;
     this.next = -1;
     this.route = [];
-    const near = this.course!.graph.neighbors[i].map((n) => this.points[n].clone().sub(this.points[i]).normalize());
-    this.holds = this.goals = [0, 1, 2, 3].map((h) => this.holdAt(this.points[i], near[0] ?? null, near[1] ?? null, h, h < 2));
+    this.then = -1;
+    this.arc = null;
+    this.rail.hang(this.restHold(i));
     this.phase = 0;
     this.groundAge = 0;
     this.vel.set(0, 0, 0);
@@ -171,7 +167,7 @@ export class Harvester extends Enemy {
   }
 
   modifyDamage(d: DamageInfo) {
-    const hub = this.chest.addScaledVector(this.forward(), 0.52);
+    const hub = vec(0, HARVESTER.center, -0.52).applyMatrix4(this.model.rig.torso.matrix).applyAxisAngle(UP, this.yaw).add(this.pos);
     return d.point.distanceTo(hub) < 0.35 ? d.amount * 1.45 : d.amount;
   }
 
@@ -224,44 +220,104 @@ export class Harvester extends Enemy {
         if (patrol[this.patrolIndex] === this.here) this.patrolIndex = (this.patrolIndex + 1) % patrol.length;
         goal = patrol[this.patrolIndex] ?? this.here;
       }
-      if (this.route[this.route.length - 1] !== goal || this.route[0] !== this.here) {
-        this.route = gripPath(graph, this.here, goal, (a, b) => this.clearLink(a, b));
-      }
-      this.next = this.route[1] ?? -1;
-      this.phase = 0;
-      if (this.next === -1) {
+      if (this.then >= 0 && !this.clearLink(this.here, this.then)) this.then = -1;
+      const promised = this.then, start = promised >= 0 ? promised : this.here;
+      let route = gripPath(graph, start, goal, (a, b) => this.clearLink(a, b));
+      const climbed = !!this.arc?.climb, rested = !this.arc || climbed;
+      if (climbed) this.rail.hang(this.restHold(this.here));
+      if (promised >= 0) this.next = promised;
+      else if (route.length > 1) { const n = this.strideEnd(route); this.next = route[n]; route = route.slice(n); }
+      else {
         this.vel.set(0, 0, 0);
+        this.phase = 0;
+        if (this.arc) this.rest();
         return;
       }
-      // The front pair reaches past the cleat, along whatever it takes next. The back pair stops short of it, so arms never cross.
-      const on = this.points[this.next], back = this.points[this.here].clone().sub(on).normalize();
-      const after = this.route[2] ?? graph.neighbors[this.next].find((n) => n !== this.here);
-      const ahead = after === undefined ? null : this.points[after].clone().sub(on).normalize();
-      this.goals = [0, 1, 2, 3].map((h) => this.holdAt(on, ahead, back, h, h < 2));
+      this.then = route.length > 1 ? route[this.strideEnd(route)] : -1;
+      const from = this.points[this.here], to = this.points[this.next], climb = Math.abs(from.y - to.y) > 0.02;
+      // It carries its speed straight on. Into a corner it slows, hangs for an instant and turns on its arm.
+      const dir = to.clone().sub(from).normalize(), after = this.then < 0 ? null : this.points[this.then].clone().sub(to).normalize();
+      this.turnFrom = this.yaw;
+      this.fromRest = rested;
+      this.turnBy = climb ? 0 : wrap(Math.atan2(-dir.x, -dir.z) - this.yaw);
+      this.arc = makeStride(from, to, climb ? K.climbSpeed : this.alerted ? K.swingSpeed : K.strollSpeed,
+        [rested || Math.abs(this.turnBy) > 0.4, !after || after.dot(dir) < 0.92], Math.abs(this.turnBy));
+      this.rail.begin(this.arc, this.catchHold(), rested, climb ? this.postEnds(this.here) : undefined);
+      if (rested) this.phase = climb ? 0 : -this.arc.reach;
     }
 
-    const a = this.points[this.here], b = this.points[this.next];
-    const duration = a.distanceTo(b) / (Math.abs(a.y - b.y) > 0.02 ? K.climbSpeed : K.swingSpeed);
-    const t = Math.min(1, this.phase / duration);
-    const dest = swingBody(a, b, t);
+    const stride = this.arc!, u = clamp(this.phase / stride.time, 0, 1);
+    const dest = swingBody(stride.from, stride.to, strideAt(stride, u));
     const delta = dest.sub(this.pos);
     const step = this.move(delta);
     this.vel.copy(step.moved).multiplyScalar(1 / dt);
-    this.faceToward(this.pos.clone().add(this.vel), 18, dt);
+    if (!stride.climb) {
+      const t = this.fromRest ? smoother(this.phase, -stride.reach, 0) : smoother(u, 0, 0.6);
+      this.yaw = wrap(this.turnFrom + this.turnBy * t);
+    }
     if (delta.distanceToSquared(step.moved) > 0.1 ** 2) {
       this.blocked.add(this.linkKey(this.here, this.next));
       this.mode = 'fall';
+      this.then = -1;
       this.cooldown = K.dropCooldown;
       return;
     }
-    if (t === 1) {
+    if (u === 1) {
+      const from = this.here;
       this.here = this.next;
       this.next = -1;
-      this.route.shift();
-      this.holds = this.goals;
-      audio.play('harvester_grip', { pos: b, volume: this.alerted ? 0.5 : 0.25 });
-      this.course.onGrip?.(a, b);
+      this.phase -= stride.time;
+      this.rail.arrive(this.then < 0);
+      audio.play('harvester_grip', { pos: this.points[this.here], volume: this.alerted ? 0.5 : 0.25 });
+      this.course.onGrip?.(this.points[from], this.points[this.here]);
+      if (this.then < 0) this.rest();
     }
+  }
+
+  private rest() {
+    const climbed = this.arc?.climb;
+    this.arc = null;
+    if (climbed) this.rail.hang(this.restHold(this.here));
+  }
+
+  /** How many links of `route` one swing can span: straight on, in reach of an arm, with nothing in the way. */
+  private strideEnd(route: number[]) {
+    const [a, b] = [this.points[route[0]], this.points[route[1]]], dir = b.clone().sub(a).normalize();
+    let n = 1;
+    while (n + 1 < route.length) {
+      const p = this.points[route[n + 1]];
+      if (p.distanceTo(a) > K.span || p.clone().sub(this.points[route[n]]).normalize().dot(dir) < 0.999 || !this.clearLink(route[0], route[n + 1])) break;
+      n++;
+    }
+    return n;
+  }
+
+  /** Where it holds to hang still under a cleat: on it, or beside it where beams meet. */
+  private restHold(i: number): Hold {
+    const at = this.points[i], face = this.forward();
+    const beams = this.course!.graph.neighbors[i].map((n) => this.points[n].clone().sub(at).normalize()).filter((d) => Math.abs(d.y) < 0.5);
+    const along = beams.sort((a, b) => b.dot(face) - a.dot(face))[0] ?? face, straight = beams.length === 2 && beams[0].dot(beams[1]) < -0.99;
+    return HarvesterSwing.hold(at.clone().addScaledVector(along, straight ? 0 : K.besideCorner), along);
+  }
+
+  /** Where the free hand goes on this stride: the middle of the next one, or somewhere to hang. */
+  private catchHold(): Hold {
+    const to = this.points[this.next], after = this.points[this.then];
+    if (!after || Math.abs(after.y - to.y) > 0.02) return this.restHold(this.next);
+    const at = to.clone().lerp(after, 0.5), along = after.clone().sub(to).normalize();
+    if (at.distanceTo(this.points[this.here].clone().lerp(to, 0.5)) < 0.25) at.addScaledVector(along, 0.24); // straight back the way it came: beside the other hand
+    return HarvesterSwing.hold(at, along);
+  }
+
+  /** The heights between which there is an upright to hold at grip `i`. */
+  private postEnds(i: number) {
+    const ends = [this.points[i].y, this.points[i].y], seen = new Set([i]), queue = [i];
+    for (const a of queue) for (const b of this.course!.graph.neighbors[a]) {
+      if (seen.has(b) || Math.abs(this.points[a].y - this.points[b].y) < 0.02) continue;
+      seen.add(b); queue.push(b);
+      ends[0] = Math.min(ends[0], this.points[b].y); ends[1] = Math.max(ends[1], this.points[b].y);
+    }
+    return { low: ends[0], high: ends[1] };
   }
 
   private linkKey(a: number, b: number) { return a < b ? `${a}:${b}` : `${b}:${a}`; }
@@ -375,49 +431,41 @@ export class Harvester extends Enemy {
     }
   }
 
-  /** A hold on the rail beside a cleat: `ahead` or `back` along the beams that meet there, far enough apart for four hands. */
-  private holdAt(node: V, ahead: V | null, back: V | null, hand: number, first: boolean): Hold {
-    let along = K.holds[hand % 2];
-    let beam = first ? ahead : back;
-    if (!beam) { beam = first ? back : ahead; along += K.holds[1] * 1.5; }
-    if (!beam) return { at: node.clone(), turn: handTurn(UP, this.forward()) };
-    const at = node.clone().addScaledVector(beam, along), face = this.forward();
-    if (Math.abs(beam.y) > 0.5) return { at, turn: handTurn(face, UP) }; // round an upright, reaching in from behind
-    return { at, turn: handTurn(UP, beam.dot(face) < 0 ? beam.clone().negate() : beam) };
-  }
-
   private poseArms(dt = 0, distance = 0) {
     const mode = this.mode, attached = mode === 'rail' || mode === 'warning', yaw = this.yaw, body = this.model;
     const k = T.motion.harvester, ease = (rate: number) => 1 - Math.exp(-rate * dt), follow = ease(k.response);
     const local = (p: V) => p.clone().sub(this.pos).applyAxisAngle(UP, -yaw);
     const unturn = new THREE.Quaternion().setFromAxisAngle(UP, -yaw);
-    if (mode !== this.posed) {
+    const climbing = attached && !!this.arc?.climb, seam = `${mode}${climbing}`;
+    if (seam !== this.seam) {
       this.left = this.shown.map(({ at, turn }) => ({ at: at.clone(), turn: turn.clone() }));
-      this.carry = this.posed === null || dt === 0 ? 0 : 1;
+      this.carry = this.posed === null || dt === 0 || (attached && this.posed === 'rail' && mode === 'warning') ? 0 : 1;
+      this.carryTime = attached ? k.mount : k.carry;
+      this.seam = seam;
       if (mode === 'ground' && this.posed !== 'windup') this.feet = [];
       this.posed = mode;
     }
-    this.carry = Math.max(0, this.carry - dt / k.carry);
+    this.carry = Math.max(0, this.carry - dt / this.carryTime);
 
-    const start = attached ? this.points[this.here] : undefined;
-    const end = attached && this.next >= 0 ? this.points[this.next] : start;
-    const climbing = !!start && !!end && Math.abs(start.y - end.y) > 0.02;
-    const duration = start && end ? Math.max(0.001, start.distanceTo(end) / (climbing ? K.climbSpeed : K.swingSpeed)) : 1;
-    const swing = clamp(this.phase / duration, 0, 1);
     const speed = dt > 0 ? distance / dt : 0;
     this.drive += ((mode === 'ground' ? Math.min(1, speed / 3) : 0) - this.drive) * follow;
     this.compression *= Math.exp(-dt * 9);
     this.braced += ((mode === 'windup' ? smooth(this.phase / K.lungeWarn, 0, 0.72) : 0) - this.braced) * follow;
     this.extension += ((mode === 'lunge' ? 1 : 0) - this.extension) * ease(27);
-    this.aside += ((attached && (climbing || this.holds.some(({ at }) => Math.abs(at.y - start!.y) > 0.1)) ? 1 : 0) - this.aside) * ease(9);
-
-    // The chest pitches about its own middle. Hands on a rail or the floor stay where they are.
-    const pendulum = attached && this.next >= 0 && !climbing ? Math.sin(2 * Math.PI * swing) : 0;
     const torso = body.rig.torso;
     if (mode === 'ground') this.gaitPhase = (this.gaitPhase + distance / k.stride) % 1;
-    const pitch = torso.rotation.x + (k.windPitch * this.braced + k.lungePitch * this.extension + 0.21 * pendulum - 0.09 * this.drive - torso.rotation.x) * follow;
+    let pitch = torso.rotation.x + (k.windPitch * this.braced + k.lungePitch * this.extension - 0.09 * this.drive - torso.rotation.x) * follow;
     const roll = this.drive * 0.06 * Math.sin(this.gaitPhase * Math.PI * 2);
-    body.chest(pitch, roll, vec(0, -k.drop * (this.compression + this.braced), K.aside * this.aside));
+    if (attached) {
+      const floor = climbing || !this.arc ? this.g.physics.ray(this.pos.clone().setY(this.pos.y + 0.5), DOWN, 2.5, Q_WORLD)?.point.y : undefined;
+      this.rail.pose({ pos: this.pos, yaw, dt, phase: this.phase, floor: floor ?? -Infinity,
+        gather: mode === 'warning' ? smooth(this.phase / K.dropWarn, 0, 0.75) : 0 });
+      pitch = torso.rotation.x;
+    } else {
+      const stay = dt > 0 ? Math.exp(-dt * k.untwist) : 0, crouch = -k.drop * (this.compression + this.braced);
+      body.chest(pitch, lerp(roll, torso.rotation.z, stay), vec(body.shift.x * stay, crouch + (body.shift.y - this.crouch) * stay, body.shift.z * stay), torso.rotation.y * stay);
+      this.crouch = crouch;
+    }
     this.look(dt, pitch);
 
     if (this.feet.some((f) => f.at.distanceToSquared(this.pos) > 3 ** 2)) this.feet = []; // it was put somewhere else
@@ -426,21 +474,17 @@ export class Harvester extends Enemy {
     const ready = mode === 'windup' ? smooth(this.phase / K.lungeWarn, 0, 0.55) : mode === 'lunge' ? 1 : 0;
     const keep = this.carry * this.carry * (3 - 2 * this.carry);
     for (const [i, { side, fore }] of body.rig.arms.entries()) {
-      let at: V, turn: Q, open = 0, pole = vec(side * 0.4, 1, fore * 0.15);
-      if (attached && this.holds.length) {
-        // At least one pair is holding. The second catches the next cleat before the first lets go.
-        const first = i < 2, a = this.holds[i], b = this.goals[i];
-        const u = this.next < 0 ? 0 : clamp(first ? swing / 0.6 : (swing - 0.6) / 0.4, 0, 1), go = THREE.MathUtils.smootherstep(u, 0.1, 0.92);
-        const world = a.at.clone().lerp(b.at, go);
-        world.y -= Math.sin(go * Math.PI) * (climbing ? 0 : 0.34);
-        if (climbing) world.addScaledVector(this.forward(), -Math.sin(go * Math.PI) * 0.24);
-        at = local(world);
-        turn = unturn.clone().multiply(a.turn.clone().slerp(b.turn, go));
-        open = smooth(u, 0, 0.12) * (1 - smooth(u, 0.9, 1));
-        pole = vec(side, -0.25, fore * 0.12);
+      let at: V, turn: Q, open = 0, slack = 0, pole = vec(side * 0.4, 1, fore * 0.15);
+      if (attached) {
+        const hand = this.rail.hands[i];
+        at = local(hand.at); turn = unturn.clone().multiply(hand.turn);
+        ({ open, pole, slack } = hand);
       } else if (mode === 'fall') {
-        at = vec(side * 0.98, 0.16 + 0.08 * fore, fore * 0.95);
-        turn = footTurn(0); open = 0.7;
+        // Arms still up where they let go, legs already reaching for the floor. Then all four spread to take the landing.
+        const down = fore > 0 ? smooth(-this.vel.y, 0, 5) : smooth(-this.vel.y, 5, 12);
+        at = vec(side * lerp(0.62, 1.0, down), lerp(fore > 0 ? 0.1 : 2.1, 0.1, down), fore * lerp(0.4, 0.95, down));
+        turn = handTurn(vec(side * 0.1, 1 - 2 * down, fore * 0.3), vec(0, 0.2, -1)); open = 0.7;
+        pole = vec(side, lerp(0.1, 1, down), 0.2);
       } else if (mode === 'lunge' && fore > 0) {
         at = vec(side * 0.72, 0.3, 1.45); turn = handTurn(vec(0, -0.7, 0.7), vec(0, -0.7, -0.7)); pole = vec(side * 0.8, 0.8, 0);
       } else {
@@ -454,7 +498,7 @@ export class Harvester extends Enemy {
       if (keep > 0) { at.lerp(this.left[i].at, keep); turn.slerp(this.left[i].turn, keep); }
       this.shown[i].at.copy(at); this.shown[i].turn.copy(turn);
       const out = fore < 0 ? Math.max(ready, this.extension, this.braced * 0.9) : 0;
-      body.reach(i, at, turn, pole, open, out);
+      body.reach(i, at, turn, pole, open, out, slack, dt > 0 ? dt : Infinity);
     }
   }
 
@@ -464,7 +508,7 @@ export class Harvester extends Enemy {
     let x = 0.12 * Math.sin(this.phase * 1.7), y = 0.4 * Math.sin(this.phase * 0.9);
     if (this.alerted) {
       const eye = this.g.player.eye().sub(this.chest).applyAxisAngle(UP, -this.yaw);
-      y = Math.atan2(-eye.x, -eye.z); x = Math.atan2(eye.y, Math.hypot(eye.x, eye.z)) - pitch;
+      y = Math.atan2(-eye.x, -eye.z) - this.model.rig.torso.rotation.y; x = Math.atan2(eye.y, Math.hypot(eye.x, eye.z)) - pitch;
     }
     const f = 1 - Math.exp(-14 * dt);
     this.gaze.x += (clamp(x, -limit, limit) - this.gaze.x) * f;

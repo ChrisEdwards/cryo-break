@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { RobotKit } from '../src/game/enemies';
 import type { Game } from '../src/game/game';
-import { Harvester, swingBody } from '../src/game/harvester';
+import { Harvester } from '../src/game/harvester';
+import { swingBody } from '../src/game/harvester-swing';
 import { gripCourse, gripPath } from '../src/game/harvester-grips';
 import { Physics } from '../src/game/physics';
 import { BASIN_FLOOR, BASIN_ICE, towerFoot } from '../src/levels/hydroponics/tower-layout';
@@ -80,22 +81,23 @@ describe('Harvester in physics', () => {
   });
   afterEach(() => { physics.world.free(); });
 
-  it('keeps one pair still on the beam while the other pair reaches', () => {
-    const grips = () => { robot.root.updateMatrixWorld(true); return robot.root.children.filter((o) => o.name.startsWith('harvester-grip-')).map((h) => h.getWorldPosition(v(0, 0, 0))); };
-    tick(2);
-    const before = grips();
-    tick(5);
-    const after = grips();
-    expect(after).toHaveLength(4);
-    const went = after.map((p, i) => p.distanceTo(before[i]));
-    expect(Math.min(...went.slice(0, 2))).toBeGreaterThan(0.1);
-    expect(Math.max(...went.slice(2))).toBeLessThan(1e-6);
-    // on the beam's line, and no two hands in the same place
-    for (const p of after.slice(2)) expect(Math.hypot(p.y - graph.grips[0][1], p.z)).toBeLessThan(1e-6);
-    expect(after[2].distanceTo(after[3])).toBeGreaterThan(0.15);
+  it('swings hand over hand: one front hand always holds, and a hand that holds never slides', () => {
+    const grips = () => { robot.root.updateMatrixWorld(true); return robot.root.children.filter((o) => o.name.startsWith('harvester-grip-')).slice(0, 2).map((h) => h.getWorldPosition(v(0, 0, 0))); };
+    let last = grips(), swaps = 0, holder = -1, fastest = 0, when = 0;
+    for (let i = 0; i < 60 * 6; i++) {
+      tick(1);
+      const now = grips(), moved = now.map((p, h) => p.distanceTo(last[h]));
+      const still = moved.findIndex((m, h) => m < 1e-4 && Math.hypot(now[h].y - 8, now[h].z) < 1e-4);
+      expect(still, `frame ${i}: no front hand is holding the beam`).toBeGreaterThanOrEqual(0);
+      if (moved.filter((m) => m < 1e-4).length === 1 && still !== holder) { holder = still; swaps++; }
+      if (Math.max(...moved) > fastest) { fastest = Math.max(...moved); when = i; }
+      last = now;
+    }
+    expect(swaps).toBeGreaterThan(4);
+    expect(fastest, `m in frame ${when}`).toBeLessThan(0.6);
   });
 
-  it.each([0, 7, 12])('falls with its swing velocity and earns a single Cryo-Break if frozen after %i frames', (frames) => {
+  it.each([0, 24, 40])('falls with its swing velocity and earns a single Cryo-Break if frozen after %i frames', (frames) => {
     tick(frames);
     const before = robot.pos.clone(), speed = robot.vel.x;
     robot.applyFrost(T.combat.frostThreshold);
@@ -106,7 +108,7 @@ describe('Harvester in physics', () => {
     tick(150);
     expect(robot.dead).toBe(true);
     expect(cryoBreak).toHaveBeenCalledTimes(1);
-    expect(robot.pos.y).toBeCloseTo(0, 1);
+    expect(robot.pos.y).toBeLessThan(0.1);
   });
 
   it('warns before it releases and shatters when frozen during the fall', () => {

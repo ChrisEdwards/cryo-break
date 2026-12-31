@@ -8,7 +8,9 @@ import { ROBOT_SKINS } from '../render/robot-skins';
 type V = THREE.Vector3;
 const v = () => new THREE.Vector3();
 const { upper: U, fore: [IN, OUT], wrist: WRIST, center: CENTER, shoulder: [SX, SY, SZ], knuckle: KNUCKLE } = HARVESTER;
-const _wrist = v(), _dir = v(), _bend = v(), _elbow = v(), _x = v(), _y = v(), _z = v(), _m = new THREE.Matrix4();
+const _wrist = v(), _dir = v(), _bend = v(), _elbow = v(), _x = v(), _y = v(), _z = v(), _m = new THREE.Matrix4(), _turn = new THREE.Quaternion();
+/** rad/s: how fast an elbow can swing round the line from shoulder to wrist */
+const ELBOW_SPEED = 13;
 
 /** A turn whose y runs along `y` and whose z is as near `z` as that allows. */
 export function handTurn(y: V, z: V, out = new THREE.Quaternion()) {
@@ -22,26 +24,41 @@ export class HarvesterBody {
   readonly rig: HarvesterRig;
   constructor(readonly root: THREE.Object3D, mats: RobotMats) { this.rig = ROBOT_SKINS.harvester.build(root, mats); }
 
+  private bends: { dir: V; bend: V }[] = [];
+
+  /** how far the chest was last moved */
+  readonly shift = v();
+
   /** Tips the chest about its own middle and moves it by `shift`. */
-  chest(pitch: number, roll: number, shift: V) {
+  chest(pitch: number, roll: number, shift: V, yaw = 0) {
     const t = this.rig.torso;
-    t.rotation.set(pitch, 0, roll);
+    this.shift.copy(shift);
+    t.rotation.set(pitch, yaw, roll, 'YXZ');
     t.position.set(0, -CENTER, 0).applyQuaternion(t.quaternion).add(shift);
     t.position.y += CENTER;
     t.updateMatrix();
   }
 
-  /** Hand `i` at `grip` (the middle of what it holds, in the root's space), its elbow bent toward `pole`. `open`: fingers, 0 shut. */
-  reach(i: number, grip: V, turn: THREE.Quaternion, pole: V, open = 0, blade = 0) {
+  /** Hand `i` at `grip` (the middle of what it holds, in the root's space), its elbow bent toward `pole`. `open`: fingers, 0 shut.
+   *  `slack`: m of tube run out beyond what the reach needs, which bends the elbow.
+   *  `dt`: s since the last pose. The elbow then swings round the arm at a joint's speed instead of jumping to a new side. */
+  reach(i: number, grip: V, turn: THREE.Quaternion, pole: V, open = 0, blade = 0, slack = 0, dt = Infinity) {
     const arm = this.rig.arms[i]!, hip = _bend.set(arm.side * SX, CENTER + SY, arm.fore * SZ).applyMatrix4(this.rig.torso.matrix).clone();
     _wrist.set(0, -WRIST, 0).applyQuaternion(turn).add(grip);
     _dir.copy(_wrist).sub(hip);
     const d = Math.max(0.12, _dir.length()); _dir.divideScalar(d);
     // With a hand right under its shoulder the elbow could only fold down to the deck. Running the tube out lifts it.
-    const cramped = _dir.y < 0 ? 0.42 * (1 - THREE.MathUtils.smoothstep(d, 0.45, 1.1)) : 0;
+    const cramped = THREE.MathUtils.lerp(slack, 0.42 * (1 - THREE.MathUtils.smoothstep(d, 0.45, 1.1)), THREE.MathUtils.smoothstep(-_dir.y * d, 0, 0.4));
     const L = Math.min(U + d - 0.04, cramped + THREE.MathUtils.clamp(Math.max(THREE.MathUtils.lerp(IN, OUT, THREE.MathUtils.smoothstep(d, 1.5, 2.8)), d - U + 0.03), IN, Math.max(OUT, d - U)));
     const along = THREE.MathUtils.clamp((U * U + d * d - L * L) / (2 * d), -U, U), rise = Math.sqrt(Math.max(0, U * U - along * along));
     _bend.copy(pole).addScaledVector(_dir, -pole.dot(_dir)).normalize();
+    const was = this.bends[i];
+    if (was && dt < 1) {
+      was.bend.applyQuaternion(_turn.setFromUnitVectors(was.dir, _dir)).addScaledVector(_dir, -was.bend.dot(_dir)).normalize();
+      const angle = Math.atan2(_y.crossVectors(was.bend, _bend).dot(_dir), was.bend.dot(_bend)), most = ELBOW_SPEED * dt;
+      _bend.copy(was.bend.applyAxisAngle(_dir, THREE.MathUtils.clamp(angle, -most, most)));
+      was.dir.copy(_dir);
+    } else this.bends[i] = { dir: _dir.clone(), bend: _bend.clone() };
     _elbow.copy(hip).addScaledVector(_dir, along).addScaledVector(_bend, rise);
     const axle = v().crossVectors(_bend, _dir).normalize();
     this.lay(arm.upper, hip, _elbow, axle);
