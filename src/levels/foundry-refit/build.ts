@@ -310,6 +310,14 @@ function repair(b: LevelBuilder) {
   );
 }
 export function build(b: LevelBuilder) {
+  b.reinforce({
+    doors: false, budget: T.foundry.squadBudget,
+    squads: [
+      { units: ['crawler', 'crawler', 'crawler'], weight: T.foundry.crawlerWeight },
+      { units: ['bulwark', 'crawler', 'crawler'] },
+      { units: ['strider', 'crawler', 'crawler'] },
+    ],
+  });
   b.data.start = L.start;
   b.data.startYaw = Math.PI + 0.25;
   approach(b);
