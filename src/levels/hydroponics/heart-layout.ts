@@ -258,8 +258,9 @@ export const POND = { depth: 0.8, slope: 0.06, water: 0.13 };
 export const MAIN = { x: HEART_CENTER[0], z: HEART_CENTER[1], r: 2 };
 export const MAIN_DECK = GROUND + 0.05;
 export const MAIN_FOOT: V3 = [MAIN.x, MAIN_DECK, -61.2];
-export const MAIN_LANDING: Outline = [[96.6, -63.2], [104.2, -63.2], [105, -60.6], [105, -54], [103, -51.8], [97, -51.8], [95, -54], [95, -60.6]];
-export const CAUSEWAY: Outline = [[115.2, -64.6], [113.9, -67.5], [103.3, -63.1], [104.9, -60.1]];
+export const MAIN_LANDING: Outline = [[96.6, -63.2], [104, -63.2], [105, -60.2], [105, -54], [103, -51.8], [97, -51.8], [95, -54], [95, -60.6]];
+/** Its far end is the landing's own edge. */
+export const CAUSEWAY: Outline = [[115.2, -64.6], [113.9, -67.5], [104, -63.2], [105, -60.2]];
 
 // ---- SPARK's dock, at the water's edge on the far side. The bench stands between the player and the pond.
 export const CRADLE: V3 = [118.7, GROUND + 1.36, -47.2];
@@ -269,7 +270,12 @@ const reach = Math.hypot(CRADLE[0] - DOCK_MARK[0], CRADLE[2] - DOCK_MARK[2]);
 const look: Point = [(CRADLE[0] - DOCK_MARK[0]) / reach, (CRADLE[2] - DOCK_MARK[2]) / reach];
 /** A point at the dock, seen from the mark: metres right of the cradle, and metres beyond it. */
 export const dockAt = (right: number, beyond: number): Point => [CRADLE[0] - look[1] * right + look[0] * beyond, CRADLE[2] + look[0] * right + look[1] * beyond];
-export const DOCK_DECK: Outline = [dockAt(-3.1, -0.3), dockAt(3.4, -0.3), dockAt(4, -3.4), dockAt(2, -6.2), dockAt(-2.6, -5.6), dockAt(-4, -3)];
+/** Its two ends stand square across the walk, which runs up to them: this far either side of the cradle, between these lines. */
+export const DOCK_GATE = { out: 4, near: -1.6, far: -5.2 };
+export const DOCK_DECK: Outline = [
+  dockAt(-3.1, -0.3), dockAt(3.4, -0.3), dockAt(DOCK_GATE.out, DOCK_GATE.near), dockAt(DOCK_GATE.out, DOCK_GATE.far), dockAt(2.4, -6.4), dockAt(-2.4, -6.4),
+  dockAt(-DOCK_GATE.out, DOCK_GATE.far), dockAt(-DOCK_GATE.out, DOCK_GATE.near),
+];
 /** What he grows: two trays beside the bench, this far along it. */
 export const DOCK_TRAYS = [-1.92, -2.86];
 export const DOCK_LAMP: V3 = [dockAt(0.28, 0.05)[0], GROUND + 2.2, dockAt(0.28, 0.05)[1]];
@@ -291,6 +297,18 @@ export const WALK_DOWN: V3[] = [
   at(75.7, WEST_TERRACE, -61.5), at(75.6, WEST_TERRACE, -56.5), at(74.6, WEST_TERRACE, -53), SOUTHWEST_RAMP.high, SOUTHWEST_RAMP.low,
   at(84.4, WAKE_TERRACE, -39.5), at(91, WAKE_TERRACE, -38.6), SOUTH_RAMP.high, SOUTH_RAMP.low, at(113.6, GROUND, -38.4), DOCK_MARK,
 ];
+export const WALK_LENGTH = WALK_DOWN.slice(1).reduce((sum, [x, , z], i) => sum + Math.hypot(x - WALK_DOWN[i]![0], z - WALK_DOWN[i]![2]), 0);
+/** How far along the walk down someone is, in metres from its top, or undefined for anyone more than `reach` metres to its side. */
+export function walked([x, y, z]: V3, reach = 8): number | undefined {
+  let best: number | undefined, nearest = reach, before = 0;
+  for (let i = 1; i < WALK_DOWN.length; i++) {
+    const [ax, ay, az] = WALK_DOWN[i - 1]!, [bx, by, bz] = WALK_DOWN[i]!, dx = bx - ax, dz = bz - az, run = Math.hypot(dx, dz);
+    const k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (run * run))), off = Math.hypot(x - ax - dx * k, z - az - dz * k);
+    if (off < nearest && Math.abs(y - ay - (by - ay) * k) < 1.6) { nearest = off; best = before + run * k; }
+    before += run;
+  }
+  return best;
+}
 /** How far the player still has to go to the dock: along the terraces while on their walk, straight across once down on the ground.
  *  Anywhere else it is Infinity, which counts as no nearer. */
 export function toDock([x, y, z]: V3): number {
@@ -308,12 +326,25 @@ export const DOCK_TO_MAIN: V3[] = [
   DOCK_MARK, at(123.4, GROUND, -46.4), at(126, GROUND, -53.5), at(124, GROUND, -61), at(118.4, GROUND, -66.2), at(114.4, GROUND, -66), at(104.6, MAIN_DECK, -62),
   MAIN_FOOT,
 ];
-/** The paved way, drawn on each level it crosses. Every turn of it shows more of what is ahead. */
-export const PATHS: { line: Outline; y: number; width: number }[] = [
-  { y: ARRIVAL, width: 3.6, line: [[111.6, -73.6], [110.4, -72.1], [106, -71.7], [99, -72.9], [90, -73.6], [83.6, -73.2]] },
-  { y: WEST_TERRACE, width: 3.6, line: [[75.8, -66.6], [75.4, -62.4], [75.6, -56.5], [74.4, -52.4], [72.2, -49.6]] },
-  { y: WAKE_TERRACE, width: 3.6, line: [[78.2, -41.4], [80.6, -39.8], [87, -39.4], [95.5, -36.6]] },
-  { y: GROUND, width: 3.8, line: [[106, -36], [111.6, -36.9], [116.2, -39.4], [119.4, -42.6]] },
-  { y: GROUND, width: 3.4, line: [[122.6, -46.4], [125.4, -50.6], [125.8, -56], [123.6, -61.8], [119, -65.4], [113.8, -66.2]] },
+/** A cross-section the walk has to meet exactly, left then right as you go down: a ramp's end, the dock's edge, the causeway's. */
+type Seam = [Point, Point];
+/** Where a ramp's own panels begin, just inside its edge strips. */
+const rampSeam = (ramp: Incline, end: 'low' | 'high'): Seam => rampEnd({ ...ramp, width: ramp.width - 0.1 }, end);
+/** The balcony's deck is a grid of squares. The walk west of it carries on three of its rows. */
+export const DECK_GRID = { x: 121.4, z: -76.5, cell: 1.5 };
+export const DECK_WEST: Seam = [[DECK_GRID.x - 20 * DECK_GRID.cell, DECK_GRID.z + 4 * DECK_GRID.cell], [DECK_GRID.x - 20 * DECK_GRID.cell, DECK_GRID.z + DECK_GRID.cell]];
+const { out: gate, near, far } = DOCK_GATE;
+/** The paved way, drawn on each level it crosses, seam to seam. Every turn of it shows more of what is ahead.
+ *  The first is the balcony's, which is decked from side to side instead. */
+export const PATHS: { line: Outline; y: number; width: number; from?: Seam; to?: Seam }[] = [
+  { y: ARRIVAL, width: 3.6, line: [[111.6, -73.6], [110.4, -72.1], [106, -71.7], [99, -72.9], [91.4, -72.75]] },
+  { y: ARRIVAL, width: 4.5, line: [[91.4, -72.75], [87.4, -73.1], [83.5, -73.2]], from: DECK_WEST, to: rampSeam(NORTHWEST_RAMP, 'high') },
+  { y: WEST_TERRACE, width: 3.6, line: [[75.8, -66.6], [74.9, -64.2], [75.2, -60.4], [75.4, -57], [74.3, -53.9], [72.6, -51.6], [72.2, -49.6]],
+    from: rampSeam(NORTHWEST_RAMP, 'low'), to: rampSeam(SOUTHWEST_RAMP, 'high') },
+  { y: WAKE_TERRACE, width: 3.6, line: [[78.2, -41.4], [80.4, -39.8], [84, -39.4], [88, -39.4], [92, -38], [95.5, -36.6]],
+    from: rampSeam(SOUTHWEST_RAMP, 'low'), to: rampSeam(SOUTH_RAMP, 'high') },
+  { y: GROUND, width: 3.8, line: [[106, -36], [111, -36.8], [114.8, -38.9], dockAt(-gate, (near + far) / 2)], from: rampSeam(SOUTH_RAMP, 'low'), to: [dockAt(-gate, near), dockAt(-gate, far)] },
+  { y: GROUND, width: 3.4, line: [dockAt(gate, (near + far) / 2), [125.7, -50.8], [125.8, -56], [123.6, -61.8], [119.2, -65.5], [114.55, -66.05]],
+    from: [dockAt(gate, near), dockAt(gate, far)], to: [CAUSEWAY[0]!, CAUSEWAY[1]!] },
 ];
 export const AIRLOCK_ZONE = GARDEN_AIRLOCK.zone;

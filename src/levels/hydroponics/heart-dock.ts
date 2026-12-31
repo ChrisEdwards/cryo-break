@@ -5,7 +5,7 @@ import { blockMesh, slabGeometry } from '../shared/blockout';
 import { cards, speciesIndex, type Card } from '../../render/materials/accession';
 import { bar, beam, dress, round, stud } from './heart-kit';
 import { decked, sheet, sides } from './heart-ground';
-import { CRADLE, DOCK_DECK, DOCK_LAMP, DOCK_TRAYS, dockAt, GROUND, inset } from './heart-layout';
+import { CRADLE, DOCK_DECK, DOCK_GATE, DOCK_LAMP, DOCK_TRAYS, dockAt, GROUND, inset } from './heart-layout';
 import { collidersOnly, hash, Part, pick, type Paint } from '../kit/paint';
 import { hexBolt, screw } from '../kit/panels';
 import { ball, bend, box, plate, rod, tube, turn, type V2 } from '../kit/shape';
@@ -21,7 +21,8 @@ export function heartDock(b: LevelBuilder) {
   collidersOnly(b, () => colliders(b, m));
   dress(b, 'dock', () => {
     const p = new Part();
-    decked(p, inset(DOCK_DECK, 0.05), DECK + 0.004, { cell: 1.7, turn: -yaw, wet: 0.7 });
+    // Its rows are the walk's own three, carried through from one end to the other.
+    decked(p, inset(DOCK_DECK, 0.05), DECK + 0.004, { cell: [DOCK_GATE.out / 3, (DOCK_GATE.near - DOCK_GATE.far) / 3], turn: -yaw, origin: dockAt(0, DOCK_GATE.near), wet: 0.7 });
     p.add('castDark', sheet(DOCK_DECK, DECK - 0.012), {});
     p.add('deckFrame', beam([...DOCK_DECK, DOCK_DECK[0]!].map(([x, z]): V3 => [x, DECK - 0.03, z]), bar(0.1, -0.03, 0.05, 0.014), [0, 1, 0]), { slide: true });
     sides(p, DOCK_DECK, GROUND - 0.3, DECK - 0.03, { foot: false, cap: null, paint: 'warmGreyDark' });

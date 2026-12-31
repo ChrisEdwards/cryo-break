@@ -405,6 +405,10 @@ export const T = {
     muffle: 0.3, // how far off the world sounds behind it, 0..1
     welcomeAfter: 1.5, // seconds on the terrace to take in the view before SPARK speaks
     inviteAfter: 0.5, // a breath after the joke, then SPARK says where he's going and goes
+    // He leads the player down the walk: this far ahead (about 6 m of it left at a full run), no faster than this (m/s), and this high over the floor
+    lead: 10, leadPace: 17, leadHeight: 1.9,
+    joinWalk: 1.5, // seconds for him to swing out onto the walk, and off it onto his dock
+    cutAcross: 12, // metres a player on the ground has to be ahead of him, or off the walk altogether, before he gives it up and flies straight home
     flight: 4.6, docking: 1.5, // seconds home across the pond, and down onto the cradle
     lookout: 3.4, near: 9, lower: 1.1, // he waits this high over the dock, in sight across the garden, and comes down (seconds) when the player is this near
     marker: 1.2, // metres over him that his marker floats

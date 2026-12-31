@@ -20,6 +20,8 @@ const SET = 0.36;
 const MAINS: { paint: Paint; r: number; z: number; drop: number; down: number }[] = [
   { paint: 'pipeBlue', r: 0.11, z: -71.6, drop: 0.55, down: -71.55 }, { paint: 'pvcWhite', r: 0.085, z: -71.9, drop: 0.52, down: -72.0 }, { paint: 'copper', r: 0.05, z: -72.14, drop: 0.49, down: -72.38 },
 ];
+/** Where the three risers stand along the west wall. */
+const RISERS = [-72.7, -73.08, -73.8] as const;
 const AMBER = 0xffc27a, COLUMNS = [[96.5, -71], [103, -69.9], [109.5, -69.4]] as const;
 const WARM: Partial<WallStyle> = {
   panel: 'warmGrey', lower: 'warmGreyDark', frame: 'aluminiumDark', metal: 'aluminium', plinth: 'rubber', band: null, frost: 0, pitch: 2.5, row: 1.6,
@@ -89,9 +91,10 @@ function irrigation(p: Part) {
     valve(p, { at: [x, y + 1.12, down], dir: [0, 1, 0] }, r, { up: out, wheel: paint === 'pipeBlue' ? 'red' : 'castTeal', frost: 0 });
     p.add('castGrey', turn([[r * 1.9, 0.1], [r * 1.9, 0.165], [r * 1.5, 0.185], [r * 1.02, 0.2]], 18).translate(x, h, down), { slide: true });
   }
-  // One riser for each terrace, back into the wall under the beds it waters.
+  // One riser for each terrace, back into the wall under the beds it waters. A wall frame stands at z -73.41: two go one side of it, one
+  // the other, so that it covers neither a riser nor its plate.
   ['TERRACE 1', 'TERRACE 2', 'WALL BEDS'].forEach((name, i) => {
-    const z = -72.85 - i * 0.44, top = y + 2.1 - i * 0.26, r = 0.055;
+    const z = RISERS[i]!, top = y + 2.1 - i * 0.26, r = 0.055;
     const line = pipe(p, [[x, h, z], [x, top, z], [x0 - 0.05, top, z]], r, { paint: 'pipeBlue', frost: 0, flange: 0, seg: 12, sweep: 2.4 });
     valve(p, { at: [x, y + 1.18, z], dir: [0, 1, 0] }, r, { up: out, wheel: 'castTeal', frost: 0 });
     p.add('castGrey', turn([[r * 1.9, 0.1], [r * 1.9, 0.165], [r * 1.5, 0.185], [r * 1.02, 0.2]], 16).translate(x, h, z), { slide: true });
@@ -99,7 +102,7 @@ function irrigation(p: Part) {
     p.add('castGrey', turn([[0.125, 0], [0.125, 0.016], [0.08, 0.022], [0.075, 0.05], [0.056, 0.056]], 18).rotateZ(-Math.PI / 2).translate(x0 + 0.055, top, z), { slide: true });
     p.decal({ kind: 'plate', title: name, w: 0.3, h: 0.1 }, x0 + 0.075, top + 0.24, z, Math.PI / 2);
   });
-  gauge(p, [x, h + 0.16, -72.62], out, { r: 0.075, unit: 'BAR', max: 6, value: 0.55, stem: 0.1, frost: 0 });
+  gauge(p, [x, h + 0.16, -73.43], out, { r: 0.075, unit: 'BAR', max: 6, value: 0.55, stem: 0.1, frost: 0 });
   // Dosing: a controller on the wall over a drum of feed, its line looped up to the header.
   p.merge(controlBox(0.42, 0.56, 0.2, { paint: 'warmGreyDark', frost: 0, lamp: 0x7dff9a, glands: 3, lead: 0.35, text: 'IRRIGATION' }), x0 + 0.075, y + 1.75, -74.6, Math.PI / 2);
   p.add('hoseGreen', turn([[0, 0], [0.24, 0], [0.265, 0.02], [0.265, 0.25], [0.275, 0.262], [0.265, 0.274], [0.265, 0.5], [0.275, 0.512], [0.265, 0.524], [0.265, 0.76], [0.245, 0.79], [0.22, 0.79], [0.215, 0.775], [0, 0.775]], 28).translate(x0 + 0.42, y + 0.06, -74.62), { slide: true });
@@ -111,9 +114,9 @@ function irrigation(p: Part) {
   p.add('aluminiumDark', box(0.14, tall, 0.14, 0.012).translate(x0 + 0.06, y + tall / 2, SHELF_BACK - 0.05), { slide: true });
   p.add('aluminiumDark', box(0.13, tall, 0.27, 0.012).translate(SHELF_END - 0.03, y + tall / 2, SHELF_BACK + 0.04), { slide: true });
   p.merge(bulkhead({ color: AMBER, strength: 2.4, wash: [2.6, 0.34], housing: 'castGrey' }, 0.14), 91.9, y + 2.75, SHELF_BACK - 0.1, Math.PI);
-  p.merge(bulkhead({ color: AMBER, strength: 2.6, wash: [2.6, 0.34], housing: 'castGrey' }, 0.14), x0 + 0.1, y + 2.75, -73.2, Math.PI / 2);
+  p.merge(bulkhead({ color: AMBER, strength: 2.6, wash: [2.6, 0.34], housing: 'castGrey' }, 0.14), x0 + 0.1, y + 2.75, -72.9, Math.PI / 2);
   p.wash(AMBER, 0.34, 3, 2, x0 + 1.4, y + 0.045, -73.1, 0, -Math.PI / 2);
-  p.decal({ kind: 'drip', w: 0.5, h: 0.9, seed: 4, strength: 0.5 }, x0 + 0.075, y + 1.2, -73.3, Math.PI / 2);
+  p.decal({ kind: 'drip', w: 0.5, h: 0.9, seed: 4, strength: 0.5 }, x0 + 0.075, y + 1.2, RISERS[2], Math.PI / 2);
 }
 
 function column(i: number): Part {

@@ -1,7 +1,8 @@
 // The one warm room: the welcome, HALCYON's line, and what SPARK has to say (docs/level-2/script.md, sections 3 and 4).
-//   through the hatch → fogged and muffled → the garden → SPARK's welcome → he invites you and flies home → HALCYON → the dock → silence
-// Players jump off the balcony as often as they walk down, so nothing here depends on the way they take: a marker rides on SPARK.
-import { Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
+//   through the hatch → fogged and muffled → the garden → SPARK's welcome → he invites you and leads you down → HALCYON → the dock → silence
+// He keeps just ahead along the terraces and waits when you stop. Players jump off the balcony as often as they walk down, so nothing here
+// depends on the way they take: he cuts across to his dock when they do, and a marker rides on him.
+import { CatmullRomCurve3, Mesh, MeshBasicMaterial, PlaneGeometry, Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { Game, Lamp } from '../../game/game';
 import { minJerk, type GuideHandle, type GuideLine } from '../../game/guided';
@@ -11,7 +12,7 @@ import { plateTexture } from '../shared/liftcar';
 import { lineCues } from '../shared/line-cues';
 import {
   AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_MARK, dockAt, GARDEN_INVITED, GARDEN_LINE_HEARD, GARDEN_WELCOMED, GROUND, HEART,
-  HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_PASSAGE, HEART_PLAN, MAIN, MAIN_FOOT, toDock, WAKE_SIGN,
+  HEART_ARRIVAL, HEART_ARRIVAL_YAW, HEART_PASSAGE, HEART_PLAN, MAIN, MAIN_FOOT, toDock, WAKE_SIGN, WALK_DOWN, WALK_LENGTH, walked,
 } from './heart-layout';
 import { day as daylit } from './heart-bounce';
 import { SPARK_GREEN } from './layout';
@@ -27,6 +28,9 @@ const K = T.heart;
 const PERCH = new Vector3(...CRADLE), HOVER = PERCH.clone().add(new Vector3(0, 0.62, 0));
 /** Where he waits for the player: over the plants, on their side of the lamp. He comes down past its shade, not through it. */
 const LOOKOUT = new Vector3(dockAt(-0.9, -0.9)[0], GROUND + K.lookout, dockAt(-0.9, -0.9)[1]), LOWERED = LOOKOUT.clone().setY(HOVER.y);
+/** His way down the walk, at head height, to the player's side of the cradle and in under the lamp's shade. */
+const TRAIL = new CatmullRomCurve3([...WALK_DOWN.slice(0, -1).map(([x, y, z]) => new Vector3(x, y + K.leadHeight, z)), LOWERED], false, 'centripetal');
+TRAIL.arcLengthDivisions = 600;
 /** SPARK's own green, on the HUD only: the garden keeps its gold. */
 const CALL = 'heart-call';
 /** He swings out round the main on his way home, so the player sees where he goes. */
@@ -55,8 +59,10 @@ export function heartBeats(g: Game) {
   const daylight = g.lamps.filter(({ def, pos }) => !def.spot && def.intensity > 200 && insidePoly(HEART_PLAN, pos.x, pos.z));
   let day = daylit.value = 1;
 
-  let home: 'away' | 'flying' | 'hover' | 'docked' | 'rising' = 'away';
+  let home: 'away' | 'leading' | 'flying' | 'hover' | 'docked' | 'rising' = 'away';
   let flight = 0, flightTime: number = K.flight, settle = 0, lowered = 0;
+  /** Down the walk: metres along it, his speed, how far he has swung onto it (or off it), and where the player last was on it. */
+  let led = 0, pace = 0, joined = 1, followed = 0, beckoned = false;
   const from = new Vector3(), bend = new Vector3(), facing = new Vector3(), look = new Vector3(), eye = new Vector3();
   let optic = 1, opticTo = 1, turned = false;
   let glass = 1, muffled = 0, arrivedFor = 0, sheltering = false, straggling = 0;
@@ -132,7 +138,7 @@ export function heartBeats(g: Game) {
   /** Rides on SPARK from the moment he leaves until the player is standing with him. */
   function mark() {
     marker.copy(g.spark.position).y += K.marker;
-    const on = (home === 'flying' || home === 'hover') && g.zone?.id === HEART && !confession && !g.flags.has(CONFESSION_DONE) && !onDock();
+    const on = (home === 'leading' || home === 'flying' || home === 'hover') && g.zone?.id === HEART && !confession && !g.flags.has(CONFESSION_DONE) && !onDock();
     if (on === marked) return;
     marked = on;
     g.hud.objective(on ? marker : null, SPARK_GREEN, 'SPARK');
@@ -140,6 +146,16 @@ export function heartBeats(g: Game) {
 
   /** For a player who is lost: at the main, which is still shut, or getting no nearer. Once each, then the marker has to do. */
   function guide(dt: number) {
+    if (home === 'leading') {
+      // He is in plain sight a few steps on: a chirp and a flash of his eye do it, once for every time the player stops.
+      const left = toDock(g.player.pos.toArray());
+      if (left < nearest - 1.5) { nearest = left; strayed = 0; beckoned = false; } else strayed += dt;
+      if (beckoned || strayed < K.callAfter) return;
+      beckoned = true;
+      flare = 1;
+      audio.play('spark_chirp', { pos: g.spark.position });
+      return;
+    }
     if (home !== 'hover' || confession || onDock() || g.flags.has(CONFESSION_DONE) || g.zone?.id !== HEART) { strayed = atMain = 0; return; }
     const { x, y, z } = g.player.pos, left = toDock([x, y, z]);
     if (left < nearest - 1.5) { nearest = left; strayed = 0; } else strayed += dt;
@@ -157,9 +173,48 @@ export function heartBeats(g: Game) {
     });
   }
 
+  /** Off to his dock: ahead of a player who is on the walk, or straight there. */
+  function leave() {
+    if (g.zone?.id !== HEART) return; // still in the passage: he stays with them until they are out
+    const at = walked(g.player.pos.toArray(), 14);
+    if (at === undefined ? g.player.pos.y < GROUND + 0.6 : at > WALK_LENGTH - K.cutAcross) return flyHome();
+    home = 'leading';
+    followed = at ?? 0;
+    led = Math.min(WALK_LENGTH, followed + 2);
+    pace = joined = lowered = strayed = 0;
+    nearest = Infinity;
+    beckoned = false;
+    from.copy(g.spark.position);
+  }
+
+  /** Ahead of the player along the walk. He waits when they stop, and never turns back. */
+  function leadOn(dt: number) {
+    const { position } = g.spark, { pos } = g.player, at = walked(pos.toArray());
+    if (pos.y < GROUND + 0.6 && g.player.grounded && (at === undefined || at - led > K.cutAcross)) return flyHome();
+    followed = at ?? followed;
+    const want = Math.max(0, Math.min(K.leadPace, (Math.min(WALK_LENGTH, followed + K.lead) - led) * 3));
+    pace += (want - pace) * (1 - Math.exp(-dt * 5));
+    led = Math.min(WALK_LENGTH, led + pace * dt);
+    joined = Math.min(1, joined + dt / K.joinWalk);
+    TRAIL.getPointAt(led / WALK_LENGTH, position);
+    // Over the head of anyone he passes.
+    position.y += Math.sin(g.time.now * 2.4) * 0.05 + 0.7 * Math.exp(-(((position.x - pos.x) ** 2 + (position.z - pos.z) ** 2) / 4));
+    position.lerpVectors(from, position, minJerk(joined));
+    if (pace > 1.5) TRAIL.getPointAt(Math.min(1, (led + 4) / WALK_LENGTH), look);
+    else look.copy(pos).y += T.player.eye;
+    if (WALK_LENGTH - led > 0.05) return;
+    // There: in under the shade, onto his spot over the cradle.
+    home = 'hover';
+    from.copy(position);
+    joined = 0;
+    lowered = 1;
+  }
+
   function flyHome() {
     home = 'flying';
-    flight = lowered = 0;
+    flight = lowered = strayed = 0;
+    joined = 1;
+    nearest = Infinity;
     from.copy(g.spark.position);
     const run = from.distanceTo(LOOKOUT);
     flightTime = Math.max(1.2, Math.min(K.flight, run / 7));
@@ -169,7 +224,8 @@ export function heartBeats(g: Game) {
 
   function moveSpark(dt: number) {
     const { position } = g.spark, t = g.time.now;
-    if (home === 'flying') {
+    if (home === 'leading') leadOn(dt);
+    else if (home === 'flying') {
       flight = Math.min(1, flight + dt / flightTime);
       const k = flight * flight * (3 - 2 * flight), l = 1 - k;
       look.copy(position);
@@ -190,6 +246,7 @@ export function heartBeats(g: Game) {
       const w = lowered * lowered * (3 - 2 * lowered), u = 1 - w;
       position.copy(LOOKOUT).multiplyScalar(u * u).addScaledVector(LOWERED, 2 * u * w).addScaledVector(HOVER, w * w);
       position.lerp(PERCH, k).y += Math.sin(t * 2.1) * 0.05 * (1 - k);
+      if (joined < 1) position.lerpVectors(from, position, minJerk(joined = Math.min(1, joined + dt / K.joinWalk)));
       if (turned) look.copy(AWAY);
       else if (onward >= 0 && confession) look.copy(WAY_OUT);
       else look.copy(eye.copy(g.player.pos).setY(g.player.pos.y + T.player.eye));
@@ -273,12 +330,12 @@ export function heartBeats(g: Game) {
     }
     if (!g.flags.has(GARDEN_INVITED)) {
       if (g.time.now - welcomedAt > K.inviteAfter) g.say('spark', "My dock's across the pond. Come on over.", {
-        priority: 'story', group: 'heart-invite', valid: () => inGarden() || g.flags.has(GARDEN_INVITED), onStart: () => { g.emit(GARDEN_INVITED); flyHome(); },
+        priority: 'story', group: 'heart-invite', valid: () => inGarden() || g.flags.has(GARDEN_INVITED), onStart: () => { g.emit(GARDEN_INVITED); leave(); },
       });
       return;
     }
     // Again for a player who went out and came back before hearing him out.
-    if (home === 'away' && !g.flags.has(CONFESSION_DONE)) flyHome();
+    if (home === 'away' && !g.flags.has(CONFESSION_DONE)) leave();
     if (invitedAt === Infinity) {
       if (!over('heart-invite')) return;
       invitedAt = g.time.now;
@@ -362,6 +419,11 @@ export function heartBeats(g: Game) {
       confession?.cancel();
       nearest = Infinity;
       strayed = 0;
+      // Put back at the top, with him somewhere down the walk: he comes back and sets off with them again.
+      if (home === 'leading') {
+        home = 'away';
+        g.spark.position.copy(g.player.pos).y += K.leadHeight;
+      }
     },
     dispose() {
       if (muffled) audio.setVacuum(0);
@@ -370,6 +432,7 @@ export function heartBeats(g: Game) {
     objective() {
       const { pos } = g.player;
       if (g.zone?.id === AIRLOCK_ZONE || g.zone?.id === HEART_PASSAGE) return 'Go through into the garden.';
+      if (home === 'leading') return 'Follow SPARK down the terraces to his dock.';
       if (!g.flags.has(CONFESSION_DONE)) return pos.y > ARRIVAL - 0.5 ? 'Follow the terraces down to SPARK’s dock, across the pond.' : 'Meet SPARK at his dock, across the pond.';
       if (Math.hypot(pos.x - MAIN.x, pos.z - MAIN.z) < 8) return 'Climb the main.';
       return 'Go to the irrigation main, in the middle of the pond.';

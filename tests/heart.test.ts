@@ -4,13 +4,13 @@ import type { Game } from '../src/game/game';
 import type { GuideLine } from '../src/game/guided';
 import { insidePoly, LevelBuilder, zoneFor, type V3 } from '../src/game/level';
 import { Physics, Q_MOVE_ENEMY, Q_MOVE_PLAYER, Q_SHOT_ENEMY, Q_SHOT_PLAYER, Q_WORLD } from '../src/game/physics';
-import { HANDRAILS, HEART_WAYS } from '../src/levels/hydroponics/heart-ground';
+import { HANDRAILS, HEART_WAYS, WALKS } from '../src/levels/hydroponics/heart-ground';
 import { inTheWay, specimen } from '../src/levels/shared/garden-planter';
 import { buildHydroponics } from '../src/levels/hydroponics/build';
 import {
   AIRLOCK_ZONE, ARRIVAL, CONFESSION_DONE, CORRIDOR, CRADLE, DOCK_APPROACH, DOCK_DECK, DOCK_LAMP, DOCK_MARK, DOCK_TO_MAIN, GARDEN_INVITED, GARDEN_LINE_HEARD,
-  GARDEN_WELCOMED, GROUND, HEART, HEART_ARRIVAL, HEART_PASSAGE, HEART_PLAN, heartRoof, HEART_SECRET, MAIN, MAIN_FOOT, NOOK,
-  PASSAGE_FROM, toDock, WALK_DOWN, WAY_IN,
+  GARDEN_WELCOMED, GROUND, HEART, HEART_ARRIVAL, HEART_PASSAGE, HEART_PLAN, heartRoof, HEART_SECRET, MAIN, MAIN_FOOT, NOOK, PATHS,
+  PASSAGE_FROM, toDock, WALK_DOWN, WALK_LENGTH, walked, WAY_IN,
 } from '../src/levels/hydroponics/heart-layout';
 import { heartBeats } from '../src/levels/hydroponics/heart-script';
 import { JACKET_LANE, LANE_ROUTE } from '../src/levels/hydroponics/jacket-layout';
@@ -217,9 +217,12 @@ describe('the scene in the Heart', () => {
     expect(s.told).toHaveBeenCalledWith(12);
   });
 
-  /** Everything said, SPARK waiting at his dock, and the player wherever they were. */
+  /** On the ground under the balcony, where a player who jumps it lands. */
+  const JUMPED: V3 = [112, GROUND, -65];
+  /** Everything said, SPARK waiting at his dock, and the player where they jumped down. */
   const invited = () => {
     const s = scene();
+    s.stand(JUMPED);
     s.wait(2); s.hush(); s.wait(T.heart.inviteAfter + 0.1); s.hush();
     s.wait(T.heart.flight + 1); s.hush(); s.wait(0.2);
     expect(s.lines).toHaveLength(3);
@@ -227,15 +230,70 @@ describe('the scene in the Heart', () => {
   };
   const marker = (s: ReturnType<typeof scene>) => s.g.hud.objective.mock.lastCall?.[0] as Vector3 | null | undefined;
 
+  /** Invited on the top terrace, with SPARK leading the way down. */
+  const led = () => {
+    const s = scene();
+    s.wait(2); s.hush(); s.wait(T.heart.inviteAfter + 0.1); s.hush();
+    return s;
+  };
+  const stroll = (s: ReturnType<typeof scene>, speed: number, each = () => {}, points = WALK_DOWN) => {
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1]!, c = points[i]!, n = Math.ceil(length([a, c]) / speed / 0.05);
+      for (let k = 0; k < n; k++) { s.stand(a.map((v, axis) => v + (c[axis]! - v) * k / n) as unknown as V3); s.wait(0.05); each(); }
+    }
+  };
+  const along = (s: ReturnType<typeof scene>) => walked(s.g.spark.position.clone().setY(s.g.spark.position.y - T.heart.leadHeight).toArray());
+
   it('says HALCYON’s line to a player who never leaves the top terrace', () => {
-    expect(invited().lines[2]!.text).toContain('the day they wake');
+    const s = led();
+    s.wait(T.heart.lineGap + 0.5);
+    expect(s.lines[2]!.text).toContain('the day they wake');
+  });
+
+  it('leads the player down the walk: off to their right, waiting when they stop, ahead of a run', () => {
+    const s = led();
+    s.wait(4); s.hush(); s.wait(20);
+    const start = walked(HEART_ARRIVAL)!, ahead = along(s)!;
+    expect(ahead - start).toBeGreaterThan(T.heart.lead - 1);
+    expect(ahead - start).toBeLessThan(T.heart.lead + 1);
+    expect(s.g.spark.position.x).toBeLessThan(HEART_ARRIVAL[0] - 7); // west, on the right of the view from the door
+    for (const speed of [4, 11]) {
+      const run = led(); let least = Infinity;
+      run.wait(3); run.hush();
+      stroll(run, speed, () => { const p = run.g.player.pos.toArray(), at = walked(p)!; if (at > 4 && at < WALK_LENGTH - T.heart.lead - 4) least = Math.min(least, along(run)! - at); });
+      expect(least, `at ${speed} m/s`).toBeGreaterThan(3.5);
+      run.stand(DOCK_MARK); run.wait(3); run.hush(); run.wait(T.heart.confessAfter + 0.5);
+      expect(run.confessing(), `at ${speed} m/s`).toBe(true);
+      expect(run.lines).toHaveLength(3); // never called, never nagged
+    }
+  });
+
+  it('flies smoothly down the walk, over the head of a player who passes him, and onto his dock', () => {
+    const s = led(), last = s.g.spark.position.clone(); let fastest = 0;
+    stroll(s, 11, () => { fastest = Math.max(fastest, s.g.spark.position.distanceTo(last) / 0.05); last.copy(s.g.spark.position); });
+    for (let t = 0; t < 4; t += 0.05) { s.wait(0.05); fastest = Math.max(fastest, s.g.spark.position.distanceTo(last) / 0.05); last.copy(s.g.spark.position); }
+    expect(fastest).toBeLessThan(26);
+    expect(last.distanceTo(new Vector3(...CRADLE))).toBeLessThan(1);
+  });
+
+  it('gives up leading a player who jumps down, and goes straight to his dock', () => {
+    const s = led();
+    s.wait(3); s.stand(JUMPED); s.wait(T.heart.flight + 0.5);
+    expect(s.g.spark.position.distanceTo(new Vector3(...CRADLE))).toBeLessThan(5);
+  });
+
+  it('comes back for a player who died on the way down', () => {
+    const s = led();
+    stroll(s, 8, undefined, WALK_DOWN.slice(0, 8));
+    s.stand(HEART_ARRIVAL); s.beats.onRespawn(); s.wait(3);
+    expect(along(s)! - walked(HEART_ARRIVAL)!).toBeLessThan(T.heart.lead + 1);
   });
 
   it('marks SPARK from the moment he leaves until the player joins him', () => {
     const s = scene();
     s.wait(2);
     expect(marker(s)).toBeUndefined();
-    s.hush(); s.wait(T.heart.inviteAfter + 1);
+    s.stand(JUMPED); s.hush(); s.wait(T.heart.inviteAfter + 1);
     const flying = marker(s)!, height = flying.y - s.g.spark.position.y;
     expect(Math.hypot(flying.x - s.g.spark.position.x, flying.z - s.g.spark.position.z)).toBeLessThan(0.6);
     expect(height).toBeGreaterThan(0.5);
@@ -253,7 +311,7 @@ describe('the scene in the Heart', () => {
     expect(s.g.spark.position.y).toBeLessThan(CRADLE[1] + 0.8);
   });
 
-  it('calls a player who gets no nearer, once, and never one who strolls down the walk', () => {
+  it('calls a player who gets no nearer, once', () => {
     const lost = invited(), before = lost.lines.length;
     lost.wait(T.heart.callAfter - 1);
     expect(lost.lines).toHaveLength(before);
@@ -261,13 +319,6 @@ describe('the scene in the Heart', () => {
     expect(lost.lines.at(-1)!.text).toBe('Over here, Engineer. Across the pond.');
     lost.hush(); lost.wait(60);
     expect(lost.lines).toHaveLength(before + 1);
-
-    const stroller = invited();
-    for (let i = 1; i < WALK_DOWN.length; i++) {
-      const a = WALK_DOWN[i - 1]!, c = WALK_DOWN[i]!, n = Math.ceil(length([a, c]) / 0.75);
-      for (let k = 0; k < n; k++) { stroller.stand(a.map((v, axis) => v + (c[axis]! - v) * k / n) as unknown as V3); stroller.wait(0.25); }
-    }
-    expect(stroller.lines).toHaveLength(3);
   });
 
   it('turns back a player who tries the main first', () => {
@@ -284,6 +335,24 @@ describe('the scene in the Heart', () => {
     expect(left.at(-1)).toBeCloseTo(0);
     expect(toDock([100, GROUND, -42])).toBeLessThan(21);
     expect(toDock([100, ARRIVAL + 6, -50])).toBe(Infinity);
+    WALK_DOWN.map((at) => walked(at)!).forEach((at, i, all) => { if (i) expect(at, `point ${i}`).toBeGreaterThan(all[i - 1]!); });
+    expect(walked(DOCK_MARK)).toBeCloseTo(WALK_LENGTH);
+    expect(walked(JUMPED)).toBeUndefined();
+  });
+
+  it('carries every joint of the walk on from one piece to the next', () => {
+    const ends = ([l, r]: [number, number][]) => [0, 1 / 3, 2 / 3, 1].map((k) => [l![0] + (r![0] - l![0]) * k, l![1] + (r![1] - l![1]) * k]);
+    WALKS.forEach(({ left, right }, i) => {
+      const { from, to } = PATHS[i]!;
+      for (const [seam, k] of [[from, 0], [to, left.length - 1]] as const) if (seam) expect(ends([left[k]!, right[k]!])).toEqual(ends(seam));
+      // No panel is a wedge, and the walk never pinches between two stations.
+      for (let k = 1; i && k < left.length; k++) {
+        const wide = Math.hypot(left[k]![0] - right[k]![0], left[k]![1] - right[k]![1]), was = Math.hypot(left[k - 1]![0] - right[k - 1]![0], left[k - 1]![1] - right[k - 1]![1]);
+        expect(Math.abs(wide - was), `walk ${i}, station ${k}`).toBeLessThan(1);
+        expect(wide).toBeGreaterThan(2.6);
+        for (const edge of [left, right]) expect(Math.hypot(edge[k]![0] - edge[k - 1]![0], edge[k]![1] - edge[k - 1]![1]), `walk ${i}, station ${k}`).toBeGreaterThan(0.25);
+      }
+    });
   });
 
   it('is still told to a player who steps out after the welcome and comes back', () => {
@@ -300,7 +369,7 @@ describe('the scene in the Heart', () => {
     it(`${told ? 'is over once' : 'can be told again after being'} ${reason}`, () => {
       const s = scene();
       for (const flag of [GARDEN_WELCOMED, GARDEN_INVITED, GARDEN_LINE_HEARD]) s.g.flags.add(flag);
-      s.wait(T.heart.flight + 3); // SPARK flies home
+      s.stand(JUMPED); s.wait(T.heart.flight + 3); // SPARK flies home
       s.stand(DOCK_MARK); s.wait(T.heart.confessAfter + 0.3);
       expect(s.confessing()).toBe(true);
       expect(s.g.checkpoint.pos.toArray()).toEqual(DOCK_APPROACH);
@@ -318,7 +387,7 @@ describe('the scene in the Heart', () => {
   it('sends the player on with his last words: told from there, even if they die before control comes back', () => {
     const s = scene();
     for (const flag of [GARDEN_WELCOMED, GARDEN_INVITED, GARDEN_LINE_HEARD]) s.g.flags.add(flag);
-    s.wait(T.heart.flight + 3);
+    s.stand(JUMPED); s.wait(T.heart.flight + 3);
     s.stand(DOCK_MARK); s.wait(T.heart.confessAfter + 0.3);
     const { target, lines } = s.moment()!, last = lines.at(-1)!;
     expect(last.text).toContain("The pipe's empty.");

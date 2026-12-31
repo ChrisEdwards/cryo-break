@@ -107,12 +107,12 @@ In play order. **Each line's trigger is in bold.**
 
 **On the upper terrace, as the garden opens in front of you.** SPARK, quieter: *"Welcome to my place. I've watered these plants for years. Terrible listeners."* (a joke that stands on its own)
 
-**A breath later, as he takes off for his dock.** SPARK: *"My dock's across the pond. Come on over."* A green HUD marker labelled SPARK rides on him until you join him.
+**A breath later, as he sets off down the walk, to your right.** SPARK: *"My dock's across the pond. Come on over."* A green HUD marker labelled SPARK rides on him until you join him. He leads you down the terraces, about 10 m ahead, and waits facing you when you stop. Jump down to the ground and he flies straight to his dock instead (decision 303).
 
 **Right after that, wherever you are,** over the PA. HALCYON: *"Please be careful in here, Engineer. It is for the day they wake."* **Every player hears it:** it shows she has always planned to wake them.
 
 - [x] HALCYON's line comes after SPARK's invitation and must land before the confession, with room around it. The confession waits until hers has finished and a beat has passed, however soon you reach the dock.
-- [x] **For a lost player, once each** (decision 212): at the foot of the main, still shut, SPARK says *"Not yet. Come see me first."* After 15 s without getting nearer to him: *"Over here, Engineer. Across the pond."*
+- [x] **For a lost player, once each** (decision 212): at the foot of the main, still shut, SPARK says *"Not yet. Come see me first."* After 15 s on the ground without getting nearer to his dock: *"Over here, Engineer. Across the pond."*
 - [x] Arriving is not a guided moment: you take in the view from the upper terrace yourself.
 
 ## 4. The confession, at SPARK's dock

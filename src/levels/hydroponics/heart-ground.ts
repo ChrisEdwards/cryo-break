@@ -6,7 +6,7 @@ import { quads } from '../shared/blockout-round';
 import type { Way } from '../shared/garden-planter';
 import { BANK, bar, beam, clip, deckPanel, dress, front, round, type FrontOptions } from './heart-kit';
 import {
-  arcBed, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BALCONY, BANKS, beside, CAUSEWAY, DOCK_DECK, dockAt, drumAt, GROUND, HEART_PLAN, inDrum, inset, ISLANDS, KERB, MAIN,
+  arcBed, ARRIVAL, ARRIVAL_HANG, ARRIVAL_SOLID, BALCONY, BANKS, beside, CAUSEWAY, DECK_GRID, DECK_WEST, DOCK_DECK, dockAt, drumAt, GROUND, HEART_PLAN, inDrum, inset, ISLANDS, KERB, MAIN,
   MAIN_LANDING, NORTHWEST_RAMP, PATHS, POND, pondOutline, rampEnd, SHELVES, SOUTH_RAMP, SOUTHWEST_RAMP, strip, THROAT, TROUGHS, UNDERCROFT, WAKE_BEDS,
   WAKE_PLAN, WAKE_TERRACE, WALL, WALL_BEDS, WALL_STEPS, WEST_PLAN, WEST_TERRACE, type Incline,
 } from './heart-layout';
@@ -80,27 +80,44 @@ function shade(b: LevelBuilder) {
   p.place(b, [0, 0, 0]);
 }
 
-// ---- The walk: pressed panels of perforated sheet between two lips, drawn in wherever the terrace is narrow.
-export interface Walk { y: number; left: Point[]; right: Point[] }
+// ---- The walk: pressed panels of perforated sheet between two lips, drawn in wherever the terrace is narrow. It is three panels wide
+// from the balcony to the causeway, like the ramps, and turns to meet each ramp, the dock and the causeway square: every joint carries on.
+export interface Walk { y: number; left: Point[]; right: Point[]; /** The way across at each station, toward the left. */ across: Point[] }
+const COLUMNS = 3, SEAM_EASE = 4.5;
 const obstacles = (y: number): Outline[] => [
   ...ISLANDS.filter((i) => i.floor === y).map((i) => i.plan), ...WALL_BEDS.filter((w) => w.floor === y).map((w) => arcBed(w.r, WALL, w.from, w.to)),
   ...(y === ARRIVAL ? TROUGHS.map(({ line, far }) => strip(line, far, -0.12)) : []), ...(y === WAKE_TERRACE ? WAKE_BEDS : []),
 ];
 const platforms = (y: number): Outline[] => y === ARRIVAL ? [ARRIVAL_SOLID, ARRIVAL_HANG] : y === WEST_TERRACE ? [WEST_PLAN] : y === WAKE_TERRACE ? [WAKE_PLAN] : [HEART_PLAN];
-/** The walk's two edges on every level, never over a drop or through a bed. */
-export const WALKS: Walk[] = PATHS.map(({ line, y, width }) => {
-  const curve = new THREE.CatmullRomCurve3(line.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'), length = curve.getLength(), n = Math.max(2, Math.round(length / 1.5));
+/** Where there is floor to pave on a level: not over a drop, in a bed or in the pond. */
+const pavable = (y: number) => {
   const floors = platforms(y), blocked = obstacles(y), pond = y === GROUND ? pondOutline() : null;
-  const open = (x: number, z: number) => floors.some((f) => insidePoly(f, x, z)) && !blocked.some((o) => insidePoly(o, x, z)) && !(pond && insidePoly(pond, x, z));
+  return (x: number, z: number) => floors.some((f) => insidePoly(f, x, z)) && !blocked.some((o) => insidePoly(o, x, z)) && !(pond && insidePoly(pond, x, z));
+};
+/** The walk's two edges on every level, never over a drop or through a bed. */
+export const WALKS: Walk[] = PATHS.map(({ line, y, width, from, to }) => {
+  const curve = new THREE.CatmullRomCurve3(line.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'), length = curve.getLength(), n = Math.max(2, Math.round(length / 1.5));
+  const open = pavable(y), heading = ([l, r]: [Point, Point]) => Math.atan2(l[1] - r[1], l[0] - r[0]), half = ([l, r]: [Point, Point]) => Math.hypot(l[0] - r[0], l[1] - r[1]) / 2;
   const stations = Array.from({ length: n + 1 }, (_, i) => {
-    const s = Math.min(length - 0.3, Math.max(0.3, length * i / n)) / length, p = curve.getPointAt(s), t = curve.getTangentAt(s), true_ = curve.getPointAt(i / n), nx = t.z, nz = -t.x;
-    const reach = (side: number) => { let d = 0; while (d < width / 2 && open(p.x + nx * side * (d + 0.3), p.z + nz * side * (d + 0.3))) d += 0.05; return d; };
-    return { x: true_.x, z: true_.z, nx, nz, l: reach(1), r: reach(-1) };
+    const p = curve.getPointAt(i / n), t = curve.getTangentAt(i / n), s = length * i / n;
+    let turn = Math.atan2(-t.x, t.z), reachTo = width / 2, slack = 0.3;
+    // Near a seam it swings round and widens to match, spread over a few panels so that no one of them is a wedge.
+    for (const [seam, away] of [[from, s], [to, length - s]] as const) if (seam) {
+      const k = Math.max(0, 1 - away / Math.min(SEAM_EASE, length / 2)), d = heading(seam) - turn;
+      turn += Math.atan2(Math.sin(d), Math.cos(d)) * k; reachTo += (half(seam) - reachTo) * k; slack *= 1 - k;
+    }
+    const nx = Math.cos(turn), nz = Math.sin(turn);
+    const reach = (side: number) => { let d = 0; while (d < reachTo && open(p.x + nx * side * (d + slack), p.z + nz * side * (d + slack))) d += 0.05; return Math.min(d, reachTo); };
+    // On a seam it is as wide as the seam: measured there, on the very edge of its floor, it would come out as nothing and pinch its neighbours.
+    const met = i === 0 ? from : i === n ? to : undefined;
+    return { x: p.x, z: p.z, nx, nz, l: met ? half(met) : reach(1), r: met ? half(met) : reach(-1) };
   });
   // Ease each edge in to its narrowest neighbours, so that it bends instead of stepping.
   const ease = (k: 'l' | 'r') => stations.map((s, i) => Math.min(s[k], ((stations[i - 1] ?? s)[k] + s[k] + (stations[i + 1] ?? s)[k]) / 3));
   const L = ease('l'), R = ease('r');
-  return { y, left: stations.map((s, i): Point => [s.x + s.nx * L[i]!, s.z + s.nz * L[i]!]), right: stations.map((s, i): Point => [s.x - s.nx * R[i]!, s.z - s.nz * R[i]!]) };
+  const left = stations.map((s, i): Point => [s.x + s.nx * L[i]!, s.z + s.nz * L[i]!]), right = stations.map((s, i): Point => [s.x - s.nx * R[i]!, s.z - s.nz * R[i]!]);
+  for (const [seam, i] of [[from, 0], [to, n]] as const) if (seam) [left[i], right[i]] = [[...seam[0]], [...seam[1]]];
+  return { y, left, right, across: stations.map((s): Point => [s.nx, s.nz]) };
 });
 const walkAt = (y: number): Outline[] => WALKS.filter((w) => w.y === y).map((w) => [...w.left, ...[...w.right].reverse()]);
 export const GROUND_WALKS = walkAt(GROUND), WEST_WALKS = walkAt(WEST_TERRACE);
@@ -158,21 +175,25 @@ function coping(p: Part, open: (x: number, z: number) => boolean) {
 /** How far the panels stand above the floor under them. */
 const PROUD = 0.02;
 const LIP = bar(0.075, -0.02, 0.05, 0.014);
-function lay(p: Part, { y, left, right }: Walk) {
-  const mid = (a: Point, c: Point): Point => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], wet = y === GROUND ? 0.6 : undefined;
-  for (let i = 0; i + 1 < left.length; i++) {
-    const [a, c, d, e] = [left[i]!, left[i + 1]!, right[i + 1]!, right[i]!], wide = Math.hypot(a[0] - e[0], a[1] - e[1]);
-    if (wide > 1.9) { const m0 = mid(a, e), m1 = mid(c, d); deckPanel(p, [a, c, m1, m0], y + PROUD, { wet }); deckPanel(p, [m0, m1, d, e], y + PROUD, { wet }); } else deckPanel(p, [a, c, d, e], y + PROUD, { wet });
+/** Panels between two edges, station by station: as many across as asked, on joints that run the whole way. */
+function ribbon(p: Part, left: Point[], right: Point[], y: number, o: { wet?: number; columns?: number } = {}) {
+  const n = o.columns ?? COLUMNS, on = (a: Point, c: Point, k: number): Point => [a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n];
+  for (let i = 0; i + 1 < left.length; i++) for (let k = 0; k < n; k++) {
+    const [a, c, d, e] = [left[i]!, left[i + 1]!, right[i + 1]!, right[i]!];
+    deckPanel(p, [on(a, e, k), on(c, d, k), on(c, d, k + 1), on(a, e, k + 1)], y, { wet: o.wet });
   }
+}
+function lay(p: Part, { y, left, right }: Walk) {
+  ribbon(p, left, right, y + PROUD, { wet: y === GROUND ? 0.6 : undefined });
   for (const edge of [left, right]) p.add('deckFrame', beam(edge.map(([x, z]): V3 => [x, y, z]), LIP, [0, 1, 0]), { slide: true });
 }
 /** A floor of square panels, cut to its outline. */
-export function decked(p: Part, region: Outline, y: number, o: { cell?: number; turn?: number; skip?: Outline[]; wet?: number } = {}) {
-  const cell = o.cell ?? 1.5, a = o.turn ?? 0, c = Math.cos(a), s = Math.sin(a), [ox, oz] = region[0]!;
+export function decked(p: Part, region: Outline, y: number, o: { /** Along the turn, and across it. */ cell?: [number, number]; turn?: number; /** Where two joints cross. */ origin?: Point; skip?: Outline[]; wet?: number } = {}) {
+  const [cu, cv] = o.cell ?? [1.5, 1.5], a = o.turn ?? 0, c = Math.cos(a), s = Math.sin(a), [ox, oz] = o.origin ?? region[0]!;
   const into = ([x, z]: Point): Point => [(x - ox) * c + (z - oz) * s, -(x - ox) * s + (z - oz) * c], back = ([u, v]: Point): Point => [ox + u * c - v * s, oz + u * s + v * c];
   const local = region.map(into), us = local.map(([u]) => u), vs = local.map(([, v]) => v);
-  for (let u = Math.floor(Math.min(...us) / cell); u * cell < Math.max(...us); u++) for (let v = Math.floor(Math.min(...vs) / cell); v * cell < Math.max(...vs); v++) {
-    const cut = clip(local, [[u * cell, v * cell], [(u + 1) * cell, v * cell], [(u + 1) * cell, (v + 1) * cell], [u * cell, (v + 1) * cell]]).map(back);
+  for (let u = Math.floor(Math.min(...us) / cu); u * cu < Math.max(...us); u++) for (let v = Math.floor(Math.min(...vs) / cv); v * cv < Math.max(...vs); v++) {
+    const cut = clip(local, [[u * cu, v * cv], [(u + 1) * cu, v * cv], [(u + 1) * cu, (v + 1) * cv], [u * cu, (v + 1) * cv]]).map(back);
     if (cut.length < 3) continue;
     if (o.skip?.some((h) => cut.every(([x, z]) => insidePoly(h, x, z)))) continue;
     deckPanel(p, cut, y, { seed: hash(u, v, y), wet: o.wet });
@@ -213,24 +234,28 @@ const soil = (p: Part, plan: Outline, top: number) => {
   if (Math.abs(area(line)) > 1) p.add('rubber', beam(loop, round(0.011, 4), [0, 1, 0], { caps: false }), {});
 };
 const pave = (p: Part, plan: Outline, y: number, holes: Outline[] = []) => p.add('paver', sheet(plan, y - 0.006, holes), {});
-/** Pavers a stride wide either side of the walk. */
+/** Pavers a stride wide either side of the walk, as far as there is floor for them. */
 const shoulder = (p: Part, w: Walk, by: number) => {
-  const l = beside(w.left, by), r = beside(w.right, -by);
-  p.add('paver', sheet([...l, ...[...r].reverse()], w.y + 0.004, [], 0.03), {});
+  const open = pavable(w.y), edge = (line: Point[], side: number) => line.map(([x, z], i): Point => {
+    const [nx, nz] = w.across[i]!; let d = 0; while (d < by && open(x + nx * side * (d + 0.08), z + nz * side * (d + 0.08))) d += 0.05;
+    return [x + nx * side * d, z + nz * side * d];
+  });
+  p.add('paver', sheet([...edge(w.left, 1), ...edge(w.right, -1).reverse()], w.y + 0.004, [], 0.03), {});
 };
 
 function arrival(b: LevelBuilder) {
   const p = new Part(), y = ARRIVAL, skip = [...obstacles(y), [[THROAT.x0 - 0.7, -77], [THROAT.x0 - 0.7, THROAT.z], [THROAT.x1 + 0.7, THROAT.z], [THROAT.x1 + 0.7, -80]] as Outline];
   // The balcony is decked from the bed at its back to the lip over the pond.
-  const lip = beside(BALCONY, -0.07), region: Outline = [[121.4, -76.5], ...lip.map(([x, z]): Point => [Math.min(121.4, x), z]), [91.2, -70.6], [91.2, -75.75], [109, -75.75], [109, THROAT.z + 0.02], [114.3, THROAT.z + 0.02], [114.3, -78.5], [120, -78.3]];
-  decked(p, region, y + PROUD, { skip });
+  const lip = beside(BALCONY, -0.07), region: Outline = [[121.4, -76.5], ...lip.map(([x, z]): Point => [Math.min(121.4, x), z]), [DECK_WEST[0][0], -70.6], [DECK_WEST[0][0], -75.75], [109, -75.75], [109, THROAT.z + 0.02], [114.3, THROAT.z + 0.02], [114.3, -78.5], [120, -78.3]];
+  decked(p, region, y + PROUD, { skip, origin: [DECK_GRID.x, DECK_GRID.z], cell: [DECK_GRID.cell, DECK_GRID.cell] });
   p.add('deckFrame', beam(region.slice(1, 7).map(([x, z]): V3 => [x, y, z]), LIP, [0, 1, 0]), { slide: true });
+  p.add('deckFrame', beam([DECK_WEST[1], [DECK_WEST[0][0], -75.75], [97.5, -75.75]].map(([x, z]): V3 => [x!, y, z!]), LIP, [0, 1, 0]), { slide: true });
   // The sill, under the mouth of the way in.
   p.add('castDark', sheet([[THROAT.x0 - 0.3, -75.2], [THROAT.x1 + 0.3, -75.2], [THROAT.x1 + 0.3, THROAT.z + 0.2], [THROAT.x0 - 0.3, THROAT.z + 0.2]], y - 0.002), {});
   pave(p, ARRIVAL_SOLID, y); pave(p, inset(ARRIVAL_HANG, 0.05), y);
-  // West of the decking the walk is laid on its own.
-  const west = WALKS[0]!, n = west.left.findIndex(([x], i) => Math.max(x, west.right[i]![0]) < 92.6);
-  lay(p, { y, left: west.left.slice(n), right: west.right.slice(n) });
+  // The two slabs' pavers stop short of each other: the same bond, a hair lower, runs under the joint.
+  p.add('paver', sheet([[89.6, -76.8], [97.8, -76.8], [97.8, -75.9], [90.6, -75.9], [90.6, -70.6], [89.6, -70.6]], y - 0.012), {});
+  lay(p, WALKS[1]!);
   // The slab's edge: a deep channel over the drop.
   sides(p, ARRIVAL_HANG, UNDERCROFT.roof - 0.02, y, { shows: (x, z) => x > 90.05 && z > -76.2 && !(x > THROAT.x0 - 0.5 && x < THROAT.x1 + 0.5 && z < THROAT.z + 0.1), foot: false, cap: null, pitch: 2.2 });
   const under = inset(ARRIVAL_HANG, 0.03).map(([x, z]) => [x, z] as const);
@@ -259,7 +284,7 @@ function shelves(p: Part, which: number[]) {
 }
 const bankFront = (p: Part, i: number, foot: number) => { const { plan, top } = BANKS[i]!; sides(p, plan, foot, top, { lamps: 0, shows: off(0.95) }); soil(p, plan, top); };
 function west(b: LevelBuilder) {
-  const p = new Part(), y = WEST_TERRACE, walk = WALKS[1]!;
+  const p = new Part(), y = WEST_TERRACE, walk = WALKS[2]!;
   p.add('soil', sheet(WEST_PLAN, y - 0.01), {}); shoulder(p, walk, 0.55); lay(p, walk);
   shelves(p, [2, 3, 4]); rampDeck(p, SOUTHWEST_RAMP); bankFront(p, 0, y); bankFront(p, 1, WAKE_TERRACE);
   const edge: Outline = [rampEnd(NORTHWEST_RAMP, 'low')[0], [79.2, -61.5], [79.6, -57], [78, -53], rampEnd(SOUTHWEST_RAMP, 'high')[0]];
@@ -271,7 +296,7 @@ function west(b: LevelBuilder) {
 }
 function south(b: LevelBuilder) {
   const p = new Part(), y = WAKE_TERRACE;
-  pave(p, WAKE_PLAN, y); lay(p, WALKS[2]!); shelves(p, [5]); rampDeck(p, SOUTH_RAMP); bankFront(p, 2, GROUND);
+  pave(p, WAKE_PLAN, y); lay(p, WALKS[3]!); shelves(p, [5]); rampDeck(p, SOUTH_RAMP); bankFront(p, 2, GROUND);
   front(p, [rampEnd(SOUTHWEST_RAMP, 'low')[0], [85, -42.3], [91, -41.6], rampEnd(SOUTH_RAMP, 'high')[0]], SHELVES[5]!.top - 0.05, y, { foot: false, lamps: 2 });
   p.place(b, [0, 0, 0]);
 }
@@ -286,15 +311,17 @@ function ground(b: LevelBuilder) {
   steps(p, y, WEST_TERRACE);
   for (const { plan, floor, mix } of ISLANDS.filter((i) => i.floor === y)) { sides(p, plan, floor, floor + KERB, { lamps: mix === 'shade' ? 3 : 4, shows: (_, z) => z > -76.1 }); soil(p, plan, floor + KERB); }
   // The landing round the main, and the causeway to it.
-  decked(p, inset(CAUSEWAY, 0.05), GROUND + 0.04 + PROUD, { turn: Math.atan2(CAUSEWAY[2]![1] - CAUSEWAY[1]![1], CAUSEWAY[2]![0] - CAUSEWAY[1]![0]) });
+  const [ca, cb, cc, cd] = inset(CAUSEWAY, 0.05) as [Point, Point, Point, Point], along = (a: Point, c: Point) => Array.from({ length: 8 }, (_, i): Point => [a[0] + (c[0] - a[0]) * i / 7, a[1] + (c[1] - a[1]) * i / 7]);
+  ribbon(p, along(ca, cd), along(cb, cc), GROUND + 0.04 + PROUD);
   decked(p, inset(MAIN_LANDING, 0.05), GROUND + 0.05 + PROUD);
   for (const [plan, top] of [[CAUSEWAY, GROUND + 0.04], [MAIN_LANDING, GROUND + 0.05]] as const) p.add('castDark', sheet(plan, top + 0.004), {});
   for (const [plan, top] of [[CAUSEWAY, GROUND + 0.04], [MAIN_LANDING, GROUND + 0.05]] as const) {
-    sides(p, plan, GROUND - 0.42, top + 0.001, { foot: false, cap: null, paint: 'warmGreyDark', shows: (x, z) => !(plan === MAIN_LANDING ? insidePoly(CAUSEWAY, x, z) : insidePoly(inset(MAIN_LANDING, -0.2), x, z)) });
+    sides(p, plan, GROUND - 0.42, top + 0.001, { foot: false, cap: null, paint: 'warmGreyDark', shows: (x, z) => !(plan === MAIN_LANDING ? insidePoly(inset(CAUSEWAY, -0.1), x, z) : insidePoly(inset(MAIN_LANDING, -0.2), x, z)) });
     const loop = [...plan, plan[0]!].map(([x, z]): V3 => [x, top, z]);
     for (let i = 0; i < plan.length; i++) {
       const [a, c] = [loop[i]!, loop[i + 1]!], mx = (a[0] + c[0]) / 2, mz = (a[2] + c[2]) / 2;
-      if (plan === MAIN_LANDING ? insidePoly(CAUSEWAY, mx, mz) : insidePoly(inset(MAIN_LANDING, -0.2), mx, mz)) continue;
+      // The landing's bar runs on across the causeway's end as the sill between the two decks.
+      if (plan === CAUSEWAY && insidePoly(inset(MAIN_LANDING, -0.2), mx, mz)) continue;
       p.add('aluminium', beam([a, c], bar(0.1, -0.03, 0.052, 0.016), [0, 1, 0]), { slide: true });
     }
     // Piles, down into the green.
