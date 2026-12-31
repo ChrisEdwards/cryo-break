@@ -90,9 +90,9 @@ What each part is for and where it is built. It adds to the tables below; costs 
 | Room | What was added | Code | Cost |
 |---|---|---|---|
 | Casting hall, the wall at working height | One job to a bay, in the order a casting meets them: skimmers (106°), sand (155), core stove (169), moulding boxes (207), slag pots (221), scrap going back (245), fettling (338), inspection (352), stacked to go (6). Each has a guarded enamel lamp whose light is laid on tile and floor and fed to the hall's bounce. New cover, with colliders | `casting-stations.ts` | WS1–WS8 42–131, 43–469; CF1 262, 1277 |
-| The pit round the mould table | Ring gear, oilers; the plate wall with tide mark, rungs, drain, coping, cables and a lamp to every ninth plate | `casting-pit.ts` | CF7 |
-| Control room, the end behind the table | Drawings rolled and flat, the pour board stopped part-way down its fifth row, duty hooks, the urn; stools, an open plan drawer, paint walked off round the table; the dropped ceiling | `control-planning.ts`, `control-ceiling.ts` | CR3 64, 335 |
-| Ingot gallery, under the loft | A riveted loft tied to the wall, lockers, coats and boots, a wash trough with a frozen tap, the time clock | `gallery-loft.ts` | TL8 123, 707 |
+| The pit round the mould table | Ring gear, oilers; the plate wall with tide mark, rungs, drain, coping, cables and a lamp to every ninth plate | `casting-pit.ts` | CF9 130, 616 |
+| Control room, the end behind the table | Drawings rolled and flat, the pour board stopped part-way down its fifth row, duty hooks, the urn; stools, an open plan drawer, paint walked off round the table; the dropped ceiling | `control-planning.ts`, `control-ceiling.ts` | CR3 71, 329; CR4 48, 79 |
+| Ingot gallery, under the loft | A riveted loft tied to the wall, lockers, coats and boots, a wash trough with a frozen tap, the time clock, hand lamps and a notice board | `gallery-loft.ts` | TL7 70, 303; TL8 130, 671 |
 | Quench channel, below the old waterline | Agitator jets, thermocouple wells, risers with valves, sealed lamps: one to a bay | `quench-services.ts` | QC4 114, 472; QC1 146, 896 |
 | Repair line, the glazed front | Steel windows, one starred, one boarded; behind them a store with a lamp still on | `loft-front.ts` | RL9 178, 700 |
 | Dispatch tunnel | The dust lock's suction hose, dust-count lamps and notice | `tunnel-stretches.ts` | TN8 66, 262 |

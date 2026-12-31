@@ -182,7 +182,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     { amb: 0.4, sky: 0xd9e0ef, ground: 0x79849b, fog: 0x192230, fogDensity: 0.0011 },
   );
   const bays = castingBays(b);
-  bays.lights.push(...castingStations(b));
+  const benches = castingStations(b);
   castingLining(b, openings, bays.skip);
   castingRim(b, bays.skip, vault(b));
   castingWheel(b);
@@ -206,6 +206,8 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
       const work = 2.5 * Math.exp(-((r / 16) ** 2));
       let fittings = 0;
       for (const [bx, by, bz] of bays.lights) fittings += 66 / (6 + (x - bx) ** 2 + (y - by + 1.1) ** 2 + (z - bz) ** 2);
+      // The stations' own lamps: onto the tile and the work, much less onto the floor, which went to a flat tan disc.
+      for (const [bx, by, bz] of benches) fittings += (44 * (0.22 + 0.78 * Math.min(1, Math.max(0, y / 1.5)))) / (6 + (x - bx) ** 2 + (y - by + 1.1) ** 2 + (z - bz) ** 2);
       // The service rail grazes the two skins. Measure from the ellipse
       // so that a steel bay gets the same reach along either axis.
       const u = (x + 52) / 37,

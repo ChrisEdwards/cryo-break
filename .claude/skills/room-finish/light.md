@@ -46,3 +46,7 @@ Read before you place a lamp, and again when a view is too dark, flat, veiled, g
 - **Under open grating, let the nosings and beams cast.** A plain hidden caster sheet is a black slab to anyone below.
 - In RL4 the bench lamp projected a bird shape onto the wall above it. Placing just the shade and arm with `{ shadow: false }` cleared the silhouette and kept the tool shadows.
 - In RL4 two more point lamps shut off the amber workbench at the end of the aisle. Aiming two spots down the rack faces kept the workbench lit and the wheel readable at 1600×900.
+- **A `wash` adds light, so it goes on the wall and behind what hangs there.** Laid 6 cm in front of the control room's pour board it turned the red and orange cards to fog (CR4); 4 mm off the tile it lit the wall and the cards stayed sharp.
+- **A pale disc on a dark floor is a lamp's bounce, not its pool.** Halving the stations' floor washes changed nothing. The hall's bounce volume was the cause: scale it down toward the floor (0.22 at y 0, full at 1.5 m) and keep the wash near 0.05 (WS6, WS7).
+- **A lamp 0.75 m from white enamel bleaches it and leaves the next thing dark.** 1.5 m out with the same power, and the enamel's own shade down a third, showed every tile and lit the coats beside it (TL7).
+- **Dark wall base behind a workbench.** One paint shade (1 to 0.4) on the hall's skirting did more for nine stations than any prop: the pale castings stand out against it.

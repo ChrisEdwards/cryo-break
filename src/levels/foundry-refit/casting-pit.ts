@@ -58,7 +58,7 @@ export function pitWall(p: Part) {
       if (i % 9 === 1) { q.add('castDark', box(0.3, 0.26, 0.13, 0.02).translate(w / 2, -0.24, 0.075), { shade: 1.2, wear: 1.4 }); for (const s of [-1, 1]) for (const t of [-1, 1]) q.add('steel', hexBolt(0.012).translate(w / 2 + s * 0.115, -0.24 + t * 0.095, 0.142), { shade: 0.8 }); }
       if (i % 9 === 7 && low < -2.2) {
         q.merge(foundryLamp(0xffe0b4), w / 2, -0.62, 0.01, 0, 0, PI / 2); q.add('steelDark', tube([[w / 2, -0.25, 0.05], [w / 2, -0.5, 0.05]], 0.014, 7));
-        for (const [k, W, H] of [[0.2, 1.3, 1.5], [0.13, 2.4, 2.3], [0.07, 3.1, 2.9]] as const) q.wash(0xffdcae, k, W, H, w / 2, -0.75 - H * 0.22, 0.09); for (const [k, W, D] of [[0.13, 2.2, 1.9], [0.08, 4.2, 3]] as const) q.wash(0xffdcae, k, W, D, w / 2, (a.y + c.y) / 2 + 0.03, 1.2, 0, -PI / 2);
+        for (const [k, W, H] of [[0.09, 1.3, 1.3], [0.08, 2.8, 2.3], [0.07, 4.2, 3.2]] as const) q.wash(0xffdcae, k, W, H, w / 2, -0.75 - H * 0.22, 0.09); for (const [k, W, D] of [[0.06, 2.4, 1.9], [0.06, 4.4, 3]] as const) q.wash(0xffdcae, k, W, D, w / 2, (a.y + c.y) / 2 + 0.03, 1.2, 0, -PI / 2);
       }
     }
     p.merge(q, a.x, 0, a.z, yaw);

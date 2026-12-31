@@ -62,8 +62,8 @@ export function castingLining(b: LevelBuilder, openings: Opening[], skip: number
       }
       const foot = steel ? 0.61 : brick ? 0.32 : 1.16;
       if (y0 === 0) {
-        p.add('steelDark', bar(foot, 0.102, foot / 2, 0.062), { slide: true });
-        p.add('railSteel', bar(0.068, 0.15, foot, 0.081));
+        p.add('steelDark', bar(foot, 0.102, foot / 2, 0.062), { slide: true, shade: steel || brick ? 1 : 0.4 }); // dark behind the stations, or the pale things on them vanish
+        p.add('railSteel', bar(0.068, 0.15, foot, 0.081), { shade: steel || brick ? 1 : 0.6 });
       }
       const top = Math.min(y1, belt);
       if (steel) {

@@ -55,7 +55,7 @@ function feed(q: Part, x: number, y: number, to: number) {
 }
 export const bar = (q: Part, m: Paint, x: number, y: number, z: number, w: number, h: number, d: number, shade = 1, c = 0.006, o: Coat = {}) => q.add(m, box(w, h, d, c).translate(x, y, z), { shade, wear: 1.3, ...o });
 /** An enamel shade on a bent arm, and the light it lays on tile and floor. */
-export function lamp(q: Part, x: number, y: number, reach = 0.95, wide = 3.6, color = 0xffd3a0, wall = 0.045, floor = 0.5, face = 0.5) {
+export function lamp(q: Part, x: number, y: number, reach = 0.95, wide = 3.6, color = 0xffd3a0, wall = 0.045, floor = 0.055, face = 0.5) {
   bar(q, 'castDark', x, y + 0.34, 0.03, 0.16, 0.26, 0.05, 1, 0.012);
   q.add('steelDark', tube([[x, y + 0.36, 0.04], [x, y + 0.52, 0.12], [x, y + 0.56, 0.34], [x, y + 0.56, reach - 0.22], [x, y + 0.5, reach - 0.05], [x, y + 0.36, reach]], 0.021, 8));
   q.add('steelDark', tube([[x, y + 0.3, 0.05], [x, y + 0.42, reach * 0.62]], 0.012, 6));
@@ -66,7 +66,7 @@ export function lamp(q: Part, x: number, y: number, reach = 0.95, wide = 3.6, co
   q.add('steelDark', tube(Array.from({ length: 21 }, (_, i): V3 => [x + 0.17 * cos((i * PI) / 10), y - 0.045, reach + 0.17 * sin((i * PI) / 10)]), 0.005, 5), { shade: 1.1 });
   q.add('castDark', plate([[-0.03, -0.12], [0.03, -0.12], [0.014, 0.1], [-0.014, 0.1]], 0.02, { back: true, c: 0.003 }).rotateY(PI / 2).translate(x, y + 0.36, 0.08), { shade: 1 }); for (const s of [-1, 1]) for (const t of [-1, 1]) q.add('steel', hexBolt(0.012).translate(x + s * 0.055, y + 0.34 + t * 0.095, 0.056), { shade: 0.8 });
   q.merge(reflector(0.3, 0.24), x, y, reach);
-  q.wash(color, face, wide, 3.8, x, y - 1.05, wall); q.wash(color, floor, wide * 1.05, 3.4, x, 0.02, reach + 0.5, 0, -PI / 2);
+  q.wash(color, face, wide, 3.8, x, y - 1.05, wall); q.wash(color, floor, wide * 1.5, 4.6, x, 0.02, reach + 0.7, 0, -PI / 2); q.wash(color, floor * 0.7, wide * 0.8, 2.4, x, 0.026, reach + 0.4, 0, -PI / 2);
   return [x, y - 0.1, reach] as [number, number, number];
 }
 /** A bench on angle legs with a shelf. */
@@ -243,14 +243,14 @@ function returns(): Station {
 function fettling(): Station {
   const q = new Iron(), G = -1.95;
   // Pedestal, motor across it, a guarded wheel at each end with its rest.
-  q.add('coldSageDeep', plate([[-0.26, 0], [0.26, 0], [0.24, 0.08], [0.17, 0.14], [0.13, 0.86], [-0.13, 0.86], [-0.17, 0.14], [-0.24, 0.08]], 0.36, { back: true, c: 0.02 }).translate(G, 0, 0.78), { shade: 0.9, wear: 1.4 }); q.add('coldSageDeep', turn([[0, 0], [0.12, 0], [0.165, 0.03], [0.17, 0.1], [0.17, 0.5], [0.165, 0.57], [0.12, 0.6], [0, 0.6]], 22).rotateZ(PI / 2).translate(G + 0.3, 1.02, 0.6), { shade: 0.9, wear: 1.3 });
+  q.add('coldSageDeep', plate([[-0.26, 0], [0.26, 0], [0.24, 0.08], [0.17, 0.14], [0.13, 0.86], [-0.13, 0.86], [-0.17, 0.14], [-0.24, 0.08]], 0.36, { back: true, c: 0.02 }).translate(G, 0, 0.78), { shade: 0.42, wear: 1.5 }); q.add('coldSageDeep', turn([[0, 0], [0.12, 0], [0.165, 0.03], [0.17, 0.1], [0.17, 0.5], [0.165, 0.57], [0.12, 0.6], [0, 0.6]], 22).rotateZ(PI / 2).translate(G + 0.3, 1.02, 0.6), { shade: 0.42, wear: 1.3 });
   for (const s of [-1, 1]) {
     const x = G + s * 0.46; q.add('steel', rod(0.026, 0.24, 10).rotateZ(PI / 2).translate(x + 0.12, 1.02, 0.6)); q.add('castPale', turn([[0.03, -0.035], [0.2, -0.035], [0.205, -0.03], [0.205, 0.03], [0.2, 0.035], [0.03, 0.035]], 28).rotateZ(PI / 2).translate(x, 1.02, 0.6), { shade: 0.5, wear: 0 });
-    const guard: V2[] = [...Array.from({ length: 15 }, (_, i): V2 => { const a = -0.5 + (i / 14) * 4.2; return [0.245 * cos(a), 0.245 * sin(a)]; })]; for (const e of [-1, 1]) q.add('coldSageDeep', plate([...guard, [0, 0]], 0.008, { back: true, c: 0 }).rotateY(PI / 2).translate(x + e * 0.055, 1.02, 0.6), { shade: 0.7, wear: 1.5 }); q.add('coldSageDeep', tube(guard.map(([a, c]): V3 => [x, 1.02 + c, 0.6 - a]), 0.014, 6), { shade: 0.8 });
+    const guard: V2[] = [...Array.from({ length: 15 }, (_, i): V2 => { const a = -0.5 + (i / 14) * 4.2; return [0.245 * cos(a), 0.245 * sin(a)]; })]; for (const e of [-1, 1]) q.add('coldSageDeep', plate([...guard, [0, 0]], 0.008, { back: true, c: 0 }).rotateY(PI / 2).translate(x + e * 0.055, 1.02, 0.6), { shade: 0.4, wear: 1.5 }); q.add('coldSageDeep', tube(guard.map(([a, c]): V3 => [x, 1.02 + c, 0.6 - a]), 0.014, 6), { shade: 0.8 });
     bar(q, 'castDark', x, 0.95, 0.88, 0.15, 0.03, 0.1, 1.2); q.add('castDark', tube([[x - s * 0.1, 0.86, 0.7], [x - s * 0.02, 0.93, 0.86]], 0.016, 6)); q.add('visorSmoke', plate([[-0.09, 0], [0.09, 0], [0.09, 0.13], [-0.09, 0.13]], 0.005, { back: true, c: 0 }).rotateX(-0.6).translate(x, 1.24, 0.84), { shade: 1.2 });
-    q.add('galv', tube([[x, 0.94, 0.36], [x, 1.5, 0.24], [x + (G - x) * 0.2, 2.3, 0.26], [G, 2.75, 0.28]], 0.075, 12), { shade: 0.6 });
+    q.add('galv', tube([[x, 0.94, 0.36], [x, 1.5, 0.24], [x + (G - x) * 0.2, 2.3, 0.26], [G, 2.75, 0.28]], 0.075, 12), { shade: 0.36 });
   }
-  q.add('galv', tube([[G, 2.7, 0.28], [G, 4.5, 0.28], [G, 4.85, 0.15], [G, 4.95, -0.15]], 0.15, 18), { shade: 0.65 }); for (const y of [2.95, 3.9]) q.add('steelDark', turn([[0.15, -0.03], [0.172, -0.03], [0.172, 0.03], [0.15, 0.03]], 18).translate(G, y, 0.28)); for (const y of [3.4]) bar(q, 'steelDark', G, y, 0.1, 0.36, 0.05, 0.2, 1.1);
+  q.add('galv', tube([[G, 2.7, 0.28], [G, 4.5, 0.28], [G, 4.85, 0.15], [G, 4.95, -0.15]], 0.15, 18), { shade: 0.4 }); for (const y of [2.95, 3.9]) q.add('steelDark', turn([[0.15, -0.03], [0.172, -0.03], [0.172, 0.03], [0.15, 0.03]], 18).translate(G, y, 0.28)); for (const y of [3.4]) bar(q, 'steelDark', G, y, 0.1, 0.36, 0.05, 0.2, 1.1);
   q.decal({ kind: 'scuff', w: 1.3, h: 0.6, seed: 7, strength: 0.7 }, G, 0.011, 1.1, 0, -PI / 2);
   // Bench: valve body in the vice, castings before and after, a hand grinder on its hose.
   bench(q, 0.95, 3.1, 0.92, 0.88, 'dispatchTop', 0.8);
@@ -260,8 +260,14 @@ function fettling(): Station {
   // Below: wheels, files and clamps in their boxes.
   for (const [x, w, h, m] of [[-0.1, 0.62, 0.26, 'dispatchSteel'], [0.62, 0.34, 0.2, 'steelDark'], [1.2, 0.56, 0.2, 'dispatchSteel'], [1.9, 0.44, 0.24, 'rustChip']] as [number, number, number, Paint][]) { bar(q, m, x, 0.28 + h / 2, 0.5, w, h, 0.4, 0.9, 0.012); bar(q, 'steelDark', x, 0.28 + h, 0.5, w + 0.02, 0.025, 0.42, 1.5); q.add('steel', tube([[x - 0.08, 0.3 + h * 0.6, 0.7], [x - 0.08, 0.3 + h * 0.6, 0.74], [x + 0.08, 0.3 + h * 0.6, 0.74], [x + 0.08, 0.3 + h * 0.6, 0.7]], 0.008, 6), { shade: 0.9 }); }
   for (let i = 0; i < 4; i++) q.add('castPale', rod(0.1, 0.022, 18).rotateZ(PI / 2 - 0.25).translate(1.02 + i * 0.09, 0.54, 0.5), { shade: 0.5 });
-  // Face shields and files.
-  const u = hooks(q, 1.65, 2.0, 1.9, 6); for (const i of [0, 1, 3]) { q.add('visorSmoke', plate([[-0.1, 0], [0.1, 0], [0.115, -0.16], [0.07, -0.24], [-0.07, -0.24], [-0.115, -0.16]], 0.006, { back: true, c: 0 }).translate(u[i]!, 1.93, 0.17), { shade: 1.3 }); q.add('leatherDark', tube([[u[i]! - 0.1, 1.93, 0.17], [u[i]! - 0.07, 1.98, 0.08], [u[i]! + 0.07, 1.98, 0.08], [u[i]! + 0.1, 1.93, 0.17]], 0.01, 6)); } for (const i of [4, 5]) { q.add('storeTimber', rod(0.016, 0.12, 8).translate(u[i]!, 1.86, 0.13), { shade: 0.9 }); bar(q, 'steelDark', u[i]!, 1.7, 0.13, 0.03, 0.32, 0.008, 1.5); }
+  // Face shields, gauntlets and files.
+  const u = hooks(q, 1.65, 2.0, 1.9, 6); for (const i of [0, 1]) { q.add('visorSmoke', plate([[-0.1, 0], [0.1, 0], [0.115, -0.16], [0.07, -0.24], [-0.07, -0.24], [-0.115, -0.16]], 0.006, { back: true, c: 0 }).translate(u[i]!, 1.93, 0.17), { shade: 1.3 }); q.add('leatherDark', tube([[u[i]! - 0.1, 1.93, 0.17], [u[i]! - 0.07, 1.98, 0.08], [u[i]! + 0.07, 1.98, 0.08], [u[i]! + 0.1, 1.93, 0.17]], 0.01, 6)); } for (const i of [4, 5]) { q.add('storeTimber', rod(0.016, 0.12, 8).translate(u[i]!, 1.86, 0.13), { shade: 0.9 }); bar(q, 'steelDark', u[i]!, 1.7, 0.13, 0.03, 0.32, 0.008, 1.5); }
+  for (const [k, i] of [[-1, 2], [1, 2], [-1, 3]] as const) {
+    // A gauntlet hung by its cuff, fingers down, stiff with use.
+    const g = new Part(), m: Paint = 'leatherDark', o = { shade: 1.5, wear: 1.3 }; g.add(m, turn([[0.052, -0.2], [0.05, -0.15], [0.075, 0], [0.069, 0], [0.044, -0.15]], 14).scale(1, 1, 0.42), o); g.add(m, box(0.1, 0.12, 0.04, 0.018).translate(0, -0.25, 0), o);
+    for (let f = 0; f < 4; f++) g.add(m, tube([[-0.037 + f * 0.0245, -0.29, 0], [-0.039 + f * 0.026, -0.34, 0.012], [-0.038 + f * 0.0255, -0.385 + 0.012 * Math.abs(f - 1.5), 0.034]], 0.0125, 7), o); g.add(m, tube([[k * 0.045, -0.22, 0], [k * 0.08, -0.265, 0.012], [k * 0.078, -0.31, 0.026]], 0.0145, 7), o);
+    q.merge(g, u[i]! + k * 0.07 + (i === 3 ? 0.07 : 0), 1.985, 0.13, k * 0.2, 0, k * 0.07);
+  }
   return { q, solid: [[G, 1.2, 0.95, 1.4], [0.95, 3.1, 0.96, 1.1]], lamps: [lamp(q, G + 0.85, 3.0, 1.0, 3), lamp(q, 1.75, 3.0, 0.95, 3.4)] };
 }
 

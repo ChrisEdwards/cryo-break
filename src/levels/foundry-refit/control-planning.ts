@@ -9,7 +9,7 @@ import { bar, lamp } from './casting-stations';
 const { PI, sin, cos } = Math;
 type Solid = [x: number, width: number, depth: number, height: number];
 /** The room's tile stands this far out of its outline. */
-const TILE = 0.085, LIT = [0xffdcb0, 0.1, 0.17, 0.24] as const;
+const TILE = 0.085, LIT = [0xffdcb0, 0.1, 0.1, 0.24] as const;
 const ring = (r: number, y: number, n = 20) => Array.from({ length: n + 1 }, (_, i): V3 => [r * cos((i * 2 * PI) / n), y, r * sin((i * 2 * PI) / n)]);
 
 /** A stool with a screw under its seat, worn to the wood in the middle. */
@@ -142,5 +142,8 @@ export function planning(edge: number): { p: Part; solid: Solid[] } | null {
   if (edge === 16) { stand(rolls, 1.86); p.merge(duty(), 5.4, 1.75, TILE); lamp(p, 1.86, 2.5, 0.85, 3.2, ...LIT); lamp(p, 5.4, 2.5, 0.85, 3.2, ...LIT); }
   else if (edge === 15) { stand(chest, 1.9); p.merge(pours(), 5.4, 1.72, TILE); stand(urn, 9.0); lamp(p, 5.4, 2.62, 0.85, 3.4, ...LIT); lamp(p, 9.0, 2.45, 0.8, 2.6, ...LIT); }
   else return null;
+  // The lamps' light off the ceiling and the table, over the whole wall: without it everything between two pools was black.
+  // On the tile, behind the boards: a wash adds light, so in front of them it is fog.
+  for (const [k, w, h, z] of [[0.13, 10.4, 4.2, 0.004], [0.1, 8, 3, 0.008]] as const) p.wash(0xffe2bd, k, w, h, 5.4, 2.5, TILE + z);
   return { p, solid };
 }
