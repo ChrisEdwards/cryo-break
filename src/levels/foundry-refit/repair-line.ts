@@ -1,3 +1,4 @@
+import { extract } from './extract';
 import { Quaternion, Vector3 } from 'three';
 import { foundryFlood } from '../kit/foundry-fittings';
 import { glint } from '../kit/glints';
@@ -43,6 +44,8 @@ export function repairLine(b: LevelBuilder, gaps: Opening[], surfaces: ReturnTyp
   }
   fascia(b);
   laneLadders(b);
+  for (const [id, a, r, y] of [['line', 186, 53, 6.6], ['store', 202, 61, 9]] as const)
+    extract(b, 'repair', id, L.feet(L.repair(a, r), y), L.feet(L.repair(a, r), 12.8));
   deck(b, floor, entry, 0);
   deck(b, floor, end, -3);
   deck(b, floor, L.loft, 3);

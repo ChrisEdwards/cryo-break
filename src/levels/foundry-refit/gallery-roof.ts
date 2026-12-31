@@ -1,3 +1,4 @@
+import { extract } from './extract';
 // The gallery's vault: arched hull frames that fan with the bend, ceramic between them, and the hoist beam they carry.
 import { Matrix4 } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
@@ -70,7 +71,7 @@ export function galleryRoof(b: LevelBuilder) {
     }
   }
   ends(p);
-  services(p);
+  services(b, p);
   beam(p);
   const [hx, hy, hz, turned] = hang(-9.4), size = new Matrix4().makeScale(1.5, 1.5, 1.5).setPosition(0, 0.155, 0);
   p.mergeAt(hoist(), new Matrix4().makeRotationY(turned).setPosition(hx, hy, hz).multiply(size));
@@ -148,9 +149,14 @@ function ends(p: Part) {
 }
 
 /** The extract main in jointed lengths on hangers over the racks, conduits over the inner aisle. */
-function services(p: Part) {
+function services(b: LevelBuilder, p: Part) {
   const run = (t: number, drop: number, from = 1, to = arches.length - 2) => arches.slice(from, to + 1).map((a) => a.at(t, drop));
   const duct = run(0.8, 0.95), r = 0.33;
+  for (const [id, a, r] of [['racks', 10, 74.2], ['trench', -4, 70.5]] as const) {
+    const [x, z] = ingot(a, r);
+    const feed = duct.reduce((best, point) => abs(point[0] - x) < abs(best[0] - x) ? point : best);
+    extract(b, 'gallery', id, [x, 9.7, z], feed);
+  }
   p.add('galv', tube(duct, r, 18), { shade: 0.55, wear: 0.5 });
   for (let i = 0; i < duct.length; i++) {
     const a = duct[max(0, i - 1)], c = duct[min(duct.length - 1, i + 1)], yaw = -atan2(c[2] - a[2], c[0] - a[0]);

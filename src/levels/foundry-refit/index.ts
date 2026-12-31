@@ -1,3 +1,4 @@
+import { Grille } from './extract';
 import { foundryCard } from './card';
 import { TripLight } from './dispatch-tunnel';
 import { StrippedLoaders } from './repair-line';
@@ -32,6 +33,7 @@ export const foundryRefit: LevelDef = {
       g.idle(0.35);
       for (const { object } of g.level.live) {
         if (object instanceof TripLight) object.lamp = g.lamps.find(l => l.def === g.level.lamps[object.source]);
+        if (object instanceof Grille) object.port = g.director.ports.find(p => p.def.id === object.portId);
         if (object instanceof Vent) object.restore(g.flags);
         if (object instanceof Cradle) object.issued = () => g.weapons.owned.has('quench');
       }

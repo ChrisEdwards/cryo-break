@@ -32,6 +32,16 @@ const yawAt = (a: number) => atan2(-cos((a * PI) / 180) / 37, -sin((a * PI) / 18
 /** Builds every station; returns where their lamps hang, for the bounce. */
 export function castingStations(b: LevelBuilder): V3[] {
   const lights: V3[] = [];
+  const yawBay = yawAt(132), mouth = L.feet(L.hall(132, 3.65));
+  b.squadPort({ id: 'service', kind: 'gate', pos: mouth, yaw: yawBay, zones: ['cast'], paint: 'dewarOrange', label: '3-F' });
+  const hood = new Iron();
+  for (const s of [-1, 1]) {
+    lamp(hood, s * 2.22, 4.28, 1.13);
+    feed(hood, s * 2.22, 4.64, s * 2.86);
+    bar(hood, 'castDark', s * 2.22, 3.85, -1.33, 0.14, 1.46, 2.84);
+  }
+  bar(hood, 'steelDark', 0, 4.79, -1.42, 5.9, 0.16, 3.1);
+  hood.place(b, mouth, yawBay, { shadow: false });
   for (const [a, make, up = 0] of BAYS) {
     const { q, solid, lamps } = make(), at = L.feet(L.hall(a, PROUD), up), yaw = yawAt(a);
     for (const [x, y, z] of lamps) lights.push([at[0] + x * cos(yaw) + z * sin(yaw), y, at[2] - x * sin(yaw) + z * cos(yaw)]);

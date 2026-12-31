@@ -1,3 +1,4 @@
+import { extract } from './extract';
 import type { LevelBuilder } from '../../game/level';
 import { Part } from '../kit/paint';
 import { box, tube } from '../kit/shape';
@@ -7,6 +8,8 @@ import * as L from './layout';
 
 // Capped tray above the two pressure lines. Both runs return into the wall beside the tall openings.
 export function services(b: LevelBuilder) {
+  for (const [id, a] of [['east', 336], ['west', 168]] as const)
+    extract(b, 'cast', id, L.feet(L.hall(a, 5.6), 6.8), L.feet(L.hall(a, 0.5), 8.16));
   const route = new Part();
   for (const [a, c] of [
     [273.5, 287.5],
