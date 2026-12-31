@@ -36,11 +36,23 @@ export function castingStations(b: LevelBuilder): V3[] {
   b.squadPort({ id: 'service', kind: 'gate', pos: mouth, yaw: yawBay, zones: ['cast'], paint: 'dewarOrange', label: '3-F' });
   const hood = new Iron();
   for (const s of [-1, 1]) {
+    // A screened return on each pocket, with bolted access plates over the rams.
+    const x = s * 2.23;
+    bar(hood, 'hullBlack', x, 1.97, 0.48, 0.83, 0.65, 0.04);
+    for (let i = 0; i < 7; i++)
+      hood.add('railSteel', box(0.77, 0.022, 0.096, 0.004).rotateX(0.48).translate(x, 1.72 + i * 0.083, 0.53), { shade: 0.62, wear: 1.6 });
+    for (const t of [-1, 1]) {
+      bar(hood, 'castDark', x + t * 0.51, 1, 0.48, 0.07, 0.76, 0.05);
+      for (const y of [0.68, 1.32, 1.65, 2.32]) hood.add('steel', hexBolt(0.026).translate(x + t * 0.51, y, 0.51));
+    }
+    hood.add('steelDark', box(0.1, 1.26, 0.1, 0.008).rotateZ(s * 0.8).translate(s * 1.78, 4.19, -0.1));
     lamp(hood, s * 2.22, 4.28, 1.13);
     feed(hood, s * 2.22, 4.64, s * 2.86);
     bar(hood, 'castDark', s * 2.22, 3.85, -1.33, 0.14, 1.46, 2.84);
   }
   bar(hood, 'steelDark', 0, 4.79, -1.42, 5.9, 0.16, 3.1);
+  bar(hood, 'craneOrange', 0, 4.79, 0.16, 5.94, 0.19, 0.065, 0.76);
+  hood.shade(5.96, 0.87, 0, 0.007, 0.23);
   hood.place(b, mouth, yawBay, { shadow: false });
   for (const [a, make, up = 0] of BAYS) {
     const { q, solid, lamps } = make(), at = L.feet(L.hall(a, PROUD), up), yaw = yawAt(a);
