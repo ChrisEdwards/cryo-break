@@ -28,10 +28,10 @@
 ## Room: Atrium (after Cold Storage)
 - [x] DISCUSS: The player can get the amber keycard and run into the room and the lines will not have had enough time to play. How should we handle this?
   - Discussed 2026-12-30: the cheer moves into the crane ride, HALCYON cuts SPARK off as you make for the door, the alarm waits for her to finish, and the board has its own camera move (decisions 297, 298). Built.
-- [ ] Need to have spark tell the player they can use the charged wrench to break the shield on bulwark prime. Also tell you to use the canisters to freeze him.
+- [x] Need to have spark tell the player they can use the charged wrench to break the shield on bulwark prime. Also tell you to use the canisters to freeze him.
 - [x] DISCUSS: You can just shoot at bulwark prime from the upper level. May need to consider how to stop this...maybe he could jump up? Not sure.
   - Discussed 2026-12-30: he leaps up after you and throws you over the rail, or punches the walk from below when he is under you. Dodge the leap and he is off balance, open even through his shields (decision 301). Built.
-- [ ] After killing bulwark prime, it left ice mid-air.
+- [x] After killing bulwark prime, it left ice mid-air.
 
 ## Room: Spire Lift
 - [ ] 

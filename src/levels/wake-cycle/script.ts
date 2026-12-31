@@ -17,6 +17,7 @@ import { WRITTEN } from './written';
 import { CoreArray } from './corearray';
 import { ColdStorage } from './coldstorage';
 import { CRANE_DRIVE } from './coldstorage-props';
+import { PrimeCoach } from './prime-coach';
 import { AMBER_CARD, AtriumLockdown } from './atrium-lockdown';
 import { WELL_MIST } from './coolant-purge';
 import { T } from '../../tuning';
@@ -36,6 +37,7 @@ export class WakeCycle implements LevelScript {
   stacks!: Stacks;
   private coldStorage!: ColdStorage;
   private atrium!: AtriumLockdown;
+  private coach?: PrimeCoach;
   private openingWasp!: Enemy;
   private coolantBayOpened = false;
   private introT = -1;
@@ -93,6 +95,7 @@ export class WakeCycle implements LevelScript {
     this.coldStorage.update(dt);
     if (flags.has('corridor_fight') && !this.coolantBayOpened) this.openCoolantBay();
     this.atrium.update(dt);
+    this.coach?.update(dt);
     this.coreArray.update(dt, flags.has('coolant_purge'));
     // the Spire Lift: idle at the bottom, or carrying you up the shaft at the end
     this.lift.update(dt);
@@ -263,7 +266,7 @@ export class WakeCycle implements LevelScript {
     if (this.atrium.revealing) return 'An impact sealed the atrium. Check the sleeper board.';
     if (g.flags.has('lockdown_active')) {
       const prime = g.enemies.find((e) => e.type === 'prime' && !e.dead) as Prime | undefined;
-      if (prime) return prime.shieldsUp ? 'Destroy Bulwark Prime. Smash its shield segments: a charged wrench breaks one outright.' : 'Destroy Bulwark Prime. Freeze it with a charged wrench or coolant, then shatter the ice.';
+      if (prime) return prime.shieldsUp ? 'Destroy Bulwark Prime. Smash its shield segments: a charged wrench breaks one outright. A coolant canister bursting beside it freezes it, shields and all.' : 'Destroy Bulwark Prime. Freeze it with a charged wrench or coolant, then shatter the ice.';
       return 'Survive the coolant purge. Destroy every robot in the atrium.';
     }
     if (this.lift.active) return this.lift.climbing ? 'Spire Lift ascending toward Deck 3 · Hydroponics.' : 'Stay aboard the Spire Lift while the gate closes.';
@@ -327,7 +330,7 @@ export class WakeCycle implements LevelScript {
     g.fx.shards(p.pos.clone().add(new THREE.Vector3(0, 0.5, 0)), 40, g.mats.floor, 0.3, 12, 2);
     audio.play('boss_slam', { pos: p.pos }); audio.play('explosion', { pos: p.pos });
     g.hud.boss('BULWARK PRIME', 'B-7 SECURITY FRAME · COOLANT PURGE');
-    g.say('spark', "That's a heavy security frame. Strip the shield segments first!", { priority: 'urgent', maxWait: 6, valid: () => !p.dead && p.segs.some((x) => x.hp > 0) });
+    this.coach = new PrimeCoach(g, p);
   }
   onBossPhase(_e: Enemy, n: number) {
     const g = this.g, alive = () => g.enemies.some((e) => e.type === 'prime' && !e.dead);

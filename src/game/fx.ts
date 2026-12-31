@@ -1,12 +1,14 @@
 import * as THREE from 'three';
-import { Physics, RAPIER, G_DEBRIS } from './physics';
+import { Physics, RAPIER, G_DEBRIS, Q_WORLD } from './physics';
 import { T } from '../tuning';
 import { skinify, splitSkinned } from '../render/models';
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const _v = new THREE.Vector3();
+const _v = new THREE.Vector3(), _local = new THREE.Vector3(), _turn = new THREE.Quaternion();
 const DECAL_CAPACITY = 220;
 const DEBRIS_CAPACITY = 700;
+/** how many pieces the physics moves at once; the rest fall by themselves (FX.fall) */
+const DEBRIS_BODIES = 260;
 
 // ---------- Point particles (glow / smoke / frost) ----------
 export class PointSystem {
@@ -142,6 +144,8 @@ interface Debris extends DebrisRender {
   mesh: THREE.Object3D; body: RAPIER.RigidBody | null; age: number; life: number;
   die: number; scale0: THREE.Vector3; size: THREE.Vector3;
   rest?: { center: THREE.Vector3; rotation: THREE.Quaternion; radius: number; time: number };
+  /** out of the physics but not down yet: its speed and its tumble */
+  fall?: { vel: THREE.Vector3; spin: THREE.Vector3 };
 }
 
 // ---------- Light pool ----------
@@ -436,10 +440,10 @@ export class FX {
       center: mesh.position.clone(), rotation: mesh.quaternion.clone(), radius: Math.max(0.05, size.length() / 2), time: 0,
     } : undefined;
     this.debris.push({ mesh, body, age: 0, life, die: -1, scale0: mesh.scale.clone(), size: size.clone(), rest, ...render });
-    // budget: oldest active debris gets frozen to static, oldest static gets removed
-    let active = 0;
-    for (const d of this.debris) if (d.body) active++;
-    if (active > 260) for (const d of this.debris) if (d.body) { this.freezeDebris(d); break; }
+    // budget: the oldest shard leaves the physics (a piece of a wreck only if there is no shard), the oldest piece of all is removed
+    let active = 0, shard: Debris | undefined, piece: Debris | undefined;
+    for (const d of this.debris) if (d.body) { active++; if (d.shardMaterial) shard ??= d; else piece ??= d; }
+    if (active > DEBRIS_BODIES) this.letFall((shard ?? piece)!);
     if (this.debris.length > DEBRIS_CAPACITY) this.discardDebris(this.debris.shift()!);
   }
   private tumbling(mesh: THREE.Object3D, size: THREE.Vector3, vel: THREE.Vector3, spin: THREE.Vector3, wreck: boolean) {
@@ -455,7 +459,7 @@ export class FX {
   }
   /** The floor in `box` has gone: wreckage that had come to rest there falls with it. */
   dropDebris(box: THREE.Box3) {
-    for (const d of this.debris) if (!d.body && d.die < 0 && d.mesh.visible && box.containsPoint(d.mesh.position)) {
+    for (const d of this.debris) if (!d.body && !d.fall && d.die < 0 && d.mesh.visible && box.containsPoint(d.mesh.position)) {
       d.body = this.tumbling(d.mesh, d.size, new THREE.Vector3(rnd(-0.6, 0.6), rnd(0, 1.5), rnd(-0.6, 0.6)), new THREE.Vector3(rnd(-3, 3), rnd(-3, 3), rnd(-3, 3)), !!d.wreck);
       d.age = Math.min(d.age, 8);
       if (d.rest) { d.rest.center.copy(d.mesh.position); d.rest.time = 0; }
@@ -478,6 +482,40 @@ export class FX {
       || rest.time >= k.settleTime * 2);
   }
   private freezeDebris(d: Debris) { if (d.body) { this.physics.world.removeRigidBody(d.body); d.body = null; } }
+
+  /**
+   * Takes a piece out of the physics wherever it is, and lets it come down by itself. One big burst goes over the budget
+   * in the frame it happens: Bulwark Prime's last left 90 shards of ice hanging where he had stood.
+   */
+  private letFall(d: Debris) {
+    if (!d.body) return;
+    const v = d.body.linvel(), w = d.body.angvel();
+    d.fall = { vel: new THREE.Vector3(v.x, v.y, v.z), spin: new THREE.Vector3(w.x, w.y, w.z) };
+    this.freezeDebris(d);
+  }
+  /** how far the piece's box reaches from its middle along `dir` */
+  private reach(d: Debris, dir: THREE.Vector3) {
+    _local.copy(dir).applyQuaternion(_turn.copy(d.mesh.quaternion).invert());
+    return (Math.abs(_local.x) * d.size.x + Math.abs(_local.y) * d.size.y + Math.abs(_local.z) * d.size.z) / 2;
+  }
+  /** one step of that: a thrown path and a bounce off whatever it meets, until it lies on something */
+  private fall(d: Debris, dt: number) {
+    const { vel, spin } = d.fall!, p = d.mesh.position;
+    vel.y += this.physics.world.gravity.y * dt;
+    const speed = vel.length(), dir = _v.copy(vel).divideScalar(Math.max(speed, 1e-6)), reach = this.reach(d, dir);
+    const hit = this.physics.ray(p, dir, speed * dt + reach, Q_WORLD);
+    if (!hit) {
+      p.addScaledVector(vel, dt);
+      const turn = spin.length();
+      if (turn > 1e-3) d.mesh.quaternion.premultiply(_turn.setFromAxisAngle(_local.copy(spin).divideScalar(turn), turn * dt));
+      return;
+    }
+    p.addScaledVector(dir, Math.max(0, hit.dist - reach));
+    const into = vel.dot(hit.normal);
+    vel.addScaledVector(hit.normal, -1.25 * into).multiplyScalar(0.6); spin.multiplyScalar(0.5);
+    // lying on something, or inside it (a ray that starts in a solid has no way out to offer)
+    if ((hit.normal.y > 0.5 && vel.y < 1) || hit.dist < 1e-4) d.fall = undefined;
+  }
 
   private discardDebris(d: Debris) {
     this.freezeDebris(d);
@@ -543,12 +581,16 @@ export class FX {
         const t = d.body.translation(), r = d.body.rotation();
         d.mesh.position.set(t.x, t.y, t.z); d.mesh.quaternion.set(r.x, r.y, r.z, r.w);
         if (t.y < -60) { this.discardDebris(d); this.debris.splice(i, 1); continue; }
-        else if (d.body.isSleeping() || d.age > 10 || this.settled(d, moved)) this.freezeDebris(d);
+        else if (d.body.isSleeping() || this.settled(d, moved)) this.freezeDebris(d);
+        else if (d.age > 10) this.letFall(d);
+      } else if (d.fall && moved > 0) {
+        this.fall(d, moved);
+        if (d.mesh.position.y < -60) { this.discardDebris(d); this.debris.splice(i, 1); continue; }
       }
       // end of life: crumble — shrink and sink with a last ember and a wisp of smoke, then go
       if (d.die < 0 && d.age > d.life) {
         d.die = 0;
-        this.freezeDebris(d);
+        this.letFall(d);
         if (d.mesh.visible) {
           const p = d.mesh.position;
           if (Math.random() < 0.5) this.sparks.spawn(p, new THREE.Vector3(rnd(-0.5, 0.5), rnd(0.5, 1.5), rnd(-0.5, 0.5)), new THREE.Color(1, 0.45, 0.15), rnd(0.3, 0.6), p.y - 0.2);

@@ -64,3 +64,27 @@ it('centres scrap on the fragment and retires contact chatter without stopping a
     physics.world.free();
   }
 });
+
+// Bulwark Prime's last burst put 330 shards in the air at once. The physics carries 260 pieces, and it dropped the rest
+// where they were: a cloud of ice hung over his wreck for ten seconds.
+it('a burst too big for the physics still comes down, every piece of it, and lies on the floor', async () => {
+  const physics = new Physics();
+  await physics.init();
+  try {
+    stubCanvas();
+    const fx = new FX(new Scene(), physics), camera = new Camera();
+    physics.addStaticBox(new Vector3(0, -0.5, 0), new Vector3(60, 0.5, 60)); physics.step();
+    for (const n of [110, 30, 70, 120]) fx.shards(new Vector3(0, 3, 0), n, fx.iceMat, 0.2, 15, 1.5);
+    expect(fx.debris).toHaveLength(330);
+    expect(fx.debris.filter((d) => d.body).length).toBeLessThanOrEqual(260);
+    const loose = fx.debris.filter((d) => !d.body), from = loose.map((d) => d.mesh.position.clone());
+    for (let i = 0; i < 6; i++) { physics.step(); fx.update(1 / 60, camera); }
+    for (const [i, d] of loose.entries()) expect(d.mesh.position.distanceTo(from[i]!)).toBeGreaterThan(0.05);
+    for (let i = 0; i < 234; i++) { physics.step(); fx.update(1 / 60, camera); }
+    for (const d of loose) { expect(d.mesh.position.y).toBeGreaterThan(0); expect(d.mesh.position.y).toBeLessThan(0.3); expect(d.fall).toBeUndefined(); }
+    fx.dispose();
+  } finally {
+    vi.unstubAllGlobals();
+    physics.world.free();
+  }
+});

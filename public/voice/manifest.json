@@ -48,12 +48,6 @@
    "file": "spark-a042a890.mp3",
    "sig": "1f8ccc21"
   },
-  "332da097": {
-   "who": "spark",
-   "text": "That's a heavy security frame. Strip the shield segments first!",
-   "file": "spark-332da097.mp3",
-   "sig": "16f456e0"
-  },
   "2857200e": {
    "who": "spark",
    "text": "A Volt-Lance prototype. It goes through things. Several things.",
@@ -924,12 +918,6 @@
    "file": "spark-f4777c3e.mp3",
    "sig": "015e906d"
   },
-  "9e764808": {
-   "who": "spark",
-   "text": "Shields are down! Freeze it!",
-   "file": "spark-9e764808.mp3",
-   "sig": "fed5ee21"
-  },
   "ca3f1b71": {
    "who": "spark",
    "text": "That's it. That's the key to the freight lift.",
@@ -1055,6 +1043,36 @@
    "text": "You knocked it right out of the air!",
    "file": "spark-43a0252a.mp3",
    "sig": "967b771b"
+  },
+  "4c7b11bf": {
+   "who": "spark",
+   "text": "Heavy security frame! A charged wrench breaks those shields!",
+   "file": "spark-4c7b11bf.mp3",
+   "sig": "5a2d70b2"
+  },
+  "bd7620ab": {
+   "who": "spark",
+   "text": "Shields are down! Charge the wrench and freeze it!",
+   "file": "spark-bd7620ab.mp3",
+   "sig": "61f28b36"
+  },
+  "00a3df0b": {
+   "who": "spark",
+   "text": "Hold the swing until the wrench locks! Then hit the shields!",
+   "file": "spark-00a3df0b.mp3",
+   "sig": "b0224edf"
+  },
+  "848206ed": {
+   "who": "spark",
+   "text": "There's a canister right beside it! Shoot it!",
+   "file": "spark-848206ed.mp3",
+   "sig": "1d92cb42"
+  },
+  "396c288b": {
+   "who": "spark",
+   "text": "Coolant freezes it right through the shields! Shoot a canister beside it!",
+   "file": "spark-396c288b.mp3",
+   "sig": "b5a0547f"
   }
  }
 }

@@ -53,6 +53,11 @@ interface Manifest { lines: Record<string, Entry> }
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
   'Coolant in the air! Shoot it!': '[urgent, crisp]',
+  'Heavy security frame! A charged wrench breaks those shields!': '[urgent, crisp, clearly spoken]',
+  'Shields are down! Charge the wrench and freeze it!': '[urgent, crisp, clearly spoken]',
+  'Hold the swing until the wrench locks! Then hit the shields!': '[urgent, quick clear coaching]',
+  "Coolant freezes it right through the shields! Shoot a canister beside it!": '[urgent, quick clear coaching]',
+  "There's a canister right beside it! Shoot it!": '[urgent, crisp]',
   'You knocked it right out of the air!': '[thrilled, amazed]',
   "It's coming up after you! Move!": '[urgent, alarmed]',
   "It's right underneath you! Get clear!": '[urgent, alarmed]',

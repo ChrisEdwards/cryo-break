@@ -31,6 +31,8 @@ export class Prime extends Bulwark {
   lost: 0 | 1 | 2 = 0;
   /** s left of its flailing loose, and of its reactor running too hot to freeze */
   reel = 0; surge = 0;
+  /** what you have done to it, so that nobody explains it to you: shields a charged wrench took, a freeze by coolant */
+  smashed = 0; cooled = false;
   /** what the ice on it has taken so far */
   private cracked = 0; private rushed = false; private spit = 0;
   private plates: THREE.Object3D[] = []; private core: THREE.Mesh; private ice: PrimeIce; private iceT = 0;
@@ -104,7 +106,7 @@ export class Prime extends Bulwark {
   segmentHit(i: number, d: DamageInfo) {
     const s = this.segs[i]; if (!s || s.hp <= 0) return;
     const smashed = d.kind === 'charged', g = this.g;
-    s.hp -= smashed ? P.segmentHp : d.amount; this.alert();
+    s.hp -= smashed ? P.segmentHp : d.amount; this.alert(); if (smashed) this.smashed++;
     g.hud.hitmarker(s.hp <= 0 ? 'weak' : 'hit');
     (s.mesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 6;
     audio.play('impact_metal', { pos: d.point, pitch: 1.5, volume: 0.6 });
@@ -116,7 +118,7 @@ export class Prime extends Bulwark {
     if (smashed) { g.hitstop(0.09); this.stagger = 0.8; }
     s.mesh.removeFromParent(); g.physics.owners.delete(s.collider.handle); g.physics.world.removeRigidBody(s.body);
     if (this.shieldsUp) g.say('spark', 'Shield segment down.', { key: 'prime_seg', cooldown: 12, priority: 'chatter', maxWait: 1.5, valid: () => !this.dead });
-    else g.say('spark', 'Shields are down! Freeze it!', { priority: 'urgent', valid: () => !this.dead && this.frozen <= 0 && this.lost === 0 });
+    else g.say('spark', 'Shields are down! Charge the wrench and freeze it!', { priority: 'urgent', valid: () => !this.dead && this.frozen <= 0 && this.lost === 0 });
   }
   damage(d: DamageInfo) {
     if (this.dead) return;
@@ -212,7 +214,7 @@ export class Prime extends Bulwark {
   private thaw() { this.ice.show(false); this.cracked = 0; }
   applyFrost(amount: number) {
     if (this.dead || this.frozen > 0) return;
-    if (amount >= P.canisterCold) this.freeze(); // a canister's worth at once goes through the shields
+    if (amount >= P.canisterCold) { this.freeze(); this.cooled ||= this.frozen > 0; } // a canister's worth at once goes through the shields
     else if (this.takesCold) super.applyFrost(amount * 0.45);
   }
 
