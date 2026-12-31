@@ -18,6 +18,7 @@ import { SpentCanisters } from './spent-canisters';
 import { slag } from './hauler';
 import { WrenchCharge } from './wrench-charge';
 import { T } from '../tuning';
+import { scatterPattern } from './scatter-pattern';
 
 export type WeaponId = 'wrench' | 'pulse' | 'scatter' | 'lance' | 'quench' | 'nova';
 export const WEAPON_NAMES: Record<WeaponId, string> = { wrench: 'ARC-WRENCH', pulse: 'PULSE REPEATER', scatter: 'SCATTER-BLASTER', lance: 'VOLT-LANCE', quench: 'QUENCH GUN', nova: 'NOVA MORTAR' };
@@ -166,7 +167,7 @@ export class Weapons {
         } else if (id === 'scatter' && this.cells >= 4) {
           this.cells -= 4; this.cooldown = 1 / (oc ? 1.9 : 1.4); g.stationHeat.add(T.heat.fire.scatter, 'scatter');
           const shot: Shot = { coolant: [] };
-          for (let i = 0; i < 9; i++) this.fireBolt(10, 120, 0, 'pellet', oc ? 0xffffff : 0x8fefff, (i / 8 - 0.5) * 0.3 + rnd(-0.02, 0.02), rnd(-0.04, 0.04), shot);
+          for (const [x, y] of scatterPattern()) this.fireBolt(T.scatter.damage, 120, 0, 'pellet', oc ? 0xffffff : 0x8fefff, x, y, shot);
           this.muzzleFlash(0x8fefff, 2.2);
           audio.play('scatter_fire');
           this.kick(0.09, 0.16); g.fx.addTrauma(0.2); g.fx.fovPunch = 3;

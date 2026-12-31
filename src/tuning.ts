@@ -454,6 +454,8 @@ export const T = {
   // the Arc-Wrench's held swing (src/game/wrench-charge.ts) and the ring that shows it (src/ui/charge-ring.ts)
   // where the Volt Lance lands (src/game/volt-hit.ts), all in seconds but `trauma`
   voltHit: { ring: 0.28, star: 0.16, arcs: 0.75, flicker: 0.035, mark: 1.8, stop: 0.045, trauma: 0.28 },
+  // the Scatter-Blaster's cone: how far off the crosshair the outer pellets go, across and up, as tangents (0.15 = 15 cm a metre)
+  scatter: { pellets: 9, damage: 10, across: 0.15, up: 0.1, jitter: 0.012 },
   // the Quench gun (the Foundry's): lobbed canisters that burst into ice. One freezes a robot it hits, three the Titan
   quench: {
     speed: 28, lift: 2, gravity: 14, // m/s, m/s up, m/s²

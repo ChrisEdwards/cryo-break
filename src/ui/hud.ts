@@ -504,8 +504,15 @@ export class Hud {
     // boss
     this.updateBoss(g, dt);
     // crosshair spread
-    const spread = 6 + Math.min(14, w.burst * 1.2) + (w.current === 'scatter' ? 10 : 0);
+    const spread = 6 + Math.min(14, w.burst * 1.2);
     this.el.cross.style.setProperty('--s', `${spread}px`);
+    const wide = w.current === 'scatter';
+    this.el.cross.classList.toggle('wide', wide);
+    if (wide) {
+      const px = innerHeight / 2 / Math.tan(g.camera.fov * Math.PI / 360); // pixels for a tangent of 1
+      this.el.cross.style.setProperty('--rx', `${(T.scatter.across * px).toFixed(1)}px`);
+      this.el.cross.style.setProperty('--ry', `${(T.scatter.up * px).toFixed(1)}px`);
+    }
     this.el.cross.classList.toggle('charged', w.wind.ready && !p.dead);
     if (p.dead) this.chargeRing.reset(); else this.chargeRing.update(w.wind, dt, g.enemies.find((e) => e.boss && !e.dead && e.alerted && e.pos.distanceTo(p.pos) < 16)?.chargedDoes);
   }

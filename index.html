@@ -30,6 +30,9 @@
   #crosshair i:nth-child(3) { width: 7px; height: 2px; top: -1px; left: calc(-1 * var(--s) - 7px); }
   #crosshair i:nth-child(4) { width: 7px; height: 2px; top: -1px; left: var(--s); }
   #crosshair b { position: absolute; width: 2px; height: 2px; left: -1px; top: -1px; background: #fff; }
+  /* the Scatter-Blaster: how wide and how tall the shot goes, to scale (Hud.update sets --rx and --ry) */
+  #crosshair em { display: none; position: absolute; box-sizing: border-box; left: calc(-1 * var(--rx)); top: calc(-1 * var(--ry)); width: calc(2 * var(--rx)); height: calc(2 * var(--ry)); border-radius: 50%; border: 2px solid transparent; border-left-color: var(--xc); border-right-color: var(--xc); opacity: .62; filter: drop-shadow(0 0 2px rgba(0,0,0,.9)); }
+  #crosshair.wide em { display: block; }
   #crosshair.charged i { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
   .hm { position: fixed; left: 50%; top: 50%; width: 30px; height: 30px; transform: translate(-50%,-50%) rotate(45deg); opacity: 0; }
   .hm::before, .hm::after { content: ''; position: absolute; background: #fff; }
@@ -528,7 +531,7 @@
   <div id="cine" class="layer"><div id="cut"></div><div class="bar top"></div><div class="bar bot"></div></div>
   <div id="play" class="layer">
     <div id="focus"><i></i><i></i><i></i><i></i><span id="focus-power"></span></div>
-    <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+    <div id="crosshair"><i></i><i></i><i></i><i></i><b></b><em></em></div>
     <div id="hitmarker" class="hm"></div>
     <div id="heatring"></div>
     <div id="chargering" aria-hidden="true" style="visibility:hidden"><svg viewBox="-60 -60 120 120">

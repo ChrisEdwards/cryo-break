@@ -125,7 +125,7 @@ There is no reload, except the quench gun's (decision 249); weapons manage **hea
 |---|---|---|---|---|---|
 | 1 | **Arc-Wrench** | ∞ | 40 per swing, 2.2/s. Charged strike: freeze + 80 | Heavy industrial torque wrench with an arc-welder head. Big knockback, dents armour, punches through glass and panels. **A charged strike collapses a Bulwark shield in one hit** | Pod Bay maintenance station, first 30 seconds |
 | 2 | **Pulse Repeater** | Energy Cells (max 200) | 12 per shot, 9/s, spread blooms after 6 shots | Precise, rhythmic, satisfying. Ejects spent cell casings that bounce and roll with physics. **Heat:** a long burst makes the barrel glow and shimmer, and at full heat it overheats for 1.2 s, with a venting hiss | Security locker, Thaw Corridor |
-| 3 | **Scatter-Blaster** | Energy Cells, 4 per shot | 9 pellets × 10, 1.4/s, wide *horizontal* fan | Brutal. Huge recoil, a twin-chamber pump that vents steam. At close range it **delimbs**: armour plates and limbs come off. Blows doors off hinges and shreds cover | Hydroponics quarantine security rack |
+| 3 | **Scatter-Blaster** | Energy Cells, 4 per shot | 9 pellets × 10, 1.4/s, a wide ellipse (`T.scatter`), one always down the middle | Brutal. Huge recoil, a twin-chamber pump that vents steam. At close range it **delimbs**: armour plates and limbs come off. Blows doors off hinges and shreds cover | Hydroponics quarantine security rack |
 | 4 | **Volt-Lance** | Lance Charges (max 20) | 90, pierces up to 4 targets *and thin walls*, 1/s | Coilgun. A deep "thoom" with a sonic crack, a lingering ionized trail and a brief zoom pulse. **Secret only** in L1 (6 charges) | Secret #2 |
 | 5 | Nova Mortar | — | — | Saved for Level 2 | — |
 
