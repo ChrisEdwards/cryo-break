@@ -12,6 +12,13 @@
   .layer { position: fixed; inset: 0; pointer-events: none; }
   #hud { display: none; }
   #hud.held, #hud.held * { animation-play-state: paused !important; transition: none !important; }
+  /* the visor's focus (F, right mouse, L2): corner brackets that close in on the picture. Nothing sits over the middle: you are reading */
+  #focus { position: fixed; left: 50%; top: 50%; width: 104vh; max-width: 86vw; height: 54vh; opacity: 0; pointer-events: none; transform: translate(-50%,-50%) scale(calc(1.14 - .14 * var(--k, 0))); color: rgba(190,236,250,.8); }
+  #focus i { position: absolute; width: 34px; height: 34px; border: 2px solid currentColor; filter: drop-shadow(0 0 3px #000c); }
+  #focus i:nth-child(1) { left: 0; top: 0; border-right: 0; border-bottom: 0; } #focus i:nth-child(2) { right: 0; top: 0; border-left: 0; border-bottom: 0; }
+  #focus i:nth-child(3) { left: 0; bottom: 0; border-right: 0; border-top: 0; } #focus i:nth-child(4) { right: 0; bottom: 0; border-left: 0; border-top: 0; }
+  #focus span { position: absolute; left: 0; bottom: calc(100% + 6px); font-size: 16px; font-weight: 700; letter-spacing: 2px; font-variant-numeric: tabular-nums; text-shadow: 0 0 4px #000, 0 0 8px #000; }
+  .focusing #crosshair, .focusing #heatring, .focusing #hitmarker, .focusing #traversal, .focusing #prompt, .focusing #interact-mark { visibility: hidden; }
   /* crosshair */
   #crosshair { position: fixed; left: 50%; top: 50%; width: 0; height: 0; --s: 6px; }
   #crosshair { --xc: #e6f5ff; }
@@ -520,6 +527,7 @@
   <div id="dmgdir"></div>
   <div id="cine" class="layer"><div id="cut"></div><div class="bar top"></div><div class="bar bot"></div></div>
   <div id="play" class="layer">
+    <div id="focus"><i></i><i></i><i></i><i></i><span id="focus-power"></span></div>
     <div id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
     <div id="hitmarker" class="hm"></div>
     <div id="heatring"></div>
@@ -587,8 +595,8 @@
     </div>
     <div class="mbtns"><button class="btn big primary" id="contBtn" style="display:none"><b>Continue</b><small></small></button><button class="btn big primary" id="startBtn"><b>Wake up</b><small>Begin level 1 · Wake Cycle</small></button><button class="btn big" id="lvlBtn"><b>Levels</b><small>Jump to any level</small></button><button class="btn big" id="setBtn"><b>Settings</b><small>Controls, video, audio</small></button></div>
     <div id="lvlsel"><div class="sect">Level select <span>· starts fresh with that level's standard loadout</span></div><div id="lvlgrid"></div></div>
-    <div class="keys pad-only"><span><kbd>✕</kbd> jump</span><span><kbd>○</kbd> dash</span><span><kbd>□</kbd> interact</span><span><kbd>R2</kbd> fire</span><span><kbd>L2</kbd> precision</span><span><kbd>Options</kbd> pause</span></div>
-    <div class="keys keyboard-only"><span><kbd>WASD</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>Shift</kbd> dash</span><span><kbd>Click</kbd> fire · hold the wrench to charge</span><span><kbd>1–5</kbd> weapons</span><span><kbd>Esc</kbd> pause</span><span class="hp">PS4 controller · press any button</span></div>
+    <div class="keys pad-only"><span><kbd>✕</kbd> jump</span><span><kbd>○</kbd> dash</span><span><kbd>□</kbd> interact</span><span><kbd>R2</kbd> fire</span><span><kbd>L2</kbd> focus</span><span><kbd>Options</kbd> pause</span></div>
+    <div class="keys keyboard-only"><span><kbd>WASD</kbd> move</span><span><kbd>Space</kbd> jump</span><span><kbd>Shift</kbd> dash</span><span><kbd>Click</kbd> fire · hold the wrench to charge</span><span><kbd>F</kbd> focus</span><span><kbd>1–5</kbd> weapons</span><span><kbd>Esc</kbd> pause</span><span class="hp">PS4 controller · press any button</span></div>
     <div class="lacts"><span id="prep"></span><button class="link" id="safeBtn" hidden></button><button class="link" id="reportBtn">Copy load report</button></div>
   </div>
 </div></div>
@@ -612,7 +620,8 @@
   <div class="ccard">
     <div class="sect">Controls</div>
     <div class="help pad-only">
-      <div><kbd>Left / Right stick</kbd></div><div>Move / look · hold L2 for precision</div>
+      <div><kbd>Left / Right stick</kbd></div><div>Move / look</div>
+      <div><kbd>L2</kbd></div><div>Hold to focus: zoom in to read, and aim finely</div>
       <div><kbd>✕</kbd></div><div>Jump · climb ledges · hold to skip scenes</div>
       <div><kbd>○ / L3</kbd></div><div>Thruster dash (2 charges)</div>
       <div><kbd>□</kbd></div><div>Hold to interact</div>
@@ -628,6 +637,7 @@
       <div><kbd>Space</kbd></div><div>Jump · jump into a ledge to climb it</div>
       <div><kbd>Shift</kbd></div><div>Thruster dash (2 charges)</div>
       <div><kbd>Left click</kbd></div><div>Fire / strike · hold the wrench until its ring closes, then let go to freeze</div>
+      <div><kbd>F</kbd> <kbd>Right click</kbd></div><div>Focus: zoom in to read things · hold, or tap to keep it on</div>
       <div><kbd>1</kbd>–<kbd>5</kbd> <kbd>Wheel</kbd></div><div>Switch weapon</div>
       <div><kbd>Tab</kbd></div><div>Hold for the comms log</div>
       <div><kbd>Esc</kbd></div><div>Pause</div>

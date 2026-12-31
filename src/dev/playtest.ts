@@ -9,7 +9,7 @@ import { T } from '../tuning';
 
 export const STEP = 1 / 60;
 export type Point = [number, number, number];
-export type Key = 'KeyW' | 'KeyA' | 'KeyS' | 'KeyD' | 'KeyE' | 'Space';
+export type Key = 'KeyW' | 'KeyA' | 'KeyS' | 'KeyD' | 'KeyE' | 'KeyF' | 'Space';
 
 /** what a walk needs from a body; the game's player in the browser, a fake one in the tests */
 export interface Walker {

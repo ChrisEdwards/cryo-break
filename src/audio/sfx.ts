@@ -823,6 +823,25 @@ export const SFX: Record<SfxName, SfxDef> = {
       v.tone({ t: 0.055, f: 1760, dur: 0.11, g: 0.17, type: 'triangle', wet: 0.25, fixed: true, fm: { ratio: 3, index: 0.35, decay: 0.05 } });
     },
   },
+  focus_in: {
+    // the visor's magnifier: a small geared motor runs the glass forward and seats against its stop. In the helmet, close
+    gain: 0.5, precise: true, minGap: 0.05,
+    run: (v) => {
+      click(v, 0, 0.12, 3400);
+      v.noise({ dur: 0.15, a: 0.02, g: 0.16, filter: bp([900, 2300], 5) });
+      v.tone({ f: [95, 190], dur: 0.14, a: 0.02, g: 0.07, type: 'sawtooth', filter: lp([500, 1300]) });
+      click(v, 0.15, 0.3, 2100); thump(v, 0.15, 190, 110, 0.05, 0.14);
+    },
+  },
+  focus_out: {
+    // and back: quicker, falling, with a softer stop
+    gain: 0.42, precise: true, minGap: 0.05,
+    run: (v) => {
+      v.noise({ dur: 0.11, a: 0.01, g: 0.14, filter: bp([2100, 800], 5) });
+      v.tone({ f: [180, 90], dur: 0.1, a: 0.01, g: 0.06, type: 'sawtooth', filter: lp([1200, 450]) });
+      click(v, 0.11, 0.18, 1700);
+    },
+  },
   ui_confirm: {
     gain: 0.75, precise: true,
     run: (v) => {

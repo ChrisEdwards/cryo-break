@@ -22,6 +22,7 @@ import { T, type Difficulty } from '../tuning';
 import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK, GROUP, PLAYER_CENTER } from './physics';
 import { FX } from './fx';
 import { Player, Input, STILL } from './player';
+import { Focus } from './focus';
 import { HandGear } from './hand-gear';
 import { Weapons, WEAPON_NAMES, type WeaponId } from './weapons';
 import { Projectiles } from './projectiles';
@@ -188,6 +189,7 @@ export class Game {
   /** who is holding back which of the player's abilities (move / look / act): see control.ts */
   restraint = new Restraint();
   /** guided moments: the game takes the camera for a line that only makes sense looking at something (guided.ts) */
+  focus = new Focus();
   guide = new Guide({
     eye: () => this.player.eye(),
     view: () => ({ yaw: this.player.yaw, pitch: this.player.pitch }),
@@ -1192,21 +1194,31 @@ export class Game {
     ], this.camera.getWorldDirection(this.foliageView));
     this.input.endFrame();
   }
+  /** the visor's focus: F, the right button or L2, on whatever you look at */
+  private magnify(dt: number, guided: boolean) {
+    const { input: inp, player: p, restraint: r } = this;
+    const allowed = !guided && !p.dead && !p.handsBusy && !this.handGear.engaged && r.allows('look') && r.allows('move') && !inp.fire && !inp.firePressed;
+    const change = this.focus.step(dt, { key: inp.focusKey, pad: inp.padFocus, allowed });
+    if (change) audio.play(change === 'in' ? 'focus_in' : 'focus_out');
+    if (this.focus.amount === 1) this.flags.add('did_focus');
+  }
   /** who points the camera this frame: a guided moment (the mouse only nudges it on a leash) or you */
   private steer(dt: number) {
     const inp = this.input, s = this.settings;
     const f = this.guide.update(dt, { dYaw: -inp.mouseDX * s.sensitivity, dPitch: -inp.mouseDY * s.sensitivity * (s.invertY ? -1 : 1), skip: inp.down('Space') });
+    this.magnify(dt, f.owns);
     if (f.owns) {
       if (!this.restraint.holding('guide')) this.restraint.hold('guide');
       inp.takeLook(); inp.lookDX = inp.lookDY = 0;
       this.player.yaw = f.yaw; this.player.pitch = f.pitch;
     } else {
       this.restraint.release('guide');
-      if (this.restraint.allows('look')) this.player.look(inp, f.lookScale);
+      if (this.restraint.allows('look')) this.player.look(inp, f.lookScale * this.focus.look(inp.padFocus ? T.pad.precision : 1));
     }
   }
   /** `held`: a hitstop, when the world (and its physics) stands still */
   private render_only(dt: number, held = false) {
+    this.fx.glow.lens(this.camera.zoom); this.fx.smoke.lens(this.camera.zoom);
     this.fx.update(dt * this.time.scale, this.camera, held);
     this.player.applyCamera(this.camera, 1);
     this.script.camera?.(this.camera); // the view may ride something that moves (your pod's capsule swinging upright)
@@ -1221,7 +1233,7 @@ export class Game {
     this.dropModels.update(this.pickups, this.camera);
     this.weapons.renderHands(dt);
     this.lightWeapons(dt);
-    this.post.setFocus(this.guide.frame.focus);
+    this.post.setFocus(Math.max(this.guide.frame.focus, this.focus.amount * T.focus.vignette));
     const fw = this.player.forward();
     audio.setListener(this.player.eye(), fw, { x: 0, y: 1, z: 0 });
     audio.placeSpark(this.spark.position);
@@ -1487,7 +1499,7 @@ export class Game {
       if (e.root.visible !== show) e.root.visible = show;
       // far robots: no shadow (a 2 m shadow 25 m away is a few pixels, and every caster is another call per shadow map),
       // and beyond 38 m their small parts (bolts, hoses, lenses) drop out. Bosses keep everything.
-      const lod = e.boss ? 0 : d > 38 ? 2 : d > 24 ? 1 : 0;
+      const near = d / this.camera.zoom, lod = e.boss ? 0 : near > 38 ? 2 : near > 24 ? 1 : 0;
       if (show && lod !== e.lod) { e.lod = lod; this.applyLod(e); }
     }
   }

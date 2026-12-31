@@ -13,6 +13,7 @@ import type { LevelScript } from '../types';
 import { PRIME_FAREWELL, SpireLift } from './spirelift';
 import { ColdOpen } from './coldopen';
 import { Stacks } from './stacks';
+import { WRITTEN } from './written';
 import { CoreArray } from './corearray';
 import { ColdStorage } from './coldstorage';
 import { CRANE_DRIVE } from './coldstorage-props';
@@ -88,6 +89,7 @@ export class WakeCycle implements LevelScript {
     this.updateIntro(real);
     this.coldOpen.update(real); this.coldOpen.tickGlitch(real);
     this.stacks.update(dt, real);
+    this.offerFocus(real);
     this.coldStorage.update(dt);
     if (flags.has('corridor_fight') && !this.coolantBayOpened) this.openCoolantBay();
     this.atrium.update(dt);
@@ -99,6 +101,19 @@ export class WakeCycle implements LevelScript {
       g.podWindow.update(dt);
       const n = Math.floor(g.time.now / 3.2); if (n !== this.breathN) { this.breathN = n; if (g.started) audio.play('exhale', { volume: 0.22, bypass: true }); }
     }
+  }
+
+  private hinting = false; private hintT = 0;
+  /** The first time you stand before something written, with nothing after you, the visor offers its focus. */
+  private offerFocus(dt: number) {
+    const g = this.g, F = T.focus;
+    const show = this.hintT < F.hintFor && g.flags.has('awake') && !g.flags.has('did_focus') && !g.player.dead && !g.enemies.some((e) => e.alerted && !e.dead)
+      && WRITTEN.some((at) => { const to = v3(at).sub(g.player.eye()), d = to.length(); return d < F.hintRange && to.dot(g.player.forward()) > F.hintAim * d; });
+    if (show) this.hintT += dt;
+    if (show === this.hinting) return;
+    this.hinting = show;
+    if (show) g.hud.prompt('FOCUS', g.input.usingPad ? 'L2' : 'F', g.input.usingPad ? 'HOLD TO READ' : 'TAP OR HOLD TO READ');
+    else g.hud.prompt('');
   }
 
   /** black, then the room fades in through the frost (the cold open itself is coldopen.ts) */

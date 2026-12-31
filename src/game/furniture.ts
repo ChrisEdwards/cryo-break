@@ -346,8 +346,9 @@ export function bedroll(b: LevelBuilder, x: number, y: number, z: number, yaw: n
   p.add('rubber', at(cbox(0.7, 0.12, 0.6, 0.05), 0, 0.12, -0.55, 0.15)); // rumpled blanket
   if (padding) p.add('padded', at(cbox(0.45, 0.12, 0.28, 0.05), 0, 0.14, 0.75));
   for (let i = 0; i < 5; i++) p.add('steel', at(cyl(0.04, 0.09, 10), 0.6 + (i % 2) * 0.1, i === 4 ? 0.04 : 0.045, -0.4 + i * 0.14, i === 4 ? Math.PI / 2 : 0));
-  p.add('robotDark', at(cbox(0.2, 0.012, 0.28, 0.005), 0.55, 0.006, 0.5, 0, 0.2));
-  p.quad('screenAtlas', sUV('note'), [0.55, 0.0135, 0.5], 0.17, 0.16, Math.PI / 2, 0.2);
+  // the tablet, past the tins: on a narrow walkway anything further out along the bed is under the next pod
+  p.add('robotDark', at(cbox(0.28, 0.012, 0.2, 0.005), 0.95, 0.006, -0.05, 0, 0.2));
+  p.quad('screenAtlas', sUV('note'), [0.95, 0.0135, -0.05], 0.17, 0.16, Math.PI / 2, 0.2 - Math.PI / 2);
   p.place(b, x, y, z, yaw);
 }
 

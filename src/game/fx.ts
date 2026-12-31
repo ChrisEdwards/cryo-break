@@ -10,6 +10,9 @@ const DEBRIS_CAPACITY = 700;
 
 // ---------- Point particles (glow / smoke / frost) ----------
 export class PointSystem {
+  private scale = { value: 600 };
+  /** points are sized in pixels, so they have to be told of a zoom */
+  lens(zoom: number) { this.scale.value = 600 * zoom; }
   max: number;
   count = 0;
   pos: Float32Array; vel: Float32Array; col: Float32Array; size: Float32Array; alpha: Float32Array;
@@ -27,7 +30,7 @@ export class PointSystem {
     this.geo.setAttribute('size', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage));
     this.geo.setAttribute('alpha', new THREE.BufferAttribute(this.alpha, 1).setUsage(THREE.DynamicDrawUsage));
     const mat = new THREE.ShaderMaterial({
-      uniforms: { uScale: { value: 600 }, uSoft: { value: soft } },
+      uniforms: { uScale: this.scale, uSoft: { value: soft } },
       vertexShader: /* glsl */ `
         attribute float size; attribute float alpha; attribute vec3 color;
         varying vec3 vCol; varying float vA; uniform float uScale;

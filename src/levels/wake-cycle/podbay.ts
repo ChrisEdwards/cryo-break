@@ -21,6 +21,7 @@ import { buildShell, DAIS, EXIT_LAMP, FLOODS, hatchPanels, NAVE, PANES, vault } 
 import { Part } from '../kit/paint';
 import { box } from '../kit/shape';
 import { POD, GLASS_P, STAND_P, placePod, podBase, podSolids, sleeperPod, registerPodMaterials, wallDecal, tabletScreen } from './cryopod';
+import { WRITTEN } from './written';
 import { BAY_LAMPS, STACKS, stacksHall, walkGrate, walkRail } from './stacks-hall';
 export { STACKS };
 
@@ -113,7 +114,7 @@ export function buildPodBay(b: LevelBuilder) {
   inBay(b, () => buildGear(b, DAIS), true);
   D.pickups.push({ kind: 'wrench', pos: [3.4, 1.25, -13] });
   b.lamp(benchLamp, 0xe6edff, 2.2, 5, { seed: 2 }); // (out over the mat: any nearer the board and it whitens the log)
-  F.wallScreen(b, 3.99, 1.85, -12.6, Math.PI / 2, 'crewlog', 0.62); // the chief engineer's log, by the wrench
+  F.wallScreen(b, ...WRITTEN[0], Math.PI / 2, 'crewlog', 0.62); // the chief engineer's log, by the wrench
   // the deck's hull monitor beside the exit, facing the pods: the first thing it shows you is the standing order
   F.hullMonitor(b, 3.45, 1.95, -24, Math.PI, 1.0, DECK);
   F.sign(b, -3.2, 4.3, -23.98, Math.PI, 'cryobay', 1.4);
@@ -151,7 +152,7 @@ export function buildPodBay(b: LevelBuilder) {
   // rank 2's sleepers along the walkway, close enough to read their numbers' absence: bay 1 has its own (never mind)
   inBay(b, () => STACKS.cols.forEach((z, i) => sleeperPod(b, { occupant: i % 4 === 3 ? 'child' : 'adult', lot: i % 3 ? 1 : 2, seed: i }, -STACKS.rankX[2]!, wy, z, -Math.PI / 2)), true); // facing the walkway and the nave
   // the hideout at the walkway's north end: a bedroll, a lamp spliced into the walkway's conduit, a stash
-  F.bedroll(b, wx - 0.5, wy, -2.0, Math.PI / 2, false);
+  F.bedroll(b, wx - 0.5, wy, -2.0, Math.PI / 2, false); // its tablet: WRITTEN[1]
   inBay(b, () => new Part().add('pad', box(0.75, 0.08, 1.9, 0.035).translate(0, 0.04, 0), {}).add('pad', box(0.45, 0.12, 0.28, 0.05).translate(0, 0.14, 0.75), { shade: 1.4 }).place(b, [wx - 0.5, wy, -2.0], Math.PI / 2));
   b.bulb(wx - 0.05, wy + 2.1, -1.6, -Math.PI / 2, { flicker: 'faulty', intensity: 4 });
   F.cable(b, [[wx - 0.05, wy + 2.05, -1.6], [wx + 0.02, wy + 1.4, -1.4], [wx + 0.02, wy + 0.05, -1.2], [wx - 0.3, wy + 0.04, -0.95]], 0.02);

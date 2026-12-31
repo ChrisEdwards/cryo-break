@@ -32,7 +32,7 @@ The loading screen shows what is being downloaded and prepared. The first visit 
 | Space | Jump; walk into a ledge in mid-air to mantle it |
 | Shift | Dash (2 charges, works in the air) |
 | Left mouse | Fire or strike; hold with the Arc-Wrench to charge a freezing strike |
-| Right mouse | Precision aim |
+| F or right mouse | Focus: zoom in to read notes and labels. Hold it, or tap to keep it on; firing or being hit drops it |
 | 1–5 / wheel | Switch weapon |
 | E | Interact |
 | Tab | Comms log |
@@ -45,7 +45,7 @@ Connect the DualShock 4 by USB or Bluetooth, focus the game and press a button. 
 | Control | Action |
 | --- | --- |
 | Left / right stick | Move / look |
-| R2 / L2 | Fire or strike / hold for precision aim |
+| R2 / L2 | Fire or strike / hold to focus (zoom in) and aim finely |
 | ✕ / ○ | Jump / dash (also L3) |
 | □ | Hold to interact |
 | L1 / R1 | Previous / next weapon (△ also cycles forward) |

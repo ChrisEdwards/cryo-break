@@ -16,6 +16,7 @@ Serious, realistic browser FPS (three.js + Rapier + Web Audio, TypeScript/Vite).
 - **Part** — separately damageable robot component (limb, rotor, plate, sensor, power cell).
 - **Eel** — Level 2's jointed pipe robot, eleven **links** following the line its head drew (`src/game/eel.ts`). It comes out of a **pipe port** (`src/levels/hydroponics/pipe-port.ts`). **Clump** — the Pollinators' combat unit: one enemy made of many **drones** (`src/game/pollinators.ts`).
 - **Fracturable** — prop pre-split into Voronoi fragments that become debris.
+- **Focus** — the visor's 4× zoom, for reading notes and labels (F or right mouse, held or tapped; L2 held): `game.focus`, `src/game/focus.ts`. Not a gun sight: a shot or a hit drops it.
 - **Grav-Lift** — magnetic launch pad, fixed arc. **Thruster Dash** — 2-charge burst move.
 - **Telegraph** — visible + audible warning before an enemy attack.
 - **Attack token** — permission an enemy needs to fire; caps simultaneous shooters.

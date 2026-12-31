@@ -59,7 +59,7 @@ export class Hud {
     hit: $('hitmarker'), sticker: $('sticker'), frost: $('frost'), vignette: $('hurt'), zone: $('zone'),
     boss: $('boss'), bossName: $('boss-name'), bossSub: $('boss-sub'), bossFill: $('boss-fill'), bossLag: $('boss-lag'), bossArmour: $('boss-armour'),
     bossPhase: $('boss-phase'), bossStatus: $('boss-status'), bossParts: $('boss-parts'), bossNotches: $('boss-notches'), fade: $('fade'), cut: $('cut'), dash: $('dash'), heat: $('heat'),
-    dmg: $('dmgdir'), overclock: $('overclock'), cross: $('crosshair'), hudRoot: $('hud'),
+    dmg: $('dmgdir'), overclock: $('overclock'), cross: $('crosshair'), focus: $('focus'), focusPower: $('focus-power'), hudRoot: $('hud'),
     hostiles: $('hostiles'), hostN: $('host-n'), markers: $('markers'), breath: $('breath'),
     play: $('play'), barTop: document.querySelector('#cine .top') as HTMLElement, barBot: document.querySelector('#cine .bot') as HTMLElement, skip: $('skip'),
   };
@@ -203,9 +203,9 @@ export class Hud {
   weapon(name: string) { this.el.weapon.textContent = name; this.slotT = 2; }
   toast(text: string, t: number) { this.el.toast.textContent = text; this.toastT = t; this.el.toast.style.opacity = '1'; this.el.toast.classList.remove('pop'); void this.el.toast.offsetWidth; this.el.toast.classList.add('pop'); }
   /** A scripted prompt under the crosshair. With a key it is an action (big lit key cap); without, a status line. */
-  prompt(text: string, key?: string) {
+  prompt(text: string, key?: string, verb?: string) {
     this.el.prompt.classList.toggle('status', !!text && !key);
-    this.scripted.set(text ? { key: key ?? '', text } : null);
+    this.scripted.set(text ? { key: key ?? '', text, verb } : null);
   }
   setFrost(v: number) { this.frostTarget = v; }
   zone(name: string) { this.el.zone.textContent = name; this.zoneT = 3.5; }
@@ -435,8 +435,18 @@ export class Hud {
     this.brackets.update(g.camera, gear && !p.dead ? gear.grip : null, state);
   }
 
+  /** the visor's focus: a frame that closes in as the glass comes up and shows its power */
+  private focus(g: Game) {
+    const k = g.focus.amount, el = this.el.focus;
+    this.el.hudRoot.classList.toggle('focusing', k > 0.3);
+    if (k <= 0) { if (el.style.opacity !== '0') el.style.opacity = '0'; return; }
+    el.style.opacity = k.toFixed(3); el.style.setProperty('--k', k.toFixed(3));
+    this.el.focusPower.textContent = `×${g.focus.magnification.toFixed(1)}`;
+  }
+
   update(g: Game, dt: number) {
     const p = g.player, w = g.weapons;
+    this.focus(g);
     this.interaction(g, dt);
     const hp = Math.max(0, p.health);
     this.el.hp.style.width = `${hp}%`; this.el.hpNum.textContent = String(Math.ceil(hp));

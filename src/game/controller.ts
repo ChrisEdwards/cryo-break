@@ -61,6 +61,7 @@ export class Controller {
     const gain = this.sensitivity * (this.down(B.l2) ? T.pad.precision : 1) * Math.min(dt, 0.05) / mouseSensitivity;
     input.mouseDX += this.aimX * T.pad.yaw * gain;
     input.mouseDY += this.aimY * T.pad.pitch * gain;
+    input.padFocus = this.down(B.l2);
     input.padFire = this.down(B.r2);
     if (this.hit(B.r2)) input.firePressed = true;
     if (this.down(B.cross)) input.padKeys.add('Space');

@@ -12,10 +12,12 @@ export class Input {
   padKeys = new Set<string>();
   usingPad = false;
   padFire = false;
+  /** L2: precision aim, and the visor's focus */
+  padFocus = false;
   private mouseFire = false;
   get fire() { return this.mouseFire || this.padFire; }
   set fire(value: boolean) { this.mouseFire = value; }
-  fire2 = false; firePressed = false;
+  fire2 = false; fire2Pressed = false; firePressed = false;
   wheel = 0;
   pressed = new Set<string>();
   locked = false;
@@ -31,7 +33,7 @@ export class Input {
       this.avg += (m - this.avg) * 0.1;
       this.mouseDX += e.movementX; this.mouseDY += e.movementY;
     });
-    addEventListener('mousedown', (e) => { if (!this.locked) return; if (e.button === 0) { this.fire = true; this.firePressed = true; } if (e.button === 2) this.fire2 = true; });
+    addEventListener('mousedown', (e) => { if (!this.locked) return; if (e.button === 0) { this.fire = true; this.firePressed = true; } if (e.button === 2) this.fire2 = this.fire2Pressed = true; });
     addEventListener('mouseup', (e) => { if (e.button === 0) this.fire = false; if (e.button === 2) this.fire2 = false; });
     addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
     addEventListener('contextmenu', (e) => e.preventDefault());
@@ -39,13 +41,15 @@ export class Input {
   }
   down(c: string) { return this.keys.has(c) || this.padKeys.has(c); }
   hit(c: string) { return this.pressed.has(c); }
+  /** F or the right button; a click that came and went between two frames still counts */
+  get focusKey() { return this.fire2 || this.fire2Pressed || this.down('KeyF') || this.hit('KeyF'); }
   reset() {
     this.keys.clear(); this.fire = this.fire2 = false;
     this.endFrame();
   }
   endFrame() {
-    this.padKeys.clear(); this.padFire = false; this.strafe = this.forward = 0;
-    this.pressed.clear(); this.firePressed = false; this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0;
+    this.padKeys.clear(); this.padFire = this.padFocus = false; this.strafe = this.forward = 0;
+    this.pressed.clear(); this.firePressed = this.fire2Pressed = false; this.mouseDX = 0; this.mouseDY = 0; this.wheel = 0;
   }
   /** take the accumulated mouse motion (consumed once, every rendered frame) */
   takeLook() { const r = [this.mouseDX, this.mouseDY]; this.mouseDX = 0; this.mouseDY = 0; return r; }
@@ -157,6 +161,7 @@ export class Player {
     amount *= this.g.diff.dmg;
     const struck = amount;
     this.sinceHurt = 0;
+    this.g.focus?.drop();
     if (this.shield > 0) {
       const absorbed = Math.min(this.shield, amount * T.player.shieldAbsorb);
       this.shield -= absorbed; amount -= absorbed;
@@ -508,25 +513,28 @@ export class Player {
     this.g.post.setCritical(this.critical, this.beatPulse);
   }
 
+  private mag = 1;
   applyCamera(cam: THREE.PerspectiveCamera, alpha: number) {
     void alpha;
-    const shake = this.g.fx.trauma ** 2 * this.g.settings.shake;
+    const mag = this.g.focus?.magnification ?? 1; // zoomed in, every wobble of the head would be this much bigger
+    const shake = this.g.fx.trauma ** 2 * this.g.settings.shake / mag;
     const gf = this.g.guide?.frame; // a guided moment banks into its turn and narrows the view on the hold
     const t = this.g.time.real;
-    const bobAmt = this.grounded ? Math.min(1, Math.hypot(this.vel.x, this.vel.z) / T.player.speed) : 0;
+    const bobAmt = this.grounded ? Math.min(1, Math.hypot(this.vel.x, this.vel.z) / T.player.speed) / mag : 0;
     cam.position.set(this.pos.x, this.pos.y + T.player.eye + this.landDip + this.airLag + Math.abs(Math.sin(this.bobPhase * 1.4)) * 0.045 * bobAmt * (this.g.settings.bob ?? 1), this.pos.z);
     const grip = this.climb.cadence * Math.PI;
     const climbBob = this.climb.blend * (this.g.settings.bob ?? 1);
     cam.position.y += (0.5 - 0.5 * Math.cos(grip * 2)) * 0.025 * climbBob;
     cam.rotation.order = 'YXZ';
     cam.rotation.set(
-      this.pitch - this.nod + this.worldPitch + shake * 0.05 * Math.sin(t * 37.1),
+      this.pitch - this.nod / mag + this.worldPitch + shake * 0.05 * Math.sin(t * 37.1),
       this.yaw + shake * 0.05 * Math.sin(t * 29.3 + 1),
       this.roll + this.rollKick + Math.sin(grip) * 0.009 * climbBob + this.worldRoll + (gf?.roll ?? 0) + shake * 0.06 * Math.sin(t * 23.7 + 2),
     );
     // settings.fov is horizontal (what players expect); three.js wants vertical
     const h = THREE.MathUtils.degToRad(this.g.settings.fov), vfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / cam.aspect));
     cam.fov = (vfov + (this.fovKick + this.g.fx.fovPunch) * 0.7) * (1 - (gf?.zoom ?? 0));
+    if (mag !== this.mag) cam.zoom = this.mag = mag; // (left alone otherwise: a playtest may set its own lens)
     cam.updateProjectionMatrix();
   }
 }

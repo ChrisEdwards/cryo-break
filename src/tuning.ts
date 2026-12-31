@@ -147,6 +147,13 @@ export const T = {
     gap: 0.35, // m between you and the leaf
     push: 0.5, facing: 0.5, // how squarely you steer at it and look at it: 0.5 is within 60 degrees
   },
+  focus: {
+    zoom: 4, // times: the smallest note (7 mm letters, on the floor) comes up 14 px tall on a 1080p screen, from standing
+    tap: 0.22, // s: let go sooner and it stays on
+    timeIn: 0.16, timeOut: 0.12, // s
+    vignette: 1.1, // the frame's edges darken by this much of a guided moment's
+    hintRange: 3.2, hintAim: 0.95, hintFor: 6, // m to something written, dot of your view to it, and s of the prompt in all
+  },
   interact: {
     nearRange: 1.45, // eye to grip: inside this, facing the control in plan is enough, however far down you look
     nearFacing: 0.45, // horizontal facing dot inside nearRange (about 63 degrees either side)
