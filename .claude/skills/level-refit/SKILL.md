@@ -44,7 +44,7 @@ Every rule here was paid for on Level 2 (twelve rooms) or in designing Level 1's
 
 ## Leading Codex
 
-**On hold since 2026-12-30, until Chris says otherwise: Codex only paints reference pictures.** Claude builds.
+**Since 2026-12-30 Codex only paints reference pictures, and Claude builds,** unless Chris hands it a job: the Foundry's heat squads were the first (2026-12-31).
 
 Long sessions cost more than the building: every step sends the whole context again. Two days of December 2026 taught these.
 
