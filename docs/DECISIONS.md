@@ -420,3 +420,4 @@ The full set of grilling rounds, with Chris's reasoning.
 313. **The print sheet is 2048 × 5888** (was 5120 high). It was full, so one new label pushed two old ones off.
 314. **Plates are cut into triangles from corners rounded to 0.01 mm** (`stamp` in `kit/shape.ts`). Node and Chrome split one roof plate along different diagonals, and the build's bake was refused for the whole level.
 315. **Foundry heat squads use dedicated entries.** Opening the story shutters for reinforcements would let players skip the crane or reach the Titan early. [Six vents and a gate](level-3/rooms.md#heat-squads) keep those routes separate.
+316. **Foundry waits through the quench lesson, then sends crawler pairs on Veteran with 44 s between dispatch and the next warning.** Three crawlers at the shared pace more than doubled health lost on the hot high route. [Six runs](level-3/blockout.md#hot-against-cold).

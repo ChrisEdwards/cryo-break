@@ -95,6 +95,23 @@ Six continuous Veteran runs reached the report. All 27 active lines started in e
 - With `globalThis.floor=true` and `globalThis.traceHits=true` the replay stops after casting and lists time, attack, damage, location and active robots for every hit. The big spikes were overlaps. In one 149-damage run Wasps cost 81 and the Torch 40. Another had two orbs hit while a crawler riveted the visor with nine robots active. The gallery and floor originally staggered attack starts by 1.05 s, or 2.15 s after a crawler or Torch starts. Both attack slots remain. Across the six full runs the lesson and floor cost 5–44 damage together. Five additional booth starts cost 4–81.
 - **Watch in person.** The trench approach still had one high run. Of 141 through blue, 38 came in the channel and 103 in the gallery (44 beam, 32 crawler, 27 orbs). Check visibility of the booth Strider from below before dressing the gallery. Check the length of the line against its six extra canisters, and whether the reveal holds attention. Titan heat peaked at 0.17–0.64 including carried heat. Two runs crossed HIGH, so check heat again before enabling reinforcements.
 
+### Hot against cold
+
+Six continuous Veteran runs with [Foundry heat squads](rooms.md#heat-squads). Run `foundry-run.js` with `full=true`, `style` as below, and trial 1 with `high=true` (racks and store) or trial 3 with `high=false` (trench and low lane). Cold uses the pipe, quench canisters, wrench and Pulse. Mixed uses the usual replay. Hot uses Pulse, scatter and lance through the Titan.
+
+| Style | Route | Promises in order | Peak heat | HIGH or above (s) | Health lost | From squads | Deaths | Time (s) |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+| cold | high | 0 | 0.396 | 0 | 155.6 | 0 | 0 | 500 |
+| cold | low | 0 | 0.362 | 0 | 119.6 | 0 | 0 | 487 |
+| mixed | high | 1 gallery | 0.824 | 39 | 169.0 | 0 | 0 | 485 |
+| mixed | low | 3 gallery, casting ×2 | 0.700 | 114 | 95.7 | 4.1 | 0 | 459 |
+| hot | high | 5 gallery, casting ×3, repair | 1.600 | 385 | 178.8 | 4.0 | 0 | 451 |
+| hot | low | 5 gallery, casting ×3, repair | 1.600 | 446 | 333.0 | 45.9 | 0 | 512 |
+
+One hot high warning was refunded, leaving four dispatches. Peak is raw station heat, which can exceed 1. Health lost counts damage after shields across the whole run, including health later recovered. The squad column counts direct hits and projectiles.
+
+The first hot controls with `globalThis.noSquads=true` lost 137.2 high and 232.4 low, so the two hot wins cost 30% and 43% more. Treat these as samples. Repeating the controls cost 270 high and 416 low, with a death at the Titan on low. The boss alone can swing the comparison.
+
 ### Now
 
 - Foundry kit (Part A). FM6 and FM7 built. Door travel and surface tests pass. Next reduce tall wall cost, compare lab views and stop for review.

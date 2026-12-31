@@ -331,7 +331,7 @@ All 26 walks passed. The high and low runs reached the report at 504 s and 440 s
 
 ## Heat squads
 
-The [Heat Director](../building-blocks.md#heat-squads) can spend five squads. Three crawlers are the common response. The service gate can also send a Bulwark or a Strider followed by two crawlers. Operator drops the last crawler. Ironclad keeps three so every load still fits.
+The [Heat Director](../building-blocks.md#heat-squads) can spend five squads. On the casting floor the first warning waits until the three lesson crawlers are dead. After a dispatch the next warning waits at least 44 s. Two crawlers are the common response on Veteran. The service gate can also send a Bulwark or a Strider followed by two crawlers. Operator drops the last crawler. Ironclad keeps three so every load still fits.
 
 | Room | Entries |
 |---|---|
