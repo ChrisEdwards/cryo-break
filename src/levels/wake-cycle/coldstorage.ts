@@ -22,6 +22,8 @@ const STATUS: Record<State, [string, string]> = {
   running: ['DOCKING', 'EAST GANTRY  /  STAND CLEAR'],
   docked: ['CAB DOCKED', 'ACCESS VIA EAST GANTRY'],
 };
+/** seconds into the crane's run that you cheer: it has visibly moved, and SPARK's answer still ends as the cab doors open */
+const CHEER = 0.3;
 const UP = new THREE.Vector3(0, 1, 0);
 const WHITE = new THREE.Color(0.83, 0.92, 1);
 const IVORY = '#e4edf1';
@@ -279,6 +281,13 @@ export class ColdStorage {
     g.guided(this.target, [], { id: 'crane-dock', turn: 0.85, hold: 6.0, zoom: 0.06 });
   }
 
+  /** Said while you watch the cab come in. Any later, and running off with the card cuts it short. */
+  private cheer() {
+    const g = this.game, opts = { priority: 'story' as const, valid: () => g.zone?.id === 'E' && !g.player.dead };
+    g.say('player', 'Yeah, it worked! Good boy, Spark!', { ...opts, priority: 'urgent', maxWait: Infinity });
+    g.say('spark', "Come on, I'm not a dog!", opts);
+  }
+
   /** the lever can be pulled again once a surge has died away and the crane is waiting on the ice */
   private rearm() {
     if (this.strain === null && (this.state === 'locked' || this.state === 'vented')) this.game.handGear.rearm(CRANE_DRIVE);
@@ -444,6 +453,7 @@ export class ColdStorage {
       case 'running': {
         const t = this.elapsed;
         if (before < 0 && t >= 0) audio.play('crane_drive', { pos: this.railPoint, volume: 1.05 });
+        if (before < CHEER && t >= CHEER) this.cheer();
         const x = THREE.MathUtils.lerp(CRANE.home, CRANE.dock, THREE.MathUtils.smootherstep(t, 0, 3.3));
         const y = THREE.MathUtils.lerp(CRANE.parkY, CRANE.dockY, THREE.MathUtils.smootherstep(t, 3.15, 5.4));
         for (const joint of [36.15, 40.33]) if (this.trolley.position.x < joint && x >= joint) {

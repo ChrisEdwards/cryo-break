@@ -239,11 +239,10 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teache
 - **You knock the vent open:** wrench it or shoot it, as with the Foundry's breakers. The console likewise works by walking up to it, as the Foundry's ignition console does. A hiss; white vapour pools across the ice under the crane.
 - HALCYON: ***"Please do not do that. It will be seen."***
 - **You shoot into the cloud.** Fireball. The rail ice blows off in steam.
-- **The same console now works:** the crane runs down its rail and lowers the cab to the gantry. The doors slide open.
-- Player, delighted: *"Yeah, it worked! Good boy, Spark!"* SPARK: *"Come on, I'm not a dog!"*
+- **The same console now works:** the crane breaks free and runs down its rail. As it moves, the player, delighted: *"Yeah, it worked! Good boy, Spark!"* SPARK: *"Come on, I'm not a dog!"* The cab reaches the gantry and its doors slide open.
 - **You take the card.** SPARK: *"Amber door, command dais. Back to the atrium."*
 
-**5. The walk back.** HALCYON, very quietly: ***"It has been seen."***
+**5. The walk back.** As you make for the door, HALCYON, very quietly: ***"It has been seen."*** If SPARK is still talking, she cuts him off. The alarm waits until she has finished.
 
 **6. The atrium** (Chris's sequence). It doesn't land out of nowhere: the collision alarm starts, the bulkheads drop under red beacons, and HALCYON's core array snaps round to face the thing coming in, alarm red.
 - HALCYON, in her station-PA calm: ***"Brace for impact, Engineer."*** (follows straight on from *"It has been seen."*; she says what is coming, never what it is or why)
@@ -251,7 +250,7 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teache
 - SPARK: *"That wasn't us. That came from outside."* (he means it wasn't your gunfire)
 - HALCYON: ***"Seven hundred and twelve."***
 - Player: *"Seven hundred and twelve… what?"*
-- SPARK, reading the sleeper board: *"The board. It read twenty-one eighty-four. Now it reads fourteen seventy-two. Engineer… something just killed seven hundred and twelve people."*
+- SPARK, reading the sleeper board: *"The board. It read twenty-one eighty-four. Now it reads fourteen seventy-two. Engineer… something just killed seven hundred and twelve people."* The camera cuts to the board for this line: close on 2,184, along the bays as they die, back to the whole board at 1,472.
 - HALCYON: *"Your fire was seen. They will not wake."* (closes the *seen* chain; avoids a third "712")
 - HALCYON: ***"You have been given every opportunity to rest. I am withdrawing that option."*** (kept) The purge begins: HALCYON **flooding the atrium with coolant to cool the station**; the boss fight's coolant drops are part of it.
 

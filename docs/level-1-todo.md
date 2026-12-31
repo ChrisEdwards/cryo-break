@@ -94,7 +94,7 @@ The hardware lives in `coldstorage-props.ts` and `coldstorage.ts`. The cab and i
 - [x] **5.l** **Guided moments:** the crane failing, and the cab coming in to dock (Part 7, *Guided moments*).
 - [x] **5.m** SPARK *"It's frozen to its rail. That ice needs heat — a lot of it."* → *"Okay. I know what I said about the orange tanks. Knock the vent open on one under the crane — then back off and light the cloud."*
 - [x] **5.n** On the vent opening: HALCYON *"Please do not do that. It will be seen."*
-- [x] **5.o** As the cab doors open, the player cheers *"Yeah, it worked! Good boy, Spark!"* → SPARK *"Come on, I'm not a dog!"* → Player *"No. You're way better than that."* Picking up the card cues SPARK's *"Amber door, command dais. Back to the atrium."*
+- [x] **5.o** As the crane breaks free, the player cheers *"Yeah, it worked! Good boy, Spark!"* → SPARK *"Come on, I'm not a dog!"* Picking up the card cues SPARK's *"Amber door, command dais. Back to the atrium."*
 - [x] **5.p** Update `objective()` for each step (find the card, the crane is frozen, vent a tank, light the cloud, take the card).
 
 The pressure release, ignition crack, gas blast, rail fracture and crane drive have separate positional sound layers. All nine new lines are recorded.
@@ -105,10 +105,10 @@ The pressure release, ignition crack, gas blast, rail fracture and crane drive h
 
 `atrium-lockdown.ts` directs the strike and dialogue. The original atrium trigger and three combat waves remain in `build.ts`.
 
-- [x] **6.a** HALCYON whispers *"It has been seen."* once on the way out of Cold Storage with the amber card. The new take plays at half the usual PA level with the announcement tone disabled.
-- [x] **6.b** The original amber-card trigger fires the impact immediately. The deck lurches, high-bays swing, room power drops and four bulkheads seal under emergency beacons. An impact-facing bank of 87 of 260 core panels fails in a ripple. The side occupancy grids and main board share the same 712 lost cells as telemetry comes back.
+- [x] **6.a** HALCYON whispers *"It has been seen."* once as you make for Cold Storage's door with the amber card, cutting SPARK off if he is still talking. The new take plays at half the usual PA level with the announcement tone disabled.
+- [x] **6.b** The original amber-card trigger starts the collision alarm, once HALCYON has finished *"It has been seen."* The hall's Grav-Lifts are dead until the purge, so the shove can't fling you away from the board. The deck lurches, high-bays swing, room power drops and four bulkheads seal under emergency beacons. An impact-facing bank of 87 of 260 core panels fails in a ripple. The side occupancy grids and main board share the same 712 lost cells as telemetry comes back.
 - [x] **6.c** SPARK *"That wasn't us. That came from outside."* → HALCYON *"Seven hundred and twelve."* → Player *"Seven hundred and twelve… what?"*
-- [x] **6.d** The guided view turns to the sleeper board and holds as the count rolls from **2,184 to 1,472** under SPARK's reading. Awake stays at **1**. Space skips the reveal and settles every affected pod.
+- [x] **6.d** The guided moment cuts to its own camera, which moves along the sleeper board and pulls back as the count rolls from **2,184 to 1,472** under SPARK's reading. Awake stays at **1**. Space skips the reveal and settles every affected pod.
 - [x] **6.e** HALCYON *"Your fire was seen. They will not wake."* → *"You have been given every opportunity to rest. I am withdrawing that option."* → coolant release. All six new lines are recorded.
 - [x] **6.f** Four wall manifolds open in succession. Coolant rolls across the deck below enemy silhouettes, spreading rime on the floor, wall bases and dais. The live hull monitors register the cooling. The existing canister drops continue through the purge and the boss fight.
 - [x] **6.g** The score falls away on impact. Structure, alarms and telemetry carry the reveal. The purge cue starts with the coolant release.

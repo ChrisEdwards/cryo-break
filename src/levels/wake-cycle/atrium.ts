@@ -71,8 +71,9 @@ export function buildAtrium(b: LevelBuilder) {
   b.lamp([0, 4, -98], LIGHT.tungsten, 14, 11);
   D.waves.push({ id: 'atriumIntro', trigger: 'enter_C', onDone: 'atrium_clear', waves: [[{ type: 'wasp', pos: [-6, 4, -80] }, { type: 'wasp', pos: [6, 5, -84] }, { type: 'bulwark', pos: [-3, 1.2, -98] }]] });
   D.triggers.push({ id: 'enter_C', min: [-20, 0, -70], max: [20, 8, -61], once: true });
-  // The Cold Storage threshold gives the quiet warning its own beat ahead of the original atrium trigger.
-  D.triggers.push({ id: 'cold_return', min: [19, -0.5, -83], max: [26.5, 4, -79], once: true });
+  // The quiet warning has its own beat before the strike: it starts as you make for Cold Storage's door with the card. Start it
+  // at the door and a sprint is deep in the hall before the alarm, under the walk, where the board can't be read.
+  D.triggers.push({ id: 'cold_return', min: [19, -0.5, -86], max: [30, 4, -75], once: true });
   D.triggers.push({ id: 'lockdown', min: [-14, -3, -95], max: [14, 8, -66], once: true });
   D.waves.push({ id: 'purge', trigger: 'lockdown_go', onDone: 'purge_done', arrive: true, waves: [
     [{ type: 'wasp', pos: [-10, 11, -75] }, { type: 'wasp', pos: [10, 11, -75] }, { type: 'wasp', pos: [-10, 11, -88] }, { type: 'wasp', pos: [10, 11, -88] }, { type: 'wasp', pos: [0, 12, -70] }, { type: 'wasp', pos: [0, 12, -94] }],

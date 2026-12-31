@@ -16,7 +16,7 @@ import { Stacks } from './stacks';
 import { CoreArray } from './corearray';
 import { ColdStorage } from './coldstorage';
 import { CRANE_DRIVE } from './coldstorage-props';
-import { AtriumLockdown } from './atrium-lockdown';
+import { AMBER_CARD, AtriumLockdown } from './atrium-lockdown';
 import { WELL_MIST } from './coolant-purge';
 import { T } from '../../tuning';
 
@@ -157,17 +157,12 @@ export class WakeCycle implements LevelScript {
     }
     if (id === 'cold_clear') this.coldStorage.reveal();
     if (id === CRANE_DRIVE) return this.coldStorage.drive();
-    if (id === 'crane_docked') {
-      const opts = { priority: 'story' as const, valid: () => g.zone?.id === 'E' && !g.player.dead };
-      g.say('player', 'Yeah, it worked! Good boy, Spark!', { ...opts, priority: 'urgent', maxWait: Infinity });
-      g.say('spark', "Come on, I'm not a dog!", opts);
-    }
     if (id === 'cold_return' || id === 'lockdown') {
       if (!g.cards.has('amber') || g.player.dead) return false;
       if (id === 'cold_return') this.atrium.warn();
       else {
         g.emit('cold_return'); // also covers spawn/teleport inside the hall
-        this.atrium.strike();
+        this.atrium.arrive();
       }
     }
     if (id === 'lockdown_go' && !g.flags.has('coolant_purge')) return false;
@@ -272,6 +267,8 @@ export class WakeCycle implements LevelScript {
     return ZONE_MUSIC[z.id] ?? 'cryobay';
   }
   musicHeld() { return !this.g.flags.has('awake') || this.hostilitiesHeld(); }
+  /** the strike's shove would put you on a pad, and up on the catwalk in the middle of it */
+  gravLiftsHeld() { return this.atrium.waiting || this.atrium.revealing; }
   hostilitiesHeld() { return this.atrium.revealing || this.lift.active; }
   checkpointAllowed(z: Zone) { return !this.g.flags.has('lockdown_active') || z.id === 'C'; }
 
@@ -280,7 +277,7 @@ export class WakeCycle implements LevelScript {
     if (card === 'cyan') g.say('spark', 'Blue keycard. The blue door to Cold Storage is across the atrium, east side.', { priority: 'story', valid: () => !g.doorOpened('cyan') });
     else {
       g.flags.add('has_amber');
-      g.say('spark', 'Amber door, command dais. Back to the atrium.', { priority: 'story' });
+      g.say('spark', 'Amber door, command dais. Back to the atrium.', { priority: 'story', group: AMBER_CARD });
     }
   }
 

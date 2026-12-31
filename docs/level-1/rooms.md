@@ -166,8 +166,8 @@ These are the beats as built. Each has a camera, and a room isn't done until its
 | The crane fails (guided) | console (46.15, 5, −82.12) | cab, rail and ice in one view, straight down the rail | `cs3` |
 | Vent, cloud, fireball | the floor | the tank under the crane is the one with the valve towards you; vapour spreading under the rail | `cs2` |
 | The dock (guided), *"Good boy, Spark!"* | console | the cab arriving, card lit | `cs3`, `cs4` |
-| *"Brace for impact"* (guided) | just inside the blue door, x 14 | the array snapping round, red | `at5` |
-| **The board falls** (guided) | same | **the board, and nothing else**: 2,184 → 1,472, the red bleeding across it, unobstructed. The room goes dim round it | `at5` |
+| *"Brace for impact"* (guided) | just inside the blue door, x 14; at a sprint, as far as the well or the core | the array snapping round, red | `at5` |
+| **The board falls** (guided) | the board's own camera: close on 2,184, along the dying bays, back to the whole board | **the board, and nothing else**: 2,184 → 1,472, the red bleeding across it, unobstructed. The room goes dim round it | `at5` |
 | The purge | dais, facing the well | manifolds opening, white pouring over the floor, Prime's way in | `at6` |
 | *"The lift — go!"* | on the bridge | amber door, green lamp, stairs clear, board reading 1,472 | `at7` |
 | *"There is no one to call"* | in the car | shaft wall sliding down, then the first jade light | `sl2`, `sl3` |

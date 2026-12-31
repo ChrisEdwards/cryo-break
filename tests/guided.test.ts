@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Guide, aimAt, wrap, turnTime, turnCurve, barFraction, craneCurve, minJerk, type GuideOpts, type GuideLine, type Vec3 } from '../src/game/guided';
+import { Guide, aimAt, wrap, turnTime, turnCurve, barFraction, craneCurve, minJerk, sweep, type GuideOpts, type GuideLine, type Vec3 } from '../src/game/guided';
 import { Dialogue } from '../src/game/dialogue';
 import { T } from '../src/tuning';
 import { heatReadoutBeat } from '../src/levels/hydroponics/heat-readout';
@@ -80,6 +80,19 @@ describe('guided moment maths', () => {
   it('letterboxes a 16:9 screen to 2.39:1, and never below the minimum on ultrawides', () => {
     expect(barFraction(1920, 1080)).toBeCloseTo((1 - 16 / 9 / 2.39) / 2, 4);
     expect(barFraction(3440, 1440)).toBe(G.barsMin);
+  });
+});
+
+describe('a camera sweep', () => {
+  const at = { x: 0, y: 0, z: 0 }, keys = [{ t: 1, eye: { x: -5, y: 0, z: 4 }, at }, { t: 3, eye: { x: 2, y: 0, z: 4 }, at }, { t: 5, eye: { x: 0, y: 0, z: 9 }, at }];
+  const x = (t: number) => sweep(keys, t).eye.x;
+  it('passes through every framing on time, and holds the first and the last', () => {
+    for (const k of keys) expect(sweep(keys, k.t).eye.x).toBeCloseTo(k.eye.x);
+    expect(x(-Infinity)).toBe(-5); expect(x(0)).toBe(-5); expect(x(99)).toBe(0);
+  });
+  it('never jumps in place or in speed', () => {
+    const d = 0.01; let was = 0;
+    for (let t = 0.5; t < 5.5; t += d) { const speed = (x(t + d) - x(t)) / d; expect(Math.abs(speed - was)).toBeLessThan(0.4); was = speed; }
   });
 });
 

@@ -1383,13 +1383,14 @@ export class Game {
     // Grav-Lifts: standing on the pad, or touching down on it with a jump already queued (which bounces you off the
     // same frame you land, so 'grounded' alone would miss it)
     const touched = p.grounded || this.time.now - p.landedAt < 0.15;
-    for (const l of this.level.lifts) if (touched && !p.launched && Math.hypot(p.pos.x - l.from[0], p.pos.z - l.from[2]) < 1.2 && Math.abs(p.pos.y - l.from[1]) < 0.6) {
+    const lifts = this.script.gravLiftsHeld?.() ? [] : this.level.lifts;
+    for (const l of lifts) if (touched && !p.launched && Math.hypot(p.pos.x - l.from[0], p.pos.z - l.from[2]) < 1.2 && Math.abs(p.pos.y - l.from[1]) < 0.6) {
       p.launch(v3(l.to));
       this.fx.sparkBurst(p.pos, { x: 0, y: 1, z: 0 } as THREE.Vector3, 20, 0x5fe3f0, 6);
       for (let i = 0; i < 20; i++) this.fx.glow.spawn(p.pos.clone().add(new THREE.Vector3(rnd(-0.8, 0.8), 0.1, rnd(-0.8, 0.8))), new THREE.Vector3(0, rnd(6, 12), 0), new THREE.Color(0x5fe3f0), 0.1, 0.5, 0, 1);
     }
-    // every pad breathes a slow column of motes, so you can read a Grav-Lift from across the room
-    for (const l of this.level.lifts) {
+    // every working pad breathes a slow column of motes, so you can read a Grav-Lift from across the room
+    for (const l of lifts) {
       if (Math.abs(l.from[0] - p.pos.x) + Math.abs(l.from[2] - p.pos.z) > 40 || Math.random() > dt * 14) continue;
       const a = rnd(0, Math.PI * 2), r = rnd(0.1, 0.75);
       this.fx.glow.spawn(new THREE.Vector3(l.from[0] + Math.cos(a) * r, l.from[1] + 0.1, l.from[2] + Math.sin(a) * r), new THREE.Vector3(0, rnd(1.2, 2.6), 0), new THREE.Color(0x5fe3f0), rnd(0.025, 0.05), rnd(0.9, 1.5), 0, 1);

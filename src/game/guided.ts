@@ -171,6 +171,19 @@ export function crane(from: Shot, to: Shot, t: number, settle: number): Shot {
   const k = craneCurve(t, settle), mix = (a: Vec3, b: Vec3) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
   return { eye: mix(from.eye, to.eye), at: mix(from.at, to.at) };
 }
+/** One unbroken camera move through framings at set times: it leaves the first from rest, never stops between, settles on the last. */
+export function sweep(keys: readonly (Shot & { t: number })[], t: number): Shot {
+  const last = keys.length - 1;
+  if (t <= keys[0]!.t) return keys[0]!;
+  if (t >= keys[last]!.t) return keys[last]!;
+  const i = keys.findIndex((k) => k.t > t) - 1, a = keys[i]!, b = keys[i + 1]!, h = b.t - a.t, u = (t - a.t) / h, v = 1 - u;
+  const curve = (of: (k: Shot) => number) => {
+    const slope = (j: number) => (j === 0 || j === last ? 0 : (of(keys[j + 1]!) - of(keys[j - 1]!)) / (keys[j + 1]!.t - keys[j - 1]!.t));
+    return v * v * (1 + 2 * u) * of(a) + u * u * (3 - 2 * u) * of(b) + h * u * v * (v * slope(i) - u * slope(i + 1));
+  };
+  const point = (of: (k: Shot) => Vec3) => ({ x: curve((k) => of(k).x), y: curve((k) => of(k).y), z: curve((k) => of(k).z) });
+  return { eye: point((k) => k.eye), at: point((k) => k.at) };
+}
 export const easeOutCubic = (u: number) => 1 - Math.pow(1 - clamp01(u), 3);
 export const easeInOutCubic = (u: number) => { u = clamp01(u); return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
 /** yaw / pitch that look from `eye` at `p` (matches Player.forward: yaw 0 looks down -z, +yaw turns left) */
