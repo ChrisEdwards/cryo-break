@@ -216,13 +216,16 @@ it('opens freight only from the cab, keeps it open until jammed and leaves amber
   const blue = door(), amber = door(), mouth = door(), dispatch = door();
   const crew = [{ dead: true }, { dead: false }];
   const script = new Casting({ cards, flags, waves: [{ def: { id: 'casting' }, stages: [crew] }] } as unknown as Game);
-  Object.assign(script, { ...shutters(), blue, amber, mouth, dispatch });
+  let held = true;
+  Object.assign(script, { ...shutters(), blue, amber, mouth, dispatch, scenes: { doorHeld: () => held } });
   const shut = () => { script['gates'](); return [blue, amber, dispatch, mouth].map(d => d.shut); };
   expect(shut()).toEqual([true, true, true, true]);
   expect(blue.refuse.mock.lastCall![0]()).toContain('1 ROBOT LEFT');
   flags.add('casting_clear');
   expect(shut()).toEqual([true,true,true,true]);
   flags.add('freight_open');
+  expect(shut()).toEqual([true, true, true, true]); // not before the view has gone down to it
+  held = false;
   expect(shut()).toEqual([false, true, true, true]);
   blue.here = false;
   expect(shut()).toEqual([false,true,true,true]);
