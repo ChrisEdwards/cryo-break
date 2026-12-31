@@ -1,5 +1,6 @@
 import { icicleRow } from '../../render/icicles';
 import { makeRng } from '../../render/materials/noise';
+import { castingStations } from './casting-stations';
 import { castingBays } from './casting-bays';
 import { steelDeck } from './deck-steel';
 import { services } from './casting-services';
@@ -181,6 +182,7 @@ export function castingHall(b: LevelBuilder, openings: Opening[]) {
     { amb: 0.4, sky: 0xd9e0ef, ground: 0x79849b, fog: 0x192230, fogDensity: 0.0011 },
   );
   const bays = castingBays(b);
+  bays.lights.push(...castingStations(b));
   castingLining(b, openings, bays.skip);
   castingRim(b, bays.skip, vault(b));
   castingWheel(b);
