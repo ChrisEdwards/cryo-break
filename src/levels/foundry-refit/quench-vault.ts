@@ -11,8 +11,9 @@ export const centre = (r: Rib) => (r.left[0] + r.right[0]) / 2;
 export const railX = (r: Rib) => centre(r) + Math.min(4, width(r) * 0.29)
   + 1.02 * Math.max(0, 1 - ((r.left[1] + 51) / 4.95) ** 2) ** 2;
 
-export function crown(p: Part, rail: Part) {
-  const line = (k: number, h: number, d = 0): V3[] => channel.map((r) => [r.left[0] + width(r) * k + d, datum(r) + h, r.left[1]]);
+/** Pipes, cables and the crane rail under the channel's roof. Hydroponics draws the first stretch over its last ladder. */
+export function crown(p: Part, rail: Part, ribs: readonly Rib[] = channel) {
+  const line = (k: number, h: number, d = 0): V3[] => ribs.map((r) => [r.left[0] + width(r) * k + d, datum(r) + h, r.left[1]]);
   for (const k of [0.13, 0.36, 0.51, 0.65, 0.86]) {
     p.add('hullBlack', tube(line(k, 7.84), 0.117, 6), { shade: 0.43 });
   }
@@ -34,9 +35,9 @@ export function crown(p: Part, rail: Part) {
       [w, lo],
       [-w, lo],
     ];
-    for (let i = 1; i < channel.length; i++) {
-      const a = channel[i - 1],
-        r = channel[i];
+    for (let i = 1; i < ribs.length; i++) {
+      const a = ribs[i - 1],
+        r = ribs[i];
       const at = (v: Rib, j: number): V3 => [railX(v) + path[j][0], datum(v) + path[j][1], v.left[1]];
       for (let j = 1; j < path.length; j++) {
         const n = Math.hypot(path[j][0] - path[j - 1][0], path[j][1] - path[j - 1][1]);
@@ -58,7 +59,7 @@ export function crown(p: Part, rail: Part) {
     }
     rail.add('foundryOrange', f.build());
   }
-  for (const [i, r] of channel.entries()) {
+  for (const [i, r] of ribs.entries()) {
     const x = railX(r),
       z = r.left[1],
       y = datum(r);

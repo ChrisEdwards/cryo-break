@@ -1,8 +1,7 @@
 import { ladderGeometry } from '../../render/ladder';
 import type { LevelBuilder } from '../../game/level';
-import { fringe, rime } from '../kit/ice';
-import { boltCircle, Part, pol, rect, ringBar, shell, soaked } from '../kit/round';
-import { BORE, boreMouth, innerRing, lines, MOUTH_RISE, QUENCH_WHITE, stains, THROAT, ties } from '../shared/main-bore';
+import { Part, rect, ringBar, shell, soaked } from '../kit/round';
+import { BORE, boreMouth, boreRim, innerRing, lines, MOUTH_RISE, QUENCH_WHITE, stains, throatIce, ties } from '../shared/main-bore';
 import { channel, MOUTH, plan, polar } from './layout';
 
 export const MOUTH_SPANS = 3, MOUTH_FOOT = -8.7;
@@ -24,17 +23,12 @@ export function quenchMouth(b: LevelBuilder) {
     stains(p, joint, 31);
     ties(p, 90, base, top, reach);
     boreMouth(p, lip);
-    p.add('castDark', ringBar(rect(1.41, 1.76, y - 0.18, y + 0.014), 0, 360, { bevel: 0.012 }), { wear: 1 });
-    boltCircle(p, 1.59, y + 0.014, 32, 0.026, true, { stud: 0.012 });
+    boreRim(p, y);
     p.decal({ kind: 'stencil', text: 'QUENCH FEED', size: 0.19, worn: 0.25, color: 0xffcd68 }, 0, y + 0.012, 1.98, 0, -Math.PI / 2);
     p.place(b, [x, 0, z], 0, { shadow: false });
   });
   b.lamp([x + 0.65, joint, z], white, 17, 7);
   const ice = new Part();
-  for (let a = 130; a < 410; a += 10) {
-    const u = pol(THROAT, a, y - 0.08), v = pol(THROAT, a + 10, y - 0.08);
-    rime(ice, u, v, { seed: a, r: 0.048 });
-    fringe(ice, u, v, { max: 0.45, seed: a, cover: 0.65 });
-  }
+  throatIce(ice, y);
   ice.place(b, [x, 0, z]);
 }

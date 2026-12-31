@@ -24,7 +24,8 @@ Levels support the story of the game.
 3. **Build the way in as a real thing.** The player can turn round at the start and see how they arrived. The way out visibly leads where the next level starts.
 4. **Put both joins in the picture prompts and room briefs.** A note in the README isn't enough: the Foundry's said "Out of the riser" and `STORY.md` said the main feeds its quench tanks, yet its first room was built and dressed with no pipe, a blank wall behind the start and no reason for the missing water.
 5. **When a change removes something, ask what story it carried.** Taking the water out of the quench channel also took out the reason the pipe led there.
-6. **Prove it by playing across.** Compare the last view of one level with the first view of the next, including the view back. A mismatch goes to Chris or into `TODO.md`; it doesn't pass.
+6. **Draw what is past the join with the neighbour's own functions.** A glowing disc stood for the Foundry over Level 2's last ladder, and Chris saw the mismatch at once. `riser-view.ts` now calls the Foundry's `crown`, grate and rim in the same places round the ladder, and the two frames match.
+7. **Prove it by playing across.** Compare the last view of one level with the first view of the next, including the view back. A mismatch goes to Chris or into `TODO.md`; it doesn't pass.
 
 ## Build order
 

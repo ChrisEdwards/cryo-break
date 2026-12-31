@@ -2,10 +2,11 @@
 // instrument lines, ladder ties and the throat it ends in. Built round the origin at world height, like kit/round.ts.
 import * as THREE from 'three';
 import { AMBER, bulkhead, type Glow } from '../kit/fixtures';
+import { fringe, rime } from '../kit/ice';
 import { pick } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
-import { box, plate as cutPlate } from '../kit/shape';
-import { boltCircle, clear, facing, Part, pool, print, rect, ringBar, type Gap } from '../kit/round';
+import { box, plate as cutPlate, rod } from '../kit/shape';
+import { boltCircle, clear, facing, grating, Part, pol, pool, print, rect, ringBar, type Gap } from '../kit/round';
 import { risers } from '../hydroponics/main-pipe';
 import { RISER_RUNGS, SKIN } from '../hydroponics/riser-layout';
 
@@ -66,4 +67,26 @@ export function boreMouth(p: Part, mouth: number) {
   p.add('castDark', ringBar([[1.34, mouth + 0.12], [1.56, mouth + 0.12], [1.56, mouth + 0.42], [1.34, mouth + 0.42]], 0, 360, { bevel: 0.015 }), { slide: true });
   p.add('steelDark', ringBar([[1.2, mouth + 0.38], [1.42, mouth + 0.38], [1.42, mouth + 1.15], [1.2, mouth + 1.15]], 0, 360, { bevel: 0.015 }), { slide: true });
   for (const h of [0.6, 0.85]) p.add('steelDark', ringBar(rect(1.14, 1.22, mouth + h - 0.03, mouth + h + 0.03), 0, 360, { bevel: 0.01 }), {});
+}
+/** Where the mouth comes out: the bolted ring let into the quench channel's floor at height `y`, and the ice round the throat. */
+export function boreRim(p: Part, y: number) {
+  p.add('castDark', ringBar(rect(1.41, 1.76, y - 0.18, y + 0.014), 0, 360, { bevel: 0.012 }), { wear: 1 });
+  boltCircle(p, 1.59, y + 0.014, 32, 0.026, true, { stud: 0.012 });
+}
+export function throatIce(p: Part, y: number) {
+  for (let a = 130; a < 410; a += 10) {
+    const u = pol(THROAT, a, y - 0.08), v = pol(THROAT, a + 10, y - 0.08);
+    rime(p, u, v, { seed: a, r: 0.048 });
+    fringe(p, u, v, { max: 0.45, seed: a, cover: 0.65 });
+  }
+}
+/** The grate over the mouth, flat, its middle at the origin and its hinge at -`GRATE.r` along x. It stands open at `GRATE.open`
+ * when you climb out, and falls shut behind you. */
+export const GRATE = { r: 1.19, open: 1.48, lift: 0.024 } as const;
+export function feedGrate() {
+  const { r } = GRATE, grate = new Part();
+  grating(grate, 0.14, r, 0, 360, 0, { pitch: 0.085, cross: 0.14, depth: 0.046, frame: 'railSteel' });
+  grate.add('foundryOrange', ringBar(rect(0, 0.14, -0.05, 0.006), 0, 360, { bevel: 0.006 }), { wear: 0.7 });
+  for (const dz of [-0.24, 0.24]) grate.add('cutSteel', rod(0.055, 0.28, 12).rotateX(Math.PI / 2).translate(-r, 0, dz));
+  return grate;
 }

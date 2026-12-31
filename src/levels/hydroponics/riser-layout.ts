@@ -109,7 +109,9 @@ export const COLUMN_TOP = TANK_FLOOR + 11.2;
 
 // ---- The last climb, inside the main again.
 export const LAST_RUNGS_TOP = TANK_FLOOR + 18.6, LAST_TOP = TANK_FLOOR + 20;
-export const LAST_RUNGS: V3 = around(-RISER_RUNGS, TOP_HATCH.angle, HIGH_SHELF);
+/** Closer in than the lower ladder: it goes up through the throat. */
+export const LAST_REACH = 0.95;
+export const LAST_RUNGS: V3 = around(-LAST_REACH, TOP_HATCH.angle, HIGH_SHELF);
 
 // ---- Checkpoints and the walk.
 export const RISER_CHECKPOINT: V3 = around(0.45, 0, SIDE_HATCH.floor);

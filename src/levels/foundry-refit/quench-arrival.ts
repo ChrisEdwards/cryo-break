@@ -4,23 +4,17 @@ import { makeLadder } from '../../game/climb';
 import type { Game } from '../../game/game';
 import { RING } from '../../render/materials/ring';
 import { T } from '../../tuning';
-import { grating, Part, rect, ringBar } from '../kit/round';
-import { rod } from '../kit/shape';
+import { feedGrate, GRATE } from '../shared/main-bore';
 import { MOUTH, start } from './layout';
 import { lines } from './lines';
 import { MOUTH_FOOT } from './quench-mouth';
 
 export function arrival(g: Game, shortcut: boolean) {
-  const { x, y, z } = MOUTH, r = 1.19;
-  const grate = new Part();
-  grating(grate, 0.14, r, 0, 360, 0, { pitch: 0.085, cross: 0.14, depth: 0.046, frame: 'railSteel' });
-  grate.add('foundryOrange', ringBar(rect(0, 0.14, -0.05, 0.006), 0, 360, { bevel: 0.006 }), { wear: 0.7 });
-  for (const dz of [-0.24, 0.24])
-    grate.add('cutSteel', rod(0.055, 0.28, 12).rotateX(Math.PI / 2).translate(-r, 0, dz));
-  const leaf = new Mesh(grate.bake().translate(r, 0, 0), g.mats[RING]);
+  const { x, y, z } = MOUTH, { r, open } = GRATE;
+  const leaf = new Mesh(feedGrate().bake().translate(r, 0, 0), g.mats[RING]);
   leaf.name = 'Quench feed grate';
-  leaf.position.set(x - r, y + 0.024, z);
-  leaf.rotation.z = 1.48;
+  leaf.position.set(x - r, y + GRATE.lift, z);
+  leaf.rotation.z = open;
   g.scene.add(leaf);
   let sealed = false, elapsed = 0, landed = 0;
   function seal() {
@@ -69,7 +63,7 @@ export function arrival(g: Game, shortcut: boolean) {
       const t = Math.min(1, landed / 0.36);
       p.teleport(ladder.top.clone().addScaledVector(ladder.out, -T.climb.stepIn).lerp(exit, t), p.yaw, p.pitch);
       const fall = Math.max(0, (landed - 0.15) / 0.45);
-      leaf.rotation.z = 1.48 * (1 - fall * fall);
+      leaf.rotation.z = open * (1 - fall * fall);
       if (fall >= 1) {
         seal();
         audio.play('gate_stop', { pos: leaf.position });

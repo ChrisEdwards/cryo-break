@@ -1,5 +1,5 @@
-// Inside the main: the wet lining, its bolted joint rings, the instrument lines, the floors you step on to, and the small
-// light a long way up. Two stretches wear it: the climb into the tank, and the last climb to the Foundry.
+// Inside the main: the wet lining, its bolted joint rings, the instrument lines, the floors you step on to, and the dark
+// mouth a long way up. Two stretches wear it: the climb into the tank, and the last climb to the Foundry.
 import type { LevelBuilder } from '../../game/level';
 import type { RingWetOptions } from '../../render/materials/ring-wet';
 import { blockMesh, slabGeometry, type Outline } from '../shared/blockout';
@@ -7,12 +7,15 @@ import { tube as facetTube } from '../shared/blockout-round';
 import { collidersOnly, pick } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
 import { box, Faces, plate as cutPlate, turn, type V2, type V3 } from '../kit/shape';
-import { boreMouth, innerRing, lines, QUENCH_WHITE, stains, ties } from '../shared/main-bore';
+import { makeLadder } from '../../game/climb';
+import { ladderGeometry } from '../../render/ladder';
+import { channelOverhead } from './riser-view';
+import { boreMouth, innerRing, lines, MOUTH_RISE, QUENCH_WHITE, stains, ties } from '../shared/main-bore';
 import { MAIN } from './heart-layout';
 import { AXIS, junction } from './main-pipe';
 import { boltCircle, clear, facing, grating, lineOf, Part, pol, pool, print, rect, ringBar, shell, soaked, type Gap } from '../kit/round';
 import {
-  around, FACET, FACETS, FILTERS, HIGH_SHELF, LAST_RUNGS, LAST_RUNGS_TOP, LAST_TOP, outward, RISER_RUNGS, SIDE_HATCH, SKIN, TANK_DOOR, TANK_FLOOR, TOP_HATCH,
+  around, FACET, FACETS, FILTERS, HIGH_SHELF, LAST_REACH, LAST_RUNGS, LAST_RUNGS_TOP, LAST_TOP, outward, RISER_RUNGS, SIDE_HATCH, SKIN, TANK_DOOR, TANK_FLOOR, TOP_HATCH,
 } from './riser-layout';
 
 const PALE = 0xd6efe6;
@@ -101,14 +104,17 @@ export function upperBore(b: LevelBuilder) {
   });
   b.physics.addStaticTrimesh(slabGeometry(disc(1.9), LAST_TOP + 0.2, 0.2));
   const [x, y, z] = LAST_RUNGS;
-  b.ladder([x, y, z], [x, LAST_RUNGS_TOP, z], outward(angle));
+  // You are in the dark before the top of this climb. The rungs are drawn on through the throat, as the Foundry has them.
+  const deck = LAST_TOP - 0.35 + MOUTH_RISE, turn = outward(angle);
+  b.data.ladders.push(makeLadder([x, y, z], [x, LAST_RUNGS_TOP, z], turn));
+  ladderGeometry(deck - 0.46 - y, false, (mat, g) => b.geo(mat, g.rotateY(turn).translate(x, y, z)));
   const rings = [3.4, 6.4, 9.4, 12.2].map((h) => floor + h), mouth = LAST_TOP - 0.35;
   soaked(b, 'main-lining', LINING, () => {
     const p = new Part(), gaps: Gap[] = [{ from: angle - HALF, to: angle + HALF, y0: floor - 0.1, y1: floor + height }];
     shell(p, R, { side: 'in', courses: [floor - 0.06, floor + 1.7, rings[0]!, floor + 4.9, rings[1]!, floor + 7.9, rings[2]!, floor + 10.8, rings[3]!, mouth], plates: 3, start: 71, paint: 'boreLining', weld: 'tank', gaps, close: [ladderAt], step: 2.5, seed: 33 });
     rings.forEach((h, i) => { innerRing(p, h, { lamps: i === 0 ? [ladderAt + 62, ladderAt - 62] : i < 3 ? [ladderAt + 50, ladderAt - 50, ladderAt + 130, ladderAt - 130] : [], glow: { strength: 1.9 - i * 0.2 } }); stains(p, h, h, 11); });
     boreFloor(p, floor);
-    ties(p, ladderAt, floor, LAST_RUNGS_TOP);
+    ties(p, ladderAt, floor, mouth, LAST_REACH);
     lines(p, 311, floor + 0.02, mouth - 0.02, rings);
     box3(p, 'QUENCH FEED', 338, floor + 1.7, { glands: 3, top: 1 });
     cable(p, [336, floor + 1.52], [317, floor + 1.2], 'amber', 0.01, 0.14); cable(p, [339, floor + 1.88], [339, floor + 3.2], 'stainless', 0.013);
@@ -119,14 +125,13 @@ export function upperBore(b: LevelBuilder) {
     print(p, { kind: 'flow', text: 'QUENCH FEED UP', w: 1.1, h: 0.13 }, R, ladderAt + 84, floor + 1.9, 'in');
     for (const [deg, h] of [[ladderAt - 78, 4.2], [ladderAt + 96, 7.4]] as const) p.mergeAt(new Part().decal({ kind: 'plate', title: 'SECTION 3-D', lines: ['LINED 2144', 'INSPECT YEARLY'], w: 0.24, h: 0.14 }, 0, 0, 0.004), facing(R, deg, floor + h, 'in'));
 
-    // The mouth: the pipe steps in to the quench channel's throat, lit from above by the channel work lights.
+    // The mouth: the pipe steps in to the quench channel's throat. Over it stands the channel itself (riser-view.ts).
     boreMouth(p, mouth);
-    const glow = [[0, 2.5], [0.18, 1.9], [0.5, 1.35], [0.95, 1.05], [1.3, 0.85]] as const;
-    for (let i = 1; i < glow.length; i++) p.lens(ringBar(rect(glow[i - 1]![0], glow[i]![0], mouth + 1.12 + i * 0.002, mouth + 1.2), 0, 360, { step: 10, bevel: 0 }), i < 2 ? 0xecf7ff : QUENCH_WHITE, (glow[i - 1]![1] + glow[i]![1]) / 2);
     p.place(b, AXIS, 0, { shadow: false });
   });
   b.lamp(around(1.3, ladderAt + 62, floor + 3.05), 0xffd9ae, 7, 6); b.lamp(around(1.2, ladderAt - 130, floor + 8.9), QUENCH_WHITE, 4, 6);
-  b.lamp(around(0.2, angle, mouth - 0.6), QUENCH_WHITE, 17, 7);
+  b.lamp(around(0.65, ladderAt + 90, deck - 3.1), QUENCH_WHITE, 17, 7); // as the Foundry's stands in its end of the pipe
+  channelOverhead(b, AXIS, deck, ladderAt);
   for (const [deg, k] of [[ladderAt - 70, 1], [ladderAt + 70, 0], [ladderAt + 170, 2], [ladderAt - 150, 3], [ladderAt + 110, 1]] as const) b.waterFlow({ kind: 'drip', from: around(1.62, deg, rings[k]! - 0.16), to: around(1.62, deg, floor + 0.02), width: 0.035, period: 1.2 + Math.abs(deg) % 5 * 0.23, phase: Math.abs(deg) / 360 });
   b.data.sounds.push({ kind: 'trickle', pos: around(1.6, angle + 90, floor + 2) }, { kind: 'drip', pos: around(1, angle, floor) });
 }

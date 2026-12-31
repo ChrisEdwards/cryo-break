@@ -71,7 +71,7 @@ Open an image only when the question is visual.
 
 **walk** runs each route there, back, 0.5 m off-centre on each side, and strafing both ways. It never jumps, ignores story locks and removes robots (`--fight` keeps both). A `FAIL` names the pass, the position and any door nearby, and saves one picture. Treat it as a level bug until the picture shows the route was drawn wrong.
 
-For the last Hydroponics frame and the first Foundry frame, use `hydroponics --intro --size 1280x720 --timeout 1500 -e '(await import("/scripts/playtests/full-run.js")).play({ c, p, V, shot }, { join: true })'`. Omit `--hud`. At 480×270 the keycard banner covered both ladders. Let the loading card fade on the browser clock before stepping the climb.
+For the join between Hydroponics and the Foundry use `--run scripts/playtests/pipe-join.js` on each level (30 s; its first lines give both commands). To play the whole of Level 2 across the join, `full-run.js` with `{ join: true }` takes several minutes. Omit `--hud`: the keycard banner covers both ladders.
 
 **What a replay can't see:** it steps the game itself, so the normal frame loop never runs. For a report of a freeze, drive the page without `playtest` (see `load-time.ts` for the browser setup) and watch `pageerror` and the frame count. An error in play is kept in the load report with where it happened: ask for *Copy load report* on the title screen.
 
