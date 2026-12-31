@@ -19,7 +19,6 @@ export class Grille extends Group {
       leaf.add('railSteel', box(0.98, 0.019, 0.115, 0.004).rotateX(-0.53).translate(0, 0, 0.14 + i * 0.117), { shade: 0.56 + i * 0.035, wear: 1.5 });
     const mesh = new Mesh(leaf.bake());
     mesh.userData.mat = RING;
-    mesh.userData.noShadow = true; // up at the ceiling: it cost IG1 30 draws and changed nothing you can see
     this.add(mesh);
   }
   tick(dt: number) {

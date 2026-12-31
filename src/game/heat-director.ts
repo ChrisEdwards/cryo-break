@@ -34,7 +34,11 @@ export class HeatDirector {
   lastDispatch: { t: number; n: number; blame: { source: HeatSource; heat: number }[] } | null = null;
 
   constructor(private g: Game, defs: readonly SquadPortDef[], def: ReinforceDef | undefined, mats: Record<string, THREE.Material>) {
-    this.ports = defs.map((d) => makeEntry(g, d, () => new SquadPort(g, d, mats)));
+    this.ports = defs.map((d) => makeEntry(g, d, () => {
+      const port = new SquadPort(g, d, mats);
+      g.tagZone(port.root, port.mouth.clone().addScaledVector(port.normal, 0.8), true); // drawn with its own room, not in every one
+      return port;
+    }));
     // and every door the level already has (unless it says otherwise): no fixtures needed for the everyday arrivals
     const doors = def?.doors ?? true;
     if (def) for (const d of g.doors) if (doors === true || (Array.isArray(doors) && doors.includes(d.def.id))) this.ports.push(new DoorEntry(g, d));
