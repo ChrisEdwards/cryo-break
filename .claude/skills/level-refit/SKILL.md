@@ -44,6 +44,8 @@ Every rule here was paid for on Level 2 (twelve rooms) or in designing Level 1's
 
 ## Leading Codex
 
+**On hold since 2026-12-30, until Chris says otherwise: Codex only paints reference pictures.** Claude builds.
+
 Long sessions cost more than the building: every step sends the whole context again. Two days of December 2026 taught these.
 
 - **Pay per step, so buy few steps.** Codex's logs for four building rounds (Dec 30): 77 to 156 steps each, context growing from 16k to 140-178k, 6 to 16M tokens read again and only 17 to 37k written. The share of the 5-hour limit followed the re-reading (Astra medium about 3.5% a million, GPT-6.2 Sol high about 2%), not the amount built. So: one object or one stretch of wall a session, a clear after every commit, the file names and line ranges in the brief, one command that builds, photographs and checks, and at most two looks at small joined sheets. Measure a session with `scripts/codex-usage.py`.

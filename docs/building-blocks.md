@@ -290,7 +290,7 @@ npm run -s playtest -- kit-lab [-e 'globalThis.ONLY=["drum"]'] --run scripts/pla
 | A doorway in a deep wall, with a housing for the raised leaf | `portal(b, pos, axis, w, h, { leaf, casing, lamp })`. In a room taller than the raised leaf, give the door `lampStays: true` or its status lamps rise into the air |
 | Trays of frozen seedlings | `src/render/frozen-seedlings.ts`; the Nursery's benches and racks show how |
 | Floors | `floorPlan(b, { name, outline, levels, base, zones })`, then `deck` per level; `stairs`, `ramp`, `rail`, `edge`. `finish(m)` is your own last word on its material: the room's bounced light, a tile pattern |
-| Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `hose`, `cableTray`, `sightGlass` |
+| Pipes | `pipe` returns its line; hang `support`, `valve`, `gauge`, `wrapLabel` on `line.station(metres)`; `wallGland` where it goes into a wall, floor or casing; `hose`, `cableTray`, `sightGlass` |
 | Kit parts on something that moves | `liveGroup(part, mats)` in `live.ts`: a `THREE.Group` with its lenses but no kit labels, to hang on a pivot (your pod in `yourpod.ts`). Rebuilding one with two hoses takes 1.5 ms |
 | A braided hose | `tube` in paint `hoseBraid`, 42 mm radius |
 | Sleep pods | `sleeperPod(b, opts, x, y, z, yaw)` for one with its colliders and screen, `PodBank` for ranks of them, both in `src/levels/wake-cycle/`. The canopy alone: `canopyMaterial` (`src/render/materials/canopy.ts`) |

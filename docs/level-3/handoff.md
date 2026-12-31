@@ -1,6 +1,6 @@
 # Level 3 handoff: the job in hand
 
-**One job, rewritten when it changes. Never add a history:** git has it. How lead and builder work together: skill `level-refit`, *Leading Codex*. Later rooms: [next-rooms.md](next-rooms.md).
+**One job, rewritten when it changes. Never add a history:** git has it. How lead and builder work together: skill `level-refit`, *Leading Codex* (on hold: Codex only paints reference pictures). Later rooms: [next-rooms.md](next-rooms.md).
 
 Written 2026-12-30, evening.
 

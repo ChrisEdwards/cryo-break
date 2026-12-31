@@ -11,14 +11,15 @@ import { boltRing, cabinet, controlBox, fanUnit, lyingTank, nameplate, pumpSet, 
 import { hash, Part, pick, type Paint } from '../kit/paint';
 import { glint } from '../kit/glints';
 import { hexBolt } from '../kit/panels';
-import { cableTray, pipe, support, valve } from '../kit/pipes';
-import { runs } from '../kit/run';
+import { cableTray, flange, pipe, support, valve, wallGland } from '../kit/pipes';
+import { runs, WALL_FACE } from '../kit/run';
 import { barX, box, Faces, plate, rod, tube, turn, type V2 } from '../kit/shape';
 import { edge, rail, ramp, stairs, type RailOptions } from '../kit/stairs';
 import { LAKE } from './pump-ice';
 import {
   EAST_PUMP_RAMP, RAMP_SIDE, RAMP_WIDTH, EAST_SHELF_RAMP, NORTH_STAIR, PUMP_FLOOR, PUMP_ISLAND, PUMP_PLAN, SHELF_FLOOR, VALVE, WEST_SHELF_RAMP,
 } from './pump-layout';
+import { inward, mitre } from './pump-architecture';
 import { TENDING_DECK } from './tower-layout';
 import { RING } from '../../render/materials/ring';
 
@@ -161,30 +162,63 @@ export function pumpStairs(b: LevelBuilder) {
 /** The ring main: a white 1.1 m pipe on brackets under the coves, taking each pump's delivery, and what runs with it. */
 export function pumpMains(b: LevelBuilder) {
   const p = new Part(), y = Y + 12.6;
-  const line = pipe(p, [[183.6, y, -96.9], [192, y, -86.6], [192, y, -79], [193.3, y, -62], [188.06, y, -49.5], [185.6, y, -46.2], [165.8, y, -34.9]], 0.55, { paint: 'pvcWhite', joint: 'castTeal', flange: 6.2, sweep: 2.2, seg: 28, band: 'teal', frost: 0.3, caps: true, label: { text: 'RING MAIN', every: 9, out: [-1, 0, 0] } });
+  // Out of the wall over the landing and back into it in the south, each square to its wall and between two ring frames.
+  const wall = (edge: number, s: number, off: number): V3 => { const a = PUMP_PLAN[edge]!, c = PUMP_PLAN[edge + 1]!, n = inward(edge), L = Math.hypot(c[0] - a[0], c[1] - a[1]); return [a[0] + (c[0] - a[0]) * s / L + n[0] * off, y, a[1] + (c[1] - a[1]) * s / L + n[1] * off]; };
+  const DROP = 1.3, END = 1.9, reach = 2.2, tee = wall(5, 11.5, DROP - 0.14);
+  for (const [edge, s] of [[5, 2.3], [9, END]] as const) { const n = inward(edge); wallGland(p, wall(edge, s, 0.075), [n[0], 0, n[1]], 0.55, { frost: 0.35, plate: 0.92 }); }
+  const line = pipe(p, [wall(5, 2.3, -0.1), wall(5, 2.3, DROP), wall(5, 16.6, DROP), [192, y, -79], [193.3, y, -62], [188.06, y, -49.5], [185.6, y, -46.2], wall(9, END, reach), wall(9, END, -0.1)], 0.55, { paint: 'pvcWhite', joint: 'castTeal', flange: 6.2, sweep: 2.2, seg: 28, band: 'teal', frost: 0.3, caps: false, label: { text: 'RING MAIN', every: 9, out: [-1, 0, 0] } });
   for (const [a, c] of line.straights(1.5)) for (let s = a + 0.8; s < c - 0.4; s += 4.1) support(p, line.station(s), 0.55, { kind: 'hang', reach: 4.4, frost: 0.3 });
   for (const [a, c] of line.straights(2)) { const u = line.station(a + 0.2), v = line.station(c - 0.2); fringe(p, [u.at[0], u.at[1] - 0.55, u.at[2]], [v.at[0], v.at[1] - 0.55, v.at[2]], { max: 0.8, cover: 0.34, density: 4, seed: a }); rime(p, [u.at[0], u.at[1] + 0.54, u.at[2]], [v.at[0], v.at[1] + 0.54, v.at[2]], { r: 0.09, seed: a }); }
   // Pump 1 is too far out to stand under it: its delivery crosses over the landing.
-  const over = pipe(p, [[177.86, Y + 10.7, -87.1], [177.86, y, -87.1], [189.4, y, -90.1]], 0.34, { paint: 'pvcTeal', joint: 'castGrey', sweep: 1.5, flange: 3.4, seg: 24, frost: 0.25, ice: 0.4 });
+  const over = pipe(p, [[177.86, Y + 10.7, -87.1], [177.86, y, -87.1], tee], 0.34, { paint: 'pvcTeal', joint: 'castGrey', sweep: 1.5, flange: 3.4, seg: 24, frost: 0.25, ice: 0.4 });
   valve(p, over.station(6.2), 0.34, { up: [0, 1, 0], frost: 0.3, tag: 'V-11' });
+  // It goes into the side of the main through a welded saddle, a few centimetres past the middle.
+  const joint = over.station(over.length - 0.02), back = (d: number): V3 => joint.at.map((v, i) => v - joint.dir[i]! * d) as V3;
+  p.add('castTeal', tube([back(1.02), back(0.86), back(0.72), back(0.5)], (t) => 0.36 + 0.17 * t * t, 28, { swap: true }), { slide: true, frost: 0.4 });
+  flange(p, { at: back(1.06), dir: joint.dir }, 0.34, { paint: 'castGrey', frost: 0.35 });
   // Tees where the others join.
   for (const [x, z] of [[192, -79.9], [188.06, -51]] as const) p.add('castTeal', turn([[0.36, -1.0], [0.5, -0.98], [0.5, -0.9], [0.38, -0.86], [0.4, -0.5], [0.52, -0.2]], 28).translate(x, y, z), { slide: true, frost: 0.4 });
 
   p.place(b, [0, 0, 0]);
 
-  // Pipes at the top of the first storey, round every wall but the one with the landing against it.
+  // Pipes at the top of the first storey, round every wall but the one with the landing against it. They follow the corners,
+  // and at the landing go through the wall together.
+  const h = Y + 4.05, set: [number, number, number, Paint][] = [[h, 0.36, 0.15, 'pvcTeal'], [h + 0.42, 0.34, 0.1, 'pvcWhite'], [h - 0.34, 0.3, 0.045, 'copper'], [h - 0.46, 0.3, 0.035, 'pvcGrey']];
+  const SHORT = 0.3, THROUGH = 0.95, n = PUMP_PLAN.length, landing = 4;
   for (const run of runs(PUMP_PLAN)) {
-    if (run.edge === 4) continue;
-    const q = new Part(), L = run.length, h = Y + 4.05, seed = run.edge * 5;
-    const set: [number, number, number, Paint][] = [[h, 0.36, 0.15, 'pvcTeal'], [h + 0.42, 0.34, 0.1, 'pvcWhite'], [h - 0.34, 0.3, 0.045, 'copper'], [h - 0.46, 0.3, 0.035, 'pvcGrey']];
+    if (run.edge === landing) continue;
+    const q = new Part(), L = run.length, seed = run.edge * 5;
+    // Which end of this run meets the landing's wall: x runs along the wall either way round.
+    const near = (x: number) => Math.min(...[PUMP_PLAN[landing]!, PUMP_PLAN[landing + 1]!].map(([cx, cz]) => { const [wx, , wz] = run.at(x, 0, 0); return Math.hypot(wx - cx, wz - cz); })) < 0.5;
+    const ends = [near(0), near(L)] as const, x0 = ends[0] ? THROUGH : SHORT, x1 = L - (ends[1] ? THROUGH : SHORT);
     for (const [yy, z, r, paint] of set) if (L > 3) {
-      const l = pipe(q, [[0.3, yy, z], [L - 0.3, yy, z]], r, { paint, flange: r > 0.12 ? 9 : 0, seg: r > 0.08 ? 14 : 7, frost: 0.3, seed: seed + r, label: r > 0.12 ? { text: 'SUPPLY', every: 9 } : undefined });
+      const l = pipe(q, [...(ends[0] ? [[x0, yy, -0.05] as V3] : []), [x0, yy, z], [x1, yy, z], ...(ends[1] ? [[x1, yy, -0.05] as V3] : [])], r, { paint, sweep: 1.8, caps: false, flange: r > 0.12 ? 9 : 0, seg: r > 0.08 ? 14 : 7, frost: 0.3, seed: seed + r, label: r > 0.12 ? { text: 'SUPPLY', every: 9 } : undefined });
       if (r > 0.12) for (let k = 0; k < L / 7; k++) { const u = l.station(L * pick(0.1, 0.85, seed, k, 7)); fringe(q, [u.at[0], u.at[1] - r, u.at[2]], [u.at[0] + 1.1, u.at[1] - r, u.at[2]], { max: 0.4, cover: 0.9, density: 9, seed: seed + k }); }
     }
-    for (let x = 1.123; x < L - 0.6; x += 2.05) { q.add('galv', box(0.05, 1.15, 0.05, 0.006).translate(x, h - 0.05, 0.2), { frost: 0.3 }); for (const [yy, z, r] of set) q.add('galv', box(0.06, 0.035, z + r - 0.1, 0.004).translate(x, yy - r - 0.02, (z + r + 0.1) / 2), { frost: 0.35, shadow: false }); }
+    // One bolted plate takes all four through the wall.
+    ends.forEach((through, k) => {
+      if (!through) return;
+      const x = k ? x1 : x0, face = 0.062, lo = h - 0.62, hi = h + 0.64;
+      q.add('galv', box(0.56, hi - lo, 0.02, 0.006, { open: ['-z'] }).translate(x, (lo + hi) / 2, face), { slide: true, frost: 0.3 });
+      for (const sx of [-1, 1]) for (let t = lo + 0.07; t < hi; t += 0.28) q.add('stainless', hexBolt(0.014).translate(x + sx * 0.235, t, face + 0.01), { frost: 0.3, shadow: false });
+      for (const [yy, , r] of set) wallGland(q, [x, yy, face + 0.008], [0, 0, 1], r, { frost: 0.3, plate: r * 1.2 + (r > 0.08 ? 0.05 : 0.014) });
+    });
+    for (let x = 1.123; x < L - 0.6; x += 2.05) { if (x < x0 + 0.35 || x > x1 - 0.35) continue; q.add('galv', box(0.05, 1.15, 0.05, 0.006).translate(x, h - 0.05, 0.2), { frost: 0.3 }); for (const [yy, z, r] of set) q.add('galv', box(0.06, 0.035, z + r - 0.1, 0.004).translate(x, yy - r - 0.02, (z + r + 0.1) / 2), { frost: 0.35, shadow: false }); }
     // One riser a wall drops to a valve at chest height.
     if (L > 9) { const x = L * pick(0.3, 0.7, seed, 2); const l = pipe(q, [[x, h, 0.36], [x, Y + 0.12, 0.36]], 0.09, { paint: 'pvcTeal', flange: 1.9, seg: 14, frost: 0.35 }); valve(q, l.station(2.7), 0.09, { up: [0, 0, 1], frost: 0.3, tag: run.edge % 4 ? undefined : `V-${20 + run.edge}` }); q.merge(new Part().add('castGrey', box(0.32, 0.12, 0.3, 0.012, { open: ['-y'] }).translate(0, 0.06, 0), { frost: 0.5 }), x, Y, 0.36); }
     q.place(b, run.matrix);
+  }
+  // The elbows: a fitted piece in every corner, from the end of one wall's pipes to the start of the next.
+  for (let i = 0; i < n; i++) {
+    if (i === landing || i === landing + 1) continue;
+    const q = new Part(), corner = PUMP_PLAN[i]!, before = PUMP_PLAN[(i + n - 1) % n]!, after = PUMP_PLAN[(i + 1) % n]!, m = mitre(i);
+    const end = (to: Outline[number], edge: number, d: number, yy: number): V3 => { const l = Math.hypot(to[0] - corner[0], to[1] - corner[1]), k = inward(edge); return [corner[0] + (to[0] - corner[0]) / l * SHORT + k[0] * d, yy, corner[1] + (to[1] - corner[1]) / l * SHORT + k[1] * d]; };
+    for (const [yy, z, r, paint] of set) {
+      const d = z + WALL_FACE, a = end(before, (i + n - 1) % n, d, yy), c = end(after, i, d, yy);
+      const l = pipe(q, [a, [corner[0] + m[0] * d, yy, corner[1] + m[1] * d], c], r, { paint, sweep: 4, flange: 0, seg: r > 0.08 ? 14 : 7, frost: 0.3, caps: false });
+      if (r > 0.12) for (const s of [0.004, l.length - 0.004]) flange(q, l.station(s), r, { paint: 'castTeal', frost: 0.4, lite: true });
+    }
+    q.place(b, [0, 0, 0]);
   }
 }
 
@@ -219,24 +253,27 @@ export function surgeVessel(b: LevelBuilder, x: number, z: number, h: number) {
 /** The priming set by the north-west port: a chiller block, a lying tank and a small pump on one skid. */
 export function primingSet(b: LevelBuilder, x: number, z: number) {
   const p = skid(3.1, 3.1, 0.26);
-  p.merge(coolerBlock(2.7, 1.9, 1.0), 0, 0.26, 0.92);
+  p.merge(coolerBlock(2.7, 1.9, 1.0, 0.26), 0, 0.26, 0.92);
   p.merge(lyingTank(0.5, 2.5, { frost: 0.4, clearance: 0.12 }), 0, 0.26, -0.85);
   const { part, discharge } = pumpSet(0.26, 1.5, { ice: 0.16, plate: ['PRIMING 2', ['7 kW  1480 RPM', 'HEAVY WORKS']], box: 0.5 });
-  pipe(part, [discharge, [discharge[0] + 0.4, discharge[1], discharge[2]], [discharge[0] + 0.4, 1.9, discharge[2]], [-0.2, 1.9, discharge[2]]], 0.11, { paint: 'pvcTeal', frost: 0.3, ice: 0.2 });
+  pipe(part, [discharge, [discharge[0] + 0.4, discharge[1], discharge[2]], [discharge[0] + 0.4, 1.9, discharge[2]], [discharge[0] + 0.4, 1.9, 1.77], [discharge[0] + 0.4, 0.8, 1.77]], 0.11, { paint: 'pvcTeal', frost: 0.3, ice: 0.2 });
+  wallGland(part, [discharge[0] + 0.4, 0.852, 1.77], [0, 1, 0], 0.11, { frost: 0.5 });
   p.merge(part, -0.85, 1.36, -0.85);
   p.merge(cabinet(0.7, 1.5, 0.4, { title: 'PRIMING', doors: 1, lamps: [0xff5a3c, 0x9fe8b8], frost: 0.3 }), 1.0, 0.26, -1.45, Math.PI);
   p.place(b, [x, Y, z], Math.PI / 2);
 }
-/** Finned cooler in a frame, its face grown over with frost, a fan on each half (PH3's block by the wall). */
-export function coolerBlock(w: number, h: number, d: number): Part {
-  const p = new Part(), z = d / 2;
+/** Finned cooler in a frame, its face grown over with frost, a fan on each half (PH3's block by the wall). Its two lines
+ * go down through the floor, `lift` metres below its feet. */
+export function coolerBlock(w: number, h: number, d: number, lift = 0): Part {
+  const p = new Part(), z = d / 2, foot = -lift - 0.03;
+  wallGland(p, [w / 2 + 0.22, -lift + 0.004, 0], [0, 1, 0], 0.05, { frost: 0.6 });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add('stainless', box(0.08, h, 0.08, 0.008, { open: ['-y'] }).translate(sx * (w / 2 - 0.04), h / 2, sz * (z - 0.04)), { slide: true, frost: 0.4 });
   for (const y of [0.12, h - 0.04]) for (const sz of [-1, 1]) p.add('stainless', box(w, 0.08, 0.08, 0.008).translate(0, y, sz * (z - 0.041)), { slide: true, frost: 0.5 });
   p.add('sageDark', box(w - 0.1, 0.05, d + 0.06, 0.012).translate(0, h + 0.02, 0), { slide: true, frost: 0.95 });
   p.add('galvDark', box(w - 0.18, h - 0.28, d - 0.24, 0.006).translate(0, h / 2 + 0.04, 0), { slide: true, frost: 0.55 });
   for (const s of [-1, 1]) for (let x = -w / 2 + 0.13; x < w / 2 - 0.1; x += 0.045) p.add('aluminium', box(0.006, h - 0.3, 0.05, 0.001).translate(x, h / 2 + 0.04, s * (z - 0.1)), { frost: 0.5, shadow: false });
   for (const x of w > 1.6 ? [-0.25, 0.25] : [0]) p.merge(fanUnit(Math.min(0.36, h * 0.24), 0.16, { frost: 0.4 }), x * w, h * 0.55, z - 0.08);
-  for (const [y, r] of [[h * 0.3, 0.05], [h * 0.75, 0.05]] as const) pipe(p, [[w / 2 - 0.2, y, 0], [w / 2 + 0.22, y, 0], [w / 2 + 0.22, 0.02, 0]], r, { paint: 'pvcWhite', flange: 0, frost: 0.7, ice: 0.12 });
+  for (const [y, r] of [[h * 0.3, 0.05], [h * 0.75, 0.05]] as const) pipe(p, [[w / 2 - 0.2, y, 0], [w / 2 + 0.22, y, 0], [w / 2 + 0.22, foot, 0]], r, { paint: 'pvcWhite', flange: 0, frost: 0.7, ice: 0.12 });
   fringe(p, [-w / 2, h - 0.02, z + 0.03], [w / 2, h - 0.02, z + 0.03], { max: 0.35, cover: 0.85, density: 13, seed: w });
   rime(p, [-w / 2, h + 0.05, z], [w / 2, h + 0.05, z], { r: 0.07, seed: h });
   p.merge(nameplate('BRINE COOLER', ['110 kW', 'HALCYON 2041'], 0.24, 0.12), 0, 0.27, z + 0.002);

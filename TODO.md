@@ -47,7 +47,7 @@
 - [ ] Need to finish skinning the Harvester in the Tower Hall. It's not done and needs improvement.
 
 ## Room: Pump Hall
-- [ ] Under whwere the ice breaks there are pipes on the back wall that terminate mid-air. All pipes should exit into walls or go somewhere and never terminate unrealistically.
+- [x] Under whwere the ice breaks there are pipes on the back wall that terminate mid-air. All pipes should exit into walls or go somewhere and never terminate unrealistically.
 
 ## Room: Brine Gallery
 - [ ] 

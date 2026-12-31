@@ -10,9 +10,10 @@ const AHEAD = 0.25, BEHIND = 0.4;
 /** Thinner lines than this are conduit and sample tube. */
 const THIN = 0.04;
 
-/** The Tower Hall with its channel and basin, and the ways from it to the rooms round it: x, y and z from and to. */
+/** The Tower Hall with its channel and basin, the ways from it to the rooms round it, and the Pump Hall with the shelf
+ * under its ice: x, y and z from and to. */
 const LOOKED_AT: [number, number, number, number, number, number][] = [
-  [59, 6, -146, 146, 45, -74], [44, 14, -104, 60.5, 19, -83], [143, 19, -122, 172, 26, -100],
+  [59, 6, -146, 146, 45, -74], [44, 14, -104, 60.5, 19, -83], [143, 19, -122, 172, 26, -100], [146, 8, -100, 196, 32, -35],
 ];
 
 /** Pipe ends that stop in the open. An end is joined when another run starts there, when it is inside or against something
@@ -55,7 +56,7 @@ function openEnds(b: LevelBuilder) {
 }
 
 describe('pipe ends', () => {
-  it('leaves none in the open round the Tower Hall', async () => {
+  it('leaves none in the open round the Tower Hall and the Pump Hall', async () => {
     const physics = new Physics(); await physics.init();
     const method = () => {};
     vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillRect: method, strokeRect: method, fillText: method, measureText: () => ({ width: 0 }) }) }) });

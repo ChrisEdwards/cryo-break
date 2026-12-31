@@ -13,7 +13,7 @@ import { ceiling } from '../kit/ceiling';
 import { deck } from '../kit/floor';
 import { SAGE_WALL, walls } from '../kit/walls';
 import { hexBolt } from '../kit/panels';
-import { pipe, sightGlass, support, valve, gauge } from '../kit/pipes';
+import { pipe, sightGlass, support, valve, gauge, wallGland, type Station } from '../kit/pipes';
 import { runs, type Opening } from '../kit/run';
 import { box, plate, rod, tube, type V2 } from '../kit/shape';
 import { bentPanel, drumWall, onSurface, strip, upright } from '../kit/surface';
@@ -80,22 +80,29 @@ export function pumpShelf(b: LevelBuilder, door: Opening) {
   for (const [a, c] of [[[x0, z0], [x1, z0]], [[x1, z0], [x1, z1]], [[x1, z1], [x0, z1]], [[x0, z1], [x0, z0]]] as const) g.add('stainless', tube([[a[0], GRID + 0.04, a[1]], [c[0], GRID + 0.04, c[1]]], 0.055, 10, { swap: true, caps: true }), { slide: true, frost: 0.45 });
   g.place(b, [0, 0, 0]);
 
-  // Services along the north wall, where nobody walks through: two mains on stands, a cooler, a strainer, valves.
-  const y = SHELF_FLOOR, p = new Part(), z = -60.55;
-  const main = pipe(p, [[160.6, y + 0.98, z], [172.2, y + 0.98, z]], 0.15, { paint: 'pvcWhite', joint: 'castGrey', flange: 2.6, frost: 0.4, ice: 0.22, label: { text: 'CHILLED SUPPLY', every: 5 } });
-  const low = pipe(p, [[160.6, y + 0.5, z + 0.04], [166.2, y + 0.5, z + 0.04], [166.2, y + 0.5, z - 0.02], [172.2, y + 0.5, z - 0.02]], 0.13, { paint: 'pvcTeal', joint: 'castTeal', flange: 2.6, frost: 0.35, ice: 0.2, sweep: 1 });
-  for (let s = 0.7; s < main.length; s += 1.9) support(p, main.station(s), 0.15, { kind: 'stand', reach: 0.98, frost: 0.4 });
-  for (const s of [2.2, 7.6]) { const l = pipe(p, [main.station(s).at, [main.station(s).at[0], y + 2.3, z], [main.station(s).at[0], y + 2.3, z - 0.5]], 0.075, { paint: 'pvcWhite', flange: 0, frost: 0.4, sweep: 1.6 }); valve(p, l.station(0.62), 0.075, { up: [0, 0, 1], size: 0.2, wheel: 'teal', frost: 0.3, tag: `V-3${s | 0}` }); }
-  valve(p, low.station(9.1), 0.13, { up: [0, 0, 1], frost: 0.35, size: 0.2, tag: 'V-39' });
+  // Services along the north wall, where nobody walks through: two mains on stands, a cooler, a strainer, valves. Each end
+  // turns into the wall in the middle of a bay, clear of the ribs, and the lower pipe outside or inside the upper.
+  const y = SHELF_FLOOR, p = new Part(), z = -60.55, north = -60.99, south0 = -42.21;
+  const on = (x: number, h: number, at: number): Station => ({ at: [x, y + h, at], dir: [1, 0, 0] });
+  const into = (q: Part, xs2: [number, number], h: number, at: number, face: number, r: number): V3[] => {
+    const s = Math.sign(face - at), [a, c] = xs2;
+    for (const x of xs2) wallGland(q, [x, y + h, face], [0, 0, -s], r, { frost: 0.35 });
+    return [[a, y + h, face + s * 0.07], [a, y + h, at], [c, y + h, at], [c, y + h, face + s * 0.07]];
+  };
+  pipe(p, into(p, [160.38, 171.62], 0.98, z, north, 0.15), 0.15, { paint: 'pvcWhite', joint: 'castGrey', flange: 2.6, sweep: 1.7, caps: false, frost: 0.4, ice: 0.22, label: { text: 'CHILLED SUPPLY', every: 5 } });
+  pipe(p, into(p, [159.62, 172.38], 0.5, z + 0.02, north, 0.13), 0.13, { paint: 'pvcTeal', joint: 'castTeal', flange: 2.6, sweep: 1.7, caps: false, frost: 0.35, ice: 0.2 });
+  for (let x = 161.3; x < 171.2; x += 1.9) support(p, on(x, 0.98, z), 0.15, { kind: 'stand', reach: 0.98, frost: 0.4 });
+  for (const x of [162.8, 168.2]) { const l = pipe(p, [[x, y + 0.98, z], [x, y + 2.3, z], [x, y + 2.3, z - 0.5]], 0.075, { paint: 'pvcWhite', flange: 0, frost: 0.4, sweep: 1.6 }); valve(p, l.station(0.62), 0.075, { up: [0, 0, 1], size: 0.2, wheel: 'teal', frost: 0.3, tag: x < 165 ? 'V-32' : 'V-37' }); }
+  valve(p, on(169.7, 0.5, z + 0.02), 0.13, { up: [0, 0, 1], frost: 0.35, size: 0.2, tag: 'V-39' });
   sightGlass(p, [163.9, y + 1.25, z + 0.2], 0.55, { fill: 0.4, strength: 2.2 }); gauge(p, [168.4, y + 1.14, z], [0, 0, 1], { r: 0.09, unit: 'kPa', max: 600, value: 0, frost: 0.2 });
   p.place(b, [0, 0, 0]);
 
   const south = new Part(), zs2 = -42.62;
-  const ms = pipe(south, [[154.9, y + 1.02, zs2], [167.2, y + 1.02, zs2]], 0.14, { paint: 'pvcWhite', joint: 'castGrey', flange: 2.5, frost: 0.4, ice: 0.22, label: { text: 'BRINE RETURN', every: 5 } });
-  const mt = pipe(south, [[154.9, y + 0.56, zs2], [167.2, y + 0.56, zs2]], 0.12, { paint: 'pvcTeal', joint: 'castTeal', flange: 2.5, frost: 0.35, ice: 0.2 });
-  for (let s = 0.8; s < ms.length; s += 2.05) support(south, ms.station(s), 0.14, { kind: 'stand', reach: 1.02, frost: 0.4 });
-  valve(south, ms.station(4.1), 0.14, { up: [0, 1, 0], wheel: 'teal', size: 0.24, frost: 0.3, tag: 'V-41' }); valve(south, mt.station(8.3), 0.12, { up: [0, 0, -1], frost: 0.3, size: 0.2, tag: 'V-42' });
-  rime(south, [155, y + 1.17, zs2], [167, y + 1.17, zs2], { r: 0.05, seed: 3 });
+  pipe(south, into(south, [155.3, 166.78], 1.02, zs2, south0, 0.14), 0.14, { paint: 'pvcWhite', joint: 'castGrey', flange: 2.5, sweep: 1.7, caps: false, frost: 0.4, ice: 0.22, label: { text: 'BRINE RETURN', every: 5 } });
+  pipe(south, into(south, [154.72, 167.4], 0.56, zs2, south0, 0.12), 0.12, { paint: 'pvcTeal', joint: 'castTeal', flange: 2.5, sweep: 1.7, caps: false, frost: 0.35, ice: 0.2 });
+  for (let x = 156.0; x < 166.4; x += 2.05) support(south, on(x, 1.02, zs2), 0.14, { kind: 'stand', reach: 1.02, frost: 0.4 });
+  valve(south, on(159.0, 1.02, zs2), 0.14, { up: [0, 1, 0], wheel: 'teal', size: 0.24, frost: 0.3, tag: 'V-41' }); valve(south, on(163.2, 0.56, zs2), 0.12, { up: [0, 0, -1], frost: 0.3, size: 0.2, tag: 'V-42' });
+  rime(south, [155.65, y + 1.17, zs2], [166.4, y + 1.17, zs2], { r: 0.05, seed: 3 });
   south.place(b, [0, 0, 0]);
   coolerBlock(2.6, 1.45, 0.8).place(b, [174.3, y, -57.0], -Math.PI / 2 + 0.52 + Math.PI);
 
@@ -114,8 +121,8 @@ export function pumpShelf(b: LevelBuilder, door: Opening) {
     back.place(b, [lo[0] + (hi[0] - lo[0]) * 0.58, y, lo[2] + (hi[2] - lo[2]) * 0.58], yaw + Math.PI / 2);
   }
 
-  // Light: the ice does most of it. Rose strips under the curve, amber where the ramps start, a red standby at the door.
-  const strips: [V3, number, number][] = [[[157.4, y + 2.02, -42.24], Math.PI, ROSE], [[162.0, y + 2.02, -42.24], Math.PI, ROSE], [[166.2, y + 2.02, -42.24], Math.PI, JADE], [[161.0, y + 2.02, -60.96], 0, ROSE], [[165.1, y + 2.02, -60.96], 0, JADE], [[169.2, y + 2.02, -60.96], 0, ROSE], [[173.0, y + 2.02, -60.96], 0, JADE]];
+  // Light: the ice does most of it. Rose strips under the curve, each in the middle of a bay so no rib crosses it, amber where the ramps start, a red standby at the door.
+  const strips: [V3, number, number][] = [[[157.03, y + 2.02, -42.24], Math.PI, ROSE], [[161.06, y + 2.02, -42.24], Math.PI, ROSE], [[165.09, y + 2.02, -42.24], Math.PI, JADE], [[160.0, y + 2.02, -60.96], 0, ROSE], [[166.0, y + 2.02, -60.96], 0, JADE], [[170.0, y + 2.02, -60.96], 0, ROSE], [[172.0, y + 2.02, -60.96], 0, JADE]];
   for (const [at, yaw, color] of strips) growStrip(1.5, { color, strength: color === ROSE ? 3.6 : 2.6, frost: 0.3, wash: [0.8, 0.3] }).place(b, new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.2, yaw, 0, 'YXZ')).setPosition(...at));
   bulkhead({ color: AMBER, strength: 3, frost: 0.2, wash: [1.7, 0.6], lamp: [30, 9] }).place(b, [177.86, y + 2.25, -49.0], -Math.PI / 2);
   for (const [x, zz] of [[153.55, -51.3], [158.45, -51.3], [167.6, -48.05]] as const) lantern({ strength: 3.2, frost: 0.2, wash: [1.2, 0.3] }, 0.36).place(b, [x, y + 0.004, zz]);
