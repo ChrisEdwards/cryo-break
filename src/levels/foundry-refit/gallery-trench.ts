@@ -51,8 +51,8 @@ const sloped = (w: number, y0: number, y1: number, tall: number, deep: number, c
 
 /** One span of lapped plate with its sill and its rubbing strake. */
 function span(q: Part, w: number, y0: number, y1: number, i: number, side: Side, ladder: boolean) {
-  const lap = i % 2 ? 0.012 : 0, tone = 0.95 + 0.4 * hash(i, side.length), foot = min(y0, y1) - 0.12;
-  q.add('hullBlack', plate([[-w / 2 - 0.02, foot], [w / 2 + 0.02, foot], [w / 2 + 0.02, LIP], [-w / 2 - 0.02, LIP]], 0.05, { c: 0 }).translate(0, 0, FACE + lap), { shade: tone, wear: 0.9, slide: true });
+  const lap = i % 2 ? 0.012 : 0, tone = 0.95 + 0.4 * hash(i, side.length), foot = min(y0, y1) - 0.12, top = LIP - (i % 2 ? 0.008 : 0);
+  q.add('hullBlack', plate([[-w / 2 - 0.02, foot], [w / 2 + 0.02, foot], [w / 2 + 0.02, top], [-w / 2 - 0.02, top]], 0.05, { c: 0 }).translate(0, 0, FACE + lap), { shade: tone, wear: 0.9, slide: true });
   // The lapped edge is riveted. The services hide its top.
   if (i % 2) for (const e of [-1, 1]) if ((e < 0) === (side === 'left')) for (let y = max(y0, y1) + 0.34; y < SERVICES; y += 0.19) q.add('hullBlack', stud(0.016).translate(e * (w / 2 - 0.05), y, FACE + lap), { shade: tone * 1.15, wear: 1 });
   // Cap angle under the lip.
@@ -96,6 +96,12 @@ const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const slack = (a: V3, c: V3, drop: number, n = 14): V3[] => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t - 4 * drop * t * (1 - t), a[2] + (c[2] - a[2]) * t]; });
 const jagged = (n: number, w: number, h: number, seed: number): V2[] => Array.from({ length: n }, (_, k): V2 => { const a = (k / n) * 2 * PI; return [w * cos(a) * pick(0.8, 1.1, seed, k), h * sin(a) * pick(0.75, 1.12, seed, k, 2)]; });
 
+// The whole level prints its words and dirt on one sheet, and it is nearly full: two scuffs, two runs of rust and two leaks do for every bay.
+const two = (seed: number) => 1 + (Math.abs(Math.round(seed)) % 2);
+const scuff = (seed: number) => ({ kind: 'scuff', w: 1.5, h: 0.6, seed: two(seed), strength: 0.9 }) as const;
+const rust = (seed: number) => ({ kind: 'rust', w: 0.2, h: 0.6, seed: two(seed), strength: 0.7 }) as const;
+const leak = (seed: number) => ({ kind: 'leak', w: 0.8, h: 1, seed: two(seed), strength: 0.8 }) as const;
+
 /** What happened in this bay. Drawn on its chord, floor at `floor`, plate face at z = FACE. */
 function work(q: Part, [job, text]: [Job, string?], floor: number, seed: number, proud: number) {
   const z = FACE + 0.013 + proud, mid = max(floor + 1.75, -0.55);
@@ -104,14 +110,14 @@ function work(q: Part, [job, text]: [Job, string?], floor: number, seed: number,
   switch (job) {
     case 'number':
       q.decal({ kind: 'stencil', text: text!, size: 1.05, color: 0xb9b3a2, worn: 0.62 }, 0.08, mid + 0.18, z);
-      q.decal({ kind: 'scuff', w: 1.5, h: 0.5, seed, strength: 0.8 }, -0.1, floor + 1.15, z);
-      q.decal({ kind: 'rust', w: 0.24, h: 0.6, seed: seed + 1, strength: 0.6 }, 0.62, mid - 0.2, z);
+      q.decal(scuff(seed), -0.1, floor + 1.15, z);
+      q.decal(rust(seed + 1), 0.62, mid - 0.2, z);
       break;
     case 'patch': {
       // An old gash, a plate riveted over it, a corner of the tear still showing.
       const w = 0.98, h = 0.74; q.add('black', plate(jagged(13, 0.3, 0.13, seed), 0.012, { c: 0 }).translate(-0.42, mid + 0.36, z + 0.002));
       q.add('railSteel', box(w, h, 0.02, 0.005).rotateZ(-0.035).translate(0.05, mid - 0.02, z + 0.006), { shade: 0.36, wear: 1, slide: true }); bolted(w, h, 0.05, mid - 0.02, z + 0.015);
-      for (const x of [-0.3, 0.14, 0.42]) q.decal({ kind: 'rust', w: 0.15, h: 0.55, seed: seed + x * 10, strength: 0.7 }, x, mid - 0.64, z);
+      for (const x of [-0.3, 0.14, 0.42]) q.decal(rust(seed + x * 10), x, mid - 0.64, z);
       break;
     }
     case 'chain':
@@ -122,7 +128,7 @@ function work(q: Part, [job, text]: [Job, string?], floor: number, seed: number,
       chain(q, slack([-0.34, mid + 0.37, 0.17], [0.3, mid + 0.37, 0.17], 0.66), 0.034); chain(q, slack([-0.34, mid + 0.36, 0.145], [0.3, mid + 0.36, 0.145], 0.42), 0.028);
       chain(q, [[0.3, mid + 0.35, 0.18], [0.315, mid - 0.42, 0.13]], 0.034);
       q.add('foundryOrange', tube([[0.315, mid - 0.44, 0.13], [0.315, mid - 0.53, 0.13], [0.26, mid - 0.58, 0.13], [0.24, mid - 0.65, 0.13], [0.3, mid - 0.71, 0.13], [0.37, mid - 0.66, 0.13]], (t) => 0.022 - 0.01 * t * t, 9), { wear: 1 });
-      q.decal({ kind: 'plate', title: 'SLINGS', lines: ['2 LEG   3.2 T'], w: 0.34, h: 0.12 }, -0.02, mid + 0.66, z); q.decal({ kind: 'scuff', w: 0.9, h: 0.8, seed }, 0, mid - 0.1, z);
+      q.decal({ kind: 'plate', title: 'SLINGS', lines: ['2 LEG   3.2 T'], w: 0.34, h: 0.12 }, -0.02, mid + 0.66, z); q.decal(scuff(seed), 0, mid - 0.1, z);
       break;
     case 'box': case 'call': {
       const x = job === 'box' ? 0.28 : -0.3, y = floor + 1.62;
@@ -142,20 +148,20 @@ function work(q: Part, [job, text]: [Job, string?], floor: number, seed: number,
       // Sprung at the top corner, so a finger of dark shows.
       for (const e of [-1, 1]) q.add('sageGrey', box(0.375, 0.93, 0.018, 0.005).rotateY(e > 0 ? 0.07 : 0).translate(e * 0.195, y, z + (e > 0 ? 0.026 : 0.014)), { shade: e > 0 ? 0.44 : 0.38, wear: 1, slide: true });
       for (const e of [-1, 1]) for (const h of [-0.32, 0.32]) q.add('railSteel', rod(0.013, 0.1, 10).translate(e * 0.39, y + h - 0.05, z + 0.035), { shade: 0.7 });
-      q.add('steel', tube([[0.05, y - 0.1, z + 0.02], [0.05, y - 0.1, 0.1], [0.05, y + 0.1, 0.1], [0.05, y + 0.1, z + 0.02]], 0.011, 8), { shade: 0.8 }); q.decal({ kind: 'stencil', text: 'WEDGES', size: 0.1, color: 0xb9b3a2, worn: 0.4 }, -0.19, y + 0.26, z + 0.024); q.decal({ kind: 'scuff', w: 0.7, h: 0.4, seed }, 0, y - 0.28, z + 0.04);
+      q.add('steel', tube([[0.05, y - 0.1, z + 0.02], [0.05, y - 0.1, 0.1], [0.05, y + 0.1, 0.1], [0.05, y + 0.1, z + 0.02]], 0.011, 8), { shade: 0.8 }); q.decal({ kind: 'stencil', text: 'WEDGES', size: 0.1, color: 0xb9b3a2, worn: 0.4 }, -0.19, y + 0.26, z + 0.024); q.decal(scuff(seed), 0, y - 0.28, z + 0.04);
       break;
     }
     case 'drain': {
       const y = floor + 1.28; q.add('black', box(0.66, 0.13, 0.02, 0).translate(0, y, z)); q.add('castGrey', box(0.8, 0.05, 0.09, 0.012).translate(0, y + 0.09, z + 0.035), { shade: 0.5, wear: 1 }); q.add('castGrey', box(0.8, 0.045, 0.07, 0.01).translate(0, y - 0.085, z + 0.028), { shade: 0.5, wear: 1 });
       for (const e of [-1, 1]) q.add('castGrey', box(0.07, 0.2, 0.07, 0.01).translate(e * 0.365, y, z + 0.028), { shade: 0.5, wear: 1 }); for (let k = -2; k <= 2; k++) q.add('steel', rod(0.009, 0.13, 8).translate(k * 0.11, y - 0.065, z + 0.03), { shade: 0.6 });
       glaze(q, 0.72, 1.05, -0.36, y - 0.09, z + 0.004, seed, { thick: 0.75 }); fringe(q, [-0.33, y - 0.1, z + 0.07], [0.33, y - 0.1, z + 0.07], { max: 0.42, density: 24, cover: 0.9, seed });
-      q.decal({ kind: 'leak', w: 0.7, h: 1.0, seed, strength: 0.7 }, 0, y - 0.55, z); q.decal({ kind: 'stencil', text: 'KEEP CLEAR', size: 0.09, color: 0xb9b3a2, worn: 0.5 }, 0, y + 0.27, z);
+      q.decal(leak(seed), 0, y - 0.55, z); q.decal({ kind: 'stencil', text: 'KEEP CLEAR', size: 0.09, color: 0xb9b3a2, worn: 0.5 }, 0, y + 0.27, z);
       break;
     }
     case 'scrape': {
       // A car came off here: three gouges down to bright steel, rust along each.
       for (const [y, l, lean] of [[0.98, 1.5, 0.05], [1.09, 1.1, 0.045], [1.3, 0.72, 0.075]]) { q.add('cutSteel', box(l, 0.014, 0.006, 0.002).rotateZ(lean).translate(-0.15 + 0.2 * (1.5 - l), floor + y, z), { shade: 0.62 }); q.add('rustChip', box(l * 0.9, 0.034, 0.003, 0).rotateZ(lean).translate(-0.12 + 0.2 * (1.5 - l), floor + y - 0.012, z - 0.001)); }
-      q.decal({ kind: 'scuff', w: 1.6, h: 0.7, seed, strength: 1 }, 0, floor + 1.15, z);
+      q.decal(scuff(seed), 0, floor + 1.15, z);
       break;
     }
     case 'fresh': q.add('dispatchSteel', box(1.9, min(1.2, 0.8 + mid - floor - 1), 0.016, 0.004).translate(0, mid, z + 0.004), { shade: 1.15, slide: true, wear: 0.6 }); bolted(1.9, min(1.2, 0.8 + mid - floor - 1), 0, mid, z + 0.012, 0.21); q.decal({ kind: 'stencil', text: 'RENEWED', size: 0.075, color: 0xc9c4b4, worn: 0.3 }, 0.4, mid - 0.3, z + 0.012); break;
@@ -169,8 +175,8 @@ function work(q: Part, [job, text]: [Job, string?], floor: number, seed: number,
       q.decal({ kind: 'stencil', text: 'CHOCK BOTH WAYS', size: 0.09, color: 0xb9b3a2, worn: 0.45 }, -0.1, y + 0.15, z);
       break;
     }
-    case 'hazard': q.decal({ kind: 'hazard', w: 1.8, h: 0.3 }, 0, floor + 1.35, z); q.decal({ kind: 'scuff', w: 1.7, h: 0.6, seed, strength: 1 }, 0, floor + 1.3, z + 0.002); q.decal({ kind: 'warning', title: 'CARS SWING OUT', text: 'STAND CLEAR ON THE BEND', w: 0.72, h: 0.34 }, 0.2, floor + 1.95, z); break;
+    case 'hazard': q.decal({ kind: 'hazard', w: 1.8, h: 0.3 }, 0, floor + 1.35, z); q.decal(scuff(seed), 0, floor + 1.3, z + 0.002); q.decal({ kind: 'warning', title: 'CARS SWING OUT', text: 'STAND CLEAR ON THE BEND', w: 0.72, h: 0.34 }, 0.2, floor + 1.95, z); break;
     case 'weld': q.add('steel', tube(Array.from({ length: 30 }, (_, k): V3 => [0.15 + 0.012 * sin(k * 2.1), floor + 0.95 + (k * (SERVICES - floor - 1.05)) / 29, z]), 0.011, 6), { shade: 0.65 }); q.decal({ kind: 'bloom', w: 0.7, h: 1.4, seed, strength: 0.8, color: 0x3a3f55 }, 0.15, mid, z); q.decal({ kind: 'stencil', text: 'X-RAY OK', size: 0.07, color: 0xc9c4b4, worn: 0.4 }, 0.5, mid + 0.2, z); break;
-    case 'tide': q.decal({ kind: 'leak', w: 1.9, h: 0.9, seed, strength: 1 }, 0, floor + 1.2, z); for (const x of [-0.7, -0.1, 0.5]) q.decal({ kind: 'rust', w: 0.2, h: 0.8, seed: seed + x * 9, strength: 0.9 }, x, mid - 0.1, z); break;
+    case 'tide': q.decal(leak(seed), 0, floor + 1.2, z); for (const x of [-0.7, -0.1, 0.5]) q.decal(rust(seed + x * 9), x, mid - 0.1, z); break;
   }
 }
