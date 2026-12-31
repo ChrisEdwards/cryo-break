@@ -1224,3 +1224,167 @@ Model sheet, on SHEET. Attach the approved `IG9`.
 ```text
 Things that hang on a loading trench's wall: a two-leg chain sling on two hooks, a pair of yellow wheel chocks in a holder, a junction box with a red push button and its conduit, a riveted repair patch, a drain slot with a frozen fan of ice, a scarred timber rubbing strake with washers and coach bolts, a channel post on its cast foot.
 ```
+
+### Batch 5 · views nobody had framed, and nine model sheets
+
+New cameras, in the level's `playtest.json`. Views are painted over the plate; the picture named beside the code is for mood and materials only. Model sheets go on SHEET.
+
+### TL5
+
+Second picture: `TL1-v2.jpeg`.
+
+```text
+The far end of the ingot gallery, where the trolley rails stop under a low loft and the way on leads to the tool crib. The loft is now a bare slab: give it honest structure at the same height and size. A riveted plate girder in burnt orange across the front, its web stiffened and holed, seated on the steel posts by gusseted brackets; under it cross beams at a regular pitch with a pressed-steel deck between them, a cable tray, a duct and the drain from above. The long white strip lamp hangs from the girder in a guarded steel trough. The bay beneath is a small bait room for the shift: coat hooks, a bench, a tin locker, a wash trough against the wall, never on the floor people cross. Keep the cable winch, the buffers, the rails, the switch box and the two wall plates, and give the plates a job as access covers with hinges and catches.
+```
+
+### TL6
+
+Second picture: `TL2-v2.jpeg`.
+
+```text
+The way out of the tool crib toward the casting hall, seen from the ramp. The rounded pale frame is a pressure-door ring: forged, bolted, with its rubber seal, the slot its door slides in and a small hand pump beside it. Tool boards either side are worn where hands reach. Through the opening the casting hall reads deeper and colder, with the mould table lit from the left.
+```
+
+### CF7
+
+Second picture: `CF5-v2.jpeg`.
+
+```text
+Down in the ring trench beside the great mould table. On the left the table's flank: riveted segments, a ring gear under an orange rim, rollers behind it, an inspection hatch, grease pipes. On the right the trench's curved wall in heavy plates with ribs, a tide mark, rungs set in, a kick rail, drain gullies, cable along the top in clips and two low guarded lamps that throw light along the floor. The floor is scraped steel with a gutter. Above the lip, the lit tile wall of the hall.
+```
+
+### CB2
+
+Second picture: `CF2-v2.jpeg`.
+
+```text
+Looking up from the stair landing at the overhead crane under the hall's domed roof. The bridge is two laced girders with gussets, tied at the ends by carriages whose flanged wheels sit on the ring rail; the rail stands on a riveted ring girder held by a bracket at every wall post. A glazed cab hangs under one girder with a ladder and a caged walkway. The hoist's drums, brakes and rope falls carry the ladle by a laminated hook. The roof has radial trusses that meet in a centre ring with a vent. A square flood on the right is a real housing with cooling fins, a yoke and barn doors.
+```
+
+### RL9
+
+Second picture: `RL1-v3.jpeg`.
+
+```text
+The lower lane of the long repair hall. On the right a lit loft front with steel windows over a tiled plinth: glazing bars, putty, two cracked panes, wire glass, a gutter, a row of brass name plates left blank, dark racks and one work lamp behind the glass. A row of hooks and a crane frame hang from curved overhead tracks into the distance. On the left, work bays, each with one warm lamp over one job. The wet floor holds long pale reflections and is bare.
+```
+
+### QC4
+
+Second picture: `QC3-v2.jpeg`.
+
+```text
+Looking back down a drained quench channel from the top of its ramp. The water froze and then dropped away, so thick broken shelves of ice still hang from both walls at the old water line, joined across the channel in one place, with icicles under them, clear at the edges and pale in the body. Fallen plates lie along the foot of each wall. The walls below the line are dark wet tile with lime runs and rust at each steel post. The floor between is black, bare and shining. White lamps behind the shelf light it from within.
+```
+
+### CR3
+
+Second picture: `CR1-v3.jpeg`.
+
+```text
+The other end of the control room: lockers, a fire point and the wall plan on the left, and in the middle the big planning table with a scale model of the casting hall on it, a ring of moulds and a small orange crane, lit by one enamel lamp. Model makers built it: turned brass moulds, a printed ring, wires for the crane, tiny blank number plates, two pieces moved out of place. The table has deep plan drawers, one open with drawings. Round it, where people stood: two stools, a floor worn through its paint. The far wall needs a purpose: a rack of rolled drawings, a clock, a duty board with hooks, all blank. Dark duct and cable drop to the lamp.
+```
+
+### TN7
+
+Second picture: `TN3.jpeg`.
+
+```text
+The dispatch hall under the works, looking to its far end where the way climbs out left of centre toward a pale clean laboratory passage. The cheek wall on the right of that passage is blank: make it the end of a thick wall, faced in ceramic tile with a steel corner guard, a crash rail and a hand lamp. Satellites wait in braced steel crates on both sides. In the middle a weighbridge plate in its frame, a slewing jib crane with a chain hoist beside it, a big spring dial. Low ceiling of beams with cable tray, red sprinkler pipe and guarded strip lamps.
+```
+
+### CB1-v2
+
+Second picture: `CB1.jpeg`.
+
+```text
+Inside the overhead crane's cab, looking down past the driver's seat to the floor and the way out along the girder. A worn sheepskin over the seat, armrest consoles with sticks, mushroom buttons and guarded switches, a foot pedal, a rubber mat with a hole where the heel rested, a coat on a hook, a fire bottle in its clip, a thermos in a bracket. Orange window frames with bolts, seals and frost at the corners. Through the glass, the hall far below.
+```
+
+### RL5-v2
+
+Second picture: `RL5.jpeg`.
+
+```text
+The far bend of the repair hall's lower lane, with a pair of amber steel doors as the way on. The doors are heavy ribbed leaves in a steel frame with hinges, a lock case and a wash of warm light from a lamp above the lintel. A curved orange crane track with one empty hook follows the bend. Left wall: pipe rack with valves, two orange extinguisher boxes, a trolley under a dust sheet tied down with cord. Right: the glazed loft front over its plinth. The floor is bare, worn in a curve toward the doors.
+```
+
+### TN3-v2
+
+Second picture: `TN3.jpeg`.
+
+```text
+The dispatch hall under the works, from its far end. Two rows of braced steel crates hold small satellites in gold foil, each different and each tied down. The weighbridge plate sits in a steel frame with four corner jacks. A slewing jib crane with a chain hoist stands at the left with a big spring dial. The blank-lettered board on the right is enamel with sliding tags. The ceiling is low and heavy: beams, joists, a cable tray full of tied cable, a red sprinkler main with heads, strip lamps in wire guards. A warm light at the far end shows the way up.
+```
+
+### FM28
+
+Model sheet, on SHEET. No picture attached.
+
+```text
+The front girder of a low steel loft, four metres long, in burnt orange: riveted web with stiffeners and lightening holes, bracket seats on two blue-black posts, three cross beams behind it with a pressed-steel deck between, and a guarded strip lamp in a trough hung under it. Seen from below at three-quarters, from the front, from the side, and close-ups of the seat, the lamp and the deck's underside.
+```
+
+### FM29
+
+Model sheet, on SHEET. Attach the approved `TL5`.
+
+```text
+A shift workers' wash place against a tiled wall: a long enamel trough on cast brackets with three push taps, a pipe above it with one valve, a soap tray, a roller towel, a mirror of polished steel, a row of coat hooks with one oilskin, a slatted bench under them and a two-door tin locker.
+```
+
+### FM30
+
+Model sheet, on SHEET. Attach the approved `CF1-v2`.
+
+```text
+A sand moulder's bench for a foundry wall, three metres wide: a deep steel hopper of black sand with a chute, a plank bench with two half-finished moulding boxes, rammers, trowels, a riddle, a bellows, a shelf of cores under it, and one enamel lamp on a swing arm from the wall.
+```
+
+### FM31
+
+Model sheet, on SHEET. Attach the approved `CF4-v2`.
+
+```text
+A mould-drying stove for a foundry wall: a squat firebrick-lined steel box with two counterweighted doors, one half up with racks of moulds inside, a gas ring and its pilot valves, a flue with a damper, a temperature dial, heat-blued plate round the doors, a long rake on hooks.
+```
+
+### FM32
+
+Model sheet, on SHEET. Attach the approved `CF2-v2`.
+
+```text
+A wall lamp for a high foundry hall, two sizes: a deep enamel reflector on a cast swivel bracket with a cage and a conduit entry, and a square flood housing with cooling fins, a yoke, hinged barn doors and a ribbed glass. Show each lit and unlit, and the bracket's bolts close up.
+```
+
+### FM33
+
+Model sheet, on SHEET. Attach the approved `CR3`.
+
+```text
+A planning table with a scale model of a round foundry hall: a low cabinet of plan drawers, a dark top with an inlaid brass ring, twelve turned moulds, a little orange bridge crane on two posts, blank brass tags, a pair of dividers and a stub of pencil. Close-ups of the crane, one mould and one open drawer.
+```
+
+### FM34
+
+Model sheet, on SHEET. Attach the approved `TN7`.
+
+```text
+A slewing jib crane for a loading hall, three metres high: a pillar on a bolted cast base, a tapered orange jib with a tie rod, a trolley with a small chain hoist and its chain bag, a pendant control on a cable, a spring dial that hangs on the hook, and a stop bracket on the floor.
+```
+
+### FM35
+
+Model sheet, on SHEET. Attach the approved `RL9`.
+
+```text
+A length of loft front from a factory, two bays: a tiled plinth with a steel sill, steel windows with thin glazing bars, one pane cracked, one replaced with sheet metal, one a hinged vent held by a stay, a gutter and downpipe above, a blank enamel sign on a bracket and a guarded lamp.
+```
+
+### FM36
+
+Model sheet, on SHEET. Attach the approved `TL6`.
+
+```text
+A pressure-door ring between two rooms of a space station, three metres wide with rounded corners: a forged pale frame in four bolted pieces, a rubber seal, the door leaf half out of its slot in the wall, a ribbed threshold, a hand pump with a lever to open it when the power is off, and a small pressure gauge with an equalising valve.
+```
