@@ -91,6 +91,8 @@ export interface LevelScript {
   musicHeld?(): boolean;
   /** HALCYON pauses robot attacks while a story beat plays out. */
   hostilitiesHeld?(): boolean;
+  /** Block heat reinforcements only. Existing fights keep running. */
+  squadsHeld?(): boolean;
   /** the Grav-Lifts are dead: they neither throw you nor glow (a scene that must not have you flung out of it) */
   gravLiftsHeld?(): boolean;
   /** Temporarily open scripted barriers for geometry-only route checks. */

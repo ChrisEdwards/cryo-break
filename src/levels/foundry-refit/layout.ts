@@ -375,6 +375,15 @@ export const stairYaw = -Math.atan2(dz,dx);
 export const stairPoint = (u:number,y:number,d:number): V3 => [
   sx+dx/2+(dx*u-dz*(d-inset))/width, y, sz+dz/2+(dz*u+dx*(d-inset))/width,
 ];
+const [stairX,,stairZ] = stairPoint(0, 0, 0);
+/** The two flights and their landings, then the track, bridge and cab above the service rim. */
+export function onCrane({ x, y, z }: { x: number; y: number; z: number }) {
+  if (y > 14) return true;
+  const c = Math.cos(stairYaw), s = Math.sin(stairYaw);
+  const u = (x - stairX) * c - (z - stairZ) * s;
+  const d = (x - stairX) * s + (z - stairZ) * c;
+  return Math.abs(u) <= 8.65 && d >= -4.2 && d <= 0.35;
+}
 export const stairGate = [-8.42,-6.18].map(u => {
   const [x,,z] = stairPoint(u,2,0.18);
   return [x,z] as Point;

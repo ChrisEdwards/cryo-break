@@ -91,7 +91,7 @@ export class HeatDirector {
   // ------------------------------------------------------------------ what the core sees
   private view(dt: number): DirectorView {
     const g = this.g, R = T.reinforce;
-    const held = !!g.script.hostilitiesHeld?.() || g.guide.frame.grace || g.player.dead || g.finished;
+    const held = !!g.script.squadsHeld?.() || !!g.script.hostilitiesHeld?.() || g.guide.frame.grace || g.player.dead || g.finished;
     let active = 0;
     for (const e of g.enemies) if (!e.dead && !e.stowed && !e.hold && !e.suspended) active++;
     this.statusT -= dt;

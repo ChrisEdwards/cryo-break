@@ -63,6 +63,13 @@ export class Casting {
   }
   dispose() { this.scenes?.dispose(); }
   hostilitiesHeld() { return this.g.guide.active?.id === 'satellite'; }
+  squadsHeld() {
+    const { zone, director, player, flags, guide } = this.g;
+    if (!zone || !director.ports.some(p => p.def.zones?.includes(zone.id))) return true;
+    if (guide.active?.id === 'satellite' || guide.active?.id === 'freight-door' || this.scenes.doorHeld()) return true;
+    if (zone.id === 'cast' && L.onCrane(player.pos)) return true;
+    return flags.has('titan_dead') || (this.inbound && !T.foundry.titanSquads);
+  }
   private gate!: Shutter;
   private issued!: Shutter;
   private lamps: ReturnType<Game['addLamp']>[] = [];
@@ -96,6 +103,8 @@ export class Casting {
   init() {
     const g = this.g;
     this.scenes = story(g);
+    // A fourth unit on Ironclad would rule out every vent and both heavy gate squads.
+    if (g.director.core) g.director.core.extra = Math.min(0, g.director.core.extra);
     this.gate = new Shutter(g, L.gate, 12, 0, 'freight', T.foundry.gateOpen);
     this.dispatch = new Shutter(g, L.exit, 4, -3, 'service');
     this.blue = new Shutter(g, L.blue, 5, 0, 'roller', T.foundry.freightOpen);
@@ -401,6 +410,8 @@ export class Casting {
     if (g.flags.has('freight_open') && !g.flags.has('freight_jammed') && g.zone?.id === 'repair' && p.x < -95) g.emit('freight_jammed');
     this.feed?.tick(dt);
     this.scenes.tick(dt, this.titan);
+    // World triggers and zone changes run after the Director. Refund the warning on this very tick.
+    if (g.director.inbound && this.squadsHeld()) g.director.standDown();
     this.gates();
     for (const door of this.shutters) door.tick(dt);
     for(const lamp of this.workLights) lamp.on = g.flags.has('casting_clear') && lamp.pos.distanceToSquared(p)<121;
