@@ -19,7 +19,7 @@
 - [ ] 
 
 ## Room: Med Deck
-- [ ] 
+- [ ] The stairs up to the upper level are too close to the wall plus there is a cabinet in the way. Extend the room back a bit to make it flow much better. Give more movement room to get up.
 
 ## Room: Cold Storage
 - [x] DISCUSS: Pulling the lever on the crane doesn't work when there are enemies up on the top. Need to consider how to make that flow.
@@ -31,6 +31,7 @@
 - [ ] Need to have spark tell the player they can use the charged wrench to break the shield on bulwark prime. Also tell you to use the canisters to freeze him.
 - [x] DISCUSS: You can just shoot at bulwark prime from the upper level. May need to consider how to stop this...maybe he could jump up? Not sure.
   - Discussed 2026-12-30: he leaps up after you and throws you over the rail, or punches the walk from below when he is under you. Dodge the leap and he is off balance, open even through his shields (decision 301). Built.
+- [ ] After killing bulwark prime, it left ice mid-air.
 
 ## Room: Spire Lift
 - [ ] 
@@ -63,9 +64,9 @@
 - [ ] 
 
 ## Room: The Heart
-- [ ] Have spark follow the path so the player walks the path to the right.
-- [ ] The pipes have labels under the vertical support beams of the building. This is under the path, where it is walled off.
-- [ ] Some of the walkway patterns don't mesh right on the ground. Make them seamless and correct.
+- [x] Have spark follow the path so the player walks the path to the right.
+- [x] The pipes have labels under the vertical support beams of the building. This is under the path, where it is walled off.
+- [x] Some of the walkway patterns don't mesh right on the ground. Make them seamless and correct.
 
 ## Room: Water Tank
 - [ ] When climbing the pipe out, it needs to match the entry of level three. RIght now it looks like you are climbing into a light, but the next level is a pipe with dark entry.
@@ -108,3 +109,4 @@
 Other
 - [ ] Make the scatter blaster shoot a circle (or horizontal ellipse) area rather than a horizontal line. i.e. Have it scatter up and down too.
 - [x] Discuss: Would be nice to have a crouch mechanic. Or some way to really see the notes or other detail closer up.
+- [ ] Update the system to use full 3d audio for a VERY immersive experience. We did this in the blackout-watch repo if you want to look there for ideas.
