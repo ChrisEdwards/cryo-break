@@ -56,6 +56,9 @@
 **As you reach the door** and its button lies crushed. The marker moves to the orange stairs. Skipped once the cab's button is pressed.
 - SPARK: *"Something big stepped on the button. There's another one up in the crane cab."*
 
+**As you slap the button in the crane cab: one skippable guided moment.** The view cuts down to the freight door, still shut, with the crushed post beside it. It rolls up with you watching and the repair line's light spreads across the floor. Then you are back at the button, with the marker on the door.
+- SPARK: *"The big door's open! Come on, let's go get that amber card."*
+
 The amber card is in the pattern loft, off the repair line's high lane. Taking it drops one more crew.
 
 **As you take the amber card.**

@@ -1073,6 +1073,12 @@
    "text": "Coolant freezes it right through the shields! Shoot a canister beside it!",
    "file": "spark-396c288b.mp3",
    "sig": "b5a0547f"
+  },
+  "78728fd0": {
+   "who": "spark",
+   "text": "The big door's open! Come on, let's go get that amber card.",
+   "file": "spark-78728fd0.mp3",
+   "sig": "b4b64c63"
   }
  }
 }

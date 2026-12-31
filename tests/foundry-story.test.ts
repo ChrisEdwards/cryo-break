@@ -60,3 +60,21 @@ it('only points out the control room after channel clearance and before entry', 
   scene.event('channel_clear');
   expect(say).toHaveBeenCalledTimes(1);
 });
+
+it.each(['done', 'skipped', 'died'] as const)('keeps the freight door shut until you are looking at it, and lets it go when the view ends (%s)', (reason) => {
+  const time = { now: 10 }, guided = vi.fn((_target: unknown, _lines: unknown, _opts: GuideOpts) => ({ state: 'active' }));
+  const scene = story({ time, guided, enemies: [], flags: new Set() } as unknown as Game);
+  expect(scene.doorHeld()).toBe(false);
+  scene.event('freight_open');
+  const [, said, opts] = guided.mock.calls[0];
+  expect(said).toMatchObject(lines.opened);
+  time.now += 3; // still waiting behind another moment
+  expect(scene.doorHeld()).toBe(true);
+  opts.onStart!();
+  expect(scene.doorHeld()).toBe(true);
+  time.now += 1.5;
+  expect(scene.doorHeld()).toBe(false);
+  time.now -= 1.5;
+  opts.onEnd!(reason);
+  expect(scene.doorHeld()).toBe(false);
+});

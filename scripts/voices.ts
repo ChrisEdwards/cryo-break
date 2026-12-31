@@ -69,6 +69,7 @@ const DIRECTION: Record<string, string> = {
   "That's it. That's the key to the freight lift.": '[calm, quietly satisfied]',
   "That's all of them. The repair line's through that big door. Our amber card should be in there.": '[relieved, practical]',
   "Something big stepped on the button. There's another one up in the crane cab.": '[dry, a little uneasy]',
+  "The big door's open! Come on, let's go get that amber card.": '[bright, eager]',
   "Use the quench gun! Freeze it solid, then hit it with a charged wrench.": '[urgent, sharp]',
   "Its chest plate's off! Shoot the core!": '[urgent, sharp]',
   "The gate's open. Get on the freight lift and hit the green button.": '[quiet, relieved]',

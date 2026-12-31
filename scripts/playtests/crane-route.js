@@ -29,6 +29,9 @@ export function cross(g,p,V,r,west=false) {
   run(['KeyE']);run([],0.85);
   check(g.flags.has('freight_open'),'tap');
   const time=g.time.now-start;
+  // The view goes down to the door as it opens (freight-door.js looks at that).
+  for(let i=0;i<900 && g.guide.busy;i++) run([]);
+  check(!g.guide.busy,'the view never came back');
   go(r['cab-exit'].slice(1));
   pl.yaw=Math.PI/2;pl.pitch=0;
   run(['KeyW','Space']);run(['KeyW'],0.72);

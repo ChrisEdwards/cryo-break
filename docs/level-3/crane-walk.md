@@ -26,7 +26,7 @@ Nothing on the way is a puzzle or a fight. It is a run with a view, about 15 s f
 | 6 | The crane's east end | climb the ladder bolted to the crane's own end | The crane's wheels standing on the rail, close enough to touch |
 | 7 | The beam, +23.1, about 50 m | run it | **View 3.** Dead straight to the lit cab, with the floor showing through the grating |
 | 8 | The winch | go round it on a bay that hangs out over the south side | **View 4.** Straight down into the ladle and along the frozen pour |
-| 9 | Ladder down to the cab's landing at +16, in by the door | take the shield (`overcharge`) from the landing's corner, slap the button on the wall panel | **View 5.** The freight door rolls up below, and light spreads across the floor toward you |
+| 9 | Ladder down to the cab's landing at +16, in by the door | take the shield (`overcharge`) from the landing's corner, slap the button on the wall panel | **View 5.** The view cuts down to the freight door as it rolls up, light spreads across the floor, and SPARK says it's open (6 s, skippable; `showDoor` in `story.ts`, [freight-door.js](../../scripts/playtests/freight-door.js)) |
 | 10 | The cab's west side door | jump from a small platform, or walk back | Clear floor, straight at the open door |
 
 ## How it must feel
@@ -106,7 +106,7 @@ Seven cameras, `CW1` to `CW7`, in [crane-plates.js](../../scripts/playtests/cran
 - **Air you can see through.** Thin cold haze low over the deck and motes in the lamp beams. Never a veil over the picture (skill `volumetric-mist`).
 - **A floor worth looking down on.** Worn traffic lanes, painted ring marks round the wheel, drag scars to the freight door, frost in the still corners.
 - **The light follows you.** Work lamps wake ahead of you up the stairs, round the track and out along the beam. They are motion lamps. Caged amber ones mark the way on, as everywhere else in the level.
-- **The payoff is light.** When the door rolls up, white light from the repair line spreads across the dark floor toward the crane. It has to read from the cab without taking the controls away.
+- **The payoff is light.** When the door rolls up, white light from the repair line spreads across the dark floor toward the crane. From the cab it didn't read (Chris: "you can't really see it"), so a short guided moment shows it from the floor (decision 306).
 - **Something moves:** frost sifting off the girders as you run, a chain that sways, your own lamp shadows. The pour never does.
 
 **Up close.** Things that were seen from 20 m are now at arm's length: the bridge's ends, wheels and rail, the girders, the winch, hooks and cable, the roof frames and ducts, the top of the wall, the lamps. Each needs the Crib's level of making: bolts, welds, grease, stencilled numbers, chipped paint over primer. Put `wear: 'chipped'` with low relief on the orange, or it is timber again.

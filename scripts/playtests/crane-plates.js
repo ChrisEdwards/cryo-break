@@ -126,6 +126,7 @@ try {
     if (!cut) p.pose([from[0], from[1] - eye, k === 'CW4' ? -27.4 : from[2]]);
     if (k === 'CW5' || k === 'CB3') {
       g.emit('freight_open');
+      g.guide.cancelAll(); // the plate is from the cab
       p.step(0.93);
     }
     camera.zoom = k === 'WH1' ? 1.47 : k === 'level' ? 2.63 : k === 'plan' ? 1.23 : zoom;

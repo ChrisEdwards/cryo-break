@@ -33,6 +33,9 @@ export const lines = {
   crushed: [
     { who: 'spark', text: "Something big stepped on the button. There's another one up in the crane cab." },
   ],
+  opened: [
+    { who: 'spark', text: "The big door's open! Come on, let's go get that amber card." },
+  ],
   amber: [
     { who: 'spark', text: "That's it. That's the key to the freight lift." },
   ],

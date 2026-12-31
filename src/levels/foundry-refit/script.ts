@@ -38,7 +38,6 @@ export class Casting {
       if (!this.g.flags.has('casting_clear') || this.g.flags.has('freight_jammed') || this.titan) return false;
       this.freightCheckpoint(false);
       saveFreight('open');
-      this.blue.set(false);
     }
     if (id === 'freight_jammed') {
       this.freightCheckpoint(true);
@@ -99,7 +98,7 @@ export class Casting {
     this.scenes = story(g);
     this.gate = new Shutter(g, L.gate, 12, 0, 'freight', T.foundry.gateOpen);
     this.dispatch = new Shutter(g, L.exit, 4, -3, 'service');
-    this.blue = new Shutter(g, L.blue, 5, 0, 'roller', 1.6);
+    this.blue = new Shutter(g, L.blue, 5, 0, 'roller', T.foundry.freightOpen);
     this.steps = new Shutter(g, L.stairGate, 3.4, 2, 'bars');
     this.amber = new Shutter(g, L.bayEntry, 7, -3, 'amber');
     this.dock = g.level.live.map(l => l.object).find((o): o is LoaderDock => o instanceof LoaderDock)!;
@@ -299,7 +298,7 @@ export class Casting {
     const { flags, cards } = this.g, F = T.foundry;
     const clear = flags.has('casting_clear'), open = flags.has('freight_open'), jammed = flags.has('freight_jammed');
     this.steps.set(!this.unlocked && (!clear || !!this.titan || this.inbound));
-    this.blue.set(!this.unlocked && (!open || jammed));
+    this.blue.set(!this.unlocked && (!open || jammed || this.scenes.doorHeld()));
     if (!open && !this.unlocked) this.blue.refuse(() => clear ? 'USE THE CRANE CAB' : this.remaining());
     // From inside the bay it lets go of you at once: nothing follows you in to the satellite.
     this.amber.set(!this.unlocked && !(cards.has('amber') && this.amber.near(this.g.zone?.id === 'last' ? F.doorBehind : F.doorNear)));
@@ -441,6 +440,8 @@ export class Casting {
   onRespawn() {
     this.feed?.skip();
     this.scenes.reset();
+    // Died or restarted while it was being shown: you come back to it open, not opening.
+    if (this.g.flags.has('freight_open') && !this.g.flags.has('freight_jammed')) this.blue.set(false, true);
     if (!this.titan) return;
     const g = this.g;
     g.hud.boss('', '', true);

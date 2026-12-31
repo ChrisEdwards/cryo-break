@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
-import type { GuideHandle, GuideLine } from '../../game/guided';
+import { crane, type GuideHandle, type GuideLine, type Shot } from '../../game/guided';
 import { T } from '../../tuning';
 import type { Titan } from '../../game/titan';
 import { lineCues } from '../shared/line-cues';
@@ -17,6 +17,12 @@ export const SATELLITE_CUES: Record<string, { framing?: number; memory?: [clip: 
   "…Why are they still running? It's been eleven years.": { framing: 0 },
 };
 
+/** From the cab's height, down to the floor in front of the freight door, with the crushed post beside it. */
+const DOOR_SHOT: [Shot, Shot] = [
+  { eye: { x: -73.5, y: 11, z: -23.5 }, at: { x: -88, y: 1.6, z: -30.4 } },
+  { eye: { x: -77.6, y: 2.5, z: -26.2 }, at: { x: -89, y: 2.35, z: -30.2 } },
+];
+
 export function story(g: Game) {
   inspection(g);
   const loader = crossing(g),
@@ -31,6 +37,8 @@ export function story(g: Game) {
   let inspectionDistance = 0,
     framing = 0;
   let boarding: Vector3 | undefined;
+  /** when the freight door may start up, once you are looking at it */
+  let doorAt: number | undefined;
   let calm = 0;
   const bay = bench(0).map((v, i) => v - (i ? 0 : 10.5));
   let fought = 0,
@@ -40,6 +48,22 @@ export function story(g: Game) {
   const talk = (group: string, script: GuideLine[], valid?: () => boolean) => {
     for (const line of script) g.say(line.who, line.text, { priority: 'story', group, valid });
   };
+  /** You can't see the freight door well from the cab's button, so the view goes down to it, and it waits for you to be there. */
+  function showDoor() {
+    const F = T.foundry;
+    let shown = 0;
+    doorAt = Infinity;
+    guide = g.guided([-89, 2.5, -30], [{ ...lines.opened[0], after: F.doorLine }], {
+      id: 'freight-door',
+      maxHold: 12,
+      camera: () => crane(...DOOR_SHOT, g.time.now - shown, F.doorCrane),
+      onStart() {
+        shown = g.time.now + T.guided.cutAfter;
+        doorAt = shown + F.doorBeat;
+      },
+      onEnd: () => (doorAt = undefined),
+    });
+  }
   function reset() {
     guide?.cancel();
     cues.clear();
@@ -56,6 +80,8 @@ export function story(g: Game) {
   }
   return {
     reset,
+    /** the freight door is about to be shown opening: not yet */
+    doorHeld: () => doorAt !== undefined && g.time.now < doorAt,
     /** has this group been said, or skipped? */
     told: (group: string) => !g.dialogue.pending(group),
     dispose() {
@@ -70,6 +96,7 @@ export function story(g: Game) {
       if (id === 'quench_issued') talk('issue', lines.issue);
       if (id === 'casting_clear') g.after(1.2, () => talk('floor', lines.floor, () => !g.flags.has('freight_open')));
       if (id === 'button_crushed') talk('crushed', lines.crushed, () => !g.flags.has('freight_open'));
+      if (id === 'freight_open') showDoor();
       if (id === 'cache_open') g.after(0.8, () => talk('amber', lines.amber, () => !g.flags.has('bay_clear'))); // after the card's chime
       if (id === 'titan_dead') g.after(1, () => talk('fallen', lines.fallen));
     },
