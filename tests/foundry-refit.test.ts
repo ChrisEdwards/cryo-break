@@ -164,9 +164,10 @@ it('draws the rooms visible from routes and across the floors, including oblique
           if (room !== t.id) return false;
           if (!opening) return true;
           const way = b.data.openings.find(o => o.id === opening)!;
-          const distance = (way.pos[2] - eye.z) / d.z;
+          const across = way.axis === 'x', side = across ? 'x' : 'z', on = across ? 0 : 2;
+          const distance = across ? (way.pos[2] - eye.z) / d.z : (way.pos[0] - eye.x) / d.x;
           return distance >= 0 && distance < h.dist &&
-            Math.abs(eye.x + d.x * distance - way.pos[0]) < way.size[0] / 2 + 0.4 &&
+            Math.abs(eye[side] + d[side] * distance - way.pos[on]) < way.size[on] / 2 + 0.4 &&
             Math.abs(eye.y + d.y * distance - way.pos[1]) < way.size[1] / 2 + 0.4;
         })) missing.add(home.id + '>' + t.id);
       }

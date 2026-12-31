@@ -285,8 +285,9 @@ function repair(b: LevelBuilder) {
     });
     lastBay(b, gaps);
   });
-  // Two bends hide either end of the tunnel from most of it. Each mouth stands askew, so its opening is a wider square-on one just inside.
-  b.data.openings.push({ id: 'tunnel-head', axis: 'x', pos: [-74.7, 1.7, -57.9], size: [5.6, 5, 0.3], askew: true }, { id: 'tunnel-foot', axis: 'x', pos: [-57.4, -1.6, -105], size: [6, 5.2, 0.3], askew: true });
+  // Two bends hide either end of the tunnel from most of it. Each mouth stands askew, so its opening
+  // is a wider square-on one: just inside the head, and just outside the foot, across the way to the Repair Line's door.
+  b.data.openings.push({ id: 'tunnel-head', axis: 'x', pos: [-74.7, 1.7, -57.9], size: [5.6, 5, 0.3], askew: true }, { id: 'tunnel-foot', axis: 'z', pos: [-60.3, -0.8, -110], size: [0.3, 5, 9.6], askew: true });
   zone(
     b,
     'tunnel',

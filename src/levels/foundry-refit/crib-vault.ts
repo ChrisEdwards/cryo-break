@@ -20,7 +20,8 @@ export function cribVault(b: LevelBuilder) {
   const p = new Part(), step = 0.41, rows = Math.round((NORTH - SOUTH) / step), at = (k: number) => SOUTH + ((NORTH - SOUTH) * k) / rows;
   const stations = Array.from({ length: Math.floor(rows / 3) + 1 }, (_, k) => Math.max(SOUTH + 0.09, at(k * 3))), bays = [...stations, NORTH];
   // The strip lamps over the boards rake up the vault: bright at the springing, soot and shade over the crown.
-  const rake = (t: number) => 2.3 - 1.35 * sin(PI * t) ** 0.8;
+  // Rounded: mirrored parts must come out the same shade to the last digit in Node and in Chrome, or they merge differently and the bake is refused.
+  const rake = (t: number) => Math.round((2.3 - 1.35 * sin(PI * t) ** 0.8) * 50) / 50;
   // Skin: between ribs and stringers each plate is pressed a few centimetres outward, so a lamp slides over it as one soft pool.
   const skin = new Faces(), seams = [0, 0.15, 0.3, 0.5, 0.7, 0.85, 1];
   for (let k = 1; k < bays.length; k++) for (let j = 1; j < seams.length; j++) {
