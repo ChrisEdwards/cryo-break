@@ -29,6 +29,8 @@ export interface SquadDef { units: string[]; weight?: number }
 /** a level's heat response: how many squads it may send in all, and which ones */
 export interface ReinforceDef {
   budget: number; squads: SquadDef[];
+  /** Seconds after dispatch before another promise. Defaults to the shared cooldown. */
+  cooldown?: number;
   /** the level's own doors squads may come through: all of them by default; false for none, or a list of door ids */
   doors?: boolean | string[];
 }
@@ -139,7 +141,7 @@ export class Reinforcements {
     const s = this.pending;
     if (!s || s.id !== id) return false;
     s.phase = 'open'; s.hushed = false;
-    this.cooldown = R().cooldown;
+    this.cooldown = this.def.cooldown ?? R().cooldown;
     this.stats.dispatched++;
     this.sink.open(s);
     return true;
@@ -218,7 +220,7 @@ export class Reinforcements {
     // 4. dispatch: still room on the field? (else it waits at the door, lit)
     if (v.active + s.units.length > r.liveCap) return;
     s.phase = 'open';
-    this.cooldown = r.cooldown;
+    this.cooldown = this.def.cooldown ?? r.cooldown;
     this.stats.dispatched++;
     this.sink.open(s);
   }

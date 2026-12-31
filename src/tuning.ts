@@ -245,7 +245,7 @@ export const T = {
     hallRush: 0.24,
   },
   foundry: {
-    squadBudget: 5, crawlerWeight: 3, titanSquads: false,
+    squadBudget: 5, squadCooldown: 44, crawlerWeight: 3, titanSquads: false,
     attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, pipeNear: 4.5, pipeGrace: 2, bridgeTell: 0.75, bridgeGap: 0.7, pipeFrozen: 7, quiet: 3.5, battleEnds: 2, crossing: 14, gateLine: 8, inspection: 140, ride: 9.2,
     doorNear: 6, doorBehind: 2.6, doorOpen: 0.7, gateOpen: 3.6, freightOpen: 2.6, // m at which a card door opens to you, and lets go of you in the last bay; s to open
     doorBeat: 0.4, doorLine: 1.5, doorCrane: 1.5, // the view of the freight door: s before it moves, s before SPARK speaks, how slowly the camera settles

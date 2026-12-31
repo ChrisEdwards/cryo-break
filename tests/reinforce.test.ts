@@ -51,6 +51,19 @@ describe('heat Director: what earns a squad', () => {
     expect(kinds()).toContain('open');
   });
 
+  it.each([true, false])('uses the level cooldown after dispatch (rushed %s)', rushed => {
+    const { d } = rig();
+    d.def.cooldown = R.cooldown + 10;
+    const v = view();
+    d.update(1 / 60, v);
+    if (rushed) d.rush(d.pending!.id);
+    else tick(d, v, R.warn + 0.1);
+    tick(d, v, d.def.cooldown - 0.5);
+    expect(d.stats.promised).toBe(1);
+    tick(d, v, 1);
+    expect(d.stats.promised).toBe(2);
+  });
+
   it('staying hot earns another squad each cooldown, never past the budget', () => {
     const { d, log } = rig(3);
     const v = view();

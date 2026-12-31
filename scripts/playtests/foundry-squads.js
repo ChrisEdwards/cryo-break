@@ -90,7 +90,8 @@ for (const [id, from, roll] of [...Object.entries(places), ['service', places.se
     }
     if ([12,35,65,100].includes(i)) cost(id);
   }
-  check(landed.size === 3 && reached.size === 3 && d.live().length === 3,
+  const expected = roll ? 3 : 2;
+  check(landed.size === expected && reached.size === expected && d.live().length === expected,
     id+' landed '+JSON.stringify([...landed.values()])+' end '+d.live().map(e=>[e.type,e.mode,coords(e.pos),reached.has(e)]));
   log.push(id+' '+s.units[0]+' '+elapsed.toFixed(2)+'s, down '+Math.max(...[...landed.values()].map(v=>v[0]))+'s');
 }
@@ -99,6 +100,7 @@ check(said.filter(l => l.text.includes('brings friends')).length === 1, 'reply '
 const first = said.findIndex(l => l.opts.key?.startsWith('squad_'));
 check(first >= 0 && said[first+1]?.text.includes('brings friends'), 'broadcast order');
 const promiseAtGate = () => {
+  core.rng = () => 0.95; // full three-unit gate release for the jam and restart
   reset();
   player.teleport(new V(...places.service), 2.46);
   p.step(0.6);

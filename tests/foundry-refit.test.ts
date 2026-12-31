@@ -50,7 +50,7 @@ it('keeps the views, overhead clearance and continuous routes from the riser to 
     const b = new LevelBuilder(physics);
     foundryRefit.build(b);
     expect(b.materialNames().filter(name => name.startsWith('blockout-'))).toEqual([]);
-    expect(b.data.reinforce).toMatchObject({ doors: false, budget: 5 });
+    expect(b.data.reinforce).toMatchObject({ doors: false, budget: 5, cooldown: 44 });
     expect(b.data.squadPorts.map(p => p.zones?.join() + '/' + p.kind).sort()).toEqual([
       'cast/gate', 'cast/vent', 'cast/vent', 'gallery/vent', 'gallery/vent', 'repair/vent', 'repair/vent',
     ]);

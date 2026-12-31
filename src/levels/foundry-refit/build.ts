@@ -311,9 +311,9 @@ function repair(b: LevelBuilder) {
 }
 export function build(b: LevelBuilder) {
   b.reinforce({
-    doors: false, budget: T.foundry.squadBudget,
+    doors: false, budget: T.foundry.squadBudget, cooldown: T.foundry.squadCooldown,
     squads: [
-      { units: ['crawler', 'crawler', 'crawler'], weight: T.foundry.crawlerWeight },
+      { units: ['crawler', 'crawler'], weight: T.foundry.crawlerWeight },
       { units: ['bulwark', 'crawler', 'crawler'] },
       { units: ['strider', 'crawler', 'crawler'] },
     ],
