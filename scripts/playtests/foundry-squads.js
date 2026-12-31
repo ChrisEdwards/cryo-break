@@ -24,6 +24,20 @@ const places = {
   line: [-103, -3, -55], store: [-110, 3, -72],
   service: [-68, 0, -16],
 };
+// Carry HIGH through the Crib. Leave the last pupil alive past the full warning.
+p.pose(places.service, places.west);
+c.heat(0.9);
+p.step(4.2);
+const lesson = script.crawlers;
+check(lesson.length === 3 && lesson.every(e => !e.stowed && !e.dead), 'lesson did not unfold');
+for (const e of lesson.slice(0, 2)) g.removeEnemy(e);
+p.step(1);
+check(script.squadsHeld() && !g.flags.has('casting_live') && !core.stats.promised, 'interrupted lesson');
+g.removeEnemy(lesson[2]);
+p.step(0.6);
+check(g.flags.has('casting_live') && d.inbound && core.stats.promised === 1, 'no promise after lesson');
+log.push('hot arrival waited for casting_live');
+
 const peak = { calls: 0, triangles: 0 };
 function cost(id) {
   p.render();

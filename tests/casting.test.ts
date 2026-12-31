@@ -142,6 +142,10 @@ it('keeps the lift shut on the first visit and on restart, then remembers the ki
       hud: { boss: vi.fn(), toast: vi.fn(), objective: vi.fn() },
     } as unknown as Game);
     script.init();
+    expect(script.squadsHeld()).toBe(true);
+    flags.add('quench_issued');
+    expect(script.squadsHeld()).toBe(true);
+    flags.add('casting_live');
     expect(script.squadsHeld()).toBe(false);
     const open = () => {
       physics.step();

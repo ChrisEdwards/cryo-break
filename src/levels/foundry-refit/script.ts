@@ -69,7 +69,7 @@ export class Casting {
     const { zone, director, player, flags, guide } = this.g;
     if (!zone || !director.ports.some(p => p.def.zones?.includes(zone.id))) return true;
     if (guide.active?.id === 'satellite' || guide.active?.id === 'freight-door' || this.scenes.doorHeld()) return true;
-    if (zone.id === 'cast' && L.onCrane(player.pos)) return true;
+    if (zone.id === 'cast' && (!flags.has('casting_live') || L.onCrane(player.pos))) return true;
     return flags.has('titan_dead') || (this.inbound && !T.foundry.titanSquads);
   }
   private gate!: Shutter;
