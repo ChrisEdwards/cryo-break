@@ -44,7 +44,7 @@
 - [x] Spark should mention the pollinators when you first see them. Right now he does it before you see them.
 
 ## Room: Tower Hall
-- [ ] Need to finish skinning the Harvester in the Tower Hall. It's not done and needs improvement.
+- [x] Need to finish skinning the Harvester in the Tower Hall. It's not done and needs improvement.
 
 ## Room: Pump Hall
 - [x] Under whwere the ice breaks there are pipes on the back wall that terminate mid-air. All pipes should exit into walls or go somewhere and never terminate unrealistically.

@@ -117,6 +117,8 @@ export class Harvester extends Enemy {
       if (!mesh.isSkinnedMesh) return;
       mesh.frustumCulled = false;
       mesh.castShadow = mesh.material === HARVESTER_SHADE;
+      // Its wreck has no stand-in: only the painted shells cast then, a quarter of the triangles.
+      if (mesh.material !== HARVESTER_SHADE && mesh.material !== this.rm.armor) mesh.userData.noShadow = true;
       mesh.userData.shadowSet = true;
     });
   }

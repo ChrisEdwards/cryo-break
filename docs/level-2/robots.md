@@ -24,28 +24,36 @@ Detailed and realistic, never simple. Chris: "more importantly, they need to MOV
 
 ## The Harvester
 
-A long-limbed, four-armed tower-tending robot, built to reach every tray on grow towers up to 26 m tall. **Home:** the Tower Hall.
+A long-limbed, four-armed tower-tending robot, built to reach every tray on grow towers up to 26 m tall. **Home:** the Tower Hall. **Built,** with its own skin and motion. Its pictures: [HV1](../../reference-images/hydroponics/HV1.jpeg), [HV2](../../reference-images/hydroponics/HV2.jpeg).
 
-- **How it moves:** like a gibbon, swinging hand over hand along tower frames, the Tower Hall's overhead harvest rails (decision 160) and the undersides of catwalks. It drops behind you, then scuttles low across the floor.
-- **First version:** a rough one, built with the Tower Hall blockout. What's in and out is in the [blockout brief](rooms.md#blockout-brief).
+- **How it moves:** like an ape (Chris, 2026-12-30: "like a chimpanzee when hanging"). It swings hand over hand along tower frames and the Tower Hall's overhead harvest rails (decision 160), climbs their uprights, drops beside you and stalks the floor on its knuckles.
 - **Attack:** a lunge with pruning blades, after a visible wind-up.
-- **Weak point:** the central drive hub.
+- **Weak point:** the central drive hub. The hit test follows the hub you see, whichever way the chest hangs.
 - **Frozen mid-swing,** it falls and shatters on the deck.
-- **Research:**
-  - gibbon brachiation: pendulum swing and ricochet gait, the flight phase between holds, hand-hold choice;
-  - real crop-handling robots and gantry harvesters, for the mechanics;
-  - climbing procedural animation, e.g. how *Rain World* and *Overgrowth* do procedural creatures.
-- **Engineering:**
-  - **Handholds are level data:** a graph of grips on real tower frames and catwalk beams, with reach, swing clearance, safe landings and a route back up from the floor. Build one tower bay before fixing its geometry.
-  - **Motion:** a pendulum that carries momentum, hands locked to the world, two arms carrying the weight while the other two reach or brace. Prove continuous-contact swings first; allow one ballistic leap, across one measured gap.
-  - **Fairness:** a shadow and a sound before it drops on you, and a window to dodge.
-  - **Freezing:** define when the fall shatters it, and award the Cryo-Break once.
-  - **Tests:** blocked grips, severed arms, chasing you across tiers on the floor, freezing at the top of a swing, on release and on landing.
+- **Fairness:** a shadow and a sound for 0.55 s before it drops, both hands holding and legs drawn up.
 
+### How it swings
 
-### Blockout motion references
+The front arms are its arms and the rear ones its legs. Numbers are in `T.harvester` and `T.motion.harvester`.
 
-[Bertram et al., *Mechanical energy oscillations of two brachiation gaits*](https://pubmed.ncbi.nlm.nih.gov/11471130/) describes the pendulum-like energy exchange in continuous-contact brachiation. [Usherwood and Bertram, *Understanding brachiation*](https://pubmed.ncbi.nlm.nih.gov/12682095/) describes the transfer between supports. Use that transfer as the readable beat: swing below a planted pair, then catch the next grip before letting the old pair go. Carry the body's velocity into a release or freeze; give the player a warning at the landing point while they still have time to move.
+| What an ape does | Here |
+| --- | --- |
+| Hangs from **one** hand, in line with that arm | The body swings on a true arc about the hand that holds. That hand never moves: a test checks it every frame |
+| Goes fastest at the bottom, slowest as it changes hands | `strideAt`: about twice as fast under the hand as at the ends |
+| Turns its shoulders round the holding arm to throw the other forward | the chest yaws 35° each way, and tips toward the hand that holds |
+| Brings the free arm down past its hip and up from below | a curve through a point beside the body, elbow trailing, wrist limp until the catch |
+| Holds with both hands for an instant | from 0.92 of one swing to 0.07 of the next |
+| Trails its legs going down and tucks them going up | springs, a little late, and the two sides never together |
+| Hangs at rest, turning slowly, limbs loose | the last swing dies away over about 2 s |
+| Slows into a corner and turns on its arm | a turn over 0.4 rad starts and ends the swing nearly still |
+| Climbs upright, belly to the post, opposite hand and foot | `climb` in the same file: each hand's place depends only on height, so none slides |
+
+- **A swing spans two links** where they run straight, up to 3.1 m: past about 1.4 arm lengths an ape has to let go and fly, which it doesn't do yet. It plans one hold beyond the next, because the free hand is already on its way there.
+- **The code:** `src/game/harvester-swing.ts` (the swing and climb), `harvester-body.ts` (chest and arms, no game attached), `harvester.ts` (the fight), `render/robots-harvester.ts` and `robots-harvester-skin.ts` (model and paint).
+- **See it frame by frame:** `npm run showroom -- harvester 90,0,6.4 --pose swing@1.3,swing@1.4,hunt@2,climb@1,idle@3 --at 3.9 --settle 0.05 --cols 5 --size 400x440`. In play it's `tower-hall.js`.
+- **Handholds are level data** (`tower-rails.ts`): bare rail between two pale collars, a block where beams meet.
+
+**Studied for it:** footage of [gibbons and siamangs](https://commons.wikimedia.org/wiki/Category:Videos_of_Hylobatidae), frame by frame; [Lee's gibbon motion planner](https://www.jzblee.com/static/files/JasonLee_brachiation_paper_20220422.pdf) (both hands hold briefly, the free arm goes round the body); the [point-mass model](http://ruina.tam.cornell.edu/research/topics/locomotion_and_robotics/point_mass_model/point_mass_model.pdf) (when to swing and when to fly); [Learning to Brachiate](https://arxiv.org/pdf/2205.03943) (one hold of look-ahead is enough); [Fleagle](https://www.nature.com/articles/248259a0) and [Michilsens](https://pmc.ncbi.nlm.nih.gov/articles/PMC2750765) (legs and elbows); [Bertram](https://pubmed.ncbi.nlm.nih.gov/11471130/) and [Usherwood](https://pubmed.ncbi.nlm.nih.gov/12682095/) (energy).
 
 ## The Eel
 

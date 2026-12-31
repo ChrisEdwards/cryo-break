@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { T } from '../tuning';
 import { movingShadowGLSL, movingShadowUniforms, shadowMaterialIsSolid } from './moving-shadows';
-import { PATCH, PLAIN, installShadowDraws } from './moving-shadow-draws';
+import { PATCH, PLAIN, installShadowDraws, patched } from './moving-shadow-draws';
 
 /** atlas tiles across and down: 6 faces per lamp, so room for 10 lamps */
 const TILES = 8;
@@ -211,14 +211,15 @@ export function installLampShadows(renderer: THREE.WebGLRenderer) {
   };
   return {
     beginFrame(scene: THREE.Scene, time: number, visibleVersion: number) {
-      calls = triangles = 0;
+      calls = triangles = patched.calls = patched.triangles = 0;
       refresh = scene !== frameScene || time !== frameTime || visibleVersion !== visibility;
       frameScene = scene;
       frameTime = time;
       visibility = visibleVersion;
     },
-    get calls() { return calls; },
-    get triangles() { return triangles; },
+    /** all that shadows cost: the lamps' maps, and the surfaces drawn again where a moving one falls */
+    get calls() { return calls + patched.calls; },
+    get triangles() { return triangles + patched.triangles; },
   };
 }
 
