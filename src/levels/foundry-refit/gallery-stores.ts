@@ -19,6 +19,7 @@ export function galleryStores(b: LevelBuilder, p: Part) {
   const solids: [number, number, number, BoxGeometry][] = [];
   const put = ({ q, solid = [] }: Stand, x: number, z: number, yaw: number) => {
     p.merge(q, x, DECK, z, yaw);
+    for (const [i, [sx, w, d]] of solid.entries()) p.shade(w, d, x + sx * cos(yaw) + (d / 2) * sin(yaw), DECK + 0.004 * i, z - sx * sin(yaw) + (d / 2) * cos(yaw), 0.8, yaw);
     for (const [sx, w, d, h] of solid) solids.push([x, z, yaw, new BoxGeometry(w, h, d).translate(sx, h / 2, d / 2) as BoxGeometry]);
   };
   for (const [a, make] of gaps) { const [x, z] = ingot(a, WALL); put(make(), x, z, (a * PI) / 180 + PI); }

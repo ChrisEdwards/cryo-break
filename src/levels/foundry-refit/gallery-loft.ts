@@ -236,6 +236,7 @@ export function galleryLoft(b: LevelBuilder) {
   // The slanting wall and the end wall make a corner nobody passes through.
   const a: V2 = [-76, 10.6], c: V2 = [-79, 13], l = hypot(c[0] - a[0], c[1] - a[1]), n: V2 = [(c[1] - a[1]) / l, (a[0] - c[0]) / l], yaw = atan2(n[0], n[1]);
   const seat: V3 = [(a[0] + c[0]) / 2 + 0.08 + n[0] * face, DECK, (a[1] + c[1]) / 2 - 0.064 + n[1] * face], sink: V3 = [-78.87 + face, DECK, 14.72];
+  p.shade(2.4, 0.46, seat[0] + n[0] * 0.25, DECK, seat[2] + n[1] * 0.25, 0.85, yaw); p.shade(2.5, 0.5, sink[0] + 0.28, DECK, sink[2], 0.7, PI / 2 + 0.047); p.shade(3, 0.36, -73.5, DECK, 16.6);
   p.merge(pegs(), ...seat, yaw); p.merge(wash(), ...sink, PI / 2 + 0.047);
   collidersOnly(b, () => {
     blockMesh(b, 'cover', new BoxGeometry(2.4, 0.48, 0.48).translate(0, 0.24, 0.25).rotateY(yaw).translate(...seat));

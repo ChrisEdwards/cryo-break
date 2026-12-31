@@ -27,6 +27,7 @@ export function castingStations(b: LevelBuilder): V3[] {
   for (const [a, make, up = 0] of BAYS) {
     const { q, solid, lamps } = make(), at = L.feet(L.hall(a, PROUD), up), yaw = yawAt(a);
     for (const [x, y, z] of lamps) lights.push([at[0] + x * cos(yaw) + z * sin(yaw), y, at[2] - x * sin(yaw) + z * cos(yaw)]);
+    if (!up) solid.forEach(([x, w, d], i) => q.shade(w, d, x, 0.004 * i, d / 2));
     collidersOnly(b, () => { for (const [x, w, d, h] of solid) blockMesh(b, 'cover', new BoxGeometry(w, h, d + PROUD).translate(x, h / 2, (d - PROUD) / 2).rotateY(yaw).translate(...at)); });
     q.place(b, at, yaw, { shadow: false });
   }

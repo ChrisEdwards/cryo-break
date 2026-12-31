@@ -122,6 +122,11 @@ export class Part {
     this.extras.push((b, m) => b.geo(DECAL, move(decalQuad(b, d).translate(0, 0, 0.003), x, y, z, ry, rx, rz).applyMatrix4(m), { nativeUV: true, batch: 'kit-print', castShadow: false }));
     return this;
   }
+  /** The dark under and close round a thing `w` by `d` that stands on the floor at x, y, z. Without it, a prop floats. */
+  shade(w: number, d: number, x: number, y: number, z: number, strength = 0.85, ry = 0) {
+    const out = 0.3 + 0.12 * Math.min(w, d);
+    return this.decal({ kind: 'shade', w: w + 2 * out, h: d + 2 * out, strength }, x, y + 0.004, z, ry, -Math.PI / 2);
+  }
   /** A print bent round a cylinder of radius r whose axis is the matrix's x and whose front is its z. */
   wrap(d: Decal, r: number, at: THREE.Matrix4) {
     this.extras.push((b, m) => b.geo(DECAL, bendQuad(decalQuad(b, d), r).applyMatrix4(at).applyMatrix4(m), { nativeUV: true, batch: 'kit-print', castShadow: false }));

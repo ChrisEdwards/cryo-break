@@ -22,10 +22,10 @@ export type Decal =
   | { kind: 'dial'; dark?: boolean; unit: string; max: number; at?: number; w: number }
   /** What eleven years left: `drip` runs down from its top edge, `leak` is mineral, `rust` bleeds, `scuff` is boots and
    * trolleys, `bloom` is damp, `handprint` is polish round a latch, `frost` is rime in a corner,
-   * `crack` is one tile broken from an edge. */
-  | { kind: 'drip' | 'leak' | 'rust' | 'scuff' | 'bloom' | 'frost' | 'crack'; w: number; h: number; seed?: number; strength?: number; color?: number };
+   * `crack` is one tile broken from an edge, `shade` the dark under a thing that stands on a floor (`Part.shade`). */
+  | { kind: 'drip' | 'leak' | 'rust' | 'scuff' | 'bloom' | 'frost' | 'crack' | 'shade'; w: number; h: number; seed?: number; strength?: number; color?: number };
 
-const W = 2048, H = 5632, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost', 'crack']);
+const W = 2048, H = 5632, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost', 'crack', 'shade']);
 interface Cell { d: Decal; x: number; y: number; w: number; h: number }
 class Atlas {
   cells = new Map<string, Cell>(); full = 0;
@@ -75,7 +75,7 @@ export function decalQuad(b: LevelBuilder, d: Decal): G {
     b.derive(DECAL, 'steel', () => decalMaterial(paintAtlas(mine)));
   }
   const [w, h] = size(d), tint = 'color' in d && d.kind !== 'plate' && d.kind !== 'hazard' && d.kind !== 'flow' ? d.color : undefined;
-  const cellOf: Decal = GRIME.has(d.kind) ? { ...d, seed: ((d as { seed?: number }).seed ?? 0) % 3, w: 1, h: 2 ** Math.min(2, Math.max(-2, Math.round(Math.log2(h / w)))), strength: 1, color: 0 } as Decal
+  const cellOf: Decal = d.kind === 'shade' ? { kind: 'shade', w: 1, h: 1, seed: 0, strength: 1, color: 0 } : GRIME.has(d.kind) ? { ...d, seed: ((d as { seed?: number }).seed ?? 0) % 3, w: 1, h: 2 ** Math.min(2, Math.max(-2, Math.round(Math.log2(h / w)))), strength: 1, color: 0 } as Decal
     : d.kind === 'stencil' ? { ...d, color: 0, worn: 0, size: d.size > 0.1 ? 0.2 : d.size } // big letters all get the same pixels, whatever their size
       : d.kind === 'hazard' ? { ...d, w: 1, h: Math.round(d.h * 20) / 20 } : d;
   const [cw, ch] = size(cellOf), k = density(cellOf, cw, ch), cell = atlas.take(JSON.stringify(cellOf), cellOf, cw * k, ch * k);
@@ -195,6 +195,7 @@ function grain(c: CanvasRenderingContext2D, w: number, h: number, rnd: () => num
 }
 /** Dirt is painted by adding many soft marks: no hard shape anywhere, and nothing reaches the cell's border. */
 function grime(c: CanvasRenderingContext2D, kind: string, w: number, h: number, rnd: () => number) {
+  if (kind === 'shade') { for (let i = 0; i < 26; i++) { const t = 0.01 + 0.0095 * i; c.fillStyle = 'rgba(4,4,5,0.12)'; round(c, t * w, t * h, w * (1 - 2 * t), h * (1 - 2 * t), Math.max(1, w * (0.2 - 0.6 * t))); c.fill(); } return; }
   const tone = { drip: ['34,31,24', '58,50,36'], leak: ['176,186,180', '140,150,140'], rust: ['96,48,22', '130,74,34'], scuff: ['14,15,16', '60,60,58'], bloom: ['30,30,24', '58,54,40'], frost: ['216,232,238', '236,246,250'], crack: ['16,14,12', '40,34,28'] }[kind]!;
   const ink = (a: number) => `rgba(${tone[rnd() < 0.6 ? 0 : 1]},${a})`;
   const blob = (x: number, y: number, r: number, a: number, sx = 1, sy = 1) => {

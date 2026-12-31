@@ -20,6 +20,7 @@ export function repairStations(b: LevelBuilder) {
     const { q, solid } = make();
     bayLines(q);
     lined(q, a);
+    solid.forEach(([x, w, d], i) => q.shade(w, d, x, 0.004 * i, d / 2, 0.8));
     p.merge(q, ...feet(repair(a, WALL), DECK), yawAt(a));
     for (const s of solid) solids.push({ a, s });
   }
