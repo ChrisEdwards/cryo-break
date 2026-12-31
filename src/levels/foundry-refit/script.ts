@@ -107,6 +107,21 @@ export class Casting {
     this.mouth = new Shutter(g, L.returning, 4, 0, 'service');
     this.issued = new Shutter(g, L.issue, 4, 0, 'service');
     this.lock(false);
+    this.layOut();
+  }
+  /** The gun on its cradle. Laid out with the level, so that its shaders are ready when the crib comes into view. */
+  private layOut() {
+    const g = this.g;
+    g.addPickup('quench', new Vector3(...L.arch), 0, false);
+    this.gun = g.pickups.at(-1)!;
+  }
+  private clearCradle() {
+    const g = this.g, gun = this.gun;
+    if (!gun) return;
+    gun.taken = true;
+    gun.mesh.removeFromParent();
+    g.pickups = g.pickups.filter((x) => x !== gun);
+    this.gun = undefined;
   }
   start() {
     this.workLights = workLamps.map(([x,y,z])=>this.g.addLamp({pos:[x,y+0.46,z],color:0xffbc76,intensity:y>18?3.4:14,dist:7}));
@@ -162,6 +177,7 @@ export class Casting {
     if (shortcut) {
       this.shortcut();
     }
+    if (this.g.weapons.owned.has('quench')) this.clearCradle(); // you brought yours
   }
   shortcut() {
     this.g.player.teleport(approach, yaw);
@@ -174,6 +190,7 @@ export class Casting {
     // what you would be carrying by now
     this.g.weapons.owned.add('quench');
     this.g.weapons.coolant = this.g.weapons.maxCoolant;
+    this.clearCradle();
     this.inbound = true;
     this.checkpoint();
   }
@@ -183,19 +200,13 @@ export class Casting {
       w = g.weapons,
       p = g.player.pos;
     if (!w.owned.has('quench')) {
-      if (!this.gun) {
-        g.addPickup('quench', new Vector3(...L.arch), 0, false);
-        this.gun = g.pickups.at(-1)!;
-      }
+      if (!this.gun) this.layOut();
       const past = (g.zone?.id === 'crib' && p.z < L.arch[2] + 0.8) || g.zone?.id === 'cast';
       if (!past) return;
-      g.collectPickup(this.gun);
+      g.collectPickup(this.gun!);
     }
     if (this.gun) {
-      this.gun.taken = true;
-      this.gun.mesh.removeFromParent();
-      g.pickups = g.pickups.filter((x) => x !== this.gun);
-      this.gun = undefined;
+      this.clearCradle();
       g.hud.toast('FIRE TO FREEZE  ·  THEN SWITCH AND SHATTER', 4);
       if (this.inbound || this.titan) return; // the Titan is lesson enough
 

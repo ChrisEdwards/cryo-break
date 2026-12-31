@@ -13,7 +13,10 @@ Measurements and what is built: `docs/performance.md`. This is how to get them r
 - **One `discard` draw among the solid ones is dear:** the card then shades everything drawn before it, hidden or not. Draw such things after the last solid (`hw1` 18.6 to 15.4 ms).
 - **A long frame with little script time is often a shader's first draw.** The driver finishes it for that buffer's format, sample count and vertex attributes, whatever `renderer.compile` did. To find which: call `gl.getError()` before and after each draw, a round trip that returns once the driver has taken the draw. New lit shaders need nothing special if their mesh is in the scene when the level loads (`Warming` in `moving-shadow-draws.ts`). Things first made in play (wrecks, loot) need a hidden stand-in: `Fx.rehearse`.
 
+- **A pause on entering a room:** `node scripts/pauses.ts [level] --walk a,b` plays the built game with its own frame loop, every shader new to the driver, and names the mesh behind each long frame. A playtest can't see one.
+
 ## Keep the page answering while shaders compile
+- **Everything the level will show is in the scene, in the material it will wear, before `compileScene`:** made in `preload`, `build` or the script's `init`, with `visible = false` if it comes later. What `start()` or the first tick adds compiles in view. The Foundry's hanging frames got their skin in `start()`: 0.8 s in the control room, 0.3 s in the gallery.
 - **Ask a program nothing before `program.isReady()` says so:** no status, uniform or draw. On Windows each is seconds, and the whole browser stands still. `ShaderWatch` waits the right way. Test a change with `npm run load-time -- <level> --windows`: no wait in its last line should be over about 0.2 s.
 - **Linked isn't drawn.** Send first draws a few at a time, each behind a `fenceSync`. One a frame without a fence piled up into a frame of 10 s.
 - **The driver takes programs in order.** Ask last for what can wait: a queue of shadow shaders held the next level's first shader for 11 s.

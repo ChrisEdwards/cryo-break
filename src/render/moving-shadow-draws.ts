@@ -426,20 +426,38 @@ export class Warming {
   private list(meshes: readonly THREE.Mesh[], extra: boolean) {
     for (const mesh of meshes) for (const own of [mesh.material].flat()) {
       if (!isLit(own) || !own.visible) continue;
-      const o = mesh as unknown as THREE.BatchedMesh & THREE.InstancedMesh & THREE.SkinnedMesh & { _colorsTexture?: unknown }, batch = mesh as unknown as { _indirectTexture?: THREE.Texture; _matricesTexture?: THREE.Texture; _colorsTexture?: THREE.Texture | null }; if (o.morphTargetInfluences?.length) continue;
+      const o = mesh as unknown as THREE.BatchedMesh & THREE.InstancedMesh & THREE.SkinnedMesh & { _colorsTexture?: unknown }; if (o.morphTargetInfluences?.length) continue;
       const geometry = standIn(mesh.geometry, this.made), material = extra ? darkened(own, mesh) : twinOf(own, PLAIN);
       const programs = this.programs(material).map((q) => q.id).join('+');
       const key = `${programs || material.id} ${geometry.id} ${material.blending} ${material.transparent} ${o.isBatchedMesh} ${!!o._colorsTexture} ${o.isInstancedMesh} ${!!o.instanceColor} ${o.isSkinnedMesh}`;
       const same = this.seen.get(key); if (same) { if (same.owns && !same.owns.has(own) && (this.queue.includes(same) || this.flying.some((f) => f.owns === same.owns))) { same.owns.add(own); unready.set(own, (unready.get(own) ?? 0) + 1); } continue; }
-      const one = Object.create(mesh) as THREE.Mesh; // the same thing, but for these
-      Object.assign(one, { geometry, material, children: [], visible: true, frustumCulled: false, boundingSphere: new THREE.Sphere(), layers: new THREE.Layers(), matrixAutoUpdate: false, matrixWorldAutoUpdate: false, onBeforeRender() {}, onAfterRender() {} });
-      // A batch fills these as it is first drawn. Until then three.js binds a blank one of another type, and the card refuses the draw.
-      if (o.isBatchedMesh) for (const t of [batch._indirectTexture, batch._matricesTexture, batch._colorsTexture]) if (t && !t.version) t.needsUpdate = true;
-      if (o.isBatchedMesh) Object.assign(one, { _multiDrawStarts: new Int32Array(1), _multiDrawCounts: new Int32Array([3]), _multiDrawCount: 1 });
-      if (o.isInstancedMesh) (one as THREE.InstancedMesh).count = 1;
-      const warm: Warm = { mesh: one, owns: extra ? new Set([own]) : null }; this.seen.set(key, warm); this.queue.push(warm);
+      const warm: Warm = { mesh: this.small(mesh, material, geometry), owns: extra ? new Set([own]) : null }; this.seen.set(key, warm); this.queue.push(warm);
       if (extra) unready.set(own, (unready.get(own) ?? 0) + 1);
     }
+  }
+  /** One of each kind of thing that casts a shadow, as three points in one place. Drawn with the level's first picture, they
+   *  have the lamps' own shaders made then, not when the first of a kind comes near a lamp. Returns what takes them away again. */
+  casters(): () => void {
+    const kinds = new Map<string, THREE.Mesh>();
+    for (const mesh of drawable(this.scene)) for (const own of [mesh.material].flat()) {
+      const m = own as THREE.MeshStandardMaterial, o = mesh as unknown as THREE.BatchedMesh & THREE.InstancedMesh & THREE.SkinnedMesh & { _colorsTexture?: unknown };
+      if (!mesh.castShadow || !m.visible || o.morphTargetInfluences?.length) continue;
+      const geometry = standIn(mesh.geometry, this.made), cut = m.alphaTest > 0 || m.alphaToCoverage;
+      const key = `${geometry.id} ${o.isBatchedMesh} ${!!o._colorsTexture} ${o.isInstancedMesh} ${!!o.instanceColor} ${o.isSkinnedMesh} ${m.shadowSide ?? m.side} ${cut && !!m.map} ${cut && !!m.alphaMap} ${m.wireframe} ${mesh.customDepthMaterial?.id} ${mesh.customDistanceMaterial?.id}`;
+      if (!kinds.has(key)) kinds.set(key, this.small(mesh, own, geometry));
+    }
+    const all = [...kinds.values()]; this.scene.children.push(...all);
+    return () => { this.scene.children = this.scene.children.filter((o) => !all.includes(o as THREE.Mesh)); };
+  }
+  /** The same thing, but for these. */
+  private small(mesh: THREE.Mesh, material: THREE.Material, geometry: THREE.BufferGeometry): THREE.Mesh {
+    const one = Object.create(mesh) as THREE.Mesh, o = mesh as unknown as THREE.BatchedMesh & THREE.InstancedMesh, batch = mesh as unknown as { _indirectTexture?: THREE.Texture; _matricesTexture?: THREE.Texture; _colorsTexture?: THREE.Texture | null };
+    Object.assign(one, { geometry, material, children: [], visible: true, frustumCulled: false, boundingSphere: new THREE.Sphere(), layers: new THREE.Layers(), matrixAutoUpdate: false, matrixWorldAutoUpdate: false, onBeforeRender() {}, onAfterRender() {}, onBeforeShadow() {}, onAfterShadow() {} });
+    // A batch fills these as it is first drawn. Until then three.js binds a blank one of another type, and the card refuses the draw.
+    if (o.isBatchedMesh) for (const t of [batch._indirectTexture, batch._matricesTexture, batch._colorsTexture]) if (t && !t.version) t.needsUpdate = true;
+    if (o.isBatchedMesh) Object.assign(one, { _multiDrawStarts: new Int32Array(1), _multiDrawCounts: new Int32Array([3]), _multiDrawCount: 1 });
+    if (o.isInstancedMesh) (one as THREE.InstancedMesh).count = 1;
+    return one;
   }
   private programs(m: THREE.Material) { return [...(this.renderer.properties.get(m) as { programs?: Map<string, { id: number; isReady(): boolean }> }).programs?.values() ?? []]; }
   /** Take in the draws the card has finished, and send the next whose shaders are linked: so many under way at once. Whether anything moved. */

@@ -31,6 +31,8 @@ export class Projectiles {
   constructor(private g: Game) {
     this.volt = new VoltHits(g);
     this.boltGeo.rotateX(Math.PI / 2); this.pelletGeo.rotateX(Math.PI / 2);
+    // Made with the level, tint and all: the first robot to shoot had their shader compiled in view (60 ms).
+    for (const [shape, geometry] of [['bolt', this.boltGeo], ['pellet', this.pelletGeo], ['orb', this.orbGeo]] as const) this.batches.set(shape, { mesh: this.createBatch(geometry, 32), capacity: 32 });
   }
   private get(shape: ProjectileShape) {
     let p = this.list.find((x) => !x.active && x.shape === shape);
@@ -58,6 +60,7 @@ export class Projectiles {
     mesh.count = 0;
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.setColorAt(0, this.color);
     this.g.scene.add(mesh);
     return mesh;
   }
@@ -66,12 +69,7 @@ export class Projectiles {
     for (const batch of this.batches.values()) batch.mesh.count = 0;
     for (const p of this.list) {
       if (!p.active) continue;
-      let batch = this.batches.get(p.shape);
-      if (!batch) {
-        const geometry = p.shape === 'bolt' ? this.boltGeo : p.shape === 'pellet' ? this.pelletGeo : this.orbGeo;
-        batch = { mesh: this.createBatch(geometry, 32), capacity: 32 };
-        this.batches.set(p.shape, batch);
-      }
+      const batch = this.batches.get(p.shape)!;
       if (batch.mesh.count === batch.capacity) {
         const old = batch.mesh;
         batch.capacity *= 2;
