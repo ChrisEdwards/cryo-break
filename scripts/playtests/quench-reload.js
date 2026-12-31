@@ -39,7 +39,7 @@ if (film === 'dry') {
 }
 /** in front of the freight lift's button, near enough to press it */
 function atButton() {
-  const { pos: [x, y, z], yaw } = g.level.handGear.find((d) => d.kind === 'button');
+  const { pos: [x, y, z], yaw } = g.level.handGear.find((d) => d.signal === 'freight_go');
   p.pose([x + Math.sin(yaw) * 0.75, y - 1.05, z + Math.cos(yaw) * 0.75], [x, y, z]);
 }
 if (film === 'hand') {

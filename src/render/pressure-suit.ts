@@ -175,12 +175,29 @@ function creases(t: number, a: number, bunch: number) {
   return bunch * (0.105 * fold(34, 1) + 0.05 * fold(57, -0.8)) * (0.65 + 0.35 * Math.sin(a * 2 + 9 * t)) + 0.022 * Math.cos(3 * a + 4 * t);
 }
 
-function sleeve(m: Fabric, upper: boolean) {
-  const group = new THREE.Group(), fabric = loft(97, 40);
+const bump = (x: number, at: number, wide: number) => Math.exp(-(((x - at) / wide) ** 2));
+/** How far round from `at` an angle is, 0 to π. */
+const round = (a: number, at: number) => Math.abs(Math.atan2(Math.sin(a - at), Math.cos(a - at)));
+/** A strong man's forearm in a tight sleeve, from the elbow (0) to the wrist (1): half its width. Narrow at the wrist, it swells
+ *  early, so that the taper shows in the hand's length of arm the player sees. */
+const forearm = (t: number) => lerp(0.0395, 0.0615, 1 - smoothstep(t, 0.2, 0.97)) + 0.0075 * bump(t, 0.42, 0.24);
+/** The upper arm, from the shoulder (0) to the elbow (1). */
+const upperArm = (t: number) => lerp(0.092, 0.0625, smoothstep(t, 0, 0.98)) + 0.011 * bump(t, 0.52, 0.2);
+/** Where muscle stands out of the round. `thumb` is the angle the thumb side faces; the back of the hand is 0. */
+function muscle(t: number, a: number, thumb: number, upper: boolean) {
+  if (upper) return 0.09 * bump(t, 0.54, 0.2) * bump(round(a, Math.PI), 0, 0.85) + 0.075 * bump(t, 0.42, 0.24) * bump(round(a, 0), 0, 0.8) - 0.035 * bump(t, 0.5, 0.25) * bump(round(a, thumb), 0, 0.35);
+  // the long muscle over the thumb side, the flexors under the other, and the furrow between the first and the back of the arm
+  return 0.085 * bump(t, 0.36, 0.22) * bump(round(a, thumb * 0.95), 0, 0.5) + 0.055 * bump(t, 0.42, 0.2) * bump(round(a, -thumb * 1.3), 0, 0.6)
+    - 0.075 * bump(t, 0.45, 0.27) * (bump(round(a, thumb * 0.4), 0, 0.2) + 0.8 * bump(round(a, thumb * 1.55), 0, 0.22) + 0.7 * bump(round(a, -thumb * 0.62), 0, 0.2));
+}
+
+function sleeve(m: Fabric, upper: boolean, side: number) {
+  const group = new THREE.Group(), fabric = loft(97, 48), thumb = -side * Math.PI / 2;
   for (let i = 0; i <= 96; i++) {
-    const t = i / 96; // 0 at the elbow end, 1 at the wrist (upper: the elbow end is 1)
-    const r = upper ? 0.066 + 0.018 * (1 - t) : lerp(0.0575, 0.0395, smoothstep(t, 0.08, 0.96)), elbow = upper ? t : 1 - t;
-    fabric.ring(i, 0, (t - 1) * 0.30, 0, r, r * 0.94, 0, (a) => 1 + creases(t + (upper ? 0.37 : 0), a, 0.55 + 0.75 * elbow ** 2 + (upper ? 0 : 0.35 * smoothstep(t, 0.7, 0.88) - 0.9 * smoothstep(t, 0.9, 0.98))), t * 1.6);
+    const t = i / 96, r = upper ? upperArm(t) : forearm(t), elbow = upper ? t : 1 - t;
+    // Taut over the muscle; the folds gather in the crook of the elbow and behind the cuff.
+    const folds = 0.2 + 1.05 * elbow ** 5 + (upper ? 0.3 * (1 - t) ** 3 : 0.75 * smoothstep(t, 0.72, 0.88) - 0.85 * smoothstep(t, 0.9, 0.98));
+    fabric.ring(i, 0, (t - 1) * 0.30, 0, r, r * 0.94, 0, (a) => 1 + creases(t + (upper ? 0.37 : 0), a, folds) + muscle(t, a, thumb, upper), t * 1.6);
   }
   group.add(new THREE.Mesh(fabric.finish(), m.sleeve));
   const k = new Kit();
@@ -189,15 +206,16 @@ function sleeve(m: Fabric, upper: boolean) {
     // The wrist's ball, so that a bent wrist opens no gap under the cuff.
     k.add(m.cloth, at(sphere(0.0397, 32, 20), 0, 0, 0));
     // Rounded inset guard follows the taper of the outside of the sleeve.
+    const onBack = (y: number) => forearm(1 + y / 0.3) * 0.94 + 0.001, slope = Math.atan((onBack(-0.18) - onBack(-0.088)) / 0.092);
     const plate = loft(25, 32);
     for (let i = 0; i <= 24; i++) {
       const t = i / 12 - 1, cap = Math.sqrt(1 - Math.max(0, (Math.abs(t) - 0.75) * 4) ** 2);
-      plate.ring(i, 0, -0.134 + 0.062 * t, 0.0535 - 0.005 * t, 0.027 * cap, 0.0105 * cap);
+      plate.ring(i, 0, -0.134 + 0.062 * t, onBack(-0.134 + 0.062 * t), 0.03 * cap, 0.0105 * cap);
     }
     k.add(m.rubber, plate.finish());
-    k.add(m.piping, at(sphere(1), 0, -0.134, 0.0638, -0.086, 0, 0, [0.0022, 0.03, 0.0012]));
+    k.add(m.piping, at(sphere(1), 0, -0.134, onBack(-0.134) + 0.0103, -slope, 0, 0, [0.0022, 0.03, 0.0012]));
     for (const y of [-0.180, -0.088]) {
-      const z = 0.0636 - (y + 0.134) * 0.086;
+      const z = onBack(y) + 0.0101;
       k.add(m.seal, at(cyl(0.0048, 0.002, 12), 0, y, z, Math.PI / 2));
       k.add(m.rubber, at(cyl(0.0026, 0.002, 6), 0, y, z + 0.0006, Math.PI / 2));
     }
@@ -207,7 +225,7 @@ function sleeve(m: Fabric, upper: boolean) {
 }
 
 export function pressureArm(side: number, m: Fabric) {
-  const hand = new THREE.Group(), forearm = sleeve(m, false), upper = sleeve(m, true);
+  const hand = new THREE.Group(), lower = sleeve(m, false, side), upper = sleeve(m, true, side);
   // The palm: deep at the heel, broad and shallow at the knuckles, rounding off where the fingers leave it.
   const palm = loft(31, 64);
   for (let i = 0; i <= 30; i++) {
@@ -261,6 +279,6 @@ export function pressureArm(side: number, m: Fabric) {
     thumb.mesh.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(out, up), out, up));
     thumb.shapeTo(bends);
   }
-  for (const root of [hand, forearm, upper]) root.traverse((o) => { o.frustumCulled = false; });
-  return { hand, forearm, upper, side, shapeTo };
+  for (const root of [hand, lower, upper]) root.traverse((o) => { o.frustumCulled = false; });
+  return { hand, forearm: lower, upper, side, shapeTo };
 }
