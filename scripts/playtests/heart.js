@@ -173,8 +173,14 @@ for (const [x, z] of [[100, -83.6], [100, -82.2], [100, -80.6]]) {
   if (!rider.dead) game.removeEnemy(rider);
 }
 player.teleport(new V(...H.HEART_ARRIVAL), 0); step(0.3);
-run([...H.WAY_IN].reverse().slice(1)); step(1);
-check(game.zone.id === W.TOWER_HALL && game.objectiveText(), 'Could not leave the garden');
+// The hatch has shut behind the player (decision 266): running back at it goes nowhere.
+const hatch = game.doors.find(({ def }) => def.id === W.GARDEN_DOOR);
+run(H.WAY_IN.slice(2).reverse()); until('The hatch never shut behind the player', () => hatch.open === 0, 8);
+aim([100, player.eye().y, -90]); step(1.5, { keys: ['KeyW'] });
+check(hatch.open === 0 && player.pos.z > W.GARDEN_AIRLOCK.inner - 1.6, `The hatch let the player back out: ${hatch.open} open, at ${here()}`);
+// Put back in the hall, they can come in again.
+player.teleport(new V(...W.GARDEN_STEP), Math.PI); step(3);
+check(game.zone.id === W.TOWER_HALL && hatch.open === 1 && game.objectiveText(), `No way in from the hall: ${game.zone.id}, ${hatch.open} open`);
 run(H.WAY_IN); run(H.WALK_DOWN.slice(1, 2)); step(8);
 check(said(WELCOME).length === 1 && said(HERS).length === 1 && tellings() === 1, 'Coming back repeated a line');
 
