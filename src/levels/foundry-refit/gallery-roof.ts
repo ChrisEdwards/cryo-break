@@ -35,7 +35,7 @@ function crossing({ at }: Arch) {
 }
 const mix = (a: V3, c: V3, k: number): V3 => [a[0] + (c[0] - a[0]) * k, a[1] + (c[1] - a[1]) * k, a[2] + (c[2] - a[2]) * k];
 /** A square bar between two points, its height kept upright. */
-function strut(a: V3, c: V3, tall: number, wide: number, bevel = 0) {
+export function strut(a: V3, c: V3, tall: number, wide: number, bevel = 0) {
   const dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2], flat = hypot(dx, dz);
   return box(hypot(flat, dy), tall, wide, bevel).rotateZ(atan2(dy, flat)).rotateY(-atan2(dz, dx)).translate((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2);
 }

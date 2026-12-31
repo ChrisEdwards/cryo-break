@@ -6,7 +6,7 @@ import { quads } from '../shared/blockout-round';
 import { deck } from '../kit/floor';
 import { Part, hash } from '../kit/paint';
 import { hexBolt } from '../kit/panels';
-import { box } from '../kit/shape';
+import { box, Faces, rod } from '../kit/shape';
 import { TERRACE, cribDeck, cribFloor, cribSlope, feet, terraces, type Terrace } from './layout';
 import { slab } from './shell';
 
@@ -80,28 +80,51 @@ export function terraceSteel(b: LevelBuilder, floor: string) {
   }
 }
 
-/** The ramp's own steel: a kerb down each side and cleats across, rubbed bright where everybody walks. */
+/** The ramp's own steel: three lanes of chequered plate bolted down along flat straps, a solid cleat every 30 cm, a kerb down each side
+ * and a bevelled toe. Boots have polished the middle of every cleat; a finer strip than a whole cleat breaks into dashes from below. */
 export function rampSteel(b: LevelBuilder) {
-  const p = new Part(), [top, foot] = cribSlope, run = 45, at = (side: 'left' | 'right', k: number): V3 => {
-    const t = k / run;
-    return [top[side][0] + t * (foot[side][0] - top[side][0]), 2 - 2 * t, top[side][1] + t * (foot[side][1] - top[side][1])];
+  const p = new Part(), [top, foot] = cribSlope, long = Math.hypot(top.left[1] - foot.left[1], 2), run = Math.round(long / 0.3);
+  /** `u` across from the left edge, 0 to 1; `t` down from the top. */
+  const on = (u: number, t: number, lift = 0): V3 => {
+    const e = (side: 'left' | 'right') => [top[side][0] + t * (foot[side][0] - top[side][0]), top[side][1] + t * (foot[side][1] - top[side][1])], [a, c] = [e('left'), e('right')];
+    return [a[0] + u * (c[0] - a[0]), 2 - 2 * t + lift, a[1] + u * (c[1] - a[1])];
   };
-  const bar = (a: V3, c: V3, wide: number, tall: number, lift: number) => {
+  const bar = (a: V3, c: V3, wide: number, tall: number, lift: number, bevel = Math.min(0.006, tall * 0.35)) => {
     const dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2], flat = Math.hypot(dx, dz);
-    return box(Math.hypot(flat, dy), tall, wide, Math.min(0.006, tall * 0.35)).rotateZ(Math.atan2(dy, flat)).rotateY(-Math.atan2(dz, dx)).translate((a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + lift, (a[2] + c[2]) / 2);
+    return box(Math.hypot(flat, dy), tall, wide, bevel).rotateZ(Math.atan2(dy, flat)).rotateY(-Math.atan2(dz, dx)).translate((a[0] + c[0]) / 2, (a[1] + c[1]) / 2 + lift, (a[2] + c[2]) / 2);
   };
-  for (const side of ['left', 'right'] as const) {
-    const s = side === 'left' ? 1 : -1, off = ([x, y, z]: V3, d: number): V3 => [x + s * d, y, z];
-    p.add('hullBlack', bar(off(at(side, 0), 0.07), off(at(side, run), 0.07), 0.1, 0.09, 0.012), { wear: 0.7 });
-    p.add('cutSteel', bar(off(at(side, 0), 0.07), off(at(side, run), 0.07), 0.036, 0.008, 0.06), { shade: 0.62 });
+  // How far boots and trolleys have rubbed it: most down the middle, wandering a little, least under the kerbs.
+  const worn = (u: number, t: number) => Math.exp(-(((u - 0.5 - 0.05 * Math.sin(5 * t + 1)) / 0.24) ** 2));
+  const skin = new Faces(), lanes = [0.012, 1 / 3, 2 / 3, 0.988], nu = 12, nt = 14;
+  for (let i = 0; i < nu; i++) for (let k = 0; k < nt; k++) {
+    const [u0, u1, t0, t1] = [i / nu, (i + 1) / nu, k / nt, (k + 1) / nt], lot = (t: number) => 0.8 + 0.2 * hash(Math.floor(i / 4), Math.floor((t * nt) / 5)), q = lot((k + 0.5) / nt);
+    const [a, c, d, e] = [on(u0, t1, 0.012), on(u1, t1, 0.012), on(u1, t0, 0.012), on(u0, t0, 0.012)], rub = (u: number, t: number) => q * (0.62 + 0.75 * worn(u, t));
+    const uv = ([x, , z]: V3): [number, number] => [x + 3 * Math.floor(i / 4), (z * long) / Math.abs(top.left[1] - foot.left[1])];
+    skin.flat(e, d, c, a, [uv(e), uv(d), uv(c), uv(a)], [rub(u0, t0), rub(u1, t0), rub(u1, t1), rub(u0, t1)]);
+  }
+  p.add('rampPlate', skin.build(), { wear: 0 });
+  for (const [i, u] of lanes.entries()) {
+    const edge = i === 0 || i === 3, s = i ? -1 : 1;
+    if (edge) {
+      const off = ([x, y, z]: V3): V3 => [x + s * 0.05, y, z];
+      p.add('hullBlack', bar(off(on(i ? 1 : 0, 0)), off(on(i ? 1 : 0, 1)), 0.1, 0.12, 0.03), { shade: 1.6, wear: 1 });
+      p.add('cutSteel', bar(off(on(i ? 1 : 0, 0)), off(on(i ? 1 : 0, 1)), 0.05, 0.008, 0.093), { shade: 0.5, wear: 0.4 });
+    } else p.add('hullBlack', bar(on(u, 0), on(u, 1), 0.085, 0.012, 0.02, 0.002), { shade: 1.5, wear: 0.9 });
   }
   for (let k = 1; k < run; k++) {
-    const a = at('left', k), c = at('right', k), l = c[0] - a[0], slope = (c[2] - a[2]) / l, on = (u: number): V3 => [a[0] + u, a[1], a[2] + slope * u];
-    p.add('hullBlack', bar(on(0.03), on(l - 0.03), 0.058, 0.022, 0.009), { shade: 0.9 + 0.25 * hash(k, 1), slide: true, wear: 0.5 });
-    // Boots have the middle down to metal; the paint is still on at the sides.
-    const m = 0.5 + 0.03 * (hash(k, 2) - 0.5);
-    // One strip the full width of the cleat's crown: anything finer breaks into dashes from the foot of the ramp.
-    p.add('railSteel', bar(on(l * (m - 0.21 - 0.05 * hash(k, 3))), on(l * (m + 0.21 + 0.05 * hash(3, k))), 0.042, 0.005, 0.0225), { shade: 0.27 + 0.06 * hash(k, 4), wear: 0.3 });
+    const t = k / run, cuts = [0.016, 0.17, 1 / 3 - 0.008, 1 / 3 + 0.008, 0.42, 0.58, 2 / 3 - 0.008, 2 / 3 + 0.008, 0.83, 0.984];
+    for (let i = 1; i < cuts.length; i++) {
+      const [u0, u1] = [cuts[i - 1], cuts[i]]; if (u1 - u0 < 0.03) continue;
+      p.add('railSteel', bar(on(u0, t), on(u1, t), 0.042, 0.03, 0.026, 0.009), { shade: 0.42 + 0.6 * worn((u0 + u1) / 2, t) + 0.05 * hash(k, i), wear: 0.5 });
+    }
+    // Pairs of countersunk screws through the straps, either side of the joint.
+    for (const u of [1 / 3, 2 / 3]) for (const d of [-0.024, 0.024]) { const [x, y, z] = on(u, t + 0.5 / run, 0.0255); p.add('cutSteel', rod(0.012, 0.003, 8).translate(x + d, y, z), { shade: 0.7 }); }
   }
+  // The toe: a plate feathered down to the lower floor, and the top edge's own nosing.
+  const [a, c] = [on(0, 1), on(1, 1)], [e, d] = [on(0, 1 - 0.17 / long, 0.03), on(1, 1 - 0.17 / long, 0.03)], toe = new Faces();
+  const out = (q: V3): V3 => [q[0], 0.004, q[2] + Math.sign(foot.left[1] - top.left[1]) * 0.14];
+  toe.flat(e, d, out(c), out(a), [[0, 0], [7, 0], [7, 0.3], [0, 0.3]]);
+  p.add('rampPlate', toe.build(), { shade: 2.4, wear: 0 });
+  p.add('railSteel', bar(on(0.012, 0), on(0.988, 0), 0.09, 0.016, 0.008), { shade: 0.55, wear: 0.8 });
   p.place(b, [0, 0, 0], 0, { shadow: false });
 }

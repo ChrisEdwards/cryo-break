@@ -99,8 +99,8 @@ async function pour(t: THREE.DataArrayTexture, list: RingLayer[], kind: 'color' 
   });
 }
 
-/** The wear kind rides on the tile size's hundreds, and a thousand more says that it's kept clean. */
-const WEAR = { bare: 0, polish: 100, chalk: 200, slots: 300, stitch: 400, braid: 500, chipped: 600, blocks: 700 }, CLEAN = 1000;
+/** The wear kind rides on the tile size's hundreds, a thousand more says that it's kept clean, and two thousand that it's trodden. */
+const WEAR = { bare: 0, polish: 100, chalk: 200, slots: 300, stitch: 400, braid: 500, chipped: 600, blocks: 700 }, CLEAN = 1000, TRODDEN = 2000;
 /** Wall blocks: the side of one, and half the width of the joint round it. Metres. */
 const BLOCK = 1.2, JOINT = 0.015;
 /** Quilting: a diamond's width and height, and how far across it is between two seams. Metres. */
@@ -112,7 +112,7 @@ function paintTable() {
     const p = RING_PAINTS[name], mean = RING_MEANS[p.layer] ?? [0.3, 0.3, 0.3];
     c.set(p.tint);
     rows.push(new THREE.Vector4(c.r / mean[0]!, c.g / mean[1]!, c.b / mean[2]!, Math.max(0, layers.indexOf(p.layer)))); // (one still to come wears enamel)
-    rows.push(new THREE.Vector4(p.metal, p.rough ?? 0, p.relief ?? 1, WEAR[p.wear ?? 'bare'] + (p.clean ? CLEAN : 0) + paintTile(name)));
+    rows.push(new THREE.Vector4(p.metal, p.rough ?? 0, p.relief ?? 1, WEAR[p.wear ?? 'bare'] + (p.clean ? CLEAN : 0) + (p.trodden ? TRODDEN : 0) + paintTile(name)));
   }
   return rows;
 }
@@ -165,6 +165,7 @@ const SURFACE = /* glsl */`
   {
     int id = int(vRing.r * 255.0 + 0.5) * 2;
     vec4 A = uRingPaint[id], B = uRingPaint[id + 1];
+    float trodden = step(${TRODDEN.toFixed(1)}, B.w); B.w -= trodden * ${TRODDEN.toFixed(1)};
     float clean = step(${CLEAN.toFixed(1)}, B.w); B.w -= clean * ${CLEAN.toFixed(1)};
     float kind = floor(B.w / 100.0), blocks = step(6.5, kind), chip = step(5.5, kind) - blocks, braid = step(4.5, kind) - chip - blocks, stitch = step(3.5, kind) - braid - chip - blocks, slots = step(2.5, kind) - stitch - braid - chip - blocks, polish = max(step(0.5, kind) * step(kind, 1.5), slots), chalk = step(1.5, kind) * (1.0 - slots) * (1.0 - chip);
     vec2 uv = vRingUv / (B.w - kind * 100.0);
@@ -217,7 +218,7 @@ const SURFACE = /* glsl */`
     }
 
     // Hoarfrost, photographed: it grows out of the high points of its own relief, thickest on what faces up.
-    float want = max(cold, 0.0) + uRingCold.x + uRingCold.y * smoothstep(0.35, 0.95, up) * (0.45 + M1.g);
+    float want = max(cold, 0.0) + (uRingCold.x + uRingCold.y * smoothstep(0.35, 0.95, up) * (0.45 + M1.g)) * (1.0 - trodden);
     if (want > 0.004) {
       vec3 an = abs(vRingN);
       vec2 f = (an.y > an.x && an.y > an.z ? W.xz : an.x > an.z ? W.zy : W.xy) / ${FROST_TILE.toFixed(2)};

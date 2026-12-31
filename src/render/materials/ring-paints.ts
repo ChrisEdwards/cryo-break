@@ -19,6 +19,8 @@ export interface RingPaint {
   wear?: 'bare' | 'polish' | 'chalk' | 'slots' | 'stitch' | 'braid' | 'chipped' | 'blocks';
   /** Kept dry and wiped down for eleven years: no damp has run down it, and its tone hardly drifts. */
   clean?: boolean;
+  /** Walked on: the room's own hoarfrost never settles on it. */
+  trodden?: boolean;
   /** Metres per repeat, if not the layer's own. */
   tile?: number;
 }
@@ -172,6 +174,8 @@ export const RING_PAINTS = p({
   sootBlack: { layer: 'graphite', tint: 0x333339, metal: 0.17, wear: 'polish' },
   cutSteel: { layer: 'brushed', tint: 0xd3d4d2, metal: 0.69, rough: -0.08, wear: 'polish' },
   foundryDeck: { layer: 'treadSteel', tint: 0x535863, metal: 0.48, wear: 'polish' },
+  // the Tool Crib's ramp: black chequered plate, scuffed too often for frost to settle
+  rampPlate: { layer: 'treadSteel', tint: 0x383634, metal: 0.45, rough: -0.02, relief: 1.7, wear: 'polish', trodden: true },
   wornPath: { layer: 'treadSteel', tint: 0x858890, metal: 0.58, rough: -0.18, wear: 'polish' },
   frozenMetal: { layer: 'oxide', tint: 0x7b7f88, metal: 0.42, rough: 0.16, relief: 0.55, wear: 'polish' },
   patternTimber: { layer: 'patternWood', tint: 0xb06f34, metal: 0, wear: 'chalk' },
