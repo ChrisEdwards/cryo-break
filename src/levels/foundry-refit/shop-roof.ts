@@ -7,31 +7,14 @@ import { line, type Point } from './layout';
 
 type Span = [Point, Point];
 
-// Take the repair line's radial stations from its actual wall facets. The gallery
-// and lift have straight roof girders clipped to the shell at each station.
+// Take the repair line's radial stations from its actual wall facets. The lift has
+// straight roof girders clipped to the shell at each station. (The gallery's vault is gallery-roof.ts.)
 function spans(id: string, outline: Outline): Span[] {
   if (id === 'repair') return line.map(({ left, right }) => [left, right]);
-  const alongZ = id === 'gallery';
-  const axis = alongZ ? 0 : 1;
-  const ends = outline.map((v) => v[axis]);
-  const start = Math.min(...ends) + 2;
+  const ends = outline.map(([, z]) => z);
   const result: Span[] = [];
-  for (let s = start; s < Math.max(...ends); s += 4) {
-    for (const [a, b] of crossings(outline, alongZ ? 'z' : 'x', s)) {
-      if (b - a > 3)
-        result.push(
-          alongZ
-            ? [
-                [s, a],
-                [s, b],
-              ]
-            : [
-                [a, s],
-                [b, s],
-              ],
-        );
-    }
-  }
+  for (let z = Math.min(...ends) + 2; z < Math.max(...ends); z += 4)
+    for (const [a, b] of crossings(outline, 'x', z)) if (b - a > 3) result.push([[a, z], [b, z]]);
   return result;
 }
 

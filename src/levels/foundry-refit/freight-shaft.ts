@@ -2,7 +2,7 @@ import { steelDeck } from './deck-steel';
 import type { Game } from '../../game/game';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { hash, Part } from '../kit/paint';
-import { box, rod, tube, turn } from '../kit/shape';
+import { box, Faces, rod, tube, turn, type V2 } from '../kit/shape';
 import { deck } from '../kit/floor';
 import { liveGroup } from '../kit/live';
 import { rime, fringe } from '../kit/ice';
@@ -10,6 +10,7 @@ import type { Opening } from '../kit/run';
 import { lining } from './lining';
 import { FREIGHT, lift } from './layout';
 import { consolePrint, consoleStand } from './freight-console';
+import { gateSwitchgear, guideArms, shaftGear } from './freight-gear';
 import { freightWalls } from './freight-walls';
 const { PI } = Math;
 
@@ -30,11 +31,23 @@ function deckSkin() {
     ),
     { wear: 0.82 },
   );
-  for (let i = -27; i <= 27; i++) {
-    const z = i * 0.19,
-      w = 2 * Math.sqrt(5.36 ** 2 - z * z);
-    p.add('dispatchSteel', box(w, 0.029, 0.157, 0.009).translate(0, 0.276, z), { shade: 0.92 + 0.22 * hash(i, 5), wear: 1.6, slide: true });
+  // Twelve sectors of chequer plate on flush straps. A band across the middle is burnished where the loads roll on and off.
+  const plates = new Faces(), rows = 5, cols = 48, way = -1.05;
+  const at = (r: number, a: number): V3 => [r * Math.cos(a), 0.288, r * Math.sin(a)];
+  for (let i = 0; i < rows; i++) for (let k = 0; k < cols; k++) {
+    const [r0, r1, a0, a1] = [(5.38 * i) / rows, (5.38 * (i + 1)) / rows, (2 * PI * k) / cols, (2 * PI * (k + 1)) / cols], q = [at(r1, a1), at(r1, a0), at(r0, a0), at(r0, a1)] as const, lot = 1.15 + 0.35 * hash(Math.floor(k / 4), 3);
+    const tone = q.map(([x, , z]) => lot * (0.8 + 0.85 * Math.exp(-(((x * Math.sin(way) - z * Math.cos(way)) / 1.5) ** 2)))) as [number, number, number, number], turned = Math.floor(k / 4) * 0.52, uv = q.map(([x, , z]): V2 => [x * Math.cos(turned) + z * Math.sin(turned), z * Math.cos(turned) - x * Math.sin(turned)]) as [V2, V2, V2, V2];
+    plates.flat(...q, uv, tone);
   }
+  p.add('rampPlate', plates.build(), { wear: 0 });
+  for (let k = 0; k < 12; k++) {
+    const a = (k * PI) / 6;
+    p.add('hullBlack', box(k % 2 ? 3.9 : 5.0, 0.008, 0.09, 0.002).translate(k % 2 ? 3.42 : 2.87, 0.29, 0).rotateY(a), { shade: 1.7, wear: 0 });
+  }
+  // The kingpin's cover, where every strap meets.
+  p.add('rampPlate', turn([[0, 0.303], [0.52, 0.303], [0.56, 0.296], [0.56, 0.285]].reverse().map(([r, y]): V2 => [r, y]), 40), { shade: 2.6, wear: 0.4 });
+  for (let k = 0; k < 8; k++) p.add('steel', rod(0.026, 0.006, 6).translate(0.44, 0.303, 0).rotateY((k * PI) / 4 + 0.2), { shade: 0.8 });
+  guideArms(p);
   for (let k = 0; k < 36; k++) {
     const a = (k * PI) / 18;
     p.add('steel', rod(0.057, 0.031, 6).translate(0, 0.278, 5.554).rotateY(a));
@@ -103,7 +116,7 @@ export function freightParts(g: Game) {
 }
 
 export function freightShaft(b: LevelBuilder, openings: Opening[]) {
-  lining(b, 'lift', lift, 0, 26, openings, 'clean', 0.44);
+  lining(b, 'lift', lift, 0, 26, openings, 'clean', 0.72);
   deck(b, steelDeck(b, { name: 'lift-apron', outline: lift, levels: [0] }), lift, 0);
   const p = new Part();
   for (const x of [-35.5, -27.5]) {
@@ -129,10 +142,12 @@ export function freightShaft(b: LevelBuilder, openings: Opening[]) {
     q.lens(box(0.73, 0.33, 0.046).translate(0, 0, 0.216), 0xfff4e6, 2.34);
     for (let j = -2; j <= 2; j++) q.add('hullBlack', box(0.026, 0.42, 0.038).translate(j * 0.131, 0, 0.256));
     fringe(q, [-0.46, -0.262, 0.09], [0.46, -0.262, 0.09], { seed: k, max: 0.29, density: 11, cover: 0.64 });
-    q.lamp(0, -0.65, 2.45, 0xfff6ee, k ? 29 : 44, k ? 10 : 16); // the first one reaches the console
+    q.lamp(0, -0.65, 2.45, 0xfff6ee, k ? 46 : 70, k ? 11 : 17); // the first one reaches the console
     p.merge(q, x, y, z, -PI / 2 - a);
   }
   for (let i = -1; i <= 1; i++) p.add('steel', rod(0.084, 26, 9).translate(-36 + i * 0.26, 0, -77.54), { frost: 0.17 });
   freightWalls(p);
+  shaftGear(p);
   p.place(b, [0, 0, 0]);
+  b.claim('cast', () => gateSwitchgear(b));
 }

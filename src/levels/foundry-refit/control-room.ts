@@ -16,7 +16,8 @@ import { foundryLamp } from '../kit/foundry-fittings';
 import { station } from './dispatch-desk';
 import { shade, model, shift, kitBench, visor } from './dispatch-shift';
 import { control, windowEdge } from './layout';
-import { lining, paddedRoof } from './lining';
+import { lining } from './lining';
+import { controlCeiling } from './control-ceiling';
 const { PI } = Math;
 
 // A dust transfer has a heel and a broken tread. Work in metres along each
@@ -232,7 +233,7 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
     b.physics.addStaticBox(new Vector3(x, 2.418, z), new Vector3(1.16, 0.418, 0.51));
     b.physics.addStaticBox(new Vector3(x + (i ? 0.28 : -0.37), 2.575, z + (i ? 1.24 : 1.07)), new Vector3(0.39, 0.575, 0.4));
   }
-  paddedRoof(b, control, 5.6);
+  controlCeiling(b);
   const bank = runs(control, { openings: gaps });
   const southKey = [1.35, 4.42, 1.97] as const;
   const northKey = [1.95, 4.46, 2.08] as const;
@@ -498,19 +499,7 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
     p.place(b, r.matrix, 0, { shadow: false });
   }
 
-  for (const [x, z] of [
-    [-11.9, 2.9],
-    [-26, 1],
-    [-7, -10],
-    [-18, 5],
-    [0.8, -3],
-  ]) {
-    const p = new Part();
-    p.decal({ kind: 'scuff', w: 0.96, h: 0.78, seed: Math.round(-x), strength: 0.52, color: 0x100e0c }, 0, 0.135, 0, 0, PI / 2);
-    p.add('steel', rod(0.26, 0.19, 24));
-    p.lens(rod(0.157, 0.017, 20).translate(0, -0.098, 0), 0xffedcf, 1.69);
-    p.place(b, [x, 5.338, z], 0, { shadow: false });
-    b.lamp([x, 4.91, z], 0xffe8d1, 16, 10);
-  }
+  // Six of the ceiling's lamps burn for real, each under its own pan (control-ceiling.ts).
+  for (const [x, z] of [[-11.9, 2.9], [-26, 1.7], [-7, -10], [-18, 5], [0.8, -2.9]]) b.lamp([x, 4.91, z], 0xffeedd, 27, 12);
   b.lamp([-21.75, 4.68, -12.7], 0xe2edff, 11, 12);
 }

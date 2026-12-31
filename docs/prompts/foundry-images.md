@@ -1060,3 +1060,167 @@ Second picture: `QC1.jpeg`.
 ```text
 A frozen quench channel: a deep steel trough where the water has drained away and its ice has broken. The frame's shapes are right. Improve the ice and metal only: ledges of thick clear ice with trapped bubbles, milky fracture planes and undersides that glow blue-green, frosted dark plate walls with scale and rivets, a tide line of mineral crust, broken slabs that lie as they fell with clean edges and snow in the joints. The quench basket is woven bar with cast corners, rimed on one side. The floor grating is wet-looking black ice with frost at the edges. Keep the overhead rail, pipes and gate valve.
 ```
+
+### Batch 4 · the other nine views, and eleven model sheets
+
+Views are painted over the plate, with the older target named beside the code as second picture, for mood and materials only. The frame of the game wins. Model sheets go on SHEET, with the approved picture named beside the code attached.
+
+### CF1-v2
+
+Second picture: `CF1.jpeg`.
+
+```text
+The first sight of a huge round casting hall from the tool crib's door. The mould table and the frozen ladle over it are the heroes: keep their shapes and give them truth. The ladle's shell is thick riveted plate with a lip, trunnions and a lifting bail, heat-blued and scaled; the frozen spill of metal has ropes and drips. Moulds are two-part iron flasks with pins, clamps and sand at the seam. The floor has a burnished haulage lane round the table, plate joints, tie-down eyes and small flat splashes. Every bay of the long wall has its own job. One hard white shaft from the crane bay rakes the table from the left; the wall behind is dim but readable.
+```
+
+### CF2-v2
+
+Second picture: `CF2.jpeg`.
+
+```text
+The same hall from the control room's balcony side, over a rail. Keep the rail, the table, the ladle and the crane. Make the crane bridge real: laced box girders, end carriages with flanged wheels on a rail, a walkway with a handrail, festoon cable, a glazed cab. The roof is a shallow dome of radial trusses with a centre ring and a few lamps that light the steel beside them. The far wall reads bay by bay: rammed-sand bench, slag hoist, mould stove, tool rack, extraction hood with its duct.
+```
+
+### CF4-v2
+
+Second picture: `CF4.jpeg`.
+
+```text
+The same hall seen from the repair line's door, low. The table's flank is thick riveted plate with a ring gear, inspection doors and grease lines. The orange shutters are ribbed roller plate with dents. Walls: tile with soot tongues over every hot place, conduits that lead to boxes, a stair frame on the right with real stringers, treads and bracing. The floor carries the wear of loads dragged from each door toward the table.
+```
+
+### CF6-v2
+
+Second picture: `CF6.jpeg`.
+
+```text
+The same hall from the freight gate, looking up at the hanging ladle against the lit wall. The ladle hangs on a real laminated hook with a sheave block and eight rope falls. The crane's girder shows its lacing and rail. Shadow side of the ladle is deep but the rivets still read; a rim of cold light follows its edge. Frost on every upper edge.
+```
+
+### CR2-v3
+
+Second picture: `CR2-v2.jpeg`.
+
+```text
+A curved bank of control desks at a long window over the casting hall. The desks are good: give them life at arm's length. Folded steel cases with hinges and quarter-turn locks, bakelite knobs with pointers, enamel dials with fine scales and thin red needles, engraved label strips left blank, worn paint where hands rested, a paper chart that has spilled to the floor, a mug ring, a pencil on a string. The window has thick mullions, rubber gaskets, one cracked pane with tape, frost in the corners. The ceiling is steel tees and pinholed tiles with prismatic lamps. Keep the machine standing outside the glass exactly as it is.
+```
+
+### LB2-v2
+
+Second picture: `LB2.jpeg`.
+
+```text
+A small half-built spacecraft on its work stand in a round white test lab, close. It is the hero: crumpled gold foil with stitched seams and tape, honeycomb panels with inserts, a truss of thin struts, titanium tanks, cable looms tied with lacing cord, red covers with ribbons marked blank, connectors capped in blue. The stand has jacks, castors and a turning ring. Behind it, white enamel wall panels with gaskets and fasteners, a glove-box, gas regulators and a tool trolley with foam cut-outs. The floor is pale grey vinyl, light, not dark or glossy.
+```
+
+### RL4-v2
+
+Second picture: `RL4.jpeg`.
+
+```text
+The aisle of a pattern store: tall steel shelving full of varnished wooden casting patterns. Make the patterns the best woodwork in the game: built-up laminated pine with visible glue lines, fillets of leather, brass dowels, red and yellow shellac worn through on corners, stencilled job numbers left blank, core boxes in two halves with dogs. Shelves are bolted angle with sagging boards, card holders, chocks and rope. Dust lies on every upper face, with clean shapes where something was taken. A warm lamp over the clerk's desk closes the aisle.
+```
+
+### QC2-v2
+
+Second picture: `QC2.jpeg`.
+
+```text
+The middle of a frozen quench channel, looking up at a burst pipe collar. The collar is the hero: a bolted flange pair with a torn gasket, an orange repair clamp, frost feathers growing out of the split, a frozen fan of clear ice down the wall. The ice shelves have thickness, fracture planes, trapped bubbles and blue-green depth; the plate wall behind them has rivets, scale and a mineral tide line. The overhead rail and its clamp are real rolled steel.
+```
+
+### QC3-v2
+
+Second picture: `QC3.jpeg`.
+
+```text
+The climb out of the same channel. The grated ramp is black ice between its bars with frost at the edges and one worn track. Hanging baskets of woven bar, rimed on the windward side. The doorway at the top glows warm. Ice sheets lean on the walls where they broke, each with a clean snapped edge and snow packed behind it.
+```
+
+### FM17
+
+Model sheet, on SHEET. Attach the approved `CR1-v3`.
+
+```text
+A piece of dropped ceiling from an old control room, four tiles by three, seen from below, from the side and from above: pressed steel tees and cross tees with clips, hanger wires, pinholed fibre tiles, one stained and bellied, one missing, a square diffuser with nested cones, a surface lamp with a ribbed prismatic pan and its two tubes.
+```
+
+### FM18
+
+Model sheet, on SHEET. Attach the approved `FL2-v2`.
+
+```text
+The guide of a 40-tonne freight platform: a T-section rail with bright running faces on cast wall brackets, forged rail clips, a bolted fishplate joint, a gear rack bolted beside it, and the platform's roller guide shoe that runs on it with six rollers, a grease cup and a spring.
+```
+
+### FM19
+
+Model sheet, on SHEET. Attach the approved `FL1-v2`.
+
+```text
+The drive of a tall freight gate: a wall cabinet with louvres, hinges and a latch, armoured conduit with glands, a motor and worm gearbox, a sprocket under a hinged guard, roller chain with a stack of cast counterweights in a guide.
+```
+
+### FM20
+
+Model sheet, on SHEET. Attach the approved `TN1-v3`.
+
+```text
+An old battery-charging rectifier for electric tugs: a folded steel cabinet about 1.3 metres tall on feet, with lifting eyes, piano hinge, two inset gauges, a red isolator handle, pressed louvres, copper lugs under a flap, a thick cable in a coil on a cast bracket ending in a two-pole plug.
+```
+
+### FM21
+
+Model sheet, on SHEET. Attach the approved `TN2-v3`.
+
+```text
+One portal frame from a haulage tunnel, 4.5 metres wide and 4 high: built-up orange posts and beam with webs, flanges, stiffeners, bolted knee gussets, cast feet on anchor bolts, and on one foot a haulage sheave in a pedestal bearing with its grease cap, with the wire rope passing over it.
+```
+
+### FM22
+
+Model sheet, on SHEET. Attach the approved `LB1-v2`.
+
+```text
+Six wall panels of a clean laboratory, each 1.6 metres wide and 2.6 tall, satin white enamel on a steel frame with gaskets and quarter-turn fasteners: a glove-box window with two ports, a rack of gas regulators, a round-cornered pass-through hatch, a whiteboard, a feed-through panel with capped round connectors, and a panel taken off to show ribs, foam and cable behind it.
+```
+
+### FM23
+
+Model sheet, on SHEET. Attach the approved `RL1-v3`.
+
+```text
+Wall services for a workshop landing, all on brackets: three pipes with gate valves, handwheels and blank tags; a fire hose on a cast reel with its brass nozzle; a steel eyewash basin with two yellow spray heads and a foot treadle; a board of chain slings with rings and shackles.
+```
+
+### FM24
+
+Model sheet, on SHEET. Attach the approved `RL2-v3`.
+
+```text
+One repair bay for robot legs: a riveted green gauge board with four different gauges and a brass manifold, a shaded strip lamp on a conduit, a steel bench with a vice, a leg actuator in V-blocks, a drip tray, a rack of hydraulic hoses with capped ends.
+```
+
+### FM25
+
+Model sheet, on SHEET. Attach the approved `RL3-v2`.
+
+```text
+Three metres of steel mezzanine floor from above and in section: chequer plate and bar grating between flush channels, a kerb channel with a slotted drain, countersunk bolts, a lifting ring in a cup, a worn yellow corner mark, and the girders and brackets that carry it.
+```
+
+### FM26
+
+Model sheet, on SHEET. Attach the approved `CF3-v2`.
+
+```text
+The flank of a giant casting turntable, three metres of it: overlapping riveted plate, a ring gear with thick old grease between the teeth, a roller bearing housing, a grease block with four thin pipes and a brass oiler, and a heavy inspection door on cast hinges with four swing bolts.
+```
+
+### FM27
+
+Model sheet, on SHEET. Attach the approved `IG9`.
+
+```text
+Things that hang on a loading trench's wall: a two-leg chain sling on two hooks, a pair of yellow wheel chocks in a holder, a junction box with a red push button and its conduit, a riveted repair patch, a drain slot with a frozen fan of ice, a scarred timber rubbing strake with washers and coach bolts, a channel post on its cast foot.
+```

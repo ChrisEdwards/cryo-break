@@ -174,6 +174,8 @@ export const RING_PAINTS = p({
   sootBlack: { layer: 'graphite', tint: 0x333339, metal: 0.17, wear: 'polish' },
   cutSteel: { layer: 'brushed', tint: 0xd3d4d2, metal: 0.69, rough: -0.08, wear: 'polish' },
   foundryDeck: { layer: 'treadSteel', tint: 0x535863, metal: 0.48, wear: 'polish' },
+  // pinholed ceiling board, the colour thirty years of smoke left it
+  fibreTile: { layer: 'perf', tint: 0x8c8982, metal: 0, rough: 0.3, relief: 0.35, wear: 'chalk', trodden: true },
   // the Tool Crib's ramp: black chequered plate, scuffed too often for frost to settle
   rampPlate: { layer: 'treadSteel', tint: 0x383634, metal: 0.45, rough: -0.02, relief: 1.7, wear: 'polish', trodden: true },
   wornPath: { layer: 'treadSteel', tint: 0x858890, metal: 0.58, rough: -0.18, wear: 'polish' },
