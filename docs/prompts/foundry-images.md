@@ -1388,3 +1388,167 @@ Model sheet, on SHEET. Attach the approved `TL6`.
 ```text
 A pressure-door ring between two rooms of a space station, three metres wide with rounded corners: a forged pale frame in four bolted pieces, a rubber seal, the door leaf half out of its slot in the wall, a ribbed threshold, a hand pump with a lever to open it when the power is off, and a small pressure gauge with an equalising valve.
 ```
+
+### Batch 6 · the hall's work stations, and eight model sheets
+
+Views are painted over the plate; the picture named beside the code is for mood and materials only. In every WS view: the wall, posts, floor and lamp stay where they are, and the job looks left half done eleven years ago, under dust and a little frost. Model sheets go on SHEET.
+
+### WS1
+
+Second picture: `CF5-v2.jpeg`.
+
+```text
+A moulder's place against the tiled wall of a casting hall. A sheet-steel sand hopper on four angle legs with cross bracing, riveted seams, a slide gate with a pull rod and a heap of black sand under it with a shovel standing in it. Beside it a heavy timber-topped bench: one moulding box rammed and struck off flat with a wooden pattern half drawn from it, one still open with loose sand, two rammers, a riddle, trowels and a bellows on a wall rail. Sand is trodden into the floor where the moulder stood. One enamel lamp on a swan neck.
+```
+
+### WS2
+
+Second picture: `CF5-v2.jpeg`.
+
+```text
+A core-drying stove against the tiled wall: two tall narrow chambers of riveted plate on an angle frame, each with a lifting door on wire ropes over cast pulleys to a counterweight, a brick hearth, a flue going up the wall, a dial thermometer. One door is raised on a rack of pale sand cores. A yellow fuel pipe with two valves runs along the front to burners low down. Beside it an open steel rack with finished cores in different shapes, each lying in a tray, one broken.
+```
+
+### WS3
+
+Second picture: `CF5-v2.jpeg`.
+
+```text
+Empty moulding boxes stacked by size on timber bearers against the tiled wall: cast-iron frames with ribs, lugs with pin holes, trunnions and cross bars inside, some in old red paint, most bare and grey. The stacks are not quite square. Above, a rail with clamps, box pins and gaggers on hooks. A crowbar leans where it was last used. Scrape marks in the floor lead away from the stacks.
+```
+
+### WS4
+
+Second picture: `CF4-v2.jpeg`.
+
+```text
+Slag pots by the wall of a casting hall. Two thick cast bowls on steel trunnion stands, one empty with a grey glaze inside, one with a cracked crust of slag and a cold skin. Beside them leans a whole skull: a dish of iron and slag that froze in a ladle and was knocked out in one piece, rough and layered with drips, a lifting eye cast in it. Skimmer rods hang from a rail above, their ends burnt. A yellow gas lance stands in a clip. Splashes of metal have frozen on the floor.
+```
+
+### WS5
+
+Second picture: `CF5-v2.jpeg`.
+
+```text
+Scrap going back to the melt: an orange and a blue tipping skip, ribbed and battered, full of runners, risers and spoiled castings, with a platform scale between them: a chequer-plate platform let into a ramped frame, a pillar and a big round spring dial. A lifting magnet hangs over it from a wall jib with its cable looped back. The tile behind the skips is chipped at skip height.
+```
+
+### WS6
+
+Second picture: `RL1-v3.jpeg`.
+
+```text
+The fettling bench at the foot of a ramp: a double-ended pedestal grinder with guards, spark screens and a duct from each wheel joining into one pipe up the wall; a steel bench with a vice holding a pipe elbow, a hand grinder, files, a valve body half cleaned so that one side is bright and the other still black, welding masks and gauntlets on a rail. Grit lies in a fan behind the wheels.
+```
+
+### WS7
+
+Second picture: `RL1-v3.jpeg`.
+
+```text
+The inspector's table: a cast surface plate on four heavy legs, a height gauge, a dial indicator on a magnetic stand, a flanged valve body chalked with a ring round a flaw. A drawing in a wood frame on the wall. An open rack with castings that passed, each with a blank tag on wire, and spray cans of dye on the top shelf. A red skip at the left for what failed, one casting in it with a painted cross. One enamel lamp hangs low over the plate.
+```
+
+### WS8
+
+Second picture: `TN3.jpeg`.
+
+```text
+Finished castings waiting for the freight lift: folding wire-mesh stillages in blue and orange, two stacked, each with a layer of flanges, rings or valve bodies packed on timber, a blank card in each holder. A big bell-shaped housing stands on two timbers with webbing straps over it. A round loudspeaker on the tiled wall with its cable. Strap offcuts and a tin of strapping seals on the floor against the wall.
+```
+
+### TL7
+
+Second picture: `TL5.jpeg`.
+
+```text
+The wash corner under a low loft: a long enamel trough on brackets with a brass pipe and taps, one tap with an icicle, a splash-back of small tiles, a strip of steel mirror, a roller towel. In the corner a peg rail with silver heat coats, one helmet and a bench with boots under it. One enamel lamp. The floor by the trough is stained and has a drain grating.
+```
+
+### TL8
+
+Second picture: `TL5.jpeg`.
+
+```text
+Under the loft, looking from the wash corner to the opening into the tool crib. A deep deck of pressed steel on beams overhead. A time clock between two racks of green cards on the tiled wall, worn floor in front of it. The orange post of the crib's door frame on the right with its pressure ring beyond, and the casting hall's cold light through it. Give the bare tile to the right of the clock an honest use for a shift changing over: a notice board with blank sheets and a row of hooks for lamps.
+```
+
+### TN8
+
+Second picture: `LB1-v2.jpeg`.
+
+```text
+A dust lock between a haulage tunnel and a clean laboratory: white enamelled wall panels with gaskets, rounded portal frames with air nozzles along their inside, a blue band at hip height with floor-level return grilles under it, a sticky blue mat, a suction wand on a coiled hose, a panel with three blank indicator lamps. The dark shutter at the far end. The floor changes from oily chequer at the near end to clean grey past the mat.
+```
+
+### CF8
+
+Second picture: `CF1-v3.jpeg`.
+
+```text
+Along the wall of a round casting hall, under the crane walk. A line of work stations each with its own warm enamel lamp, leading the eye round the curve: a red skip and the inspector's table near, blue stillages, then racks, further off a stove and boxes. Heavy dark posts with round lightening holes every few metres. Above them the walkway on raking brackets with its cable tray. The open floor to the right is bare worn steel with scraped tracks. Orange stair towers and the glazed front beyond.
+```
+
+### FM37
+
+Model sheet, on SHEET. Attach the approved `CF5-v2`.
+
+```text
+Eight raw grey-iron castings with their runners and risers still on: a flanged valve body, a pipe elbow, a gear blank, a bearing housing, a pump volute, a bracket, a ring, a wheel hub. Each beside itself after fettling, with bright ground patches where the risers were cut off, a parting line and a sand-cast skin.
+```
+
+### FM38
+
+Model sheet, on SHEET. Attach the approved `CF5-v2`.
+
+```text
+A two-chamber core-drying stove: riveted plate on an angle frame, lifting doors with wire ropes, cast pulleys and stacked counterweights, burner pipe with cocks, flue with damper, dial thermometer. From the front, the side and the back, one door raised, and close-ups of a pulley, a burner and the rack inside.
+```
+
+### FM39
+
+Model sheet, on SHEET. Attach the approved `CF4-v2`.
+
+```text
+A cast slag pot on its trunnion stand with a tipping wheel and worm box, and the skull that comes out of it: a thick dish of frozen iron and slag with layers, drips along its rim and a lifting eye. From the front, the side and above, with a close-up of the skull's broken edge.
+```
+
+### FM40
+
+Model sheet, on SHEET. Attach the approved `CF7`.
+
+```text
+Four metres of curved trench wall for a casting pit: heavy plates on riveted channel ribs, a capping angle, a pair of armoured cables in clips with a junction box, two guarded bulkhead lamps under the cable, a set of recessed rungs, a tubular kick rail on brackets, a cast gutter grating along the foot. From the front, in section, and close-ups of the lamp, a rung and the gutter.
+```
+
+### FM41
+
+Model sheet, on SHEET. Attach the approved `CR3`.
+
+```text
+Furniture of a planning room: a screw-height stool with a worn wooden seat and a foot ring, a steel rack of rolled drawings in three tiers with end caps, a wall clock, a black duty board with five hooks, a deep plan drawer pulled out on its runners, a table lamp's enamel shade on its drop rod.
+```
+
+### FM42
+
+Model sheet, on SHEET. Attach the approved `RL9`.
+
+```text
+Three bays of an old steel-framed workshop window over a tiled plinth: slender glazing bars with putty, wired glass, one pane cracked and taped, one replaced by painted board, a hopper light open on a stay, a gutter along the sill, a row of blank brass plates. From outside, from inside, in section.
+```
+
+### FM43
+
+Model sheet, on SHEET. Attach the approved `QC4`.
+
+```text
+What a quench channel leaves when it freezes and drains: a wall section three metres long with a thick ice shelf still hanging from it at the old water line, clear and blue-black in the body with white fractures, icicles under it, its broken outer edge, two fallen plates leaning at its foot, and the wet dark tile with lime runs below. From the front, the end and above, with a close-up of the fracture.
+```
+
+### FM44
+
+Model sheet, on SHEET. Attach the approved `CB2`.
+
+```text
+The end carriage of an old polar crane: a box carriage between two laced orange girders, two flanged wheels in pinned bogies on a ring rail, a geared motor with brake drum, rail sweeps, spring buffers, a lubricator, on a riveted ring girder held by a cast wall bracket. From the front, the side, below, and close-ups of a wheel and the brake.
+```

@@ -1,6 +1,7 @@
 // Down in the pit round the mould table: the ring gear that turns it, and the plate wall across from it with its tide mark, rungs and drain.
 import type { V3 } from '../../game/level';
 import { hash, Part } from '../kit/paint';
+import { foundryLamp } from '../kit/foundry-fittings';
 import { hexBolt, stud } from '../kit/panels';
 import { box, extrude, Faces, turn, tube, type V2 } from '../kit/shape';
 import * as L from './layout';
@@ -49,6 +50,17 @@ export function pitWall(p: Part) {
     }
     // Rungs let into the plate: a way out for whoever is under the table.
     if (i % 9 === 4 && low < -2.6) for (let k = 0; k < 7; k++) { const y = -0.42 - k * 0.38; q.add('railSteel', tube([[w / 2 - 0.2, y, 0], [w / 2 - 0.2, y, 0.13], [w / 2 - 0.17, y - 0.015, 0.15], [w / 2 + 0.17, y - 0.015, 0.15], [w / 2 + 0.2, y, 0.13], [w / 2 + 0.2, y, 0]], 0.016, 8), { shade: 0.6, wear: 1.7 }); for (const s of [-1, 1]) q.add('steelDark', box(0.08, 0.09, 0.012, 0.003).translate(w / 2 + s * 0.2, y, 0.007), { shade: 1 }); }
+    // A coping angle with two armoured cables clipped under it, and a guarded lamp to every third plate where the pit is deep.
+    if (low < -0.6) {
+      const e = 0.004; q.add('steelDark', box(w + e, 0.1, 0.016, 0.003).translate(w / 2, -0.07, 0.018), { shade: 1.1, wear: 1.5 });
+      for (const [y, r] of [[-0.19, 0.024], [-0.25, 0.018]]) q.add('rubber', tube([[-0.01, y!, 0.05], [w / 2, y! - 0.012, 0.052], [w + 0.01, y!, 0.05]], r!, 8), { shade: 1.5 });
+      q.add('steel', box(0.045, 0.17, 0.02, 0.004).translate(0.06, -0.22, 0.078), { shade: 0.6, wear: 1.3 });
+      if (i % 9 === 1) { q.add('castDark', box(0.3, 0.26, 0.13, 0.02).translate(w / 2, -0.24, 0.075), { shade: 1.2, wear: 1.4 }); for (const s of [-1, 1]) for (const t of [-1, 1]) q.add('steel', hexBolt(0.012).translate(w / 2 + s * 0.115, -0.24 + t * 0.095, 0.142), { shade: 0.8 }); }
+      if (i % 9 === 7 && low < -2.2) {
+        q.merge(foundryLamp(0xffe0b4), w / 2, -0.62, 0.01, 0, 0, PI / 2); q.add('steelDark', tube([[w / 2, -0.25, 0.05], [w / 2, -0.5, 0.05]], 0.014, 7));
+        for (const [k, W, H] of [[0.2, 1.3, 1.5], [0.13, 2.4, 2.3], [0.07, 3.1, 2.9]] as const) q.wash(0xffdcae, k, W, H, w / 2, -0.75 - H * 0.22, 0.09); for (const [k, W, D] of [[0.13, 2.2, 1.9], [0.08, 4.2, 3]] as const) q.wash(0xffdcae, k, W, D, w / 2, (a.y + c.y) / 2 + 0.03, 1.2, 0, -PI / 2);
+      }
+    }
     p.merge(q, a.x, 0, a.z, yaw);
     // Slot drain along its foot.
     const inward = (s: { x: number; z: number }, d: number, y: number): V3 => { const l = hypot(s.x - X, s.z - Z); return [s.x + ((X - s.x) / l) * d, y, s.z + ((Z - s.z) / l) * d]; }, g = new Faces();
@@ -57,5 +69,5 @@ export function pitWall(p: Part) {
     for (const d of [0.16, 0.42]) p.add('railSteel', tube([inward(a, d, a.y + 0.014), inward(c, d, c.y + 0.014)], 0.013, 5), { shade: 0.5 });
     for (let k = 0, n = Math.round(w / 0.1); k < n; k++) { const f = (k + 0.5) / n, u = { x: a.x + (c.x - a.x) * f, z: a.z + (c.z - a.z) * f }, m = inward(u, 0.29, a.y + (c.y - a.y) * f + 0.018); p.add('steelDark', box(0.026, 0.012, 0.25, 0).rotateY(yaw).translate(...m), { shade: 0.75, wear: 0.8 }); }
   }
-  p.add('warmGrey', face.build(), { shade: 0.36, wear: 1.2 });
+  p.add('castGrey', face.build(), { shade: 0.42, wear: 1.2 });
 }

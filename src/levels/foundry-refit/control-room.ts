@@ -18,6 +18,7 @@ import { shade, model, shift, kitBench, visor } from './dispatch-shift';
 import { control, windowEdge } from './layout';
 import { lining } from './lining';
 import { controlCeiling } from './control-ceiling';
+import { openDrawer, planning, stool } from './control-planning';
 const { PI } = Math;
 
 // A dust transfer has a heel and a broken tread. Work in metres along each
@@ -186,6 +187,7 @@ function planningTable(b: LevelBuilder) {
   for (let i = 0; i < 4; i++) {
     const side = new Part();
     for (const x of [-0.92, 0, 0.92]) {
+      if (i === 3 && x < 0) { side.merge(openDrawer(0.9, 0.49, 0.36), x, 0.14, 1.462); continue; }
       side.add(i === 0 && x === 0 ? 'coldSage' : 'dispatchCream', box(0.9, 0.49, 0.052, 0.015).translate(x, 0.385, 1.46), { wear: 0.71 });
       side.add('black', box(0.28, 0.08, 0.023, 0.009).translate(x, 0.48, 1.492));
       side.add('railSteel', box(0.246, 0.019, 0.047, 0.006).translate(x, 0.505, 1.515));
@@ -290,8 +292,14 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
                          *(.6+.4*glintNoise(vec2(sweep.x*.62,(sweep.y+.12*sweep.x*sweep.x)*38.)));
              float printFade=1.-smoothstep(.018,.082,length(fwidth(w)));
              float lane=1.-smoothstep(.22,1.67,min(abs(w.y+8.9),abs(w.x+.6*w.y+4.73))+.52*glintNoise(w*.86));
+             // Paint walked off round the planning table, most on the side with the stools.
+             float rim=length(max(abs(w+vec2(7.6,4.8))-vec2(2.38),vec2(0.)));
+             float round=smoothstep(.12,.5,rim)*(1.-smoothstep(.9,1.6,rim))*(.35+.65*smoothstep(-8.,-10.,w.x));
+             vec2 about=w+vec2(7.6,4.8); float turnOf=atan(about.y,about.x);
+             float trod=round*smoothstep(.34,.78,.4*glintNoise(vec2(turnOf*7.,rim*13.))+.25*glintNoise(vec2(turnOf*17.,rim*41.))+.35*glintNoise(w*1.7));
              float polish=clamp(.48*lane+.61*wipe+.41*glintNoise(w*1.3),0.,1.);
              diffuseColor.rgb*=.58+.19*polish;
+             diffuseColor.rgb+=vec3(.085,.07,.052)*trod;
              diffuseColor.rgb+=vec3(.29,.254,.214)*printFade*(dust+.39*scuffs)*smoothstep(.24,.75,grit);
              metalnessFactor*=.08;
              roughnessFactor=clamp(.52+.12*(grit-.5)-.3*polish,.23,.63);
@@ -320,7 +328,7 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
             #include <opaque_fragment>`,
             );
         };
-        m.customProgramCacheKey = () => 'dispatch contact';
+        m.customProgramCacheKey = () => 'dispatch contact 2';
       },
       outline: control,
       levels: [2],
@@ -342,6 +350,8 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
     2,
   );
   planningTable(b);
+  // Two stools drawn up to the table's open side.
+  for (const [x, z, h, a] of [[-10.62, -7.3, 0.66, 0.4], [-10.7, -2.9, 0.6, 1.1]] as const) { stool(h).place(b, [x, 2, z], a, { shadow: false }); b.physics.addStaticBox(new Vector3(x, 2 + h / 2, z), new Vector3(0.19, h / 2, 0.19)); }
   clerk().place(b, [-3.87, 2, -7.32], 1.17, { shadow: false });
   seat(9).place(b, [-2.52, 2, -7.36], -2.27, { shadow: false });
   const turned = (a: number) => new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), a);
@@ -451,6 +461,8 @@ function dispatch(b: LevelBuilder, gaps: Opening[]) {
       p.merge(foundryLamp(0xffdfb6), 1.16, 4.59, 0.2);
       p.lamp(...southKey, 0xffe5c6, 15, 5);
     } else if (!r.gaps.length) {
+      const plans = planning(r.edge);
+      if (plans) { p.merge(plans.p, 0, 2, 0); for (const [x, w, d, h] of plans.solid) furniture(x, d / 2, w, d, h); }
       if (r.edge === 12 || r.edge === 11) {
         p.merge(dispatchWall(r.edge === 12), 0.35, 2, 0);
         if (r.edge === 11)
