@@ -1,5 +1,5 @@
 // npm run playtest -- wake-cycle --hud --run scripts/playtests/crane.js
-// Cold Storage's crane end to end: the drive master refuses until the room is clear, the first pull stalls the crane
+// Cold Storage's crane end to end: the drive master offers nothing until the room is clear, the first pull stalls the crane
 // on its ice (camera turn, surges, sparks), a second pull while iced stalls it again, the vent and the fireball thaw
 // it (glaze, icicles, frost), and the last pull docks the cab with the view following it in.
 const { CRANE, CRANE_DRIVE, VALVE, consolePoint } = await import('/src/levels/wake-cycle/coldstorage-props.ts');
@@ -18,17 +18,21 @@ player.god = true;
 p.clearRobots();
 game.waves.forEach((w) => { w.done = true; });
 
-// 1. Before the room is clear the lever is there but refuses.
+// 1. Before the room is clear the lever is there, but there is no prompt and E does nothing.
 p.pose(stand, grip);
-log.push({ focusedBeforeClear: game.handGear.focused?.def.label ?? null });
+p.step(0.3);
+await snap('crane-in-the-fight');
+check(!game.handGear.focused, 'the lever was offered before the room was clear');
 pull(1.2);
+check(!game.handGear.focused && !game.handGear.engaged && game.handGear.turned(CRANE_DRIVE) === 0, 'E moved the lever before the room was clear');
 check(state() === 'standby' && !game.flags.has(CRANE_DRIVE), `the drive master worked before the room was clear: ${state()}`);
 p.step(0.6);
 
 // 2. Room clear: the prompt, then the first pull stalls the crane on its ice.
 game.emit('cold_clear');
 p.pose(stand, grip);
-log.push({ focusedAfterClear: game.handGear.focused?.def.label ?? null });
+p.step(0.1);
+check(game.handGear.focused?.def.signal === CRANE_DRIVE, 'the lever was not offered once the room was clear');
 await snap('crane-prompt');
 let t = 0;
 while (state() === 'standby' && t < 2) { pull(0.1); t += 0.1; }

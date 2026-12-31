@@ -22,10 +22,12 @@
 - [ ] 
 
 ## Room: Cold Storage
-- [ ] 
+- [x] DISCUSS: Pulling the lever on the crane doesn't work when there are enemies up on the top. Need to consider how to make that flow.
+  - Discussed 2026-12-30: no prompt and no use while robots are alive, and no message about it. Once they're dead, SPARK sends you to the lever (decision 296). Built.
 
 ## Room: Atrium (after Cold Storage)
-- [ ] 
+- [ ] Need to have spark tell the player they can use the charged wrench to break the shield on bulwark prime. Also tell you to use the canisters to freeze him.
+- [ ] DISCUSS: You can just shoot at bulwark prime from the upper level. May need to consider how to stop this...maybe he could jump up? Not sure.
 
 ## Room: Spire Lift
 - [ ] 
@@ -37,7 +39,7 @@
 - [ ] 
 
 ## Room: Quarantine
-- [ ] 
+- [ ] The eel just goes through the wall as it exits. Looks bad.
   
 ## Room: Nursery
 - [ ] 
@@ -58,10 +60,12 @@
 - [ ] 
 
 ## Room: The Heart
-- [ ] 
+- [ ] Have spark follow the path so the player walks the path.
+- [ ] The pipes have labels under the girders of the building. This is under the path, where it is walled off.
+- [ ] Some of the walkway patterns don't mesh right.
 
 ## Room: Water Tank
-- [ ] 
+- [ ] When climbing the pipe out, it needs to match the entry of level three. RIght now it looks like you are climbing into a ligh
 
 # Level: 3. Foundry
 - [ ] 
@@ -70,16 +74,17 @@
 - [ ] 
 
 ## Room: Control Room
-- [ ] 
+- [ ] THere was a pause when it loaded the titan.
 
 ## Room: Ingot Gallery
-- [ ] 
+- [ ] There was a pause when entering this room and something loaded.
 
 ## Room: Tool Crib
 - [ ] 
 
 ## Room: Casting Floor (first entry)
-- [ ] 
+- [ ] Should be a ladder on both sides of the crane so the player can run ether direction and get on and walk across to the cab.
+- [ ] You can fall through the rim that is above the doors allo the way around. We found this when jumping off the crane.
 
 ## Room: Repair Line
 - [ ] 
@@ -95,3 +100,8 @@
 
 ## Room: Freight Lift
 - [ ] 
+
+
+Other
+- [ ] Make the scatter blaster shoot a circle area rather than a horizontal line. Have it scatter up and down too.
+- [ ] Would be nice to have a crouch mechanic. Or some way to really see the notes or other detail closer up.

@@ -162,6 +162,7 @@ const DIRECTION: Record<string, string> = {
   'You are the warmest thing aboard, Engineer. Warm things are easy to see.': '[quiet, clinical observation, unhurried]',
   "Orange tanks are propellant. Don't shoot those.": '[matter-of-fact warning, quick and clear]',
   'There — the amber keycard. In the crane cab, up top.': '[spots it, quietly pleased]',
+  'That lever on the gantry runs the crane. Pull it, and bring the cab to us.': '[eager, clear instruction]',
   "It's frozen to its rail. That ice needs heat — a lot of it.": '[diagnosing the machine, then thinking aloud]',
   'Okay. I know what I said about the orange tanks. Knock the vent open on one under the crane — then back off and light the cloud.': '[sheepish at first, clear and serious on the instructions]',
   'Please do not do that. It will be seen.': '[quiet, measured plea]',

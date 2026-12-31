@@ -232,7 +232,7 @@ Written 2026-12-08/09. Lines marked *kept* are already in the game. SPARK teache
 **4. Cold Storage, −60 °C.** The real-world hook: rocket propellant (liquid oxygen and hydrogen) is stored far colder than the room; the coldest room aboard holds the most violent heat source. Room order already makes Cold Storage come last (its door needs the blue card from the Med-Deck). A try, fail, solve loop, so the player understands the problem before SPARK's idea:
 - SPARK: *"It's minus sixty in here. Watch the ice — and the canisters."* (kept)
 - SPARK: *"Orange tanks are propellant. Don't shoot those."*
-- **The card is out of reach,** in the crane's cab high over the ice. SPARK: *"There — the amber keycard. In the crane cab, up top."* An objective marker shows it.
+- **The card is out of reach,** in the crane's cab high over the ice. SPARK: *"There — the amber keycard. In the crane cab, up top."* Then: *"That lever on the gantry runs the crane. Pull it, and bring the cab to us."* An objective marker shows the card, then the lever. Until the robots are dead the lever isn't offered, and nobody says why.
 - **You try the obvious thing:** walk up to the crane's console. The motors whine, the crane shudders and sheds frost, nothing. The console: *CRANE 2 · BRAKES ICE-LOCKED*.
 - SPARK: *"It's frozen to its rail. That ice needs heat — a lot of it."*
 - SPARK: *"Okay. I know what I said about the orange tanks. Knock the vent open on one under the crane — then back off and light the cloud."*

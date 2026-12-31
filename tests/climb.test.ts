@@ -259,6 +259,18 @@ describe('hand-operated gear', () => {
     expect(signals).toBe(1);
   });
 
+  it('offers nothing and ignores E while withheld, then works as usual', () => {
+    const control = gear('lever'), work = keys('KeyE');
+    control.withhold('bypass', true);
+    control.update(0.6, work);
+    expect(control.focused).toBeNull();
+    expect(control.engaged).toBe(false);
+    expect(control.turned('bypass')).toBe(0);
+    control.withhold('bypass', false);
+    control.update(0.6, work);
+    expect(game.flags.has('bypass')).toBe(true);
+  });
+
   it('walks into reach before turning, and never advances from prompt range alone', () => {
     builder.box([-4, -1, -4], [4, 0, 4], 'floor');
     const control = gear('valve'), work = keys('KeyE');

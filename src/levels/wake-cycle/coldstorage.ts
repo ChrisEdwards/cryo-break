@@ -176,8 +176,7 @@ export class ColdStorage {
 
   private draw() {
     const { canvas: c, texture } = this.screen;
-    const [title, note] = this.state === 'standby' && !this.game.flags.has('cold_clear')
-      ? ['LOCAL INTERLOCK', 'CLEAR SECURITY UNITS TO ENABLE CONTROL'] : STATUS[this.state];
+    const [title, status] = STATUS[this.state], note = this.fighting ? 'CAB PARKED' : status;
     const alarm = this.state === 'locked' || this.state === 'stalling' || this.state === 'vented';
     const ink = alarm ? '#ffbc7a' : '#9fe8e4';
     c.fillStyle = '#081419'; c.fillRect(0, 0, 768, 384);
@@ -197,9 +196,12 @@ export class ColdStorage {
     texture.needsUpdate = true;
   }
 
+  /** Robots are still about: the lever isn't offered, so the crane's guided moment never lands in a fight. */
+  private get fighting() { return this.state === 'standby' && !this.game.flags.has('cold_clear'); }
+
   describe() {
     return ({
-      standby: this.game.flags.has('cold_clear') ? 'Take the ramp up to the gantry and pull the drive master beside the crane console.' : 'Clear the robots from Cold Storage and locate the amber keycard.',
+      standby: this.fighting ? 'Clear the robots from Cold Storage and locate the amber keycard.' : 'Take the ramp up to the gantry and pull the drive master beside the crane console.',
       stalling: 'Watch Crane 2 attempt to move.',
       locked: 'Crane 2 is ice-locked. Hit the vent wheel on dewar A-02 under the crane.',
       vented: 'Back off and fire into the vapour under the crane.',
@@ -222,10 +224,6 @@ export class ColdStorage {
     const g = this.game;
     switch (this.state) {
       case 'standby':
-        if (!g.flags.has('cold_clear')) {
-          g.hud.toast('CRANE 2  ·  LOCAL INTERLOCK  ·  CLEAR SECURITY UNITS', 2.4);
-          return false;
-        }
         this.tryCrane();
         return true;
       case 'locked': case 'vented':
@@ -413,6 +411,7 @@ export class ColdStorage {
   update(dt: number) {
     const g = this.game;
     if (!g.started) return;
+    g.handGear.withhold(CRANE_DRIVE, this.fighting);
     const p = g.player.pos;
     const before = this.elapsed;
     this.elapsed += dt;
@@ -475,12 +474,13 @@ export class ColdStorage {
     const g = this.game;
     this.draw();
     g.hud.objective(this.card.pos, KEYS.amber.css, 'CRANE 2  ·  AMBER KEYCARD');
-    g.say('spark', 'There — the amber keycard. In the crane cab, up top.', {
-      priority: 'story', valid: () => this.state === 'standby' && g.zone?.id === 'E',
-    });
-    g.after(3.5, () => {
+    const toLever = () => {
       if (this.state === 'standby' && !this.card.taken) g.hud.objective(this.consoleMarker, '#a9ece7', 'CRANE 2  ·  DRIVE MASTER');
-    });
+    };
+    const opts = { priority: 'story' as const, valid: () => this.state === 'standby' && g.zone?.id === 'E' };
+    g.say('spark', 'There — the amber keycard. In the crane cab, up top.', opts);
+    g.say('spark', 'That lever on the gantry runs the crane. Pull it, and bring the cab to us.', { ...opts, onStart: toLever });
+    g.after(8, toLever); // the marker still gets there if the line is never said (you walked out)
   }
 
   dispose() { this.effects.dispose(); this.frozen.dispose(); }

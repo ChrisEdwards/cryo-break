@@ -1007,6 +1007,12 @@
    "text": "Something big stepped on the button. There's another one up in the crane cab.",
    "file": "spark-00483f18.mp3",
    "sig": "f9973ae8"
+  },
+  "ad2e5ba7": {
+   "who": "spark",
+   "text": "That lever on the gantry runs the crane. Pull it, and bring the cab to us.",
+   "file": "spark-ad2e5ba7.mp3",
+   "sig": "e5224a1b"
   }
  }
 }

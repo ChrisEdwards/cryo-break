@@ -135,6 +135,7 @@ export class HandGear {
   private rejected: Gear | null = null;
   private last: Gear | null = null;
   private locks = new Set<string>();
+  private withheld = new Set<string>();
   focused: Gear | null = null;
   /** A tapped button: the press sees itself through, without E, from the last steps up to it to the palm lifting off. */
   private tapped: { gear: Gear; left: number; struck: boolean } | null = null;
@@ -147,6 +148,8 @@ export class HandGear {
   private acquired: Gear | null = null;
   /** An interlock: while it is on, the control refuses the hand with a buzz and doesn't move. */
   lock(signal: string, on: boolean) { if (on) this.locks.add(signal); else this.locks.delete(signal); }
+  /** Not to be used yet: while it is on, the control offers no prompt or glow and E does nothing, with no word why. */
+  withhold(signal: string, on: boolean) { if (on) this.withheld.add(signal); else this.withheld.delete(signal); }
   /** Draw a control on something that moves once its work is done: the wheel on the door it frees. Its collider goes
    * when the signal does, so the doorway behind it clears. */
   carry(signal: string, by: THREE.Object3D) {
@@ -325,7 +328,7 @@ export class HandGear {
   private target(eye: THREE.Vector3, aim: THREE.Vector3) {
     let best: Gear | null = null, score = 0;
     for (const gear of this.gears) {
-      if (this.game.flags.has(gear.def.signal)) continue;
+      if (this.game.flags.has(gear.def.signal) || this.withheld.has(gear.def.signal)) continue;
       const rank = this.reach(gear, eye, aim);
       if (rank > score) { best = gear; score = rank; }
     }
