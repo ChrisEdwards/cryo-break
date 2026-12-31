@@ -851,3 +851,112 @@ Local correction to image 1. Image 2 is geometry reference. 1. Remove the lamp f
 Press the cap flush with the heel of the palm and maintain pressure until the deck reaches the landing.
 
 First-person close view at impact. Use EXACT camera and rail, floor and post positions of image 1. Image 2 is also the exact identity of this lift station. Apply all its details faithfully to image 1: replace green with worn red pushbutton inside steel ring at screen centre, black lever to left, key right, HOLD TO RAISE brass plate, gauges, vents, conduit. One human right hand reaching from bottom right in dark fitted stitched industrial protective glove and ribbed work suit cuff. See BACK of hand. Heel of palm planted FLAT pressing that red button all the way flush with its metal ring. Red crescent clearly visible under glove at near left. Thumb to viewer left, four separate fingers spread in a relaxed fan toward far edge, middle longest, joints giving slightly, leather bunching with pressure. Hand fits between lever and key. Tight contact shadow. Freeze a small spray of individual dry dust grains jumping a centimetre off the ring in raking light. No smoke, sparks, glow or other hand.
+
+## Polish pictures · 31 December
+
+The rooms are built now, so these are painted over **frames of the finished game**, not over the checkerboard. Attach, in this order: the frame (`foundry-refit-<code>.jpg`, the plate), then any picture the entry names. Join each entry's text to POLISHED, TRUE and STYLE.
+
+### POLISHED
+
+```text
+Edit the first attached picture. It is a frame from a finished video game, and it is the true shape of the room. Keep exactly: the camera, lens and horizon, the outline and height of every floor, ramp, wall, ledge, rail and opening, and the place and size of every object. Keep its materials: burnt-orange enamel, blue-black steel, bone-pale ceramic tile, dark steel floor. Repaint it as the same room built with ten times the care: real thickness and depth in every part, structure that carries its load to the floor, different work and wear in each bay, hard white side light with deep but readable shade. Change only what the text asks for and what is needed to make every surface real. Leave out any glowing pickup, ring of light, coloured orb or game marker. People work here: the floor that loads and people cross is bare, everything heavy hangs from a beam or stands on a foot, and every pipe and cable runs to something at both ends. The power has been off for eleven years: nothing drips, ripples or steams.
+```
+
+### IG2-v4
+
+Second picture: `IG3.jpeg`, for its arched roof only.
+
+```text
+Looking along a sunken loading trench, 6 metres wide and 5 deep, in a foundry's metal store. Four things are poor in the frame; make them the best things in the picture.
+1. The roof is a flat black void. Give it deep arched hull frames like those in the second picture, one every 4 metres, springing from the wall posts on both sides, about 40 cm deep with round lightening holes, bolted splice plates and pale ceramic panels between them that catch enough light to read.
+2. The overhead rail is a bare orange tube. Make it a heavy riveted I-beam that follows the same curve, hung from every arch on a forged clamp. An 8-tonne chain hoist is parked on it above the ramp, well over head height: two flanged wheels each side, motor and gearbox, chain bag, a big hook with a safety latch. It is the hero of the view.
+3. Both trench walls are one blank sheet with thin rulers on it. Build them from overlapping rolled plates 1.5 metres wide between deep channel stiffeners bolted to a heavy sill, with scarred timber rubbing strakes at cart height. Give each bay its own story: a big worn stencilled numeral, a riveted repair patch, chain slings on two hooks, a junction box with its conduit, a drain slot with a frozen white fan of ice below it. Nothing sticks out more than a hand's breadth.
+4. The light is flat. One hard white floodlight high behind the racks on the left shines between their uprights, and throws slanting bars of light and rack shadow across the right-hand wall and over the floor.
+Hoarfrost lies along the top lip of both walls. There are no handrails along the trench: people jump in and out. Keep both ladders, the cart with its billets, the curved track and the crane booth at the end.
+```
+
+### TL3
+
+```text
+Looking up into the low vaulted roof of a foundry's tool crib. The roof in the frame is thin strips on a sheet that looks like leather. Rebuild it as the inside of a pressure hull: deep pressed-steel ribs, 25 cm deep, each with a web, two flanges, a row of round lightening holes and a bolted splice in the middle, standing on cast shoes on the wall beam. Between the ribs, slightly dished dark steel panels about 1.3 metres wide with rolled edges, countersunk bolts at even spacing and faint soot toward the middle, smooth and metallic, never leathery, mottled or creased. Two longitudinal stringers pass through the ribs. A tidy bundle of three pipes and a cable tray runs along one side on proper clips. The warm strip lamps above the tool boards rake up along the ribs, so each one has a bright edge and a dark side. Keep the orange issue arch, the round lamp ring, the tool boards and the doorway as they are.
+```
+
+### IG1-v4
+
+Second picture: the approved `IG2-v4`.
+
+```text
+Standing in the doorway of a long, curving metal store. The second picture is the same room from inside the trench: use its arched roof frames, its riveted overhead beam and its chain hoist. The frame is too dark and empty on the left: the arches march away round the bend, each with a bright edge, and light rakes across the sawn bar ends on every rack, so they glitter one after another. The far crane booth glows cool blue. Keep the black door post, and the control room to its right, as they are.
+```
+
+### IG3-v4
+
+Second picture: the approved `IG2-v4`.
+
+```text
+Walking the upper aisle beside the racks. The second picture is the same room from the trench: use its arched roof frames, riveted overhead beam, chain hoist and trench walls. Racks filled with real stock, each different: sawn round bars with bright faces, square billets, plate on edge, one bay cleared. Hard light comes between the racks from the left and lays bars of light across the floor, the parked car and the trench wall beyond.
+```
+
+### IG7
+
+Second picture: the approved `IG2-v4`.
+
+```text
+Looking up out of the trench at the roof of the same metal store as the second picture. Show how the arches are really built: rib, web with round holes, bolted splice at the crown, cast shoe on the wall post, purlins between them, pale ceramic panels, one silver extraction duct in jointed lengths on hangers, a neat run of conduits. The riveted overhead beam curves away with its clamps, its end stop and its power cable hung in loops on small trolleys. In front, the haulage cable and its roller stay as they are.
+```
+
+### IG8
+
+Second picture: the approved `IG2-v4`.
+
+```text
+The trench's outer wall seen square on. Seven bays between deep channel stiffeners, each different and each with a reason: a stencilled 3 a metre and a half tall; a riveted repair patch over an old gash; chain slings on two forged hooks; a flush steel locker with its door dented; a drain slot with a frozen fan of ice; fresh plate, cleaner than the rest; the scrape of a derailed cart ending in a dent. Scarred timber rubbing strakes at cart height, a heavy sill, hoarfrost along the lip. Conduits and hose stay where they are, on real clips.
+```
+
+### IG9
+
+Second picture: the approved `IG2-v4`.
+
+```text
+The trench's inner wall, opposite the racks, seen square on. Slanting bars of hard light and rack shadow cross it. Overlapping rolled plates, deep channel stiffeners, scarred timber strakes. Bays from left to right: a call-point box with its conduit; a faded hazard panel worn away by carts; three wheel chocks and a drag chain hung on pegs; a welded seam ground smooth; a plate with a tide mark and rust below its bolts; a number 7 half scraped off. Hoarfrost along the lip.
+```
+
+### TL1-v2
+
+Second picture: the approved `TL3`.
+
+```text
+The entrance to a foundry's tool crib. The second picture is the same room's roof: use its deep holed ribs and dished panels. The cradle under the round lamp hangs empty: no gun and no ring on the floor. The tool boards on both sides are lit by warm strips tucked under their hoods. The door frame we look through is blue-black steel with worn edges, a thick rubber seal and a real lock, not bright blue.
+```
+
+### TL2-v2
+
+Second picture: the approved `TL3`.
+
+```text
+Looking up the broad ramp into the tool crib. The second picture is the same room's roof: use it. The ramp's cleats are broken dashes in the frame. Make it one honest construction: chequered steel plates bolted down in three lanes, with solid square cleats 4 cm wide every 30 cm, each a continuous unbroken line from kerb to kerb, rubbed to bright metal in one smooth patch up the middle where everyone walks, still dark at the sides. Keep the steps, benches and tool boards on both sides.
+```
+
+### TL4
+
+Second picture: the approved `TL2-v2`.
+
+```text
+The foot of the same ramp, close. Chequered plate, solid square cleats with rounded, polished crowns, countersunk bolts in pairs, grit and swarf packed against the upper side of each cleat, a worn kerb, and a bevelled steel toe plate where the ramp meets the floor.
+```
+
+### FM15
+
+Model sheet, on SHEET. Attach the approved `IG2-v4`.
+
+```text
+An 8-tonne electric chain hoist on a curved riveted overhead beam, from an old foundry. A low trolley with two pairs of flanged wheels on the beam's lower flange, a side plate with hex bolts, a finned motor at one end, a worm gearbox at the other, a canvas chain bag, a sheave block with a guard and a forged hook with a sprung safety latch, a pendant control on a strain-relieved cable. Burnt-orange enamel chipped to dark primer, bright steel only where the chain and wheels run. A blank rating plate.
+```
+
+### FM16
+
+Model sheet, on SHEET. Attach the approved `IG2-v4`.
+
+```text
+One arched roof frame from the inside of a space station's hull, 12 metres across and 4 high: a built-up steel rib 40 cm deep with a web, angle flanges, round lightening holes with rolled lips, riveted stiffeners, a bolted splice at the crown, a cast shoe at each end on a wall post, a forged clamp under the crown carrying a short length of riveted overhead beam, and two pale ceramic panels with their channels. Blue-black paint, worn at the edges, a little hoarfrost on the lower flange.
+```
