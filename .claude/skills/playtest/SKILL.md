@@ -79,7 +79,7 @@ For the join between Hydroponics and the Foundry use `--run scripts/playtests/pi
 
 ## `-e` and `--run file.js`
 
-`-e` runs first in its own scope: pass values to a `--run` script through `globalThis`, never `const`. In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.ts`), `V` (`Vector3`), `await shot(name)` (without `await` you get `{}`). Use distinct option names. The element id `skip` made `globalThis.skip` truthy and cut three Foundry scenes to 1 s each. Use `globalThis.skipFoundry`. A bare expression is printed; with statements, `return` what you need. Over 1,500 characters, the whole result goes to `result.json` under `--out`.
+`-e` runs first in its own scope: pass values to a `--run` script through `globalThis`, never `const`. Put a space somewhere in the string: without one npm leaves it unquoted and the shell expands `{a:[1,2]}` (`unknown command "globalThis.PATHS=2"`). In scope: `c` (`__cryo`, `src/main.ts`), `g` (the game), `p` (`src/dev/playtest.ts`), `V` (`Vector3`), `await shot(name)` (without `await` you get `{}`). Use distinct option names. The element id `skip` made `globalThis.skip` truthy and cut three Foundry scenes to 1 s each. Use `globalThis.skipFoundry`. A bare expression is printed; with statements, `return` what you need. Over 1,500 characters, the whole result goes to `result.json` under `--out`.
 
 ```sh
 -e 'c.state()'

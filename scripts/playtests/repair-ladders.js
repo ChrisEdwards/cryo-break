@@ -1,10 +1,11 @@
 // Approach with actual movement input. Leave the upper deck facing out to drop.
 p.unlock();
+const { Q_WORLD } = await import('/src/game/physics.ts');
 p.clearRobots();
 const player = g.player,
   results = [];
 player.god = true;
-for (const { base, top, out, side } of g.level.ladders) {
+for (const { base, top, out, side } of g.level.ladders.filter((l) => l.base.y < 0)) { // with floor below; the crane's are in crane-route.js
   const yaw = Math.atan2(out.x, out.z);
   for (const offset of [-0.48, 0, 0.48]) {
     player.teleport(
@@ -31,7 +32,12 @@ for (const { base, top, out, side } of g.level.ladders) {
   for (const ledge of [base, top]) {
     const at = ledge.clone().addScaledVector(out, ledge === base ? 1.5 : -1.5);
     player.teleport(at.clone().setY(at.y + 0.03), yaw);
-    const bot = g.spawnEnemy('crawler', at.clone().addScaledVector(side, 5), true, undefined, false);
+    // Beside you, on floor: in the gallery's trench 5 m to one side is past the wall, and the robot fell out of the level.
+    const from = [5, -5, 3, -3].map((s) => at.clone().addScaledVector(side, s)).find((v) => {
+      return g.physics.ray(v.clone().setY(v.y + 0.5), new V(0, -1, 0), 1, Q_WORLD);
+    });
+    if (!from) throw Error('no floor beside ' + ledge.toArray());
+    const bot = g.spawnEnemy('crawler', from, true, undefined, false);
 
     let nearest = Infinity;
     for (let i = 0; i < 80; i++) {
