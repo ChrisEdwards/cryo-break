@@ -162,8 +162,8 @@ try {
       p.pose(deck.from, deck.at);
       g.cards.add('amber');
       g.emit('lockdown');
-      p.step(0.5);
       const atrium = g.script.atrium;
+      for (let i = 0; i < 60 && !atrium.revealing; i++) p.step(0.5); // the alarm waits for HALCYON to finish her warning
       atrium.respawn(); // skip the story beat, leave the real fight running
       p.step(13);
       const mist = atrium.coolant.mist;

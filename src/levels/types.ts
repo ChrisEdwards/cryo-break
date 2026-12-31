@@ -106,6 +106,8 @@ export interface LevelScript {
   roster?(): Enemy[] | null;
   onEnemySpawn?(e: Enemy): void;
   onEnemyDeath?(e: Enemy): void;
+  /** something heavy hit the floor or a walkway in here (game/quake.ts). `power` 0..1; a boss's footfall is 0.06 */
+  onQuake?(at: THREE.Vector3, power: number): void;
   /** a boss entered a new phase */
   onBossPhase?(e: Enemy, phase: number): void;
   /** after the player's camera is placed each frame: carry it with something that moves (a pod swinging upright) */

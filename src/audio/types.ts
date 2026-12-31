@@ -8,7 +8,7 @@ export type SfxName =
   | 'door_unlock' | 'door_slide' | 'door_stop' | 'door_shut' | 'door_locked' | 'jump' | 'land' | 'land_heavy' | 'dash' | 'gravlift' | 'footstep'
   | 'player_hurt' | 'player_hurt_heavy' | 'player_die' | 'shield_hit' | 'shield_zap' | 'shield_crack' | 'shield_break'
   | 'wasp_charge' | 'wasp_fire' | 'bulwark_windup' | 'bulwark_slam' | 'bulwark_stomp' | 'strider_laser' | 'strider_fire' | 'enemy_projectile_impact'
-  | 'chain_up' | 'overclock' | 'lockdown_alarm' | 'boss_slam' | 'prime_segment' | 'prime_shatter' | 'prime_surge' | 'ui_click' | 'ui_confirm' | 'interact_focus' | 'focus_in' | 'focus_out' | 'spark_chirp' | 'halcyon_voice' | 'heartbeat' | 'exhale' | 'key_release' | 'access_granted' | 'heat_warn' | 'vent_close' | 'dry_fire' | 'low_ammo'
+  | 'chain_up' | 'overclock' | 'lockdown_alarm' | 'boss_slam' | 'prime_segment' | 'prime_shatter' | 'prime_surge' | 'prime_leap' | 'prime_fall' | 'prime_land' | 'prime_crash' | 'walk_ripple' | 'walk_punch' | 'body_fall' | 'ears_ring' | 'ui_click' | 'ui_confirm' | 'interact_focus' | 'focus_in' | 'focus_out' | 'spark_chirp' | 'halcyon_voice' | 'heartbeat' | 'exhale' | 'key_release' | 'access_granted' | 'heat_warn' | 'vent_close' | 'dry_fire' | 'low_ammo'
   | 'step_plate' | 'step_grate' | 'step_rubber' | 'step_tile' | 'step_concrete' | 'step_ice' | 'suit_foley' | 'jump_effort'
   | 'rung_metal' | 'rung_ice' | 'mantle_grab' | 'climb_breath' | 'gear_ratchet' | 'gear_latch' | 'button_slap' | 'gate_bolt' | 'gate_run' | 'gate_stop'
   | 'panel_break' | 'panel_crash' | 'spark_short'
@@ -38,6 +38,8 @@ export type SfxName =
 export interface PlayOpts {
   pos?: Vec3;
   volume?: number;
+  /** s over which it grows from almost nothing to full: something coming at you */
+  swell?: number;
   pitch?: number;
   /** skip the critical-health muffle (the heartbeat itself) */
   bypass?: boolean;

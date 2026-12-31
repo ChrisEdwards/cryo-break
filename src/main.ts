@@ -12,6 +12,7 @@ import { copyReport, goSafe, params, preparePicture, safe, type LoadingScreen } 
 import { ringDry } from './render/materials/ring';
 import { Game, INIT_STEPS } from './game/game';
 import { Controller, B } from './game/controller';
+import { rumble } from './game/rumble';
 import { ControllerMenu } from './ui/controller-menu';
 import { Input } from './game/player';
 import { Hud } from './ui/hud';
@@ -210,7 +211,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     game.settings.fov = v.fov as number; game.settings.invertY = v.invertY as boolean;
     game.settings.shake = v.shake as number; game.settings.bob = v.bob as number; game.settings.doorAssist = v.doorAssist as boolean;
     pad.sensitivity = v.stick as number;
-    pad.dead = v.dead as number;
+    pad.dead = v.dead as number; rumble.level = v.rumble as number;
     rawInput = v.raw as boolean;
     game.settings.pace = Number(v.pace); voice.enabled = v.voice as boolean; voice.volume = v.master as number;
     if (!voice.enabled) voice.stop();
@@ -268,6 +269,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     let pads: (Gamepad | null)[] = [];
     try { pads = navigator.getGamepads?.() ?? []; } catch { /* blocked by embedding policy */ }
     pad.poll(pads);
+    rumble.update(dt, usingPad && game.started && !game.finished && !paused && document.hasFocus() ? pad.held(pads) : null);
     if (pad.lost && usingPad) {
       device(false);
       if (!paused) setPaused(true);

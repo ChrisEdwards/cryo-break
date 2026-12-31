@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { RAPIER, G_ENEMY, Q_MOVE_ENEMY, Q_SHOT_ENEMY, Q_WORLD } from './physics';
+import { footfall } from './quake';
 import { BipedMotion, type BipedAction } from './biped-motion';
 import { T } from '../tuning';
 import type { Canister, Game } from './game';
@@ -220,6 +221,8 @@ export abstract class Enemy {
   thermalShock() { this.freeze(); }
   /** what letting go of a charged wrench would do to it now: the ring says so for a boss */
   get chargedDoes(): string { return this.frozen > 0 ? 'SHATTER' : 'FREEZE'; }
+  /** how much further than usual a bursting canister's cold carries to it */
+  get coldReach() { return 1; }
   applyFrost(amount: number) {
     if (this.dead || this.frozen > 0) return;
     this.frost += amount;
@@ -706,7 +709,7 @@ export class Bulwark extends Enemy {
   private landing = (fp: THREE.Vector3) => {
     audio.play('bulwark_stomp', { pos: fp, volume: 0.35 * this.scale });
     for (let k = 0; k < 5; k++) this.g.fx.smoke.spawn(fp.clone().add(new THREE.Vector3(rnd(-0.2, 0.2), 0.05, rnd(-0.2, 0.2))), new THREE.Vector3(rnd(-0.8, 0.8), rnd(0.1, 0.4), rnd(-0.8, 0.8)), new THREE.Color(0.35, 0.36, 0.38), 0.25 * this.scale, rnd(0.5, 0.9), 0, 1.5, 1, 0.22);
-    if (this.scale > 1.2) this.g.fx.addTrauma(0.05);
+    if (this.scale > 1.2) { this.g.fx.addTrauma(0.05); footfall(this.g, fp, this.scale); }
   };
   animLegs(dt: number, action: BipedAction = 'walk', progress = 0) {
     this.root.position.copy(this.pos); this.root.rotation.y = this.yaw;

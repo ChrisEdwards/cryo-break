@@ -278,6 +278,7 @@ class AudioEngine {
       voice.sources.push(src); voice.end = now + (take.buf.duration - take.offset) / rate + 0.05;
       tail.push(wet);
     } else def.run(voice);
+    if (opts?.swell) { const full = out.gain.value; out.gain.setValueAtTime(full * 0.05, now); out.gain.exponentialRampToValueAtTime(full, now + opts.swell); }
     const active = { voice, out, send, tail, end: voice.end };
     this.voices.push(active);
     if (opts?.interruptible) return () => {
@@ -461,9 +462,26 @@ class AudioEngine {
   }
   updateEmitters(dt: number): void { if (this.isReady && !this.paused && this.emitters) this.emitters.update(dt, this.listenerPos); }
 
+  private hushed = 0;
+  /**
+   * The breath before a great blow: music and room fall away (`true`), and come back in a hair late and over the top (`false`),
+   * so that the blow lands in the quiet. Voices and effects play on. It lets go by itself if nobody does.
+   */
+  hush(on: boolean): void {
+    const ctx = this.ctx;
+    if (!this.isReady || !ctx || (!on && !this.hushed)) return;
+    const g = this.duckBus.gain, t = ctx.currentTime, talk = this.speechUntil > t;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(dbToGain(-34), t, on ? 0.09 : 0.01);
+    if (on) { this.hushed = t + 2.2; g.setTargetAtTime(1, t + 2.2, 0.3); return; }
+    this.hushed = 0;
+    g.setTargetAtTime(talk ? dbToGain(-7) : 1.22, t + 0.17, 0.045);
+    g.setTargetAtTime(1, Math.max(t + 1, this.speechUntil), 0.4);
+  }
+
   duck(amountDb: number, seconds: number): void {
     const ctx = this.ctx;
-    if (!this.isReady || !ctx) return;
+    if (!this.isReady || !ctx || this.hushed > ctx.currentTime) return;
     const g = this.duckBus.gain;
     const now = ctx.currentTime;
     g.cancelScheduledValues(now);

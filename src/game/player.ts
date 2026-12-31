@@ -4,6 +4,7 @@ import { RAPIER, G_PLAYER, Q_FOOTING, Q_MOVE_PLAYER, Q_WORLD, PLAYER_CENTER } fr
 import { advanceMantle, Climb, findMantle } from './climb';
 import type { Game } from './game';
 import { audio } from '../audio';
+import { rumble } from './rumble';
 
 export class Input {
   keys = new Set<string>();
@@ -88,6 +89,9 @@ export class Player {
    *  it dies away by itself in a fraction of a second */
   shove = new THREE.Vector3();
   onIce = false;
+  /** thrown off something high: your view rolls over with you and comes level by the time you land. Seen only, never aimed by */
+  private tumble = { t: 1, time: 1, side: 1 };
+  throwOver(dir: THREE.Vector3, seconds: number) { this.tumble = { t: 0, time: seconds, side: Math.sign(dir.x * Math.cos(this.yaw) - dir.z * Math.sin(this.yaw)) || 1 }; audio.play('body_fall', { bypass: true, volume: 0.8 }); }
   // camera feel
   nod = 0; nodVel = 0; rollKick = 0; airLag = 0;
   landDip = 0; landVel = 0; bobPhase = 0; stepDist = 0; fovKick = 0; roll = 0;
@@ -171,6 +175,7 @@ export class Player {
     this.hurtFlash = Math.min(1, this.hurtFlash + amount / 30);
     this.g.fx.addTrauma(Math.min(0.5, amount / 40));
     this.g.post.aberration(0.6);
+    rumble.hit(Math.min(0.9, struck / 32), Math.min(1, struck / 22), 0.14 + Math.min(0.3, struck / 90));
     this.recoilFrom(Math.max(amount, struck * T.hurt.shielded), from);
     if (from) this.g.hud.damageFrom(from, this, struck);
     this.g.stats.damageTaken += amount;
@@ -411,6 +416,7 @@ export class Player {
     this.rollKick *= Math.max(0, 1 - dt * 7);
     // in the air the eye trails the body a touch: low while rising, high while falling
     const lagT = this.grounded ? 0 : THREE.MathUtils.clamp(-this.vel.y * 0.006, -0.05, 0.05);
+    if (this.tumble.t < this.tumble.time) this.tumble.t = this.grounded && this.tumble.t > 0.25 ? this.tumble.time : this.tumble.t + dt;
     this.airLag += (lagT - this.airLag) * Math.min(1, dt * 10);
     this.fovKick *= Math.max(0, 1 - dt * 6);
     this.hurtFlash = Math.max(0, this.hurtFlash - dt * 1.5);
@@ -520,6 +526,7 @@ export class Player {
     const shake = this.g.fx.trauma ** 2 * this.g.settings.shake / mag;
     const gf = this.g.guide?.frame; // a guided moment banks into its turn and narrows the view on the hold
     const t = this.g.time.real;
+    const tum = Math.sin(Math.PI * Math.min(1, this.tumble.t / this.tumble.time)) ** 1.5 * Math.min(1, this.g.settings.shake) / mag;
     const bobAmt = this.grounded ? Math.min(1, Math.hypot(this.vel.x, this.vel.z) / T.player.speed) / mag : 0;
     cam.position.set(this.pos.x, this.pos.y + T.player.eye + this.landDip + this.airLag + Math.abs(Math.sin(this.bobPhase * 1.4)) * 0.045 * bobAmt * (this.g.settings.bob ?? 1), this.pos.z);
     const grip = this.climb.cadence * Math.PI;
@@ -527,9 +534,9 @@ export class Player {
     cam.position.y += (0.5 - 0.5 * Math.cos(grip * 2)) * 0.025 * climbBob;
     cam.rotation.order = 'YXZ';
     cam.rotation.set(
-      this.pitch - this.nod / mag + this.worldPitch + shake * 0.05 * Math.sin(t * 37.1),
+      this.pitch - this.nod / mag + this.worldPitch - tum * 0.1 + shake * 0.05 * Math.sin(t * 37.1),
       this.yaw + shake * 0.05 * Math.sin(t * 29.3 + 1),
-      this.roll + this.rollKick + Math.sin(grip) * 0.009 * climbBob + this.worldRoll + (gf?.roll ?? 0) + shake * 0.06 * Math.sin(t * 23.7 + 2),
+      this.roll + this.rollKick - tum * this.tumble.side * 0.42 + Math.sin(grip) * 0.009 * climbBob + this.worldRoll + (gf?.roll ?? 0) + shake * 0.06 * Math.sin(t * 23.7 + 2),
     );
     // settings.fov is horizontal (what players expect); three.js wants vertical
     const h = THREE.MathUtils.degToRad(this.g.settings.fov), vfov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / cam.aspect));

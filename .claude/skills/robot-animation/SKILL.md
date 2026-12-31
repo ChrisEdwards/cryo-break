@@ -130,6 +130,8 @@ Worked example: [biped-leap.ts](../../../src/game/biped-leap.ts), planned by [le
 - **Give every joint a value and a speed, and hand both to the next move** (`Channel`). Nothing popped at any join at 30, 60 or 144 Hz. The test's limit is 45 rad/s: a knee taking a 14 m/s fall really does fold at 42.
 - On the first landing frame carry the feet down with the last of the fall, or the knee jumps 0.36 rad.
 - Pick a landing by the room for shoulders and head, not by the collider. Facing the wall, Prime fits a 3 m walk; facing along it, its shoulders are in the wall.
+- **Sell the landing with the room, not with more shake** ([quake.ts](../../../src/game/quake.ts)): quiet for 0.6 s before it, one shared contact frame for sound, lamps, dust, knees and pad, then the slow things (creaks, falling dust) for a second after.
+- **Dust has to know the walls.** A plain ring of puffs went straight through a guard rail and Chris saw it at once. `fx.groundBlast` asks each puff's free distance, counts its full width at the end of its life, and turns what is left along the wall and up it. Round puffs over 0.1 m read as bubbles; grit is 0.02 to 0.05.
 - Film it from the side, close, with shields off and little steam. Each of those hid the pose.
 
 ### A hand that holds something

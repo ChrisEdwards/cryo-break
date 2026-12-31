@@ -20,11 +20,11 @@ export async function arena() {
   const down = (list: Enemy[], cryo: boolean) => (e: Enemy, d: DamageInfo) => { if (e.dead) return; e.destroy(); list.push(e); e.shatter(d, cryo); };
   const none = () => {};
   const g = {
-    physics, scene: new THREE.Scene(), enemyCC, flightCC, time: { now: 0 }, enemies: [] as Enemy[], doors: [],
+    physics, scene: new THREE.Scene(), enemyCC, flightCC, time: { now: 0 }, enemies: [] as Enemy[], doors: [], lamps: [], script: {}, weapons: { jolt: () => {} }, canisters: [], canisterArea: null, shade: 0,
     kit: new RobotKit({ robotArmor: mat, robotDark: mat, steel: mat, rubber: mat }), def: {}, stats: { cryo: 9 }, diff: { projSpeed: 1, hitPad: 0.28 },
-    player: { pos, vel, eye: () => pos.clone().setY(pos.y + 1.62), forward: () => v(0, 0, -1), damage, impulse },
+    player: { pos, vel, eye: () => pos.clone().setY(pos.y + 1.62), forward: () => v(0, 0, -1), damage, impulse, throwOver: vi.fn(), nodVel: 0, landVel: 0, rollKick: 0 },
     tokensInUse: () => g.enemies.filter((e) => e.token).length, maxTokens: () => 2, onFrozen: none, say: none, hud: { hitmarker: none },
-    fx: new Proxy({ glow: { spawn: none }, smoke: { spawn: none }, breakApart: (root: THREE.Object3D, _o: unknown, _f: unknown, _m: unknown, only: (b: THREE.Object3D) => boolean) => {
+    fx: new Proxy({ debris: [], glow: { spawn: none }, smoke: { spawn: none }, breakApart: (root: THREE.Object3D, _o: unknown, _f: unknown, _m: unknown, only: (b: THREE.Object3D) => boolean) => {
       root.traverse((b) => { if (b.name.startsWith('eel-link') && only(b)) broke.push(b.userData.link as number); });
     } } as Record<string, unknown>, { get: (o, k: string) => o[k] ?? none }),
     projectiles: { enemyOrb: vi.fn() },

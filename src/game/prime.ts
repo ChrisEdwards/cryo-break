@@ -53,10 +53,13 @@ export class Prime extends Bulwark {
   rest(dt: number) { if (!this.high.perched) this.move(new THREE.Vector3(0, -9 * dt, 0)); }
   eyes(phase: number) { this.eyeMat.emissive.copy(Math.sin(phase) > 0 ? ALARM : ENGAGED); }
   place() { this.body.setNextKinematicTranslation({ x: this.pos.x, y: this.pos.y + this.centerY, z: this.pos.z }); }
+  get coldReach() { return this.high.airborne ? P.high.coldReach : 1; }
+  /** it hit the floor as a block of ice */
+  breakIce() { this.strikeIce({ kind: 'blast', amount: P.heavy, dir: new THREE.Vector3(0, -1, 0), point: this.chest }); }
   /** it has made its rush: the wrench's cold takes again */
   spend() { this.surge = 0; }
   protected get onMyLevel() { return !this.high.above; }
-  protected sink(dt: number) { if (this.high.airborne) { this.high.fly(dt, dt, true); this.orbit(dt); } else if (!this.high.perched) super.sink(dt); }
+  protected sink(dt: number) { if (this.high.airborne) { this.high.fly(dt, dt, true); if (!this.dead) this.orbit(dt); } else if (!this.high.perched) super.sink(dt); }
   onWarp() { super.onWarp(); this.high.reset(); }
 
   private pace() { this.walkSpeed = P.walk[this.lost]!; this.chargeSpeed = P.charge[this.lost]!; this.windup = P.windup[this.lost]!; }
@@ -201,6 +204,7 @@ export class Prime extends Bulwark {
     if (this.dead || this.frozen > 0 || this.reel > 0) return;
     this.frozen = P.frozenTime; this.frost = 0; this.cracked = 0; this.slamWind = -1; this.stagger = 0; this.surge = 0;
     this.releaseToken(); this.high.cancel(); this.onFreeze(); this.g.onFrozen(this);
+    this.high.shotDown();
     this.ice.show(true); this.iceT = 0; this.g.fx.addTrauma(0.25);
     audio.play('freeze', { pos: this.chest }); audio.play('ice_creak', { pos: this.chest }); this.g.fx.frostCloud(this.chest, 1.4);
     this.g.say('spark', "It's frozen! Hit it hard!", { key: 'prime_frozen', cooldown: 6, limit: 3, priority: 'urgent', maxWait: 1, valid: () => this.frozen > 0.5 && !this.dead });
@@ -217,6 +221,13 @@ export class Prime extends Bulwark {
     const held = this.frozen > 0;
     super.update(dt, ceasefire);
     if (this.dead) return;
+    // toppling as it falls frozen, about its middle; then righting itself as it breaks free
+    const lean = this.high.topple;
+    if (lean || this.root.rotation.x) {
+      if (!this.high.airborne) this.high.topple = lean < 0.01 ? 0 : lean * Math.exp(-dt * 9);
+      this.root.rotation.x = -this.high.topple; this.root.rotation.z = this.high.topple * 0.3;
+      const mid = new THREE.Vector3(0, this.centerY * 1.05, 0); this.root.position.copy(this.pos).add(mid).sub(mid.clone().applyEuler(this.root.rotation));
+    }
     if (ceasefire && this.high.airborne) this.high.fly(dt, dt); // a scene has taken over: it still comes down
     if (held && this.frozen <= 0 && this.ice.on) { // nobody hit it: it breaks out by itself
       this.g.fx.shards(this.chest, 40, this.g.fx.iceMat, 0.14, 9, 1.2); audio.play('glass_shatter', { pos: this.chest }); this.thaw();
@@ -261,7 +272,8 @@ export class Prime extends Bulwark {
       const p = new THREE.Vector3(this.pos.x + Math.sin(a) * 2.5 * SEG_K * this.tuck, this.pos.y + (2.0 + Math.sin(this.spin * 2 + i) * 0.2) * SEG_K, this.pos.z + Math.cos(a) * 2.5 * SEG_K * this.tuck);
       s.mesh.position.copy(p); s.mesh.rotation.y = a + Math.PI - 0.55;
       s.body.setNextKinematicTranslation(p);
-      const m = s.mesh.material as THREE.MeshStandardMaterial; const thin = 1 - 3.4 * (1 - this.tuck);
+      const m = s.mesh.material as THREE.MeshStandardMaterial; // while it leaps they thin, and one that close to your eye all but clears: never a wall of orange in your face
+      const thin = (1 - 3.4 * (1 - this.tuck)) * (0.12 + 0.88 * THREE.MathUtils.smoothstep(p.distanceTo(this.g.player.eye()), 1.8, 4.2));
       m.emissiveIntensity += (2.2 * thin - m.emissiveIntensity) * Math.min(1, dt * 8);
       m.opacity = 0.55 * thin; // thinner while it leaps, so you can read the body behind them
     });

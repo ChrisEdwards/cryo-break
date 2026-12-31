@@ -19,7 +19,7 @@ import { castFrom, castShadows } from '../render/lampshadows';
 import { MovingShadows } from '../render/moving-shadows';
 import { WaterEffects } from '../render/water';
 import { T, type Difficulty } from '../tuning';
-import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK, GROUP, PLAYER_CENTER } from './physics';
+import { Physics, RAPIER, Q_WORLD, G_ENEMY_BLOCK, G_ENEMY_PART, G_WORLD, GROUP, PLAYER_CENTER } from './physics';
 import { FX } from './fx';
 import { Player, Input, STILL } from './player';
 import { Focus } from './focus';
@@ -206,6 +206,8 @@ export class Game {
   private hemi = new THREE.HemisphereLight(0x8fa6c0, 0x1a1612, 0.35);
   private ambTarget = { sky: new THREE.Color(0x8fa6c0), ground: new THREE.Color(0x1a1612), k: 0.35, exposure: 1, rich: 0 };
   private exposure = 1; private rich = 0;
+  /** 0..1: something huge is over you, between you and the lamps. Set it each frame; it lifts by itself */
+  shade = 0;
   /** the station's power to the room you're in, 0..1: a brownout takes the ambient fill down with the fixtures */
   mains = 1;
   private hemiK = 0.35;
@@ -533,7 +535,7 @@ export class Game {
     const collider = this.physics.addStaticBox(p.clone().add(new THREE.Vector3(0, 0.6, 0)), new THREE.Vector3(0.3, 0.6, 0.3));
     this.movingShadows.add(mesh, { shapes: T.shadows.canister });
     const c: Canister = { mesh, collider, pos: p.clone().add(new THREE.Vector3(0, 0.6, 0)), vent: -1, dead: false, spin: 0 };
-    this.physics.owners.set(collider.handle, { onHit: (d: DamageInfo) => { if (d.amount >= 30 || d.kind === 'blast' || d.kind === 'melee' || d.kind === 'charged' || c.vent >= 0) this.burstCanister(c); else { c.vent = 0.65; audio.play('canister_burst', { pos: c.pos, volume: 0.3, pitch: 1.8 }); } } }); // light hits: 0.25 s hissing fuse
+    this.physics.owners.set(collider.handle, { onHit: (d: DamageInfo) => { if (d.amount >= 30 || d.kind === 'blast' || d.kind === 'melee' || d.kind === 'charged' || c.vent >= 0 || c.drop) this.burstCanister(c); else { c.vent = 0.65; audio.play('canister_burst', { pos: c.pos, volume: 0.3, pitch: 1.8 }); } } }); // light hits: 0.25 s hissing fuse
     this.canisters.push(c);
     this.tagZone(mesh, p, still);
     return c;
@@ -541,14 +543,15 @@ export class Game {
   /** where coolant canisters fall from during set pieces (the level script sets it): a box, y = the height they drop from */
   canisterArea: [V3, V3] | null = null;
   /** a coolant canister dropped from the ceiling somewhere in canisterArea */
-  dropCanister() {
+  dropCanister(from?: THREE.Vector3) {
     if (!this.canisterArea) return;
     const [min, max] = this.canisterArea;
-    const c = this.addCanister(new THREE.Vector3(rnd(min[0], max[0]), rnd(min[1], max[1]), rnd(min[2], max[2])), false);
+    const c = this.addCanister(from ?? new THREE.Vector3(rnd(min[0], max[0]), rnd(min[1], max[1]), rnd(min[2], max[2])), false);
     // In the air it's no obstacle: a static box stepped down through you would leave you inside it, and the movement
     // controller can't leave a collider it starts in (Level 1: pinned against an atrium bridge for good). It turns solid
     // where it comes to rest, and that is always somewhere clear.
-    c.collider?.setEnabled(false);
+    // Shots find it all the way down, and one is enough.
+    c.collider?.setCollisionGroups(G_ENEMY_PART);
     const hit = this.physics.ray(c.mesh.position.clone(), new THREE.Vector3(0, -1, 0), 30, Q_WORLD, c.collider ?? undefined);
     const floorY = hit ? hit.point.y : 0;
     // the drop zone, painted on the floor under it: a cyan ring that tightens onto the spot as it falls
@@ -556,7 +559,7 @@ export class Game {
     marker.rotation.x = -Math.PI / 2; marker.position.set(c.mesh.position.x, floorY + 0.03, c.mesh.position.z); marker.renderOrder = 8;
     marker.userData.noShadow = true; this.scene.add(marker);
     c.drop = { v: 0, floorY, marker, age: 0 };
-    this.say('spark', 'Coolant drop incoming — use it!', { key: 'coolant_drop', cooldown: 20, priority: 'urgent', valid: () => !c.dead });
+    if (!from) this.say('spark', 'Coolant drop incoming — use it!', { key: 'coolant_drop', cooldown: 20, priority: 'urgent', valid: () => !c.dead });
   }
   /**
    * Where a dropped canister comes to rest near `at` (the floor under it): standing on a floor, clear of the world, you
@@ -587,7 +590,7 @@ export class Game {
     const rest = this.canisterRest(at, this.player.pos, c.collider ?? undefined);
     const glanced = rest.distanceTo(at) > 0.05;
     c.pos.copy(rest).y += CANISTER_HALF.y;
-    if (c.collider) { c.collider.setTranslation({ x: c.pos.x, y: c.pos.y, z: c.pos.z }); c.collider.setEnabled(true); }
+    if (c.collider) { c.collider.setTranslation({ x: c.pos.x, y: c.pos.y, z: c.pos.z }); c.collider.setCollisionGroups(G_WORLD); }
     d.marker.removeFromParent(); d.marker.geometry.dispose(); (d.marker.material as THREE.Material).dispose();
     if (!glanced) { c.mesh.position.copy(rest); delete c.drop; audio.play('land_heavy', { pos: c.pos }); this.fx.addTrauma(Math.max(0, 0.2 - c.pos.distanceTo(this.player.pos) * 0.02)); return; }
     const top = at.clone().setY(at.y + 1.6);
@@ -610,10 +613,10 @@ export class Game {
     this.stationHeat.cool(T.heat.coolant, 'coolant');
     this.fx.frostCloud(c.pos, 4); this.fx.shards(c.pos, 12, this.mats.pipe, 0.16, 9, 0.3);
     slag(this).freezeNear(c.pos, 4.5); // coolant sets burning slag into a plate
-    this.fx.decal(new THREE.Vector3(c.pos.x, c.pos.y - 0.58, c.pos.z), new THREE.Vector3(0, 1, 0), 4);
+    if (!c.drop) this.fx.decal(new THREE.Vector3(c.pos.x, c.pos.y - 0.58, c.pos.z), new THREE.Vector3(0, 1, 0), 4);
     for (const e of this.enemies) {
       if (e.dead) continue;
-      const d = e.nearestPart(c.pos).c.distanceTo(c.pos);
+      const d = e.nearestPart(c.pos).c.distanceTo(c.pos) / e.coldReach;
       if (d < COOLANT.reach) e.applyFrost(d < COOLANT.solid ? 200 : 200 * (1 - (d - COOLANT.solid) / (COOLANT.reach - COOLANT.solid)));
     }
     const pd = this.player.eye().distanceTo(c.pos);
@@ -1326,6 +1329,7 @@ export class Game {
         drop.v += dt * 14; drop.age += dt;
         c.mesh.position.y = Math.max(drop.floorY, c.mesh.position.y - drop.v * dt);
         c.pos.y = c.mesh.position.y + CANISTER_HALF.y;
+        c.collider?.setTranslation({ x: c.pos.x, y: c.pos.y, z: c.pos.z });
         const k = THREE.MathUtils.clamp((c.mesh.position.y - drop.floorY) / 9, 0, 1), m = drop.marker;
         m.scale.setScalar(1 + k * 2.2);
         (m.material as THREE.MeshBasicMaterial).opacity = Math.min(1, drop.age * 4) * (0.55 + 0.45 * Math.sin(drop.age * 22));
@@ -1391,7 +1395,7 @@ export class Game {
     const ka = Math.min(1, dt * 1.2);
     this.hemi.color.lerp(this.ambTarget.sky, ka); this.hemi.groundColor.lerp(this.ambTarget.ground, ka); this.hemiK += (this.ambTarget.k - this.hemiK) * ka; this.hemi.intensity = this.hemiK * (0.25 + 0.75 * this.mains);
     breathe(this.time.now, this.mains);
-    this.exposure += (this.ambTarget.exposure - this.exposure) * ka; this.rich += (this.ambTarget.rich - this.rich) * ka; this.post.setExposure(this.exposure, this.rich);
+    this.exposure += (this.ambTarget.exposure - this.exposure) * ka; this.rich += (this.ambTarget.rich - this.rich) * ka; this.shade = Math.max(0, this.shade - dt * 7); this.post.setExposure(this.exposure * (1 - 0.3 * Math.min(1, this.shade)), this.rich);
     // Grav-Lifts: standing on the pad, or touching down on it with a jump already queued (which bounces you off the
     // same frame you land, so 'grounded' alone would miss it)
     const touched = p.grounded || this.time.now - p.landedAt < 0.15;

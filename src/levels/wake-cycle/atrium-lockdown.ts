@@ -280,5 +280,8 @@ export class AtriumLockdown {
   /** your shot through the purge's coolant leaves a tunnel in it */
   shot(from: THREE.Vector3, to: THREE.Vector3) { this.coolant.shot(from, to); }
 
+  /** a blow on the hall's floor blows the coolant back in a ring */
+  quake(at: THREE.Vector3, power: number) { this.coolant.blast(at, power); }
+
   dispose() { this.coolant.dispose(); }
 }

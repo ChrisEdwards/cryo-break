@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { audio } from '../../audio';
 import type { Game } from '../../game/game';
+import { Q_WORLD } from '../../game/physics';
 import { cbox } from '../../render/models';
 import { GroundMist } from '../../render/groundmist';
 import { PORTS } from './atrium-fittings';
@@ -159,6 +160,8 @@ export class CoolantPurge {
   /** how hard the ports are blowing, 0..1 (their jets in the mist volume) */
   private readonly blowing = new THREE.Uniform(0);
   private readonly velocity = new THREE.Vector3();
+  private readonly blasts: { x: number; z: number; y: number; r: number; reach: number; power: number; /** m to the first wall, all the way round */ free: number[] }[] = [];
+  private readonly was = new WeakMap<object, THREE.Vector3>();
   private active = false;
   private cooling = 0;
   private coolingTime = 0;
@@ -196,15 +199,45 @@ export class CoolantPurge {
   /** a shot through the coolant leaves a tunnel in it */
   shot(from: THREE.Vector3, to: THREE.Vector3) { if (this.mist.amount > 0.05) this.mist.carve(from, to); }
 
+  /** a blow on the floor: a front runs out through it, fast and then slower, and leaves bare deck behind. From up on the walk
+   *  only its breath gets down here */
+  blast(at: THREE.Vector3, power: number) {
+    if (this.mist.amount <= 0.05) return;
+    const from = new THREE.Vector3(at.x, (at.y > 3 ? 0 : at.y) + 0.45, at.z), d = new THREE.Vector3();
+    const free = Array.from({ length: 48 }, (_, i) => this.g.physics.ray(from, d.set(Math.cos((i / 48) * Math.PI * 2), 0, Math.sin((i / 48) * Math.PI * 2)), 14, Q_WORLD)?.dist ?? 99);
+    this.blasts.push({ free, x: at.x, z: at.z, y: at.y > 3 ? 0 : at.y, r: 0.6, power: at.y > 3 ? power * 0.35 : power, reach: (at.y > 3 ? 5 : 11) * Math.min(1, power + 0.12) });
+  }
+  private spread(dt: number) {
+    const p = this.velocity, v = new THREE.Vector3();
+    for (let i = this.blasts.length - 1; i >= 0; i--) {
+      const b = this.blasts[i]!, k = 1 - b.r / b.reach;
+      const open = (a: number) => b.free[Math.round(a / (Math.PI * 2) * 48) % 48]!;
+      b.r += (3 + 24 * k) * dt;
+      const n = Math.max(6, Math.ceil(b.r * 5));
+      for (let j = 0; j < n; j++) { const a = (j / n) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a); if (b.r < open(a)) this.mist.stir(p.set(b.x + c * b.r, 0.1, b.z + s * b.r), 1.5, 0.35 + 0.65 * k, v.set(c * 14 * k, 0, s * 14 * k)); }
+      // the crest: what it has swept up, rolling out in front of it
+      for (let j = Math.ceil(b.r * 26 * b.power * k * Math.min(1, dt * 60)); j > 0; j--) {
+        const a = Math.random() * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), room = open(a) - b.r - 0.7;
+        if (room < 0) continue; // it broke against that wall
+        const out = Math.min((6 + Math.random() * 7) * k, room * 2);
+        this.g.fx.smoke.spawn(p.set(b.x + c * b.r, b.y + 0.1 + Math.random() * 0.35, b.z + s * b.r), v.set(c * out, 0.5 + Math.random() * 1.6 * k, s * out), PALE, 0.16 + Math.random() * 0.26, 0.45 + Math.random() * 0.55, 1.1, 2.6, 1.3, 0.13);
+      }
+      if (b.r >= b.reach) this.blasts.splice(i, 1);
+    }
+  }
+
   /** everything moving through it pushes it aside: you, the robots, their bolts, canisters landing in it */
-  private disturb() {
+  private disturb(dt: number) {
+    this.spread(dt);
     const g = this.g, m = this.mist, pl = g.player;
     const speed = Math.hypot(pl.vel.x, pl.vel.z);
     if (!pl.dead && speed > 0.4) m.stir(pl.pos, 0.7 + Math.min(0.9, speed * 0.07), Math.min(1, 0.3 + speed / 9), pl.vel);
     for (const e of g.enemies) {
       if (e.dead || e.flying) continue;
-      const v = Math.hypot(e.vel.x, e.vel.z);
-      if (v > 0.3) m.stir(e.pos, e.radius * 1.5 + 0.3, Math.min(1, 0.35 + v / 6), e.vel);
+      // a walker moves by its feet and keeps no velocity of its own: go by where it was
+      const was = this.was.get(e) ?? e.pos.clone(), moved = this.velocity.subVectors(e.pos, was).divideScalar(Math.max(dt, 1e-3)); this.was.set(e, was.copy(e.pos));
+      const v = Math.hypot(moved.x, moved.z);
+      if (v > 0.3 && v < 40) m.stir(e.pos, e.radius * 1.5 + 0.3, Math.min(1, 0.35 + v / 6), moved);
     }
     for (const p of g.projectiles.list) if (p.active) m.stir(p.pos, 0.42, 0.7, p.vel);
     for (const c of g.canisters) {
@@ -239,7 +272,7 @@ export class CoolantPurge {
     if (this.blankets.visible) {
       if (this.active) this.elapsed.value += dt;
       this.density.value = THREE.MathUtils.lerp(this.density.value, this.active ? 1 : 0.13, 1-Math.exp(-dt*(this.active ? 2 : 0.28)));
-      this.disturb();
+      this.disturb(dt);
     }
     const blowing = this.active ? (this.elapsed.value < 3 ? 1 : 0.55) : 0;
     this.blowing.value = THREE.MathUtils.lerp(this.blowing.value, blowing, 1 - Math.exp(-dt * (this.active ? 4 : 1.2)));

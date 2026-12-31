@@ -509,10 +509,14 @@ export const T = {
       gravity: 24, lifts: [1.5, 2.1, 2.9], // m/s²; m over the higher end it may jump, lowest that clears
       lead: [0.96, 0.7, 0.4, 0], // shares of your speed it aims ahead by: the first that is still on the walk
       radius: 3.4, body: 1.9, damage: 26, // m the landing hurts to, m it lands on you, health
-      ripple: 8, pop: 5, // m along the walk the jolt lifts you, and how hard (m/s)
       hopRadius: 2.6, hopDamage: 14, // coming back down
       throwUp: 10.5, throwOut: 9, throwFor: 0.55, // m/s, m/s, s: over the rail
       settle: 0.7, daze: 1.6, // s down after a landing that hit you, and one that missed
+      hush: 0.62, windup: 1.0, hushWithin: 16, // s before it lands that the music and the room fall away, and that you hear it coming; m
+      under: 3.6, // m: it is over you, and the light goes
+      ring: 7, // m within which a landing leaves your ears ringing
+      coldReach: 1.6, // a canister's cold carries this much further to it in the air
+      coolant: 0.5, // share of its way across at which a falling canister passes it, on every second leap
       punch: { near: 3.1, share: 0.5, hit: 0.72, time: 1.4, radius: 2.3, damage: 20, reach: [4.2, 6.6], turn: 9 }, // m; share of the wait; s; s; m; health; m its fist can meet a floor at; rad/s
     },
   },
@@ -601,6 +605,15 @@ export const T = {
   },
   // An impact (src/game/impact.ts): something huge hits the station. Everything scales with its power (1 = a satellite
   // ramming the hull). `far`: it landed on another section and reaches you through the frame; else on this room.
+  quake: {
+    reach: 24, // m: past this a blow is only a tremor
+    lamps: 26, swing: 0.13, // m its jolt carries to hanging lamps, and rad they swing beside it at full power
+    hop: 11, // m within which wreckage jumps
+    dust: 8, dustFor: 1.1, // sheets of dust let go by the ceiling at full power, over this many s
+    knees: 2.1, nod: 1.5, roll: 0.045, // how your legs, your head and your balance take it
+    rippleSpeed: 21, rippleReach: 17, lift: 5.6, // m/s and m along a walkway, and m/s it throws you up
+    stepReach: 17, // m a boss's footfall is felt in the pad
+  },
   impact: {
     heat: 0.4, // station heat it adds at power 1 (the impact flash, the struck compartment venting its warm air)
     // the jolt: the deck jumps away from the hit, so everything loose (you included) is thrown toward it

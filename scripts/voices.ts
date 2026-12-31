@@ -52,6 +52,8 @@ interface Manifest { lines: Record<string, Entry> }
 
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
+  'Coolant in the air! Shoot it!': '[urgent, crisp]',
+  'You knocked it right out of the air!': '[thrilled, amazed]',
   "It's coming up after you! Move!": '[urgent, alarmed]',
   "It's right underneath you! Get clear!": '[urgent, alarmed]',
   "It landed badly! Hit the cell on its back!": '[urgent, crisp, clearly spoken]',

@@ -362,22 +362,7 @@ export class Impact {
   /** one shedding: a sheet of grit falling from the ceiling, glints of rime catching the light, a few chips pinging */
   private shed() {
     const g = this.g, c = this.ceilingPoint(2.5, 16); if (!c) return;
-    const along = _q.setFromAxisAngle(UP, rnd(0, Math.PI)), len = rnd(1, 3.2), dust = new THREE.Color(), rime = new THREE.Color(0.55, 0.62, 0.7);
-    // the sheet: fine grit pouring in thin streams (it falls faster than it spreads), and a faint haze where it let go
-    for (let i = 0; i < 40; i++) {
-      const p = c.clone().add(_v.set(rnd(-len / 2, len / 2), rnd(-0.1, 0), rnd(-0.12, 0.12)).applyQuaternion(along));
-      const k = rnd(0.3, 0.48); dust.setRGB(k, k * 0.95, k * 0.88);
-      g.fx.smoke.spawn(p, _d.set(rnd(-0.08, 0.08), -rnd(0.3, 2.6), rnd(-0.08, 0.08)), dust, rnd(0.035, 0.1), rnd(2.2, 4), 2.2, 0.9, 0.1, rnd(0.14, 0.26));
-    }
-    for (let i = 0; i < 4; i++) {
-      const p = c.clone().add(_v.set(rnd(-len / 2, len / 2), -rnd(0.1, 0.5), 0).applyQuaternion(along));
-      g.fx.smoke.spawn(p, _d.set(rnd(-0.1, 0.1), -rnd(0.05, 0.3), rnd(-0.1, 0.1)), dust, rnd(0.25, 0.45), rnd(2, 3), 0.05, 0.8, 0.15, 0.03);
-    }
-    // rime flakes drifting slower than the grit, only now and then catching the light
-    for (let i = 0; i < 10; i++) {
-      const p = c.clone().add(_v.set(rnd(-len / 2, len / 2), 0, rnd(-0.6, 0.6)).applyQuaternion(along));
-      g.fx.glow.spawn(p, _d.set(rnd(-0.25, 0.25), -rnd(0.1, 0.6), rnd(-0.25, 0.25)), rime, rnd(0.015, 0.03), rnd(3.5, 6), 0.6, 1.2, 0, rnd(0.12, 0.35));
-    }
+    dustSheet(g, c);
     if (Math.random() < 0.7) g.fx.shards(c, Math.floor(rnd(1, 4)), (g.mats['hullDark'] ?? g.fx.glassMat) as THREE.Material, rnd(0.02, 0.04), 0.6, 0.5);
     if (Math.random() < 0.5) audio.play('debris_rain', { pos: c.clone().setY(this.floorUnder(c)), volume: rnd(0.5, 0.9) });
   }
@@ -528,6 +513,26 @@ export class ImpactSystem {
     this.impacts = []; this.wobble.zero();
     const pl = this.g.player; pl.worldRoll = 0; pl.worldPitch = 0; pl.shove.set(0, 0, 0);
     audio.setVacuum(0, 0.3);
+  }
+}
+
+/** a sheet of dust and rime let go by the ceiling at `c` */
+export function dustSheet(g: Game, c: THREE.Vector3) {
+  const along = _q.setFromAxisAngle(UP, rnd(0, Math.PI)), len = rnd(1, 3.2), dust = new THREE.Color(), rime = new THREE.Color(0.55, 0.62, 0.7);
+  // the sheet: fine grit pouring in thin streams (it falls faster than it spreads), and a faint haze where it let go
+  for (let i = 0; i < 40; i++) {
+    const p = c.clone().add(_v.set(rnd(-len / 2, len / 2), rnd(-0.1, 0), rnd(-0.12, 0.12)).applyQuaternion(along));
+    const k = rnd(0.3, 0.48); dust.setRGB(k, k * 0.95, k * 0.88);
+    g.fx.smoke.spawn(p, _d.set(rnd(-0.08, 0.08), -rnd(0.3, 2.6), rnd(-0.08, 0.08)), dust, rnd(0.035, 0.1), rnd(2.2, 4), 2.2, 0.9, 0.1, rnd(0.14, 0.26));
+  }
+  for (let i = 0; i < 4; i++) {
+    const p = c.clone().add(_v.set(rnd(-len / 2, len / 2), -rnd(0.1, 0.5), 0).applyQuaternion(along));
+    g.fx.smoke.spawn(p, _d.set(rnd(-0.1, 0.1), -rnd(0.05, 0.3), rnd(-0.1, 0.1)), dust, rnd(0.25, 0.45), rnd(2, 3), 0.05, 0.8, 0.15, 0.03);
+  }
+  // rime flakes drifting slower than the grit, only now and then catching the light
+  for (let i = 0; i < 10; i++) {
+    const p = c.clone().add(_v.set(rnd(-len / 2, len / 2), 0, rnd(-0.6, 0.6)).applyQuaternion(along));
+    g.fx.glow.spawn(p, _d.set(rnd(-0.25, 0.25), -rnd(0.1, 0.6), rnd(-0.25, 0.25)), rime, rnd(0.015, 0.03), rnd(3.5, 6), 0.6, 1.2, 0, rnd(0.12, 0.35));
   }
 }
 

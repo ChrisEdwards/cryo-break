@@ -21,6 +21,7 @@ export const SCHEMA: Setting[] = [
   { id: 'raw', tab: 'controls', label: 'RAW MOUSE INPUT', kind: 'toggle', def: true, hint: 'Bypasses operating-system pointer acceleration so the same hand movement always turns the same amount.' },
   { id: 'stick', tab: 'controls', label: 'CONTROLLER LOOK SPEED', kind: 'range', min: 0.25, max: 2, step: 0.05, def: 1, fmt: pct, hint: 'Hold L2 for finer aim.' },
   { id: 'dead', tab: 'controls', label: 'STICK DEAD ZONE', kind: 'range', min: 0.05, max: 0.35, step: 0.01, def: T.pad.dead, fmt: pct, hint: 'Raise until both sticks stay still at rest.' },
+  { id: 'rumble', tab: 'controls', label: 'CONTROLLER VIBRATION', kind: 'range', min: 0, max: 1.5, step: 0.05, def: 1, fmt: pct, hint: 'Where the browser and the controller support it. 0% is off.' },
   { id: 'invertY', tab: 'controls', label: 'INVERT LOOK Y', kind: 'toggle', def: false },
   { id: 'doorAssist', tab: 'controls', label: 'DOORWAY ASSIST', kind: 'toggle', def: true, hint: 'Gently funnels you through doors you run at slightly off-centre.' },
 

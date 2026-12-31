@@ -42,6 +42,10 @@ You can't hear. Get the brief right, check what can be measured, and say plainly
 
 Share of energy under 200 Hz, and when the peak comes. "Hard deep clunk" gave lock bars with 1 to 4% down there: clicks. "Deep bass-heavy double thud… you feel in the chest" gave 38 to 77%. A part that marks a moment should peak within 0.06 s.
 
+- **A recording never builds when you ask it to.** "Loudest at the very end" gave three flat takes. Play it with `swell` (s) and stop it on contact.
+- **Know where a take peaks, and start it that much early.** A launch that peaked at 0.22 s is played 0.22 s before take-off.
+- "Deep bass-heavy boom you feel in the chest" gave 94 to 96% under 200 Hz: nothing left for small speakers. Layer a crunch with it.
+
 ## Before you report
 
 - `npm run listen` lists it for Chris. Say what to listen for, and where in the game to hear it.

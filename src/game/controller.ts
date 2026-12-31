@@ -31,6 +31,8 @@ export class Controller {
 
   down(button: number) { return !!(this.buttons & ~this.blocked & (1 << button)); }
   hit(button: number) { return !!(this.edges & (1 << button)); }
+  /** the pad in hand, with its motors */
+  held<P extends Pick<Gamepad, 'index'>>(pads: readonly (P | null)[]) { return pads.find((p) => p?.index === this.index) ?? null; }
   // A held menu confirmation must never jump or skip the opening.
   suppressHeld() { this.blocked = this.buttons; this.edges = 0; }
 

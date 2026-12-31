@@ -151,6 +151,7 @@ export class WakeCycle implements LevelScript {
   camera(cam: THREE.PerspectiveCamera) { this.coldOpen.camera(cam); }
   placeSpark(dt: number) { return this.coldOpen.placeSpark() || this.lift.placeSpark(dt); }
   fractAllowed(id: string) { return id !== 'podGlass' || this.coldOpen.glassAllowed(); }
+  onQuake(at: THREE.Vector3, power: number) { this.atrium.quake(at, power); }
   onPlayerShot(from: THREE.Vector3, to: THREE.Vector3) { this.coldStorage.shot(from, to); this.atrium.shot(from, to); }
 
   onEmit(id: string): boolean | void {

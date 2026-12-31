@@ -1043,6 +1043,18 @@
    "text": "It landed badly! Hit the cell on its back!",
    "file": "spark-f1ee5c03.mp3",
    "sig": "05abb5de"
+  },
+  "2faa07a8": {
+   "who": "spark",
+   "text": "Coolant in the air! Shoot it!",
+   "file": "spark-2faa07a8.mp3",
+   "sig": "d4add9b7"
+  },
+  "43a0252a": {
+   "who": "spark",
+   "text": "You knocked it right out of the air!",
+   "file": "spark-43a0252a.mp3",
+   "sig": "967b771b"
   }
  }
 }

@@ -59,11 +59,25 @@ describe('Prime against a player on a walk', () => {
     until(() => stage() === 'leap gather'); pl.pos.set(12, 0, 6); run(0.5);
     expect(e.high.airborne).toBe(false); expect(e.high.act).toBeNull(); expect(e.pos.y).toBeLessThan(0.2);
   });
-  it('frozen in the air it lands as a statue, hurts nobody, and still gets down', async () => {
+  it('frozen in the air it drops into the hall, shatters, and loses a layer without hurting anyone', async () => {
     const { e, damage, until, run } = await hall();
-    until(() => e.high.airborne); run(0.3); e.applyFrost(200); expect(e.frozen).toBeGreaterThan(0);
-    run(1.5); expect(e.pos.y).toBeCloseTo(DECK, 1); expect(damage).not.toHaveBeenCalled(); expect(e.high.perched).toBe(true);
-    until(() => !e.high.perched && !e.high.act, 10); expect(e.pos.y).toBeLessThan(0.2);
+    until(() => e.high.airborne); run(0.45); const high = e.pos.y; e.applyFrost(200); expect(e.frozen).toBeGreaterThan(0);
+    let tilt = 0, worst = 0, last = e.pos.y; until(() => e.lost === 1, 3, () => { tilt = Math.max(tilt, -e.root.rotation.x); worst = Math.max(worst, Math.abs(e.pos.y - last)); last = e.pos.y; });
+    expect(high).toBeGreaterThan(4); expect(e.lost).toBe(1); expect(e.pos.y).toBeLessThan(0.2); expect(e.pos.x).toBeLessThan(16.2); expect(tilt).toBeGreaterThan(0.3); expect(worst, 'it falls, it does not jump').toBeLessThan(0.45);
+    expect(damage).not.toHaveBeenCalled(); expect(e.shieldsUp).toBe(true); expect(e.high.perched).toBe(false);
+    run(1.2); expect(Math.abs(e.root.rotation.x)).toBeLessThan(0.01);
+  });
+  it('frozen in the air with its last layer gone, that is the end of it', async () => {
+    const { e, until, run, shattered } = await hall();
+    for (const s of e.segs.keys()) e.segmentHit(s, { kind: 'bolt', amount: 999, dir: v(0, 0, -1), point: v(0, 2, 1) });
+    for (let i = 0; i < 2; i++) { e.damage({ kind: 'blast', amount: 9999, dir: v(1, 0, 0), point: e.chest }); run(0.05); }
+    until(() => e.high.airborne, 20); run(0.4); e.applyFrost(200); run(2.5);
+    expect(e.dead).toBe(true); expect(shattered).toEqual([e]);
+  });
+  it('offers a falling canister beside every second leap, and its cold reaches further up there', async () => {
+    const { e, g, until, damage } = await hall(); const drop = vi.fn(); (g as any).dropCanister = drop;
+    for (let i = 0; i < 2; i++) { until(() => e.high.airborne && e.high.act!.move === 'leap', 25); if (i) { expect(e.coldReach).toBeGreaterThan(1.3); } until(() => !e.high.airborne, 4); expect(drop).toHaveBeenCalledTimes(i); }
+    expect(damage).toHaveBeenCalled(); expect((drop.mock.calls[0]![0] as THREE.Vector3).y).toBeGreaterThan(7);
   });
   it('losing its armour in the air ends the attack, not the flight', async () => {
     const { e, damage, until, run } = await hall();

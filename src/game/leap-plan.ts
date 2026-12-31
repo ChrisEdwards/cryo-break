@@ -83,9 +83,28 @@ export class Arc {
     this.time = (this.rise + this.fall) / gravity;
     this.run = to.clone().sub(from).setY(0).divideScalar(this.time);
   }
+  /** the same body, already moving at `vel`, with nothing left to steer it, down to a floor at `y` */
+  static falling(from: THREE.Vector3, vel: THREE.Vector3, y: number, gravity: number): Arc {
+    const time = (vel.y + Math.sqrt(vel.y ** 2 + 2 * gravity * Math.max(0, from.y - y))) / gravity;
+    return Object.assign(Object.create(Arc.prototype) as Arc, { from: from.clone(), to: new THREE.Vector3(from.x + vel.x * time, y, from.z + vel.z * time), rise: vel.y, fall: gravity * time - vel.y, time, run: new THREE.Vector3(vel.x, 0, vel.z), gravity });
+  }
   at(t: number, out = new THREE.Vector3()) {
     return out.set(this.from.x + this.run.x * t, this.from.y + this.rise * t - this.gravity * t * t / 2, this.from.z + this.run.z * t);
   }
+}
+/** Knocked out of its arc at `t`: most of its speed gone, it drops into the open under it. Null: there is only where it was going */
+export function dropFrom(ph: Physics, arc: Arc, t: number, body: Frame): Arc | null {
+  const from = arc.at(t), up = Math.min(1.5, (arc.rise - arc.gravity * t) * 0.2);
+  for (const k of [0.4, 0.15, -0.1, -0.35, -0.6]) {
+    const vel = new THREE.Vector3(arc.run.x * k, up, arc.run.z * k);
+    // where the floor is depends on how long it falls, and the other way round
+    let fall = Arc.falling(from, vel, from.y - 6, arc.gravity), floor = null as ReturnType<typeof floorAt>;
+    for (let i = 0; i < 3; i++) { floor = floorAt(ph, _a.copy(fall.to).setY(from.y), 16); if (!floor) break; fall = Arc.falling(from, vel, floor.point.y, arc.gravity); }
+    if (!floor || floor.normal.y < 0.85 || from.y - floor.point.y < 1.5) continue;
+    const p = fall.to;
+    if (ph.ballClear(_a.copy(p).setY(p.y + 1.35), _b.copy(p).setY(p.y + body.height - 1.1), 1.15) && arcClear(ph, fall, body)) return fall;
+  }
+  return null;
 }
 /** does the whole body clear the room all the way, feet tucked over the middle of it? */
 export function arcClear(ph: Physics, arc: Arc, body: Frame) {

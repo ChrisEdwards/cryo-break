@@ -246,6 +246,33 @@ export class FX {
     this.decalIdx = (this.decalIdx + 1) % DECAL_CAPACITY;
   }
 
+  /** Dust driven out along the floor by something heavy coming down. It knows the room: a puff that meets a wall or a solid
+   *  guard rail stops against it, spreads along it and rolls up it, and never grows through to the other side. */
+  groundBlast(at: THREE.Vector3, count: number, speed: number) {
+    const DRAG = 3.2, from = at.clone().setY(at.y + 0.15), dir = new THREE.Vector3(), vel = new THREE.Vector3(), p = new THREE.Vector3(), side = new THREE.Vector3(), grey = new THREE.Color(0.3, 0.31, 0.33);
+    const wall = (o: THREE.Vector3, d: THREE.Vector3) => this.physics.ray(o, d, 7, (0xffff << 16) | 1);
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + rnd(-0.1, 0.1), life = rnd(0.5, 1.1), go = (1 - Math.exp(-DRAG * life)) / DRAG; // m a puff drifts for each m/s
+      dir.set(Math.cos(a), 0, Math.sin(a));
+      const hit = wall(from, dir), free = hit?.dist ?? 99, out = Math.min(0.9, free * 0.45);
+      let v = speed * rnd(0.6, 1), up = rnd(0.3, 1.4), size = rnd(0.3, 0.6), grow = 1.5;
+      side.set(0, 0, 0);
+      const fits = (room: number) => { size = Math.min(size, room); grow = Math.min(grow, Math.max(0, (room * 1.7 - size) / life)); }; // its width at the end, for this much room either side
+      if (hit && out + v * go + (size + grow * life) / 2 > free) {
+        fits(Math.max(0.12, Math.min(0.9, free * 0.4)));
+        const kept = Math.max(0, free - out - (size + grow * life) / 2 - 0.04) / go, spare = Math.max(0, v - kept);
+        v = Math.min(v, kept); up = Math.min(3.4, up + spare * 0.24);
+        side.copy(dir).addScaledVector(hit.normal, -dir.dot(hit.normal)).setY(0);
+        if (side.lengthSq() > 1e-4) { // the rest of it goes along the wall, as far as that is clear
+          side.normalize();
+          const along = (wall(p.copy(from).addScaledVector(dir, Math.max(0, free - 0.3)), side)?.dist ?? 99) - size;
+          side.multiplyScalar(Math.min(spare * 0.45, Math.max(0, along) / go));
+        }
+      }
+      this.smoke.spawn(p.copy(from).addScaledVector(dir, out), vel.copy(dir).multiplyScalar(v).add(side).setY(up), grey, size, life, -0.2, DRAG, grow, 0.2);
+    }
+  }
+
   explosion(p: THREE.Vector3, color: THREE.ColorRepresentation, radius: number) {
     const c = new THREE.Color(color);
     for (let i = 0; i < 40; i++) this.glow.spawn(p, _v.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize().multiplyScalar(rnd(2, 9) * radius / 3), c, rnd(0.4, 1.0), rnd(0.15, 0.45), 2, 3.5, -0.5);

@@ -552,6 +552,8 @@ export class Weapons {
     this.g.fx.flash(this.muzzleWorld(), color, 12 * scale, 7, 0.06);
     this.g.vmLight.color.set(color); this.g.vmLight.intensity = 4 * scale;
   }
+  /** the floor jumps (k 0..1): your arms drop with the gun and fetch it up again */
+  jolt(k: number) { this.pos.v.y -= 1.05 * k; this.pos.v.z += 0.5 * k; this.rot.v.x -= 2.6 * k; this.rot.v.z += rnd(-1, 1) * 1.8 * k; }
   private kick(back: number, up: number) {
     this.pos.v.z += back * 60; this.pos.v.y += up * 8;
     this.rot.v.x += up * 22; this.rot.v.z += rnd(-1, 1) * up * 6;

@@ -782,6 +782,16 @@ export const SFX: Record<SfxName, SfxDef> = {
       thump(v, 0.92, 110, 30, 0.5, 0.95, 0.12); v.noise({ t: 0.92, dur: 0.7, g: 0.3, filter: [hp(2600)], wet: 0.6 });
     },
   },
+  /** Prime on the high ground (game/prime-high-ground.ts): off the floor, through the air, and down */
+  prime_leap: { slap: 0.7, gain: 1.15, run: (v) => { v.noise({ dur: 0.05, g: 0.9, filter: hp(1800) }); thump(v, 0, 84, 24, 0.9, 1.1, 0.16); v.noise({ t: 0.02, dur: 1.0, a: 0.02, g: 0.55, kind: 'pink', filter: lp([5200, 240]), wet: 0.5 }); debris(v, 0.1, 10, 0.8, 0.1, 0.4); } },
+  prime_fall: { gain: 0.9, precise: true, run: (v) => { v.noise({ dur: 1.05, a: 0.95, g: 0.7, kind: 'pink', filter: bp([220, 1500], 0.7) }); v.noise({ dur: 1.05, a: 0.95, g: 0.5, kind: 'brown', filter: lp([90, 420]) }); v.grains(24, 0.2, 0.8, 300, 1600, 0.12, 0.2, 5); } },
+  prime_land: { slap: 0.9, gain: 1.3, run: (v) => { v.noise({ dur: 0.045, g: 1.1, a: 0.0004, filter: [hp(2200), bp(4200, 0.6)] }); thump(v, 0.003, 78, 17, 1.7, 1.35, 0.3); v.noise({ dur: 0.8, g: 1.0, kind: 'brown', filter: lp([2400, 60]), wet: 0.5 }); v.grains(40, 0.01, 0.6, 700, 4200, 0.3, 0.4, 9); debris(v, 0.14, 24, 1.8, 0.15, 0.5); } },
+  prime_crash: { slap: 0.9, gain: 1.35, run: (v) => { click(v, 0, 0.9, 5200); thump(v, 0.003, 82, 18, 1.6, 1.35, 0.3); v.noise({ dur: 0.8, g: 0.9, kind: 'brown', filter: lp([2200, 60]), wet: 0.5 }); glassCascade(v, 0.02, 34, 1.4, 0.7); v.tinkles(18, 0.1, 2.0, 2800, 9500, 0.14, 0.9, 1.3); debris(v, 0.12, 18, 1.6, 0.14, 0.5); } },
+  walk_ripple: { gain: 0.8, run: (v) => { for (let i = 0; i < 16; i++) v.noise({ t: i * 0.055, dur: 0.05, g: 0.5 * (1 - i / 20), filter: bp(rand(420, 1500), 5), shape: 'hard' }); v.noise({ dur: 1.4, a: 0.05, g: 0.4, kind: 'brown', filter: lp([500, 90]), wet: 0.7 }); } },
+  walk_punch: { slap: 0.7, gain: 1.2, run: (v) => { thump(v, 0, 92, 26, 1.1, 1.3, 0.2); v.noise({ dur: 0.4, g: 0.8, kind: 'brown', filter: lp([1600, 80]), wet: 0.5 }); v.grains(26, 0.02, 0.5, 500, 2600, 0.25, 0.4, 8); debris(v, 0.1, 12, 0.9, 0.12, 0.4); } },
+  body_fall: { gain: 0.7, run: (v) => { v.noise({ dur: 1.1, a: 0.12, g: 0.6, kind: 'pink', filter: bp([500, 1300], 0.7) }); v.grains(16, 0.1, 0.8, 200, 900, 0.18, 0.2, 5); } },
+  /** what a blast that close leaves in your ears: high, thin, gone in a second */
+  ears_ring: { gain: 0.5, precise: true, minGap: 1.5, run: (v) => { v.tone({ f: 5200, dur: 1.5, a: 0.06, g: 0.028, fixed: true }); v.tone({ f: 5236, dur: 1.2, a: 0.06, g: 0.02, fixed: true }); v.noise({ dur: 0.9, a: 0.02, g: 0.05, filter: bp(4300, 3) }); } },
   heat_warn: {
     gain: 0.6, precise: true, minGap: 0.1,
     run: (v) => { v.tone({ f: 2400, dur: 0.05, g: 0.12, type: 'square', filter: lp(5000), fixed: true }); v.noise({ dur: 0.08, g: 0.05, filter: hp(6000) }); },

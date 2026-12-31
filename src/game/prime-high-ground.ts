@@ -2,14 +2,18 @@
 //   Out in the open it squares up, coils and leaps onto the walk where you are standing. A ring on the floor shows where,
 //   and stops following you just before it goes. Hit, you are thrown over the rail. Miss, and it lands badly: down on its
 //   heels with its back to the hall, open even through its shields. Either way it springs back down.
+//   Freeze it in the air (every second leap a coolant canister falls past it) and it drops like a stone and shatters: a
+//   layer of armour gone.
 //   Right underneath you it doesn't need to: it punches the walk from below.
 import * as THREE from 'three';
 import { G_ENEMY, G_ENEMY_PART, Q_WORLD } from './physics';
 import { T } from '../tuning';
 import { audio } from '../audio';
 import type { Prime } from './prime';
-import { GroundMark } from './ground-mark';
-import { Arc, facing, floorAt, Survey, findPerch, perchNear, planArc, type Frame, type Perch } from './leap-plan';
+import { FallShadow, GroundMark } from './ground-mark';
+import { quake } from './quake';
+import { rumble } from './rumble';
+import { Arc, dropFrom, facing, floorAt, Survey, findPerch, perchNear, planArc, type Frame, type Perch } from './leap-plan';
 
 const P = T.prime, H = P.high, UP = new THREE.Vector3(0, 1, 0);
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
@@ -19,7 +23,9 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const BODY: Frame = { height: 5.4, heel: 1.2, front: 1.3, tuck: 0.8 };
 
 type Move = 'leap' | 'hop' | 'punch';
-interface Act { move: Move; stage: 'gather' | 'air' | 'land'; t: number; arc: Arc | null; perch: Perch | null; yaw0: number; yaw1: number; locked: boolean; missed: boolean; lost: number; plan: number; to: THREE.Vector3 | null; struck: boolean }
+interface Act { move: Move; stage: 'gather' | 'air' | 'land'; t: number; arc: Arc | null; perch: Perch | null; yaw0: number; yaw1: number; locked: boolean; missed: boolean; lost: number; plan: number; to: THREE.Vector3 | null; struck: boolean;
+  /** shot out of the air: which way it was going, and how far it has toppled */
+  crash: boolean }
 
 export class HighGround {
   act: Act | null = null;
@@ -28,10 +34,13 @@ export class HighGround {
   /** s you have been up there */
   wait = 0;
   private perch: Perch | null = null; private plan = 0; private survey: Survey | null = null; private next: Survey | null = null; private stuck = { at: new THREE.Vector3(), t: 0 }; private home: THREE.Vector3 | null = null;
-  private mark: GroundMark; private ghost = false; private linger = 0; private told = false;
+  private mark: GroundMark; private shadow: FallShadow; private leaps = 0; private quiet = false; private coming?: (() => void) | undefined;
+  /** rad it has toppled, falling as a block of ice. It rights itself as it breaks out */
+  topple = 0;
+  private ghost = false; private linger = 0; private told = false;
   /** you, on your way over the rail */
   private thrown: { dir: THREE.Vector3; t: number; deck: number } | null = null;
-  constructor(private e: Prime) { this.mark = new GroundMark(e.g.physics, e.g.scene, H.radius); }
+  constructor(private e: Prime) { this.mark = new GroundMark(e.g.physics, e.g.scene, H.radius); this.shadow = new FallShadow(e.g.physics, e.g.scene); }
 
   get airborne() { return this.act?.stage === 'air'; }
   /** landed badly, back open */
@@ -41,6 +50,7 @@ export class HighGround {
   private get grace() { return H.grace[this.e.lost]!; }
   status(): string | null {
     const a = this.act;
+    if (a?.crash && this.airborne) return 'FALLING';
     if (this.dazed) return 'OFF BALANCE · HIT THE CELL ON ITS BACK';
     if (!a) return null;
     return a.move === 'punch' ? (a.t < H.punch.hit ? 'UNDER YOU · GET CLEAR' : null) : a.move === 'leap' && a.stage !== 'land' ? 'LEAPING · GET CLEAR' : null;
@@ -134,7 +144,7 @@ export class HighGround {
   // ------------------------------------------------------------------ the moves
   private begin(move: Move, over?: Arc) {
     const e = this.e, g = e.g, c = e.motion.cue;
-    const act: Act = { move, stage: 'gather', t: 0, arc: null, perch: this.perch, yaw0: e.yaw, yaw1: e.yaw, locked: false, missed: false, lost: 0, plan: 0, to: null, struck: false };
+    const act: Act = { move, stage: 'gather', t: 0, arc: null, perch: this.perch, yaw0: e.yaw, yaw1: e.yaw, locked: false, missed: false, lost: 0, plan: 0, to: null, struck: false, crash: false };
     e.releaseToken(); e.mode = 'walk'; e.mt = 0; e.stagger = 0; e.motion.gaze = 0;
     Object.assign(c, { t: 0, dazed: false, spin: 0, smash: move !== 'hop', rise: 16, ahead: 6 });
     if (move === 'hop') {
@@ -187,6 +197,8 @@ export class HighGround {
       e.rest(dt); e.eyes(a.t * 30);
       if (a.move === 'leap' && !this.track(a, dt)) { this.cancel(); e.animLegs(dt); return; }
       if (a.t > c.time * 0.5) this.jets(dt, 0.35);
+      const strain = clamp(a.t / c.time, 0, 1) ** 2 * this.near(1); rumble.hold('prime', 0.22 * strain, 0.6 * strain);
+      if (!a.struck && a.t > c.time - 0.22) { a.struck = true; audio.play('prime_leap', { pos: e.pos, volume: 1.3 }); } // the recording's own wind-up: its blast comes as it leaves the floor
       if (a.t < c.time) { c.t = a.t; this.show(a, (a.t / (c.time + (a.arc?.time ?? 1.1)))); e.animLegs(dt, 'gather'); return; }
       this.launch(a);
     }
@@ -222,12 +234,25 @@ export class HighGround {
       }
       if (lock) {
         if (!a.arc || !a.perch) return false;
-        a.locked = true;
+        a.locked = true; this.offer(a);
         audio.play('gate_bolt', { pos: a.arc.to, volume: 0.7, pitch: 0.8 });
       }
     }
     if (a.arc) { e.faceToward(a.arc.to, a.locked ? 9 : 4.5, dt); this.launchCue(a); }
     return true;
+  }
+  /** HALCYON's chutes keep dropping coolant. Every second leap one of them falls past it, in the open, for whoever sees it */
+  private offer(a: Act) {
+    const { g } = this.e, arc = a.arc!, t = arc.time * H.coolant;
+    if (++this.leaps % 2 || g.canisters.some((c) => !c.dead && c.drop)) return;
+    const side = new THREE.Vector3(-arc.run.z, 0, arc.run.x).normalize(), meet = arc.at(t), wait = H.commit + t, high = 7 * wait * wait; // it falls at 14 m/s²
+    for (const s of [2.6, -2.6]) {
+      const at = meet.clone().addScaledVector(side, s), roof = g.physics.ray(at, UP, high + 2, Q_WORLD), top = at.clone().setY(at.y + 2 + Math.min(high, (roof?.dist ?? 99) - 3.5));
+      if (top.y < at.y || !g.physics.ballClear(top, at, 0.4)) continue;
+      g.dropCanister(top);
+      g.say('spark', 'Coolant in the air! Shoot it!', { key: 'coolant_air', cooldown: 30, limit: 3, priority: 'urgent', maxWait: 0.3, valid: () => this.airborne && !this.act?.crash });
+      return;
+    }
   }
   private show(a: Act, k: number) {
     const to = a.arc?.to ?? a.perch?.at;
@@ -245,8 +270,9 @@ export class HighGround {
     this.perched = false;
     // the floor takes the push
     const f = e.pos.clone().add(new THREE.Vector3(0, 0.15, 0));
-    this.dust(f, 26, 7); g.fx.sparkBurst(f, UP, 40, 0xffa050, 10); g.fx.flash(f, 0xff8a3a, 70, 11, 0.2); g.fx.addTrauma(this.near(0.35));
-    audio.play('boss_slam', { pos: e.pos, pitch: 1.3, volume: 0.8 }); audio.play('steam_burst', { pos: e.chest, volume: 1 });
+    g.fx.groundBlast(f, 26, 7); g.fx.sparkBurst(f, UP, 40, 0xffa050, 10); g.fx.flash(f, 0xff8a3a, 70, 11, 0.2); g.fx.addTrauma(this.near(0.35));
+    audio.play('steam_burst', { pos: e.chest, volume: 1 });
+    quake(g, e.pos, { power: 0.4 });
   }
   /** Along the arc. Nothing in the air can change its mind: not gunfire, not ice (`statue`: frozen on the way) */
   fly(dt: number, advance: number, statue = false) {
@@ -256,7 +282,9 @@ export class HighGround {
     arc.at(Math.min(a.t, arc.time), e.pos);
     if (!statue) e.yaw = a.yaw0 + (a.yaw1 - a.yaw0) * turn;
     e.place();
-    this.show(a, (c.time * 0.5 + a.t) / (c.time * 0.5 + arc.time));
+    if (!a.crash) this.show(a, (c.time * 0.5 + a.t) / (c.time * 0.5 + arc.time));
+    this.approach(a, arc.time - a.t);
+    if (a.crash) this.topple = Math.min(0.75, this.topple + dt * 1.15);
     if (a.t < arc.time) {
       c.t = a.t;
       if (!statue) {
@@ -268,9 +296,36 @@ export class HighGround {
     this.touch(a, statue); c.t = a.t = Math.max(0.001, a.t - arc.time);
     if (statue) { this.act = null; e.root.position.copy(e.pos); } else e.animLegs(dt, 'land');
   }
+  /** What it is like to stand under it: its shadow closes on you and the light goes; the music and the hall fall away, and
+   *  there is only the air it is pushing in front of it. */
+  private approach(a: Act, left: number) {
+    const e = this.e, g = e.g, pl = g.player, d = Math.hypot(pl.pos.x - e.pos.x, pl.pos.z - e.pos.z), dy = e.pos.y - pl.pos.y;
+    this.shadow.update(e.pos, 2.5);
+    if (d < H.under * 1.6 && dy > -1) g.shade = Math.max(g.shade, smoothstep(H.under * 1.6 - d, 0, H.under * 0.9) * clamp(1.3 - dy / 9, 0, 1));
+    if (a.crash || pl.dead) return;
+    const there = a.arc!.to.distanceTo(pl.pos);
+    if (a.move === 'leap' && there < H.hushWithin) {
+      if (!this.coming && left < H.windup) this.coming = audio.play('prime_fall', { pos: a.arc!.to, volume: 1.9, swell: H.windup * 0.95, interruptible: true }) ?? (() => {});
+      if (!this.quiet && left < H.hush) { this.quiet = true; audio.hush(true); }
+    }
+    const k = clamp(1 - left / 0.7, 0, 1) ** 2 * clamp(1.2 - there / 12, 0, 1); rumble.hold('prime', 0.1 * k, 0.55 * k);
+  }
+  /** the quiet is over, however it ended */
+  private arrive() { this.shadow.hide(); this.coming?.(); this.coming = undefined; if (this.quiet) { this.quiet = false; audio.hush(false); } }
+  /** frozen solid in the air: the blast takes the way off it, and it drops */
+  shotDown() {
+    const a = this.act;
+    if (!a || a.stage !== 'air' || a.crash) return;
+    const e = this.e, fall = dropFrom(e.g.physics, a.arc!, a.t, BODY);
+    a.crash = true; this.topple = 0; this.unmark(); this.arrive();
+    if (fall) { a.arc = fall; a.t = 0; a.move = 'hop'; a.perch = null; }
+    e.g.fx.shards(e.chest, 60, e.g.fx.iceMat, 0.14, 9, 1.4); e.g.fx.flash(e.chest, 0xcff2ff, 130, 18, 0.3); e.g.hitstop(0.07); e.g.fx.addTrauma(0.25);
+    audio.play('ice_creak', { pos: e.chest, volume: 1.2 });
+  }
   private touch(a: Act, statue: boolean) {
     const e = this.e, g = e.g, pl = g.player, c = e.motion.cue, up = a.move === 'leap';
-    a.stage = 'land'; e.pos.copy(a.arc!.to); this.perched = up; this.linger = 0.25; this.unmark(); e.place();
+    a.stage = 'land'; e.pos.copy(a.arc!.to); this.perched = up; this.linger = 0.25; this.unmark(); this.arrive(); e.place();
+    if (a.crash && statue) { this.smash(up); return; }
     if (up && a.perch) { this.perch = a.perch; this.look(a.perch); }
     // shot to pieces on the way (or frozen): it only falls there
     const spent = statue || e.reel > 0, R = up ? H.radius : H.hopRadius;
@@ -280,22 +335,37 @@ export class HighGround {
       pl.damage(up ? H.damage : H.hopDamage, e.chest);
       if (up) this.over(a.perch!.drop);
       else pl.impulse(new THREE.Vector3(dx, 0, dz).setLength(8).setY(6));
-    } else if (level && d < H.ripple && pl.grounded && !pl.dead) pl.impulse(new THREE.Vector3(0, H.pop * (1 - 0.6 * d / H.ripple), 0));
+    }
     a.missed = up && !hit;
     c.dazed = a.missed; c.hold = up ? (a.missed ? H.daze : H.settle) : 0.12; c.time = c.hold + 0.85;
     if (!spent) e.spend(); // that was its rush
     if (a.missed && !spent) g.say('spark', "It landed badly! Hit the cell on its back!", { key: 'prime_dazed', cooldown: 20, limit: 2, priority: 'urgent', maxWait: 0.8, valid: () => this.dazed && !e.dead });
     const f = e.pos.clone().add(new THREE.Vector3(0, 0.15, 0)), k = up ? 1 : 0.75;
-    g.fx.addTrauma(this.near(0.8 * k)); if (d < 14) g.hitstop(0.05);
-    this.dust(f, 44, 11); g.fx.sparkBurst(f, UP, 80, 0xffb060, 14); g.fx.flash(f, 0xff9a4a, 150 * k, 16, 0.25);
-    audio.play('boss_slam', { pos: e.pos, volume: 1.2 }); audio.play('impact_sub', { pos: e.pos, volume: 0.9 });
+    g.fx.addTrauma(this.near(0.7 * k)); if (d < 14) g.hitstop(0.05);
+    g.fx.groundBlast(f, 44, 11); g.fx.sparkBurst(f, UP, 80, 0xffb060, 14); g.fx.flash(f, 0xff9a4a, 150 * k, 16, 0.25);
+    audio.play('prime_land', { pos: e.pos, volume: up ? 1.5 : 1.15, pitch: up ? 1 : 1.06 }); audio.play('impact_sub', { pos: e.pos, volume: 0.7 * k }); audio.play('bulwark_slam', { pos: e.pos, volume: 1.1 * k, pitch: 0.82 }); // the boom, and the crunch that small speakers can carry
+    if (d < H.ring && !pl.dead) audio.play('ears_ring', { bypass: true, volume: 1 - 0.7 * d / H.ring });
+    const drop = a.perch?.drop; quake(g, e.pos, { power: k, along: up && drop ? new THREE.Vector3(-drop.z, 0, drop.x) : undefined });
     if (up) { audio.play('structure_strain', { pos: e.pos, volume: 0.9 }); this.shake(e.pos, a.perch!.drop); }
+  }
+
+  /** It comes down as a block of ice, and breaks: the hammer blow it was working up to, landed on itself */
+  private smash(up: boolean) {
+    const e = this.e, g = e.g, f = e.pos.clone().add(new THREE.Vector3(0, 0.2, 0));
+    this.act = null; this.perched = up; this.linger = 0.4;
+    audio.play('prime_crash', { pos: e.pos, volume: 1.5 }); audio.play('impact_sub', { pos: e.pos, volume: 1 });
+    g.fx.groundBlast(f, 44, 12); g.fx.shards(f, 60, g.fx.iceMat, 0.24, 13, 2);
+    quake(g, e.pos, { power: 1 });
+    e.breakIce();
+    g.hud.sticker('SHOT OUT OF THE AIR');
+    g.say('spark', 'You knocked it right out of the air!', { priority: 'urgent', maxWait: 3, limit: 2, key: 'prime_shot_down' });
   }
 
   /** From below: a shoulder under you, a fist drawn back, and the walk jumps. */
   private punch(a: Act, dt: number) {
     const e = this.e, g = e.g, c = e.motion.cue, pl = g.player, K = H.punch, side = c.arm ? 1 : -1;
     e.rest(dt); e.eyes(a.t * 30); c.t = a.t;
+    if (a.t < K.hit) rumble.hold('prime', 0.15 * a.t / K.hit, 0.5 * (a.t / K.hit) ** 2 * this.near(1));
     if (a.t < K.hit * 0.6) e.yaw += clamp(a.yaw1 - e.yaw, -K.turn * dt, K.turn * dt);
     // the knuckles come up straight over the shoulder
     const fist = new THREE.Vector3(Math.cos(e.yaw), 0, -Math.sin(e.yaw)).multiplyScalar(side * 0.64 * e.scale).add(e.pos);
@@ -309,11 +379,12 @@ export class HighGround {
         pl.damage(K.damage, top);
         const perch = perchNear(g.physics, pl.pos, BODY);
         this.over(perch?.drop ?? pl.pos.clone().sub(e.pos).setY(0).normalize());
-      } else if (d < H.ripple * 0.6 && Math.abs(dy) < 0.7 && pl.grounded) pl.impulse(new THREE.Vector3(0, H.pop * 0.7, 0));
+      }
       const under = top.clone().setY(e.pos.y + c.reach);
-      this.dust(top, 22, 6); g.fx.sparkBurst(under, { x: 0, y: -1, z: 0 }, 50, 0xffb060, 11); g.fx.sparkBurst(top, UP, 50, 0xffb060, 10); g.fx.flash(top, 0xff9a4a, 90, 10, 0.2);
+      g.fx.groundBlast(top, 22, 6); g.fx.sparkBurst(under, { x: 0, y: -1, z: 0 }, 50, 0xffb060, 11); g.fx.sparkBurst(top, UP, 50, 0xffb060, 10); g.fx.flash(top, 0xff9a4a, 90, 10, 0.2);
       g.fx.addTrauma(this.near(0.6)); g.hitstop(0.05);
-      audio.play('bulwark_slam', { pos: top, pitch: 0.6, volume: 1.3 }); audio.play('impact_sub', { pos: top, volume: 0.8 }); audio.play('structure_strain', { pos: top, volume: 0.8 });
+      audio.play('walk_punch', { pos: top, volume: 1.5 }); audio.play('impact_sub', { pos: top, volume: 0.8 }); audio.play('structure_strain', { pos: top, volume: 0.8 });
+      const drop = this.perch?.drop; quake(g, top, { power: 0.6, along: drop && new THREE.Vector3(-drop.z, 0, drop.x) });
     }
     e.animLegs(dt, 'punch');
     if (a.t < K.time) return;
@@ -325,7 +396,7 @@ export class HighGround {
   private over(dir: THREE.Vector3) {
     const pl = this.e.g.player;
     pl.dashTime = 0; pl.vel.set(0, 0, 0); pl.impulse(new THREE.Vector3(dir.x * 2, H.throwUp, dir.z * 2));
-    pl.rollKick = (Math.random() < 0.5 ? -1 : 1) * 0.04;
+    pl.throwOver(dir, 1.05);
     this.thrown = { dir: dir.clone(), t: H.throwFor, deck: pl.pos.y };
   }
   private throwing(dt: number) {
@@ -337,12 +408,6 @@ export class HighGround {
     if (o.t <= 0 || pl.dead) this.thrown = null;
   }
   private near(k: number) { return k * clamp(1.25 - this.e.pos.distanceTo(this.e.g.player.pos) / 24, 0.15, 1); }
-  private dust(at: THREE.Vector3, n: number, speed: number) {
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + rnd(-0.1, 0.1), v = speed * rnd(0.6, 1);
-      this.e.g.fx.smoke.spawn(at.clone().add(new THREE.Vector3(Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9)), new THREE.Vector3(Math.cos(a) * v, rnd(0.3, 1.4), Math.sin(a) * v), new THREE.Color(0.3, 0.31, 0.33), rnd(0.3, 0.6), rnd(0.5, 1.1), -0.2, 3.2, 1.5, 0.2);
-    }
-  }
   /** its exhaust stacks, blowing down and back as it shoves off */
   private jets(dt: number, k: number) {
     const e = this.e, back = e.forward().negate();
@@ -368,7 +433,7 @@ export class HighGround {
   }
   private unmark() { this.mark.hide(); }
   /** drop whatever it was doing. In the air there is no stopping: it lands first */
-  cancel() { if (this.airborne) return; this.act = null; this.unmark(); }
-  reset() { this.act = null; this.perched = false; this.perch = this.survey = this.next = null; this.wait = 0; this.unmark(); if (!this.e.dead) this.ghosted(false); }
-  dispose() { this.mark.dispose(); }
+  cancel() { if (this.airborne) return; this.arrive(); this.act = null; this.unmark(); }
+  reset() { this.act = null; this.perched = false; this.perch = this.survey = this.next = null; this.wait = 0; this.unmark(); this.arrive(); this.topple = 0; if (!this.e.dead) this.ghosted(false); }
+  dispose() { this.arrive(); this.mark.dispose(); this.shadow.dispose(); }
 }

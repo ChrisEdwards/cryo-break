@@ -63,3 +63,41 @@ export class GroundMark {
   }
   dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }
+
+/** The shadow of something big coming down: wide and faint while it is high, small and black as it arrives. Laid on whatever
+ *  is under it, to the edge of a ledge and no further. The lamps' own shadows of it fall where the lamps put them; this one
+ *  says where IT will be. */
+export class FallShadow {
+  readonly mesh: THREE.Mesh;
+  private pos = new THREE.BufferAttribute(new Float32Array((N + 1) * 3), 3); private col = new THREE.BufferAttribute(new Float32Array((N + 1) * 4), 4);
+  constructor(private physics: Physics, scene: THREE.Object3D) {
+    const g = new THREE.BufferGeometry(), index: number[] = [];
+    for (let i = 0; i < N; i++) index.push(0, 1 + (i + 1) % N, 1 + i);
+    g.setAttribute('position', this.pos); g.setAttribute('color', this.col); g.setIndex(index);
+    this.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+    this.mesh.frustumCulled = false; this.mesh.userData.noShadow = true; this.mesh.userData.noDebris = true; this.mesh.renderOrder = 9; // over the warning's glow: a dark core that closes in it
+    scene.add(this.mesh);
+  }
+  /** `feet`: where its soles are; `size`: its half width, m */
+  update(feet: THREE.Vector3, size: number) {
+    const under = this.physics.ray(_p.copy(feet).setY(feet.y + 0.3), DOWN, 16, Q_WORLD);
+    if (!under) { this.hide(); return; }
+    this.mesh.visible = true;
+    const h = Math.max(0, feet.y - under.point.y), y = under.point.y, near = Math.max(0, 1 - h / 11), R = size * (1 + 0.09 * h), dark = 0.1 + 0.86 * near ** 1.6;
+    this.pos.setXYZ(0, feet.x, y + 0.045, feet.z); this.col.setXYZW(0, 0, 0, 0, dark);
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      let d = R, floor = -Infinity;
+      for (; d > 0.2; d -= R / 7) {
+        const f = this.physics.ray(_p.set(feet.x + c * d, y + 0.5, feet.z + s * d), DOWN, 0.95, Q_WORLD);
+        if (f && f.dist > 0.2) { floor = f.point.y; break; }
+      }
+      if (floor === -Infinity) { d = 0; floor = y; }
+      this.pos.setXYZ(i + 1, feet.x + c * d, floor + 0.045, feet.z + s * d);
+      this.col.setXYZW(i + 1, 0, 0, 0, dark * Math.min(1, 1.5 * Math.max(0, 1 - d / R))); // soft at its own edge, cut hard at a ledge's
+    }
+    this.pos.needsUpdate = this.col.needsUpdate = true;
+  }
+  hide() { this.mesh.visible = false; }
+  dispose() { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); }
+}
