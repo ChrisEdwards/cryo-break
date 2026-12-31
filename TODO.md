@@ -19,7 +19,7 @@
 - [ ] 
 
 ## Room: Med Deck
-- [ ] The stairs up to the upper level are too close to the wall plus there is a cabinet in the way. Extend the room back a bit to make it flow much better. Give more movement room to get up.
+- [x] The stairs up to the upper level are too close to the wall plus there is a cabinet in the way. Extend the room back a bit to make it flow much better. Give more movement room to get up.
 
 ## Room: Cold Storage
 - [x] DISCUSS: Pulling the lever on the crane doesn't work when there are enemies up on the top. Need to consider how to make that flow.

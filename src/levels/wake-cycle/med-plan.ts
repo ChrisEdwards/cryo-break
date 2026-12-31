@@ -6,15 +6,19 @@ import type { Outline } from '../shared/blockout';
 
 /** The partition's middle, and its two doorways: patients go through one, staff through the other. */
 export const WALL = -33, TRANSFER = -81, SCRUB = -88.2, DOORS = [[TRANSFER, 4.6], [SCRUB, 3.5]] as const, DOOR_H = 3.65;
+/** The theatre's back wall. It stands 5.3 m clear of the stair's foot to the partition: room to swing on to it at a run. */
+export const BACK = -49;
 /** The gallery's deck and the line of its front. */
-export const DECK_Y = 2.4, EDGE = -40.12, FIRST = -86.2, LAST = -76.1;
-export const RAMP = { x: -44.46, width: 2.62, foot: -72.40, head: -87.7 } as const;
+export const DECK_Y = 2.4, EDGE = BACK + 5.88, FIRST = -86.2, LAST = -76.1;
+export const RAMP = { x: BACK + 1.54, width: 2.62, foot: -72.40, head: -87.7 } as const;
+/** The lamp over the stair's foot, in the flat roof between two battens. */
+export const STAIR_LAMP = [-37.1, -72.05] as const;
 /** The middle of the operating table, and of the dome and the light over it. */
-export const TABLE = [-37.5, -81] as const;
+export const TABLE = [-39, -81] as const;
 
-export const HULL: Outline = [[-46, -91.75], [-44.75, -93], [-22.35, -93], [-21, -91.65], [-21, -70.35], [-22.35, -69], [-44.75, -69], [-46, -70.25]];
+export const HULL: Outline = [[BACK, -91.75], [BACK + 1.25, -93], [-22.35, -93], [-21, -91.65], [-21, -70.35], [-22.35, -69], [BACK + 1.25, -69], [BACK, -70.25]];
 export const WARD: Outline = [[-32.7, -93], [-22.35, -93], [-21, -91.65], [-21, -70.35], [-22.35, -69], [-32.7, -69]];
-export const THEATRE: Outline = [[-46, -91.75], [-44.75, -93], [-33.3, -93], [-33.3, -69], [-44.75, -69], [-46, -70.25]];
+export const THEATRE: Outline = [[BACK, -91.75], [BACK + 1.25, -93], [-33.3, -93], [-33.3, -69], [BACK + 1.25, -69], [BACK, -70.25]];
 /** The grate to the hidden passage, and the atrium's door. */
 export const HATCH = [-27, 2.2, 2.3] as const, WAY_IN = [-81, 3, 3.5] as const;
 const through = (edge: number, from: number, s: 1 | -1): Opening[] => DOORS.map(([z, width]) => ({ edge, along: (z - from) * s, width: width + 0.42, bottom: 0, top: DOOR_H + 0.21 }));
@@ -35,7 +39,7 @@ export const barrelAt = (x: number) => CORNICE[1] + RISE * Math.max(0, 1 - Math.
 /** The theatre's flat roof, high enough for a running jump over the gallery's guard, and level all round the dome. */
 export const FLAT = DECK_Y + JUMP_HEADROOM + 0.25;
 /** The dome: an ellipse on plan that coves up to a round window. */
-export const WINDOW = 2.5, CROWN = 7.92, REACH = [4.2, 8.4] as const;
+export const WINDOW = 2.5, CROWN = 7.92, REACH = [5.7, 8.4] as const;
 const rim = (a: number) => 1 / Math.hypot(Math.cos(a) / REACH[0], Math.sin(a) / REACH[1]);
 /** A point on the dome: angle, and s from 0 at the window to 1 at the ellipse. */
 export function domeAt(a: number, s: number, off = 0): V3 {

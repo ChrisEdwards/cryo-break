@@ -11,19 +11,21 @@ import { pulseLine } from '../kit/pulse';
 import { box, Faces, turn, type V2, type V3, type Vert } from '../kit/shape';
 import { vaultWalls } from '../kit/vault';
 import { POOL, putGlow } from './med-light';
-import { CROWN, domeAt, domeNormal, FLAT, REACH, TABLE, THEATRE, THEATRE_DOORS, WINDOW } from './med-plan';
+import { BACK, CROWN, domeAt, domeNormal, FLAT, REACH, STAIR_LAMP, TABLE, THEATRE, THEATRE_DOORS, WINDOW } from './med-plan';
 
 const TAU = Math.PI * 2, [CX, CZ] = TABLE;
 /** Even steps round the ellipse as an angle at its middle. */
 const angle = (t: number) => Math.atan2(REACH[1] * Math.sin(t), REACH[0] * Math.cos(t));
 const RIBS = 14, ribAngle = (k: number) => angle((k + 0.5) / RIBS * TAU);
 const COLLAR = 0.46;
+/** Over the way to the stair, where you see it from the door. */
+export const GALLERY_SIGN = [-36.6, 2.55] as const;
 
 export function buildTheatre(b: LevelBuilder) {
   vaultWalls(b, {
     outline: THEATRE, floor: 0, roof: FLAT - 0.03, face: 0, openings: THEATRE_DOORS, jamb: 0.04, seed: 5,
     style: { pulse: false, rise: 0.09, base0: 0.5, stand: 0.14, post0: 0.26, pitch: 2.6, cornice: 'plum' },
-    screens: [{ at: [-35.15, 2.33, -92.96], w: 0.86, h: 0.34, back: 0.02 }, { at: [-45.99, 2.36, -73.35], w: 1, h: 0.4, back: 0.01 }],
+    screens: [{ at: [-35.15, 2.33, -92.96], w: 0.86, h: 0.34, back: 0.02 }, { at: [BACK + 0.01, 2.36, -73.35], w: 1, h: 0.4, back: 0.01 }, { at: [GALLERY_SIGN[0], GALLERY_SIGN[1], -69.01], w: 1.3, h: 0.66, back: 0.01 }],
     // Pearl on the partition: it faces the gallery's glass, and it is the only wall in here that gives light back.
     bay: ({ edge, index }) => edge === 2 ? { fill: 'panels', plain: 'pearlCool', inlay: null } : (edge * 5 + index) % 4 === 1 ? 'riser' : undefined,
   });
@@ -32,18 +34,18 @@ export function buildTheatre(b: LevelBuilder) {
 
 /** Gas for the table: a white main and its gold line, round three walls at the height of the gallery's rail. */
 function pipes(b: LevelBuilder) {
-  const p = new Part(), y = 3.52, off = 0.24, w = -46 + off, n = -93 + off, s = -69 - off, c = 0.55 * off;
-  const run = (o: number): V3[] => [[-33.5, y - o, n + o * 0.2], [-44.75 - c + o * 0.2, y - o, n + o * 0.2], [w + o * 0.2, y - o, -91.75 + c], [w + o * 0.2, y - o, -70.25 - c], [-44.75 - c + o * 0.2, y - o, s - o * 0.2], [-33.5, y - o, s - o * 0.2]];
+  const p = new Part(), y = 3.52, off = 0.24, w = BACK + off, n = -93 + off, s = -69 - off, c = 0.55 * off;
+  const run = (o: number): V3[] => [[-33.5, y - o, n + o * 0.2], [BACK + 1.25 - c + o * 0.2, y - o, n + o * 0.2], [w + o * 0.2, y - o, -91.75 + c], [w + o * 0.2, y - o, -70.25 - c], [BACK + 1.25 - c + o * 0.2, y - o, s - o * 0.2], [-33.5, y - o, s - o * 0.2]];
   coolantMain(p, run(0), 0.05, { every: 2.6, far: true }); goldLine(p, run(0.13), 0.019, { every: 5.2, clips: 2.6, far: true });
   // A saddle off every other rib.
   for (let z = -90.4; z < -71; z += 2.6) p.add('pearlCool', box(0.2, 0.3, 0.07, 0.012).translate(w - 0.09, y - 0.07, z), {});
-  for (let x = -43.4; x < -34; x += 2.6) for (const [z, d] of [[n, -1], [s, 1]] as const) p.add('pearlCool', box(0.07, 0.3, 0.2, 0.012).translate(x, y - 0.07, z + d * 0.09), {});
+  for (let x = BACK + 2.6; x < -34; x += 2.6) for (const [z, d] of [[n, -1], [s, 1]] as const) p.add('pearlCool', box(0.07, 0.3, 0.2, 0.012).translate(x, y - 0.07, z + d * 0.09), {});
   p.place(b, [0, 0, 0]);
 }
 
 /** The flat part of the roof, in dark padding between battens, with the dome cut out of it. */
 function flat(b: LevelBuilder) {
-  const p = new Part(), f = new Faces(), x0 = -46, x1 = -33.3, xs = [x0, -44.5, -43, CX - REACH[0]];
+  const p = new Part(), f = new Faces(), x0 = BACK, x1 = -33.3, xs = [x0, x0 + 1.5, x0 + 3, CX - REACH[0]];
   for (let i = 1; i < 28; i++) xs.push(CX - REACH[0] * Math.cos(Math.PI * i / 28)); xs.push(CX + REACH[0], x1 + 0.001);
   // How far from the table's line the roof is still dome, at x.
   const gap = (x: number) => { const u = (x - CX) / REACH[0]; return Math.abs(u) >= 1 ? 0 : REACH[1] * Math.sqrt(1 - u * u); };
@@ -66,9 +68,13 @@ function flat(b: LevelBuilder) {
   }
   // Over the gallery, four flush lamps turned low.
   for (const z of [-90, -84.9, -77.1, -72]) {
-    p.add('pearl', box(0.36, 0.06, 1.3, 0.02).translate(-43.1, FLAT - 0.04, z), {}); p.lens(box(0.2, 0.01, 1.1, 0.003).translate(-43.1, FLAT - 0.073, z), POOL, 1.5);
-    p.wash(0xdfe4ff, 0.22, 1.6, 2.6, -43.1, FLAT - 0.026, z, 0, Math.PI / 2);
+    p.add('pearl', box(0.36, 0.06, 1.3, 0.02).translate(BACK + 2.9, FLAT - 0.04, z), {}); p.lens(box(0.2, 0.01, 1.1, 0.003).translate(BACK + 2.9, FLAT - 0.073, z), POOL, 1.5);
+    p.wash(0xdfe4ff, 0.22, 1.6, 2.6, BACK + 2.9, FLAT - 0.026, z, 0, Math.PI / 2);
   }
+  // Over the stair's foot, a pair of the same, turned up: the way to the gallery is found by it.
+  { const [x, z] = STAIR_LAMP; for (const u of [-0.42, 0.42]) {
+    p.add('pearl', box(0.36, 0.06, 1.5, 0.02).translate(x + u, FLAT - 0.04, z), {}); p.lens(box(0.22, 0.01, 1.3, 0.003).translate(x + u, FLAT - 0.073, z), POOL, 2.2);
+  } p.wash(0xdfe4ff, 0.3, 2.6, 2.2, x, FLAT - 0.026, z, 0, Math.PI / 2); }
   p.place(b, [0, 0, 0]);
 }
 

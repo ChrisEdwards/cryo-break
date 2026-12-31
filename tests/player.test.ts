@@ -272,23 +272,23 @@ describe('Med-Deck circulation', () => {
   it('circles the scanner and returns to the ward by the scrub passage at floor level', () => {
     walkTo(-35.02, -81);
     walkTo(-35.02, -84.9);
-    walkTo(-39.62, -84.9);
-    walkTo(-39.62, -87.96);
+    walkTo(-41.4, -84.9);
+    walkTo(-41.4, -87.96);
     walkTo(-26.4, -87.96);
     walkTo(-26.4, -81);
     expect(player.pos.y).toBeCloseTo(0, 1);
   });
 
   it('walks up the observer ramp, past the viewing consoles and down the stairs without jumping', () => {
-    player.teleport(new THREE.Vector3(-44.46, 0, -71.22), 0);
-    walkTo(-44.46, -89.34);
+    player.teleport(new THREE.Vector3(-47.46, 0, -71.22), 0);
+    walkTo(-47.46, -89.34);
     expect(player.pos.y).toBeCloseTo(2.4, 1);
-    walkTo(-41.64, -89.34);
-    walkTo(-41.64, -72.43);
+    walkTo(-44.64, -89.34);
+    walkTo(-44.64, -72.7);
     expect(player.pos.y).toBeCloseTo(2.4, 1);
-    walkTo(-34.78, -72.43);
+    walkTo(-34.78, -72.7);
     expect(player.pos.y).toBeCloseTo(0, 1);
-    walkTo(-41.64, -72.43);
+    walkTo(-44.64, -72.7);
     expect(player.pos.y).toBeCloseTo(2.4, 1);
     expect(player.grounded).toBe(true);
   });

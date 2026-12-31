@@ -290,12 +290,13 @@ Nothing breaks open: no holes, fire or wreckage.
 **Feeling:** too clean, too ready. **Remember:** the table in its pool of light. **Keep:** table, scanner ring, surgical lamps, gallery, beds and curtains. **Built.**
 
 - **Ward** (ceiling 4.6–5.2). Six bays are rounded pearl arches round ink padding, a white main and a gold line running over each, with the headwall, a chalk-blue curtain on a curved track and the bed. The barrel roof is one soft lamp between ribs. Dark blue resin floor with chalk lines leading to the theatre. Ink padding at both ends keeps a white room from going flat. A frosted pane in the partition shows the scanner ring as a shadow.
-- **Theatre.** An ellipse drawn in the roof, the light and the floor, since the walls stay put: a coved dome to 7.9 m, a round clean-air window 5 m wide, and under it the only pale floor on the deck. Under its middle stand the table (padded plum, white shell) and the scanner's open ring with a lit inner edge. Two surgical lamps hang over them on pearl arms. Gas mains run round three walls.
+- **Theatre** (15.7 m from the partition to the back wall, x −33.3 to −49). An ellipse drawn in the roof, the light and the floor: a coved dome to 7.9 m, a round clean-air window 5 m wide, and under it the only pale floor on the deck. Under its middle stand the table (padded plum, white shell) and the scanner's open ring with a lit inner edge. Two surgical lamps hang over them on pearl arms. Gas mains run round three walls.
 - **Gallery** (+2.4): dark and quiet, low plum desks and seats at the glass, slim pearl rails, looking down at a bright table.
+- **The stair** is 2.8 m wide, with 5.3 m of clear floor between its foot and the partition: nothing solid stands there. A lamp overhead, a sign, a rubber mat and the chalk lines from the door lead to it; the only thing on the wall is a shallow rack of lead aprons, for staff who stay while the scanner's ring turns.
 - **Light:** white and shadowless in the ward, one hard pool in the theatre, violet sterilising strip over the scrub trough, the gallery dark. The ward's ceiling stays dimmer than the pool.
 - **Dressing:** cabinets, a draped trolley against the north wall (no collider), instruments under sealed film.
 - **As built** (`med-*.ts` and `meddeck.ts`): what a room lamp should light goes through `inMed` (`med-light.ts`); screens and signs are built outside it. Beds 0, 3 and 4 are made up and monitored, with nobody in them. The theatre's flat roof is level at 5.98 m, so that the dome's rim is.
-- **Costs** (1600×900, neighbours in): `md1` 80 draws and 196k triangles, `md2` 62 and 179k, `md3` 155 and 369k, `md4` 134 and 319k. The fight's dearest view, the ward looking back at the door, is 192 and 340k.
+- **Costs** (1600×900, neighbours in): `md1` 77 draws and 206k triangles, `md2` 62 and 168k, `md3` 156 and 337k, `md4` 131 and 307k. The fight's dearest view, the ward looking back at the door, is 192 and 340k.
 
 **Cameras:** `md1` ward, `md2` theatre, `md3` from the gallery, `md4` ward, looking back.
 

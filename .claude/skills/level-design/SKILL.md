@@ -42,6 +42,7 @@ From `src/tuning.ts` and `src/game/player.ts`; check there if they matter to the
 
 - You run at 11 m/s, dash 6 m (two charges) and jump 1.35 m. You are 1.8 m tall and 0.8 m wide, eyes at 1.62 m.
 - Steps up to 0.45 m are walked over; slopes up to 50° are climbable.
+- **Leave about 5 m of open floor at the foot of a stair you turn on to.** Med-Deck's had 2.3 m to a facing wall, with a cabinet beside it: every walk passed, and Chris still called it cramped. Keep solid props out of that floor.
 - Allow 1.8 m clear on ordinary routes. For deliberately narrow crossings test the turns with delayed steering too. A 0.9 m grate passed all six walks while 6 of 20 runs slipped through a break between the stair and track cables (`crane-balance.js`). Join the cables right at the turn.
 - **Anything worked at needs level floor in front of it.** Beside a ramp, terrace the edges: set each platform where it crosses the ramp's own height half-way along, and its open edge stays a step (0.4 m in the Tool Crib, under the 0.45 the player walks up). Test the floor by rays 1.1 m out: three of eleven chests that looked right in pictures stood partly on the slope.
 - For a diagonal ramp, fit the landing to both top corners and bend each guard around its corner. In Pump Hall, aligning only the centre left one edge of a 4.5 m ramp 0.94 m short. Check both sides with separate walks near the rails.
