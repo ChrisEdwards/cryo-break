@@ -365,7 +365,10 @@ function stamp(corners: V2[], d: number, o: PlateOptions): G {
     const n1 = new THREE.Vector2(-u.y, u.x), n2 = new THREE.Vector2(-v.y, v.x), m = n1.clone().add(n2).normalize();
     return p.clone().addScaledVector(m, k / Math.max(0.3, m.dot(n1)));
   });
-  const tops = c ? all.map((r) => inset(r, c)) : all, pts = tops.flat(), tris = THREE.ShapeUtils.triangulateShape(tops[0]!, tops.slice(1));
+  // Which way a square is split can hang on the last bit of a sine, and Node's isn't Chrome's: split it from rounded corners,
+  // or the level's bake is refused (scripts/playtests/bake.js).
+  const tops = c ? all.map((r) => inset(r, c)) : all, pts = tops.flat(), even = tops.map((r) => r.map((p) => new THREE.Vector2(Math.round(p.x * 1e5) / 1e5, Math.round(p.y * 1e5) / 1e5)));
+  const tris = THREE.ShapeUtils.triangulateShape(even[0]!, even.slice(1));
   for (const t of tris) {
     const q = t.map((i): Vert => ({ p: [pts[i]!.x, pts[i]!.y, 0], n: [0, 0, 1], uv: [pts[i]!.x, pts[i]!.y] }));
     f.tri(q[0]!, q[1]!, q[2]!);

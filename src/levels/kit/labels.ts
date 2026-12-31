@@ -25,7 +25,7 @@ export type Decal =
    * `crack` is one tile broken from an edge, `shade` the dark under a thing that stands on a floor (`Part.shade`). */
   | { kind: 'drip' | 'leak' | 'rust' | 'scuff' | 'bloom' | 'frost' | 'crack' | 'shade'; w: number; h: number; seed?: number; strength?: number; color?: number };
 
-const W = 2048, H = 5632, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost', 'crack', 'shade']);
+const W = 2048, H = 5888, GRIME = new Set(['drip', 'leak', 'rust', 'scuff', 'bloom', 'frost', 'crack', 'shade']);
 interface Cell { d: Decal; x: number; y: number; w: number; h: number }
 class Atlas {
   cells = new Map<string, Cell>(); full = 0;

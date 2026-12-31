@@ -51,7 +51,7 @@ function doorPump(p: Part, g: { to: number; bottom: number; top: number }) {
   p.add('railSteel', tube([[x, y + 0.66, z + 0.04], [x, y + 0.72, z - 0.03], [x + 0.05, y + 1.18, z - 0.16]], 0.017, 10), { shade: 0.8, wear: 1.4 }); p.add('rubber', tube([[x + 0.032, y + 1.02, z - 0.115], [x + 0.054, y + 1.21, z - 0.168]], 0.024, 10));
   p.add('steel', tube([[x, y + 0.3, z - 0.07], [x, y + 0.3, z - 0.15], [x - 0.02, y + 0.4, z - 0.17], [x - 0.02, g.top - 0.5, z - 0.17], [x - 0.02, g.top - 0.3, z - 0.17], [x - 0.12, g.top - 0.1, z - 0.17], [x - 0.3, g.top + 0.06, z - 0.17]], 0.021, 10), { shade: 0.6, wear: 1.2 });
   for (const h of [0.95, 1.9, 2.8]) { p.add('steel', box(0.11, 0.045, 0.05, 0.004).translate(x - 0.02, y + h, z - 0.175), { shade: 0.7, wear: 1.2 }); for (const s of [-1, 1]) p.add('steel', hexBolt(0.01).translate(x - 0.02 + s * 0.042, y + h, z - 0.149), { shade: 0.8 }); }
-  gauge(p, [x - 0.02, y + 1.5, z - 0.15], [0, 0, 1], { r: 0.075, unit: 'bar', max: 16, value: 2 });
+  gauge(p, [x - 0.02, y + 1.5, z - 0.15], [0, 0, 1], { r: 0.06, unit: 'kPa', max: 800, value: 0 });
   p.add('brass', box(0.06, 0.05, 0.06, 0.01).translate(x - 0.02, y + 1.24, z - 0.165), { shade: 0.8 }); p.add('foundryOrange', box(0.13, 0.014, 0.024, 0.005).translate(x + 0.04, y + 1.24, z - 0.125), { shade: 0.9, wear: 1.2 });
   p.shade(0.34, 0.34, x, y, z, 0.7);
 }
