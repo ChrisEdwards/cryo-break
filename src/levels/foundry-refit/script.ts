@@ -43,7 +43,9 @@ export class Casting {
       this.freightCheckpoint(true);
       saveFreight('jammed');
       this.blue.jam();
+      this.g.director.recallZones(['gallery', 'cast']);
     }
+    if (id === 'bay_clear') this.g.director.recallZones(['repair']);
     this.scenes?.event(id);
     if (id === 'bridge') this.bridge();
     // Whoever you left behind on the line stays behind the door. Nobody is waiting there when the loader comes for you.

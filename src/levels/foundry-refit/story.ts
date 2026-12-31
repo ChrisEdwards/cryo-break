@@ -152,7 +152,7 @@ export function story(g: Game) {
         }
       }
       // Nothing that got in with you may talk over it. The door has shut on the rest.
-      const alone = !g.enemies.some(e => !e.dead && Math.hypot(e.pos.x - bay[0], e.pos.z - bay[1]) < 9.8);
+      const alone = !g.enemies.some(e => !e.dead && !g.director.owns(e) && Math.hypot(e.pos.x - bay[0], e.pos.z - bay[1]) < 9.8);
       const near = alone && zone === 'last' && !g.flags.has('bay_clear');
       if (near !== hushed) {
         hushed = near;

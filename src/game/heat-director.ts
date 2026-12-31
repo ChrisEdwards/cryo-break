@@ -88,6 +88,16 @@ export class HeatDirector {
   /** the level calls off a squad that hasn't arrived yet (a quiet stretch it must keep) */
   standDown() { return this.core?.standDown('script') ?? false; }
 
+  /** A one-way shutter sealed this sector. Stop even a vent still releasing its squad. */
+  recallZones(zones: readonly string[]) {
+    for (const run of this.runs.values()) {
+      if (!run.port.def.zones?.some(zone => zones.includes(zone))) continue;
+      if (run.squad.phase === 'inbound') { this.standDown(); continue; }
+      for (const e of run.units) this.recall(e);
+      run.next = run.squad.units.length;
+    }
+  }
+
   // ------------------------------------------------------------------ what the core sees
   private view(dt: number): DirectorView {
     const g = this.g, R = T.reinforce;
