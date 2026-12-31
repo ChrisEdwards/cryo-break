@@ -1,6 +1,7 @@
 import { checking } from './gallery-checking';
 import { coldSaw } from './gallery-saw';
 import { galleryTrack, trenchDeck } from './gallery-track';
+import { galleryRoof } from './gallery-roof';
 import { galleryStores } from './gallery-stores';
 import { galleryLining } from './gallery-wall';
 import { cleared, loaded, stockRun } from './stock-rack';
@@ -96,25 +97,25 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
   for (const a of [-19, -5, 10, 21]) {
     const [x, z] = ingot(a, 75.6),
       [u, v] = ingot(a - 1, 68);
-    shopFlood(b, [x, 11.7, z], [u, -2, v], 2370, 0.48, 21, 14);
+    shopFlood(b, [x, 11.1, z], [u, -2, v], 2370, 0.48, 21, 12.2);
   }
+  galleryRoof(b);
   rootStock(b, bars);
   galleryTrack(b, p);
   coldSaw(b);
   checking(b);
   galleryStores(b, p);
   pitLadders(b, p);
-  for (const radius of [66, 72, 69]) {
-    const line = trench.map(({ left, right, y }): V3 => {
+  for (const radius of [66, 72]) {
+    const line = trench.map(({ left, right }): V3 => {
       const t = (radius - 66) / 6;
       return [
         left[0] * (1 - t) + right[0] * t,
-        radius === 69 ? 10.8 : radius === 66 || radius === 72 ? 1.99 : y + 0.013,
+        1.99,
         left[1] * (1 - t) + right[1] * t,
       ];
     });
-    if (radius === 69) p.add('foundryOrange', tube(line, 0.18, 8), { frost: 0.09 });
-    else {
+    {
       const i = ladderBay[radius === 66 ? 'left' : 'right'];
       const start = line[i],
         end = line[i + 1];
@@ -144,11 +145,6 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
       q.add('hullBlack', box(0.13, 5.0, 0.15, 0.014).translate(-w / 2, -0.54, 0), { wear: 1 });
       q.add('rubber', box(w, 0.23, 0.1).translate(0, -1.91, 0));
       p.merge(q, x + dx / 2, 0, z + dz / 2, -Math.atan2(dz, dx));
-    }
-    if (i % 4 === 1) {
-      const [x, z] = c.right;
-      p.add('steel', box(0.33, 2.97, 0.33).translate((x + c.left[0]) / 2, 12.38, (z + c.left[1]) / 2));
-      p.add('hullBlack', box(0.53, 0.47, 19).translate(x, 13.72, z - 4));
     }
   }
   // Services along both walls where the trench is deep: two conduits and a sagging hose, each end turned into the wall.
@@ -201,48 +197,6 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
   // The trolley is parked on the level stretch beneath the rack-side lip.
   b.physics_box([-43, -3 + CART.half[1], 20.6], [...CART.half]);
   p.merge(trenchCart(), -43, -3, 20.6);
-  const hoist = new Part();
-  hoist.add('foundryOrange', box(1.67, 0.82, 1.13, 0.11));
-  for (const x of [-0.42, 0.42]) {
-    hoist.add(
-      'steel',
-      tube(
-        [
-          [x, -0.35, 0],
-          [x * 0.45, -2.54, 0],
-        ],
-        0.042,
-      ),
-    );
-    hoist.add(
-      'hullBlack',
-      rod(0.31, 0.26)
-        .rotateX(PI / 2)
-        .translate(x, 0, 0.47),
-    );
-  }
-  hoist.add(
-    'steel',
-    rod(0.326, 0.36)
-      .rotateX(PI / 2)
-      .translate(0, -2.62, -0.18),
-  );
-  hoist.add(
-    'cutSteel',
-    tube(
-      [
-        [0, -2.79, 0],
-        [0, -3.06, 0],
-        [-0.23, -3.31, 0],
-        [-0.17, -3.57, 0],
-        [0.16, -3.61, 0],
-        [0.29, -3.36, 0],
-      ],
-      0.092,
-    ),
-  );
-  hoist.decal({ kind: 'plate', title: '8 T', w: 0.61, h: 0.22 }, 0, -0.18, -0.57, PI);
-  p.merge(hoist, -31, 10.57, 17.34);
   for (const x of [-75, -63.4]) p.add('hullBlack', box(0.36, 3.26, 0.38).translate(x, 3.63, 10.92));
   p.add('charcoal', box(11.85, 0.29, 6.1).translate(-69, 5.17, 13.65));
   p.add('foundryOrange', box(12.14, 0.49, 0.45).translate(-69, 5.25, 16.67));
