@@ -20,6 +20,7 @@ export function lining(
   openings: Opening[],
   heat: Heat,
   amb: number,
+  tileRecesses: Opening[] = [],
 ) {
   Object.assign(
     b.data.zones.find((z) => z.id === id)!,
@@ -41,6 +42,7 @@ export function lining(
     }
     walls(b, {
       ...shell,
+      openings: [...openings, ...tileRecesses],
       style: { ...style, haunch: Math.min(1.3, (roof - floor) * 0.18) },
     });
   });

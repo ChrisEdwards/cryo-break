@@ -221,7 +221,7 @@ The isolation shutter lifts on a raised gallery. Straight across the room you se
 - *Starting point, to tune by playing:* rails about 9 m above the floor, with a grip every 1.5 m or so. The Harvester then hangs about level with the tending deck, in reach from the floor, the deck and the bridge. Keep it clear of heads on the bridge. A second, smaller set at about 16 m lets it cross high overhead, as it does in the first view, and drop down to you.
 - It needs a way back up after it drops: the tower frames.
 
-**The rough Harvester** (the full design is in [robots.md](robots.md#the-harvester))
+**The rough Harvester** (since replaced; what's built is in [robots.md](robots.md#the-harvester))
 - **In:** four long arms on a simple body, hands locked to real grips, a swing that carries its momentum, choosing a route toward you, the drop with its shadow and sound, one wind-up and lunge, climbing back up, and freezing mid-swing so it falls and shatters.
 - **Out, for now:** the finished model and skin, per-part damage, recorded sounds, and the one ballistic leap.
 
@@ -326,7 +326,7 @@ The architecture review covered the reveal (TH1), bridge (TH2), return channel (
 
 #### Cost and checks
 
-**Cost:** about 190,000 to 880,000 triangles and 84 to 195 draws a view, and up to 1,000,000 from the ice on the return, looking across the hall from the deck being the dearest. The return fight peaks at about 1,160,000 and 261 draws played through, and 1,140,000 and 244 in the [encounter replay](../../scripts/playtests/tower-hall.js), which stacks Scatter-Blaster fire and Cryo-Breaks in nine places. A scripted return fight takes 30 to 100 s: the long ones are the last crawler trailing a player who never stops. A Pollinator follows the player's trail, and one that hasn't found them for 14 s comes back closer by.
+**Cost:** about 190,000 to 880,000 triangles and 84 to 195 draws a view, and up to 1,000,000 from the ice on the return, looking across the hall from the deck being the dearest. The return fight peaks at about 1,210,000 and 215 draws played through, and 1,140,000 and 214 in the [encounter replay](../../scripts/playtests/tower-hall.js), which stacks Scatter-Blaster fire and Cryo-Breaks in nine places. A scripted return fight takes 30 to 100 s: the long ones are the last crawler trailing a player who never stops. A Pollinator follows the player's trail, and one that hasn't found them for 14 s comes back closer by.
 
 - `npm run playtest -- hydroponics --run scripts/playtests/tower-hall.js`: both visits from the dev shortcut. `tower-return.js` and `tower-keycard.js` play their fights through, and `tower-hall-photos.js` takes both visits' pictures.
 - The dev shortcut to the return is `__cryo.emit('tower-hall-return')` from the deck. The [Unit 5 handoff](blockout.md#unit-5) has the fight as built.

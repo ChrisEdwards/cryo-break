@@ -36,8 +36,8 @@ const cove = (from: number, to?: number) => {
 };
 /** Which way is into the room from plan edge i, and where a corner moves to for each metre inward: a true mitre. */
 const N = PUMP_PLAN.length, corner = (i: number) => PUMP_PLAN[(i + N) % N]!;
-const inward = (i: number): V2 => { const a = corner(i), c = corner(i + 1), l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [-(c[1] - a[1]) / l, (c[0] - a[0]) / l]; };
-const mitre = (i: number): V2 => { const p = inward(i - 1), q = inward(i), k = 1 + p[0] * q[0] + p[1] * q[1]; return [(p[0] + q[0]) / k, (p[1] + q[1]) / k]; };
+export const inward = (i: number): V2 => { const a = corner(i), c = corner(i + 1), l = Math.hypot(c[0] - a[0], c[1] - a[1]); return [-(c[1] - a[1]) / l, (c[0] - a[0]) / l]; };
+export const mitre = (i: number): V2 => { const p = inward(i - 1), q = inward(i), k = 1 + p[0] * q[0] + p[1] * q[1]; return [(p[0] + q[0]) / k, (p[1] + q[1]) / k]; };
 
 /** Plan edge i as a surface. s runs along the wall; every level of it is cut off square at the mitres. */
 function coved(i: number, from: number, to?: number): Surface {

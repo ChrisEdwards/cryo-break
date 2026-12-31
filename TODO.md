@@ -1,7 +1,7 @@
 # General (Not Level or Room Specific):
 - [ ] {taste=HIGH} ON-HOLD: REQUIRES DISCUSSION: Exterior reference for Aegis-9: generate a textured image of the whole station's outside with an image model (start from `docs/img/station-schematic.png` and `docs/STORY.md` Part 3), then turn it into a textured 3D model. Uses: the little model of the station in the player's quarters (Level 4), and modelling the hull levels (6 and 8). Level 6 needs: the reactor boom with its enclosed tram tube; the station's main body much wider than the boom, hiding Earth; Habitation narrower than the Foundry, so the Foundry's rim is a ridge you climb over to see Earth all at once (`docs/STORY.md`, Level 6 script).
   - Discussed 2026-12-29: the shape is approved and the schematic redrawn, both in `docs/station.md`. That page replaces the shape described above: the cryo vault is now the widest part, and its rim is the ridge you climb over to see Earth. Left to do: the realistic picture, then the textured 3D model.
-- [ ] The Player's arms look a little small when pulling the lever on the crane in the cold storage on level 1. Make sure he looks muscular and the arms look healthy. (Some angles of approach do..some don't). May want to check other scenarios where arms are shown.
+- [x] The Player's arms look a little small when pulling the lever on the crane in the cold storage on level 1. Make sure he looks muscular and the arms look healthy. (Some angles of approach do..some don't). May want to check other scenarios where arms are shown.
 - [ ] DISCUSS: Add fall damage. Today no fall hurts you, from any height.
   - To decide: how high a fall has to be before it hurts, how much it takes, whether it can kill, and what doesn't count (jump pads, dashes, being knocked off).
   - Check every level for places where you are meant to drop, or land hard off a jump pad, before switching it on.
@@ -44,10 +44,10 @@
 - [x] Spark should mention the pollinators when you first see them. Right now he does it before you see them.
 
 ## Room: Tower Hall
-- [ ] Need to finish skinning the Harvester in the Tower Hall. It's not done and needs improvement.
+- [x] Need to finish skinning the Harvester in the Tower Hall. It's not done and needs improvement.
 
 ## Room: Pump Hall
-- [ ] Under whwere the ice breaks there are pipes on the back wall that terminate mid-air. All pipes should exit into walls or go somewhere and never terminate unrealistically.
+- [x] Under whwere the ice breaks there are pipes on the back wall that terminate mid-air. All pipes should exit into walls or go somewhere and never terminate unrealistically.
 
 ## Room: Brine Gallery
 - [ ] 
@@ -66,7 +66,7 @@
 - [ ] 
 
 # Level: 3. Foundry
-- [ ] Build the redesign, checkerboard first: [units](docs/level-3/blockout.md), [design](docs/level-3/README.md), [map](https://chrisedwards.github.io/cryo-break/level-3-map.html).
+- [x] Build the redesign, checkerboard first: [units](docs/level-3/blockout.md), [design](docs/level-3/README.md), [map](https://chrisedwards.github.io/cryo-break/level-3-map.html).
 
 ## Room: Quench Channel
 - [x] **Join the start to the end of Level 2.** You climb the drained water main ("QUENCH FEED UP") out of Hydroponics, but the channel has no pipe, only a blank tiled wall behind you. The main fed this tank, and you emptied both when you drained it. Design: [the quench channel](docs/level-3/README.md#the-quench-channel), decisions 271 to 275.
@@ -80,7 +80,7 @@
   - [x] Baskets: a small chain hoist on every carrier, with the baskets parked just above the waterline. The tipped one has a slipped chain, and stays dry and frosted. It hangs about 0.3 m too low now; check the ones in the trench.
   - [x] Level 2's side, in the same change that puts the new Foundry in the campaign: most of the last climb looks forge-orange, but this Foundry is cold. Make the top and the upper half the channel's cold white, and keep the small amber lamps.
   - [x] After that change, play the end of Level 2 into the start of Level 3 and compare both sides of the join.
-- [ ] Check Level 3's end (the freight lift) against Level 4's planned start in `docs/STORY.md`. Level 4 isn't built, so compare with the script.
+- [x] Check Level 3's end (the freight lift) against Level 4's planned start in `docs/STORY.md`. Level 4 isn't built, so compare with the script.
 - [x] The Quench channel needs to look more wet, and the upper parts frosting. It does't look like a room that was jsut drained of water. Also, the ice crusted rim sho0uld go across the walkway where it is at the surface lvel, just like it does on the walls.
 - [x] Have some ice hanging much farther out so it is obvious where the water level was. There should be dripping sounds as well as it should look very wet. you could even have some parts of it where ice at the surface level still goes all the way across. (maybe instead of the bridge the spiderws jump off, its an ice bridge where it didnt' collapse.) There should also be far more ice on the ground where it all collapsed.
 - [x] The pipe across the channel is in the way of the baskets...they would hit it. I am not sure what to do about it. Maybe have it bend and go up rather than all the way across? So its an L shape? Thoughts?
@@ -93,10 +93,10 @@
 - [x] Cart in the basin looks too simple and fake. Make it look real.
 - [x] DISCUSS: The blue card is way to easy to get. We need to put it somehwhere more interesting that we need to get to. It says crane booth, but its just on the ground. 
   - Discussed 2026-12-29: there is no blue card any more. A button in the crane cab opens that door, and you walk the crane's track to reach it (decisions 285, 286). The whole plan: [the crane walk](docs/level-3/crane-walk.md). Built.
-- [ ] I also think we need ladders up each side like we did in the other room so there is optionality.
-- [ ] The railcar at the bottom looks great, but the rails stop on each side of it. Have the rails go up and out of the bottom and arround in front of all the racks so it looks functional. Maybe have it go around both sides of the room and have an area where 2 other cars like it are stored. The storage side could have 2 parallel tracks that join into one that goes into the pit and along the front of the racks. Bonus points if they go through the tool crib and out into the casting floor and circle it in a way that the crane could have grabbed stuff off them. Maybe have one out there too if it's out of the way. Would that be believable? We can discuss if you think this needs tweaked a bit.
+- [x] I also think we need ladders up each side like we did in the other room so there is optionality.
+- [x] The railcar at the bottom looks great, but the rails stop on each side of it. Have the rails go up and out of the bottom and arround in front of all the racks so it looks functional. Maybe have it go around both sides of the room and have an area where 2 other cars like it are stored. The storage side could have 2 parallel tracks that join into one that goes into the pit and along the front of the racks. Bonus points if they go through the tool crib and out into the casting floor and circle it in a way that the crane could have grabbed stuff off them. Maybe have one out there too if it's out of the way. Would that be believable? We can discuss if you think this needs tweaked a bit.
 - [x] The raw materials in the racks need to be realistic. They are too clean. The ones on the rail car at the bottom look amazing. Apply similar approches at the same level of visual quality to all the materials on the racks.
-- [ ] The room also looks very empty. Adding the railcars will help, but it still looks too empty and starile. Give it life, purpose, and a story. The walls are all the same...etc. Go all out with 1000x ambition here.
+- [x] The room also looks very empty. Adding the railcars will help, but it still looks too empty and starile. Give it life, purpose, and a story. The walls are all the same...etc. Go all out with 1000x ambition here.
 
 ## Room: Tool Crib
 - [x] The tool chests sink into the wall. The tools are all exactly the same and look too simple. I think this room is not done, so mark this done when its fixed.
@@ -115,9 +115,9 @@
 
 ## Room: Repair Line
 - [x] There is an iron border around the room with the amber keycard. You can walk through the border. It should be solid.
-- [ ] The walls are too much alike and boring.
-- [ ] Needs more stuff in this room to tell the story of it. Go all out with AAA-level detail to make this a believable room where you can see what happens here just bay looking at everything. it should be very visually interesting. I am not even sure what the elveated area on the right is for? It should be obvious.
-- [ ] There are random guages that all look identical. What are they for? Can they have realistic labels and look like they measure different things? They look generic and fake.
+- [x] The walls are too much alike and boring.
+- [x] Needs more stuff in this room to tell the story of it. Go all out with AAA-level detail to make this a believable room where you can see what happens here just bay looking at everything. it should be very visually interesting. I am not even sure what the elveated area on the right is for? It should be obvious.
+- [x] There are random guages that all look identical. What are they for? Can they have realistic labels and look like they measure different things? They look generic and fake.
 - [x] The wooden molds in the room with the amber key look fake. Looks like simple models with boring textures. Make it real! 
 
 ## Room: The Last Bay
@@ -127,9 +127,9 @@
 - [x] There are strange shadows (lines the originate at a point and radiate out in 2 directions) that move when I look down and walk in the room. Very odd.
 
 ## Room: Dispatch Tunnel
-- [ ] This room looks like a placeholder, not a real artifact in the game. It is the exact same pattern repeated for the whole hallway. Make it visually interesting. It can't be monotonous. It has no purpose...give it one and model it accordingly. Put some enemies in it perhaps. Too boring.
+- [x] This room looks like a placeholder, not a real artifact in the game. It is the exact same pattern repeated for the whole hallway. Make it visually interesting. It can't be monotonous. It has no purpose...give it one and model it accordingly. Put some enemies in it perhaps. Too boring.
 - [x] When I come down the dispatch tunnel and get to the end, I see what looks like a blue shadow of a person on the ground. If I pass it, and come back, its gone. Its just at the end of the tunnel before it comes out into the Casting Floor.
-- [ ] LOW PRIORITY: Remove the Titan's footprints pressed into the tunnel's ceiling.
+- [x] LOW PRIORITY: Remove the Titan's footprints pressed into the tunnel's ceiling.
 
 ## Room: Casting Floor (Titan fight)
 - [x] There should be a bracket and charging station for the titan back in the titan's bay. Make it look really cool!
@@ -141,6 +141,6 @@
 - [x] Put a label ouside the lift so its obvious what is there.
 
 ## Room: Freight Lift
-- [ ] The arm animation to press the button could be more convincing. It works, but looks weak. The sound is not a slap sound, but a boop, which is not good.
-- [ ] The Freight Lift controls are pathetic. Make them look real!
+- [x] The arm animation to press the button could be more convincing. It works, but looks weak. The sound is not a slap sound, but a boop, which is not good.
+- [x] The Freight Lift controls are pathetic. Make them look real!
 - [x] The control console in the lift should be against the back side of the lift, not in the middle of the floor. The floor should be kept clear for cargo.

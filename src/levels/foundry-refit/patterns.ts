@@ -15,8 +15,10 @@ type Wood = (g: G) => void;
 
 // Cut the whole pattern from a laminated blank. The same growth rings
 // continue round corners, including across the end of each strip.
-function maple() {
-  const m = new MeshStandardMaterial({ color: 0xb77d40, roughness: 0.81 });
+/** `varnish`: the pattern shop's red, worn off wherever it was slung, walked into or drawn from the sand. */
+function maple(varnish = false) {
+  const m = new MeshStandardMaterial({ color: varnish ? 0x9a6a3a : 0x8e6334, roughness: varnish ? 0.62 : 0.81 });
+  if (varnish) m.customProgramCacheKey = () => 'pattern-red';
   m.onBeforeCompile = (s) => {
     s.vertexShader =
       'varying vec3 blank;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nblank=position;');
@@ -35,6 +37,16 @@ function maple() {
  float ring=length(vec2(blank.z*.75+drift,blank.y+.06*sin(blank.x*.9)))*690.;
  float grain=sin(ring+1.8*sin(ring*.21))*(1.-smoothstep(.8,3.,fwidth(ring)));
  diffuseColor.rgb*=1.+fade*((lot-.5)*.61-.48*seam)+.112*grain;
+ ${varnish ? `
+ #define H3(p) fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453)
+ float wear=0.;
+ for(int o=0;o<3;o++){ vec3 q=blank*(3.1*pow(2.7,float(o))), c=floor(q), f=fract(q); f=f*f*(3.-2.*f);
+  float a=mix(mix(mix(H3(c),H3(c+vec3(1,0,0)),f.x),mix(H3(c+vec3(0,1,0)),H3(c+vec3(1,1,0)),f.x),f.y),
+   mix(mix(H3(c+vec3(0,0,1)),H3(c+vec3(1,0,1)),f.x),mix(H3(c+vec3(0,1,1)),H3(c+vec3(1,1,1)),f.x),f.y),f.z);
+  wear+=a*(o==0?.5:o==1?.3:.2); }
+ float bare=smoothstep(.63,.665,wear);
+ vec3 lac=vec3(.155,.02,.012)*(.8+.5*wear)*(1.-.3*fade*seam);
+ diffuseColor.rgb=mix(lac,diffuseColor.rgb*.8,bare);` : ''}
  `,
       );
   };
@@ -272,7 +284,55 @@ export function loftPosts() {
     );
 }
 
+/** Wedges under it, and two screwed ties to the wall. */
+function tieBack(p: Part, kind: number) {
+  const y = kind === 0 ? 2.6 : 2.35, x0 = kind === 0 ? -0.35 : 0.5;
+  for (const z of [-0.8, 0.8]) {
+    p.add('steelDark', box(0.03, 0.3, 0.2, 0.004).translate(1.36, y + 0.3, z));
+    p.add('railSteel', tube([[x0, y, z], [1.36, y + 0.3, z]], 0.014, 6), { shade: 0.6 });
+    p.add('foundryAmber', rod(0.032, 0.26, 6).rotateZ(-PI / 2 + Math.atan2(0.3, 1.36 - x0)).translate((x0 + 1.36) / 2, y + 0.15, z), { shade: 0.7 });
+    for (const s of [-1, 1])
+      p.add('storeTimber', plate(s < 0 ? [[0, 0], [0.26, 0], [0.26, 0.13], [0, 0.015]] : [[0, 0], [0.26, 0], [0.26, 0.015], [0, 0.13]], 0.13, { back: true, c: 0.004 }).translate(s < 0 ? -1.22 : 0.98, 0.01, z + 0.065), { shade: 0.75 });
+  }
+}
+
+/** The hoist rail over the row: nothing here moves by hand. */
+function hoistRail(b: LevelBuilder) {
+  const p = new Part(), r = (a: number) => 58 + L.widthAt(a) - 2.35, y = 7.25;
+  for (let a = 172; a < 214; a += 3) {
+    const [x, z] = L.repair(a, r(a)), [u, w] = L.repair(a + 3, r(a + 3)), l = Math.hypot(u - x, w - z), yaw = -Math.atan2(w - z, u - x);
+    for (const [dy, wide] of [[0.12, 0.2], [-0.12, 0.2]] as const) p.add('craneOrange', box(l + 0.02, 0.03, wide, 0.004).rotateY(yaw).translate((x + u) / 2, y + dy, (z + w) / 2), { shade: 0.75, wear: 1.5 });
+    p.add('craneOrange', box(l + 0.02, 0.22, 0.025, 0.003).rotateY(yaw).translate((x + u) / 2, y, (z + w) / 2), { shade: 0.65, wear: 1.3 });
+    if ((a - 172) % 6 === 0) {
+      const [wx, wz] = L.repair(a, 58 + L.widthAt(a) + 0.02);
+      p.add('steelDark', tube([[x, y + 0.17, z], [wx, y + 0.17, wz]], 0.05, 8));
+      p.add('steelDark', tube([[x, y + 0.2, z], [wx, y + 1.0, wz]], 0.028, 6));
+    }
+  }
+  const [x, z] = L.repair(195.5, r(195.5)), q = new Part();
+  q.add('hullBlack', box(0.5, 0.34, 0.3, 0.03).translate(0, -0.34, 0));
+  q.add('craneOrange', box(0.36, 0.42, 0.42, 0.03).translate(0, -0.62, 0), { shade: 0.75 });
+  for (const s of [-1, 1]) q.add('castSteel', rod(0.075, 0.05, 18).rotateX(PI / 2).translate(s * 0.15, -0.06, 0.06), { shade: 0.7 });
+  q.add('railSteel', tube([[0, -0.8, 0], [0, -1.62, 0]], 0.02, 6), { shade: 0.6 });
+  q.add('castDark', tube([[0, -1.6, 0], [0, -1.74, 0], [0.09, -1.84, 0], [0.07, -1.97, 0], [-0.05, -1.99, 0], [-0.11, -1.89, 0]], 0.033, 8));
+  q.add('railSteel', tube([[0.12, -0.78, 0.12], [0.13, -2.5, 0.13], [0.2, -2.56, 0.13], [0.2, -0.78, 0.12]], 0.009, 5), { shade: 0.55 });
+  p.merge(q, x, y, z, (-195.5 * PI) / 180 + PI / 2);
+  // What the raised deck is, read from the way in: a board on the wall over the foot of its ramp.
+  const board = new Part();
+  board.add('steelDark', box(4.5, 0.98, 0.05, 0.01));
+  board.add('vaultDark', box(4.36, 0.84, 0.03, 0.006).translate(0, 0, 0.026), { shade: 0.8, wear: 1 });
+  board.decal({ kind: 'stencil', text: 'PATTERN STORE', size: 0.44, color: 0xf0e4c4, worn: 0.16 }, 0, 0, 0.046);
+  for (const s of [-1, 1]) board.add('steelDark', tube([[s * 1.8, 0.4, -0.72], [s * 1.8, 0.4, 0.0]], 0.03, 6));
+  for (const s of [-1, 1]) board.add('hullBlack', tube([[s * 1.4, 0.5, 0], [s * 1.4, 0.68, 0.1], [s * 1.4, 0.68, 0.42]], 0.018, 6));
+  board.add('hullBlack', box(3.2, 0.08, 0.16, 0.02).translate(0, 0.68, 0.46));
+  board.lens(box(3.06, 0.03, 0.08).translate(0, 0.63, 0.46), 0xffe9cc, 1.8);
+  const away = 58 + L.widthAt(167) - 0.95;
+  p.merge(board, ...L.feet(L.repair(167, away), 4.9), -PI / 2 - (167 * PI) / 180);
+  p.place(b, [0, 0, 0], 0, { shadow: false });
+}
+
 export function patterns(b: LevelBuilder) {
+  hoistRail(b);
   for (const {
     at: [x, , z],
     run,
@@ -282,16 +342,19 @@ export function patterns(b: LevelBuilder) {
       new Vector3(FRAME_POST.width / 2, 3, (FRAME_POST.to - FRAME_POST.from) / 2),
       new Quaternion().setFromRotationMatrix(run.matrix),
     );
-  const mat = b.derive('pattern-maple', 'steel', maple);
+  const mat = b.derive('pattern-maple', 'steel', () => maple()),
+    red = b.derive('pattern-red', 'steel', () => maple(true));
   const blank =
-    (m: Matrix4): Wood =>
+    (m: Matrix4, paint = mat): Wood =>
     (g) =>
-      b.geo(mat, g.applyMatrix4(m), { castShadow: false, ownRoom: true });
+      b.geo(paint, g.applyMatrix4(m), { castShadow: false, ownRoom: true });
   for (const [i, a] of stations.entries()) {
     const pos = L.feet(L.repair(a, 58 + L.widthAt(a) - 1.6), 3);
     const matrix = new Matrix4().makeRotationY((-a * PI) / 180).setPosition(...pos);
     const p = new Part();
-    large(p, blank(matrix), (i + 2) % 3);
+    const kind = (i + 2) % 3;
+    large(p, blank(matrix, kind === 1 ? mat : red), kind);
+    tieBack(p, kind);
     p.place(b, matrix);
   }
   for (const r of runs(L.loft).slice(1, 7)) {

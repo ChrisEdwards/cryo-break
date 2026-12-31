@@ -338,7 +338,10 @@ export class FX {
       // Each physics body moves one rigid bone; wrecks retain their actual shell pieces and textures.
       wreck.root.name = 'Robot wreck';
       wreck.skins = skinify(wreck.root, materials);
-      for (const skin of wreck.skins) { skin.boundingSphere = wreck.around; skin.castShadow = casting.has(skin.material as THREE.Material); skin.receiveShadow = skin.userData.shadowSet = true; }
+      // A lamp draws every caster up to six times. With several wrecks down at once, each casts from its largest shell only.
+      const casts = wreck.skins.filter((skin) => casting.has(skin.material as THREE.Material)).sort((p, q) => q.geometry.getAttribute('position').count - p.geometry.getAttribute('position').count);
+      if (this.wrecks.size > 1) casts.length = Math.min(casts.length, 1);
+      for (const skin of wreck.skins) { skin.boundingSphere = wreck.around; skin.castShadow = casts.includes(skin); skin.receiveShadow = skin.userData.shadowSet = true; }
       for (const m of pieces) if (m.owned) m.geo.dispose();
       this.scene.add(wreck.root);
       this.wrecks.add(wreck);

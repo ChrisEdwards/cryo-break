@@ -47,7 +47,7 @@ for (const close of [true, false])
 
 it('keeps the same numbered heats and cleared bays in both gallery detail tiers', () => {
   const issued = new Set<number>();
-  const schedule = [4, 2, 0, 4, 2, 2, 4, 0, 3, 6];
+  const schedule = [4, 3, 0, 4, 4, 3, 4, 0, 4, 6];
   for (const [i, count] of schedule.entries()) {
     const bay = -19 + i * 4;
     const tiers = [true, false].map((close) => {

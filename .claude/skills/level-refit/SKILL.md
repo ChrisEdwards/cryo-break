@@ -44,7 +44,12 @@ Every rule here was paid for on Level 2 (twelve rooms) or in designing Level 1's
 
 ## Leading Codex
 
+**On hold since 2026-12-30, until Chris says otherwise: Codex only paints reference pictures.** Claude builds.
+
 Long sessions cost more than the building: every step sends the whole context again. Two days of December 2026 taught these.
+
+- **Pay per step, so buy few steps.** Codex's logs for four building rounds (Dec 30): 77 to 156 steps each, context growing from 16k to 140-178k, 6 to 16M tokens read again and only 17 to 37k written. The share of the 5-hour limit followed the re-reading (Astra medium about 3.5% a million, GPT-6.2 Sol high about 2%), not the amount built. So: one object or one stretch of wall a session, a clear after every commit, the file names and line ranges in the brief, one command that builds, photographs and checks, and at most two looks at small joined sheets. Measure a session with `scripts/codex-usage.py`.
+- **Sol high finished as well as Astra medium** (the Ingot Gallery's hut, dial and slings), for a little over half the limit per token read. Give it a list of faults seen in pictures, worst first.
 
 - **One room, one session, one worktree.** Clear Codex between rooms. Its worktree is `npm run worktree -- <name>`; you merge. In a shared checkout your half-finished `sfx.ts` stopped its game booting, and its commit swallowed your edit to `build.ts`.
 - **One handoff file in the repo,** rewritten for each job: for Level 3, [handoff.md](../../../docs/level-3/handoff.md). It starts with *Skills for this job*. Rooms still to come wait in `next-rooms.md`. No history, no chain of briefs, nothing in `/tmp`. The start message is one line: "Read docs/level-3/handoff.md and do the job in it."

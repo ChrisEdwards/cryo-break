@@ -257,6 +257,9 @@ export function onlyPieces(o: THREE.BatchedMesh, wanted: ReadonlySet<number>, dr
   try { draw(); } finally { b._multiDrawCounts = all; }
 }
 
+/** What the patches of moving shadow cost this frame, for the shadows' share of the count (lampshadows.ts). */
+export const patched = { calls: 0, triangles: 0 };
+
 const SOLIDS_DONE = 'solids done';
 /** Put one in the scene: it is drawn first of the see-through things, which is how the patches know that all the solid ones are done. */
 export function solidsDone() {
@@ -318,10 +321,12 @@ export function installShadowDraws(renderer: THREE.WebGLRenderer) {
     if (!patches.length) return;
     gather(patches);
     const drawThem = () => {
+      const { calls, triangles } = renderer.info.render;
       for (let i = 0; i < near.length; i += MOST) {
         send(near.slice(i, i + MOST), camera, twinOf(material, PATCH));
         for (const rect of patches) inPatch(rect, batch ? () => onlyPieces(batch, wanted, patch) : patch);
       }
+      patched.calls += renderer.info.render.calls - calls; patched.triangles += renderer.info.render.triangles - triangles;
     };
     if (canWait) waiting.push(drawThem); else { last = null; drawThem(); }
   };

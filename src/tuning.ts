@@ -6,7 +6,14 @@ export const T = {
       advance: 0.57, sideAdvance: 0.23, maxSwing: 0.32, lift: 0.175, shift: 0.052, rest: 0.105,
       crouch: 0.145, slamDrop: 0.26, stompLift: 0.36, chargeLean: 0.29, swing: 0.43, recoil: 0.15,
     },
-    harvester: { stride: 2.45, drop: 0.16, response: 17, windPitch: 0.22, lungePitch: -0.31 },
+    harvester: {
+      stride: 2.45, drop: 0.16, response: 17, windPitch: 0.22, lungePitch: -0.31,
+      carry: 0.13, mount: 0.24, // s for a hand to get from what it was doing to a new mode's pose, and on or off an upright
+      // on a rail: how much of the arm's angle the chest takes, how far it tips to the arm that holds, how far the shoulders turn
+      follow: 0.78, tilt: 0.36, twist: 0.62, settle: 13, give: 0.11, climbStep: 1.4, untwist: 9,
+      behind: 0.5, stepMin: 0.13, stepMax: 0.24, // m the body leaves a standing hand behind before it steps; s a step takes
+      gaze: 0.5, // rad its lens can turn in the hub
+    },
     titan: { elevation: 0.37, gripDelay: 0.19 },
     wasp: {
       thrust: 0.035, drag: 0.034, bank: 0.46, response: 15, kick: 0.17,
@@ -81,10 +88,12 @@ export const T = {
     maxStepDown: 0.23,
   },
   button: { // one tap of E: the hand comes up and slaps it
-    seconds: 0.36, // from the hand rising to the cap all the way down
-    windup: 0.58, contact: 0.87, // fractions of that: the palm at its highest, and on the cap
-    lift: 0.17, // m the palm rises off it
-    dwell: 0.11, // s the palm stays down
+    seconds: 0.47, // from the hand rising to the cap all the way down
+    windup: 0.62, contact: 0.86, // fractions of that: the palm at its highest, and on the cap
+    lift: 0.27, // m the palm rises off it
+    cock: 0.62, // rad the wrist is bent back at the top of the swing
+    kick: 0.16, // trauma as it lands
+    dwell: 0.17, // s the palm stays down
     spring: 16, // per second: the cap coming back up
     reach: 1.18, // m from the eye: the corner of a wide desk can hold you 1.14 off
     reachFor: 0.9, // s a tap from a few steps off has to get you there
@@ -228,7 +237,7 @@ export const T = {
     hallFlow: 0.62, // the stream in the hall's return channel while the main is still fed; 1 is the return fight's
     hallRush: 0.24,
   },
-  foundry: { attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, pipeNear: 4.5, pipeGrace: 2, bridgeTell: 0.75, bridgeGap: 0.7, pipeFrozen: 7, quiet: 3.5, battleEnds: 2, crossing: 14, gateLine: 8, inspection: 140, ride: 5,
+  foundry: { attackInterval: 6, galleryRecovery: 4.5, torchRecovery: 9, beamInterval: 9, beamFire: 1.25, floorGap: 0.65, floorRecovery: 2.6, floorClose: 1.5, crewGap: 1.05, closeGap: 2.15, hookRadius: 62, hookDrift: 7, pipeNear: 4.5, pipeGrace: 2, bridgeTell: 0.75, bridgeGap: 0.7, pipeFrozen: 7, quiet: 3.5, battleEnds: 2, crossing: 14, gateLine: 8, inspection: 140, ride: 9.2,
     doorNear: 6, doorBehind: 2.6, doorOpen: 0.7, gateOpen: 3.6, // m at which a card door opens to you, and lets go of you in the last bay; s to open
     freezeHint: 5, freezeAgain: 32 }, // s into the Titan's fight before SPARK says how to stop it, and says it again
   combat: {
@@ -279,7 +288,10 @@ export const T = {
   },
   harvester: {
     hp: 65, radius: 0.53, center: 0.65, halfHeight: 0.12,
-    gripSpacing: 1.48, hang: 2.23, swingRadius: 1.35, swingSpeed: 5.4, climbSpeed: 4.5,
+    gripSpacing: 1.48, hang: 2.23, climbSpeed: 3.6,
+    span: 3.1, // m at most between two handholds: past about 1.4 arm lengths an ape would have to let go and fly
+    swingSpeed: 5.4, strollSpeed: 3.7, reachTime: 0.36, // m/s hunting and on its round; s to lean back and reach from a standstill
+    besideCorner: 0.24, aside: 0.86, // m from a cleat where beams meet to its hand; m its chest keeps off an upright it climbs
     groundSpeed: 7.2, groundTime: 3.4, gravity: 26, dropWarn: 0.55, dropMaxReach: 10.5,
     dropSpeed: 8.5, dropRecovery: 0.48, dropCooldown: 2.3, freezeImpact: 5.5,
     lungeReach: 6.3, lungeWarn: 0.46, lungeSpeed: 16, lungeTime: 0.34, lungeDamage: 18,

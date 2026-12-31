@@ -64,11 +64,22 @@ function approach(b: LevelBuilder) {
       controlRoom(b, gaps);
     },
   );
-  zone(b, 'gallery', 'INGOT GALLERY', L.gallery, -3, 14, [-10, 2, 11], 1.72, ['control', 'crib', 'cast', 'channel', 'lift', 'loader', 'tunnel'], () => {
-    let gaps: Opening[] = [], surface!: ReturnType<typeof strip>;
+  // Both routes out can give a long view of the plant. Keep both adjoining
+  // rooms resident and trim the distant rooms to the two actual openings.
+  const galleryViews = ['control', 'crib'];
+  for (const [id, edge, height] of [['stock-mouth', L.stock, 3.6], ['booth-mouth', L.booth, 3.8]] as const) {
+    const [[x, z], [end]] = edge;
+    b.data.openings.push({ id, axis: 'x', pos: [(x + end) / 2, 2 + height / 2, z], size: [end - x, height, 0.3] });
+    // The quench channel opens only into Control. Including the Crib mouth
+    // too disables per-cell trimming for the entire channel between both doors.
+    if (id === 'stock-mouth') galleryViews.push('channel@' + id);
+    for (const room of ['cast', 'lift', 'loader', 'tunnel']) galleryViews.push(room + '@' + id);
+  }
+  zone(b, 'gallery', 'INGOT GALLERY', L.gallery, -3, 14, [-10, 2, 11], 1.72, galleryViews, () => {
+    let gaps: Opening[] = [];
     collidersOnly(b, () => {
       slab(b, L.gallery, 2, 'floor', 5.25, [L.plan(L.trench)]);
-      surface = strip(b, L.trench, -3.3);
+      strip(b, L.trench, -3.3);
       ceiling(b, L.gallery, 14);
       gaps = walls(b, L.gallery, 2, 14, [
         [L.stock, 2, 5.6],
@@ -83,7 +94,7 @@ function approach(b: LevelBuilder) {
       blockBox(b, 'main', [-75, 5, 10.7], [-63, 5.35, 16.8]);
       blockBox(b, 'interactive', [-63.8, 4.35, 10.8], [-63.3, 4.98, 16.4]);
     });
-    ingotGallery(b, gaps, surface);
+    ingotGallery(b, gaps);
   });
   zone(b, 'crib', 'TOOL CRIB', L.crib, 0, 6, [-69, 2, 9], 0, ['gallery', 'cast', 'control', 'repair', 'lift', 'loader', 'tunnel'], () => {
     let gaps: Opening[] = [], surface!: ReturnType<typeof strip>;

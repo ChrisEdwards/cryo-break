@@ -175,6 +175,7 @@ export const RING_PAINTS = p({
   wornPath: { layer: 'treadSteel', tint: 0x858890, metal: 0.58, rough: -0.18, wear: 'polish' },
   frozenMetal: { layer: 'oxide', tint: 0x7b7f88, metal: 0.42, rough: 0.16, relief: 0.55, wear: 'polish' },
   patternTimber: { layer: 'patternWood', tint: 0xb06f34, metal: 0, wear: 'chalk' },
+  storeTimber: { layer: 'patternWood', tint: 0x7d6a50, metal: 0, rough: 0.1, wear: 'chalk' }, // bearers and broom handles: old, grey, handled
   // a tool board's punched sheet. Lay its uv at 2 to the metre: 17 mm holes on a 26 mm pitch
   pegSteel: { layer: 'steel', tint: 0x35363a, metal: 0.16, rough: 0.12, relief: 0.15, wear: 'slots' },
   runwaySteel: { layer: 'steel', clean: true, tint: 0x65686a, metal: 0.52, rough: -0.11, relief: 0.07, wear: 'polish', tile: 0.46 },

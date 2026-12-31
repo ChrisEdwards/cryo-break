@@ -98,6 +98,19 @@ Worked example: [eel-body.ts](../../../src/game/eel-body.ts).
 - Carry each link's *up* along from its neighbour, so a raised neck never flips over.
 - Never scale a bone to exactly 0. Its normals become NaN and bloom turns the whole frame black. Use 1e-4.
 
+### Swinging and climbing
+
+Worked example: [harvester-swing.ts](../../../src/game/harvester-swing.ts). What sells it, in order:
+
+- **One hand carries the body, on an arc about that hand.** Four hands taking turns in pairs looked like a tray on a conveyor, however smooth. Everything else hangs from the holding hand: chest in line with its arm, shoulders turning round it, legs late.
+- **Plan one hold beyond the next.** The free hand sets off for it before the body arrives, so it's a promise: re-plan from its far end, never from where the body is.
+- **A corner needs its own swing.** Keep full speed through one and the body changes direction in a frame. Start and end those swings nearly still.
+- **Climbing, tip the chest upright** (0.98 rad). Flat, it was hoisted like a tray. Make each hand's place a function of height alone and none can slide.
+- **Remember each elbow's side.** With a fixed pole the elbow leapt 0.83 m in a frame as the hand passed the shoulder. Carry the old bend along with the arm and turn it toward the new one at a limited rate (`reach`), and keep the wrist 0.85 m clear of its own shoulder.
+- **Carry the chest's twist and offset through every change of mode,** or it snaps straight on letting go.
+- **Measure hand and elbow travel per frame from the chest** (`tests/harvester-swing.test.ts`). It found every jump; no contact sheet did.
+- **Give it a bench:** a bare rail in the showroom and a camera at the robot's mean speed (`harvester-show.ts`). Plants and lamps hide the motion in the room.
+
 ### Swarms
 
 Worked example: [flock.ts](../../../src/game/flock.ts).
@@ -116,6 +129,7 @@ The player's hands work this way (`src/render/grip.ts`).
 - Search the elbow's swing for the pose that asks least of wrist and forearm. A fixed elbow bent the wrist 40 degrees sideways; the search keeps it under 20 on every control in the game.
 - When the hands are drawn over the world, draw a depth-only copy of the bar first, or the far fingers show through it.
 - Look along the bar as well as from the eye: gaps and sunk fingers only show there.
+- **Judge an arm from five approaches to the same lever,** near, far and from both sides. An even tube looks thin whenever you see it from the side. Strength is the taper: 40 mm at the wrist to about 64 mm in the first half of the forearm you see, with furrows between the muscles and taut cloth over them. Swelling alone (68 mm and more, no furrows) gave Popeye's arms on a ladder, where both are closest to the eye (`forearm` and `muscle` in `pressure-suit.ts`).
 - For a reload, pose the held thing by where it must go and the hand by the held thing. Step the whole act at 1/240 s in a unit test and fail on any wrist jump over 3 cm: that found a 16 cm hop of the grip hand that no contact sheet showed, from the solver changing its mind so near the shoulder.
 
 ## 5. Add life with restraint

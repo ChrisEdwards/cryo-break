@@ -355,8 +355,8 @@ export const stores: { kind: 'cells' | 'coolant' | 'health'; amount: number; at:
 
 const eastAisle: V3 = [-20, 2, 16], westAisle: V3 = [-66, 2, 14];
 export const galleryPaths: V3[][] = [
-  [eastAisle, ...trench.map(({ left, right, y }): V3 => [(left[0]+right[0])/2, y, (left[1]+right[1])/2]), westAisle],
-  [eastAisle, ...span(16,-16,10).map(a => feet(ingot(a,74),2)), westAisle],
+  [eastAisle, ...trench.slice().reverse().map(({ left, right, y }): V3 => [(left[0]+right[0])/2, y, (left[1]+right[1])/2]), westAisle],
+  [eastAisle, ...span(16,-16,10).map(a => feet(ingot(a, Math.abs(a)<7 ? 74.7 : 74),2)), [-66,2,18], westAisle],
 ];
 
 // Polar crane. World positions at the crown of the rail and the two bearing centres.

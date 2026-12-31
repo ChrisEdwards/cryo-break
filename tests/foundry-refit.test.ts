@@ -1,3 +1,4 @@
+import { clearFooting } from '../src/levels/hydroponics/ground-navigation';
 import { ring } from '../src/levels/foundry-refit/pursuit';
 import { it, expect } from 'vitest';
 import { CatmullRomCurve3, Mesh, Vector3 } from 'three';
@@ -41,6 +42,16 @@ it('keeps the views, overhead clearance and continuous routes from the riser to 
     foundryRefit.build(b);
     expect(b.materialNames().filter(name => name.startsWith('blockout-'))).toEqual([]);
     physics.step();
+    for (const path of L.galleryPaths) {
+      for (let i = 1; i < path.length; i++) {
+        const a = new Vector3(...path[i - 1]), c = new Vector3(...path[i]);
+        expect(clearFooting(physics, a, c) && clearFooting(physics, c, a), path.slice(i - 1, i + 1).join()).toBe(true);
+      }
+    }
+    // The whole four-metre approach to the booth stays clear at buffer height.
+    for (let x = -70.98; x < -67; x += 0.08) {
+      expect(physics.ray(new Vector3(x, 2.42, 15), new Vector3(0, 0, -1), 3.9, Q_WORLD), String(x)).toBeNull();
+    }
     // At both end trucks a standing runner must fit under the bridge.
     for (const angle of [0, 180]) for (const offset of [-4,-2,0,2,4]) {
       const foot = new Vector3(...L.feet(L.wheel(angle + offset, 30.725), 18.42));
@@ -148,7 +159,16 @@ it('draws the rooms visible from routes and across the floors, including oblique
         const h = physics.ray(eye, d, 160, Q_WORLD);
         if (!h) continue;
         const t = at(h.point.addScaledVector(d, -0.4));
-        if (t && t !== home && !home.sees?.includes(t.id)) missing.add(home.id + '>' + t.id);
+        if (t && t !== home && !home.sees?.some(view => {
+          const [room, opening] = view.split('@');
+          if (room !== t.id) return false;
+          if (!opening) return true;
+          const way = b.data.openings.find(o => o.id === opening)!;
+          const distance = (way.pos[2] - eye.z) / d.z;
+          return distance >= 0 && distance < h.dist &&
+            Math.abs(eye.x + d.x * distance - way.pos[0]) < way.size[0] / 2 + 0.4 &&
+            Math.abs(eye.y + d.y * distance - way.pos[1]) < way.size[1] / 2 + 0.4;
+        })) missing.add(home.id + '>' + t.id);
       }
     }
     for (const pts of Object.values(config.routes))

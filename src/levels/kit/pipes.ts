@@ -159,6 +159,14 @@ export function flange(p: Part, s: Station, r: number, o: { paint?: Paint; frost
       .translate(Math.cos(a) * c, 0, Math.sin(a) * c), s, L / 2), { frost: o.frost });
   }
 }
+/** Where a pipe goes into a wall: a bolted plate on the wall's face and a packed collar round the pipe. `out` points along
+ * the pipe into the room and `at` is on the face. Carry the pipe itself a few centimetres past it. */
+export function wallGland(p: Part, at: V3, out: V3, r: number, o: { paint?: Paint; frost?: number; plate?: number } = {}) {
+  const s: Station = { at, dir: unit(out) }, c = r * 1.16 + 0.016, R = o.plate ?? c + Math.max(0.035, r * 0.42), seg = r > 0.25 ? 32 : 22, n = r > 0.25 ? 12 : 8, bolt = Math.max(0.009, Math.min(0.022, r * 0.1)), t = r > 0.25 ? 0.03 : 0.016, deep = 0.05 + r * 0.22;
+  p.add(o.paint ?? 'galv', orient(turn([[R, -0.03], [R, t - 0.004], [R - 0.004, t], [c * 0.98, t]], seg), s), { slide: true, frost: o.frost });
+  p.add('castGrey', orient(turn([[c, t - 0.004], [c, deep - 0.006], [c - 0.006, deep], [r * 0.99, deep]], seg), s), { slide: true, frost: o.frost });
+  for (let k = 0; k < n; k++) { const a = (k + 0.5) / n * Math.PI * 2, m = (c + R) / 2; p.add('stainless', orient(turn([[bolt, 0], [bolt, bolt * 1.1], [0, bolt * 1.1]], 6).translate(Math.cos(a) * m, 0, Math.sin(a) * m), s, -t), { frost: o.frost, shadow: false }); }
+}
 /** A strap or a painted band. */
 export function band(p: Part, s: Station, r: number, width: number, paint: Paint, frost = 0) {
   p.add(paint, orient(turn([[r * 0.98, 0], [r + 0.002, 0.001], [r + 0.002, width - 0.001], [r * 0.98, width]], r > 0.1 ? 24 : 14), s, width / 2), { frost });

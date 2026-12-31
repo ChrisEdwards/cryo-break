@@ -1,6 +1,6 @@
 # Would anyone build it like this?
 
-Read before writing a picture prompt, before accepting a picture, and before placing anything people work with. Chris, 2026-12-30, about a lift console in the middle of the loading floor: "The floor should be kept clear for cargo. This only makes sense." That picture had scored 9: paint, wear and light were judged, and use wasn't. **A picture that fails here is not accepted, however well it is painted.** A written correction isn't enough either: builders follow the picture, so have it edited.
+Read before writing a picture prompt, before accepting a picture, and before placing anything people work with. Chris, 2026-12-30, about a lift console in the middle of the loading floor: "The floor should be kept clear for cargo. This only makes sense." That picture had scored 9: paint, wear and light were judged, and use wasn't. **The built room must pass this; a picture needn't be exact** (Chris). Write down what a picture gets wrong and put that list first in the builder's brief, saying it outranks the picture, or the fault gets built. Have a picture edited only when its main shape is wrong. Then run the same check on the built view before scoring it.
 
 ## Run one working day
 
@@ -35,5 +35,8 @@ Then ask what an old hand would laugh at. List every fault, worst first, before 
 | Tools | on the running floor; spanners 3 m up | on a bench, lid or board at hand height |
 | Fire and solvent | a welding curtain beside the wash tank | a solid wall or another bay between; gas bottles chained upright |
 | Tall stores | giants loose on blocks | chocked and tied to the wall, a dolly or hook near |
+| Lamp on a console | its own little lamp in a shaft already lit (Chris: "Why? kill it") | none, unless the operator would sit in the dark; make the dial pale instead |
+| Four alike dials | one unit, one range, one needle | each its own quantity, unit and range, a name plate, a line to what it measures, and under it the control that changes it |
+| Strip light on a ribbed wall | centred on a rib, which cuts it in half | centred in the bay between two ribs |
 
 Add a row when you catch a new one, and check what is already built for the same fault.

@@ -14,7 +14,7 @@ The blockout has settled where you walk and fight. Keep it. Finishing decides wh
 1. Read the room in `docs/level-2/rooms.md` (*The deck*, *The look*, the room), its layout file, build file and handoff in `docs/level-2/blockout.md`. Load `level-design` and `playtest`; load `unique-skin` for hero machines, `volumetric-mist` for fog.
    **First or last room of a level?** Read the neighbouring level's side as well (`level-design`, *Join the levels*). If the picture leaves out the way in or out, correct the picture before building from it.
 2. Open the room's reference pictures and its plates side by side. Write down the five things that make the picture: the big shape, where the light comes from, the darkest and brightest areas, the hero object, the materials that repeat.
-   **Then run [one working day](../level-design/realism.md) through each picture,** and have its faults edited out before you build. A builder copies what is painted, faults included.
+   **Then run [one working day](../level-design/realism.md) through each picture,** and list its faults at the top of the brief, before you build: a builder copies what is painted, faults included. The picture needn't be exact, the built room must be right (Chris).
 3. Research how current AAA games and three.js work build the hard parts of *this* room. Check three.js APIs against current docs.
 4. List what already exists before making anything: the [ring kit](../../../docs/building-blocks.md#ring-kit) first (see it at `?level=kit-lab`; copy calls from `src/dev/kit-lab.ts`), the rest of `docs/building-blocks.md`, then `ice-and-water` for anything frozen or wet.
 
@@ -41,12 +41,24 @@ Read each file **when you reach that job**, not all at the start. Use one comman
 
 Then make a second pass for the smallest scale: fasteners, labels, scuffs, drips, hoses. That is the difference between good and finished.
 
+## A long wall or corridor that is "all the same"
+
+What cured three rooms in Level 3 in one evening (Ingot Gallery, Repair Line, Dispatch Tunnel). More detail on a repeated bay never did.
+
+- **Empty wall means missing work.** Write down the process the room exists for, cut it into steps, and give each bay between two frames one step, with a job stopped half-way. Eight bays told the Repair Line's story in the order a part went through it; the same arm, further along at each stop, ties them together.
+- **A corridor gets stretches, not decoration.** Give each its own job, frame shape, wall paint and lamp colour, 10 to 17 m long. The tunnel's four can be told apart from any one frame.
+- **Build a bay in its own frame** (x along the wall, y from the deck, z out of it) as one `Part`, return its collider sizes, and let one loop place them all. All eight stations cost no extra draws and 60,000 triangles in the heaviest view (rl3: 294 draws).
+- **Take a bay's angle from its wall panel's two ends,** not from the room's centre. On a bend that widens, a board set square to the radius sank half into the tile. Curved walls are flat panels: a thing placed at the radius disappears behind them.
+- **`plate` grows backwards from z 0.** Turned to lie along x, it starts at the origin and runs one way: shift it by half its length, or rails hang off one end of their brackets.
+- **Shoot every bay on one sheet, square on, from 4.5 m.** Overlaps with what was already there (a skip inside the saw bench) show at once.
+- **Letters: pale on a dark board.** Dark on cream vanished under the board's own lamp at 12 m.
+
 ## Building with the ring kit
 
 1. **Wrap the blockout, don't delete it.** `collidersOnly(b, () => { …the blockout's calls… })` keeps every collider and drops the checkers. Lay the kit over the same outlines.
 2. **Assemble in a `Part`, then `place` it.** Everything in a zone merges into a few draws, so detail costs triangles, not calls. A machine of your own is a `Part` of `box`, `turn`, `tube` and `plate` from `shape.ts` in named paints, with `boltRing`, `nameplate` and `mountFoot` for scale.
 3. **Pick the room's lean before its parts.** The default wall is sage. Mix `WHITE_WALL`, `STEEL_WALL`, `TEAL_WALL` or `quilt` by what the wall is for, so neighbouring rooms differ.
-4. **Pipes run somewhere.** Draw the line, then hang supports, valves, gauges and labels on `line.station(metres)` (past the end it goes on into thin air, so check against `line.length`). End each run in another, or on an elbow into the wall through a gland, not at a corner or a doorway. `pipe` notes its own runs, `noteRun` any other; add your room to `LOOKED_AT` in `tests/pipe-ends.test.ts` to find the loose ends.
+4. **Pipes run somewhere.** Draw the line, then hang supports, valves, gauges and labels on `line.station(metres)` (past the end it goes on into thin air, so check against `line.length`). End each run in another, or on an elbow into the wall through `wallGland` (`kit/pipes.ts`), square to the wall and mid-bay, not at a corner or a doorway. Runs laid wall by wall stop at every corner: add an elbow piece there from `mitre` (`pumpMains`). A pipe that meets its wall at a slant looks sawn off. `pipe` notes its own runs, `noteRun` any other; add your room to `LOOKED_AT` in `tests/pipe-ends.test.ts` to find the loose ends.
 5. **Give water a source.** `glaze` starts under a ledge, joint or pipe and `puddle` lies below the drip. `rime` on edges and rails is what reads as frozen from ten metres.
 6. **Fake the bounce.** `wash` beside a fixture costs nothing. If the picture's far wall glows and yours is brown shade, light it with a [bounce volume](../../../docs/building-blocks.md#bounced-light), and match brightness region by region (10 × 6 cells), not by the frame's median. Spend real lamps on what must cast a shadow.
 7. **Name what casts, and claim what you draw.** A lamp draws every caster six times: name the few paints that cast with `inCells` (`kit/cells.ts`), and give the lamps one plain sheet behind the walls. It cut two rooms' shadow triangles by two thirds with no visible change. Wrap the room in `b.claim(ZONE, …)`, or a panel filed under the neighbour's zone vanishes. Kit shapes thin out with distance and cull themselves: don't cut them up, and recolour them only inside `eachTier` ([how](../../../docs/building-blocks.md#detail-that-goes-with-distance)).

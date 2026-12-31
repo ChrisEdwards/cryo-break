@@ -185,7 +185,8 @@ export function story(g: Game) {
           {
             id: 'freight',
             breakOnDamage: false,
-            camera: () => ({ eye: new Vector3(-34, 2.1 + origin.y, -68), at: new Vector3(-31, 5 + origin.y, -78) }),
+            // First the counterweight, hung 19 m up on its cables; then it drops past as you rise.
+            camera: () => ({ eye: new Vector3(-33.6, 2.05 + origin.y, -67.6), at: new Vector3(-31.2, origin.y + 9.6 - 5.4 * Math.min(1, origin.y / 11), -78) }),
             onEnd(reason) {
               if (reason !== 'done' && reason !== 'skipped') return;
               fade = 0;
@@ -198,7 +199,9 @@ export function story(g: Game) {
       }
       if (ride >= 0 && boarding) {
         ride += dt;
-        const h = 18 * Math.min(1, Math.max(0, (ride - 0.35) / T.foundry.ride));
+        // A loaded deck gathers way slowly, and is still climbing when the picture goes black: there is no landing to stop at.
+        const t = Math.max(0, ride - 0.35), slack = 0.8;
+        const h = Math.min(18, (18 * (t - slack * (1 - Math.exp(-t / slack)))) / (T.foundry.ride - slack));
         hoist(h);
         boarding.y = h + 0.1;
         g.player.teleport(boarding, g.player.yaw, g.player.pitch);

@@ -85,6 +85,8 @@ For simulated controller input use `p.step(seconds, {buttons: ["r2"], axes: [0, 
 
 Options: `--intro` (keep the level's opening), `--hud`, `--size WxH`, `--quality medium|low`, `--sheet`, `--headed`, `--fight`, `--timeout s`.
 
+**Time a moving scene, don't only check where it ends.** Log the position every 0.1 s and compare it with the end of the last line (`ffprobe` gives a clip's length). The freight lift passed as "finished, rose 18.1 m" for days while it hung still in mid-shaft for the last 3 s of HALCYON's line.
+
 ## What it can't tell you
 
 Sound, how mouse look and hits feel, and real frame rate. Routes that need a jump, dash or climb aren't walked: drive them with `p.step`. Say in your report what you couldn't check.

@@ -1,7 +1,8 @@
 import { Vector3 } from 'three';
 import { Crawler } from '../../game/crawler';
 import type { Game } from '../../game/game';
-import { Harvester, swingBody } from '../../game/harvester';
+import { Harvester } from '../../game/harvester';
+import { swingBody } from '../../game/harvester-swing';
 import type { V3 } from '../../game/level';
 import { HALL_ENTRY, TENDING_DECK } from './tower-layout';
 import { towerNavigation } from './tower-navigation';

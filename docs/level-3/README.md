@@ -19,6 +19,17 @@ Quench channel → control room → ingot gallery → Tool Crib → casting floo
 
 Items marked **[proposal]** are Claude's and need Chris's word before they are built.
 
+## Joins
+
+| | In, from Level 2 | Out, to Level 4 |
+|---|---|---|
+| **Way through** | The drained water main, up through the QUENCH FEED grate behind the start: [the quench channel](#the-quench-channel) | The freight lift: a round deck, 10 m in radius, with rails, the control stand at the back rail and one flat side with the gate. Level 4 starts on this same deck. Habitation is the next section up ([station.md](../station.md)), so up is right |
+| **State** | Drained by you, freezing now | The Titan is dead. The lift is still climbing when the picture goes black, about 16 m up a tiled shaft with height marks |
+| **Senses** | Cold white, wet walls, ice at the old waterline | Dim, cold tile and work lamps; the music after the fight (`aftermath`) |
+| **Said last** | SPARK: *"This was all underwater until you pulled the plug."* | HALCYON: *"There is only one thing up there warm enough to matter. I will not let you near it."* Level 4 opens with her acting on it: *"I have sealed Habitation, Engineer. You may go home. You may not go further."* |
+
+Checked 2026-12-30 against Level 4's script in [STORY.md](../STORY.md): they agree. Level 4 isn't built, so play across the join when it is.
+
 ## The rooms
 
 **No boxes, and no room on one flat floor.** Chris found the first plan "too square and blocky" and asked for "varying levels of floor so it feels immersive". This plan combines Claude's and Codex's (decisions 235–237). About 9,500 m² of floor (Level 2 has about 16,000, Level 1 about 4,400). For measured times on both routes, see the [full runs](blockout.md#unit-7).

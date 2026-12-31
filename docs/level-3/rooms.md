@@ -83,6 +83,18 @@ Round six at 480 × 270. Active figures are 24-frame profiles with shadows. Time
 
 Both exceed the active targets of 214 and 287. The lining and furniture share the kit batch. In round five’s 24-frame draw trace, the control zone accounted for nine main draws per camera and 11 / 9 shadow draws. Casting and repair together averaged 108 / 145 draws including shadows. Draws without a zone averaged 115 / 189. Merging the remaining control materials alone cannot close the gap.
 
+## Four rooms given a job · 30 December
+
+What each part is for, and where it's built. These replace the look described in the first passes below.
+
+| Room | What happens there, in order | Code |
+|---|---|---|
+| Freight lift | Control stand on the back rail: green button, red stop, brake, load dial, height glass. On the shaft wall: height marks every 3 m, the fitters' ladder, cables with limit switches, a landing chained shut, buffers. The ride watches the counterweight drop past | `freight-console.ts`, `freight-walls.ts` |
+| Ingot gallery | One job to each gap between the racks: timber bearers, rolling steps, a wash-down branch that split and froze, switchgear, long bar on end, fire point, stock board, gas bottles, cold saw; the scrap skip at the east end; track spares and the winch's isolator in the west | `gallery-stores.ts` |
+| Repair line, low lane | A loader's arm in eight steps: parts in (172°), strip (180), wash (184), weld (188), hydraulics (196), fit (200), paint (204), out (212). Ladders at 176, 192 and 208 | `repair-stations.ts` |
+| Repair line, high lane | The pattern store, named over its ramp: varnished giants wedged and tied to the wall, a hoist rail over the row | `patterns.ts` |
+| Dispatch tunnel | Ribs 1–6 dust lock, 7–16 weighbridge bay, 17–23 tug charging row, 24–29 split pipe gallery, 30–39 winch climb. Amber floor lines stay lit when the lamps trip | `tunnel-stretches.ts` |
+
 ## Ingot gallery · first pass
 
 The ten racks hold pyramids of round bar between stakes, crossed billets on dunnage and flat plates. The stock test checks every support to 5 mm. The ends face down the aisle, with open sides and local saw arcs. The low beam test dealt 0 / 22 / 22 damage for away / turn / stay. The ramp is darker than the reference.
@@ -160,7 +172,7 @@ LB1 luma p10 / p50 / p90 reached 105 / 167 / 204 against 117 / 168 / 199. LB2 re
 
 ## Ingot gallery · the trench
 
-`trench-cart.ts`: two sprung four-wheel bogies on their own siding, riveted channel sills, stakes, buffers, drawhook and brake hose, two sawn ingots strapped into saddles. Its collider (`CART.half`) keeps the old footprint and now covers the load. The running rails sit in dark slots, the wall stiffeners are dark, and both walls carry conduits and a sagging hose. IG2 went from 214,806 to 242,642 triangles at 116 draws. Still short of the picture: arched roof frames, raking light through the frames on the right wall, floor plates, frost along the lip, a hoist over the trench.
+`trench-cart.ts`: two sprung four-wheel bogies on the through track, riveted channel sills, stakes, buffers, drawhook and brake hose, two sawn ingots strapped into saddles. Its collider (`CART.half`) keeps the old footprint and now covers the load. Both walls carry conduits and a sagging hose. `gallery-track.ts` follows the existing 5 m inclines with paired winches, then rounds the east landing on a 3.6 m radius to the rack aisle. See IG6 for the return and `ig-points` for the turnout to the pit-side siding. All three ends stop inside the gallery. At `ig-siding`, the two chocked cars sit behind the aisle guard. T-12 still has a bar in its slings and T-03 has been stripped down to the deck. The two ladders step onto clear deck, the outer one beyond the siding buffer. `scripts/playtests/gallery-ladders.js` checks the climbs and descents at three offsets. The four `ig-*-foot` and `ig-*-top` walks cover their approaches. IG2 went from 214,806 to 242,642 triangles at 116 draws. Still short of the picture: arched roof frames, raking light through the frames on the right wall, floor plates, frost along the lip, a hoist over the trench.
 
 ## Tool Crib · terraces and tool walls
 

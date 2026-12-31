@@ -27,16 +27,16 @@ const sections = {
 };
 type Section = keyof typeof sections;
 type Load = Section | 'billets' | 'rounds' | 'runners' | 'bin';
-const loads: Record<number, Load[]> = {
+const loads: Record<number, (Load | null)[]> = {
   [-19]: ['plates', 'hex', 'tube', 'tube'],
-  [-15]: ['drawn', 'runners', 'short'],
+  [-15]: ['drawn', 'runners', 'short', null, 'hex'],
   [cleared]: [],
   [loaded]: ['billets', 'rounds', 'hex', 'short'],
-  [-3]: ['bin', 'short'],
-  1: ['plates', 'shifted', 'runners'],
+  [-3]: ['bin', 'short', null, 'tube', 'tube'],
+  1: ['plates', 'shifted', 'runners', 'hex'],
   5: ['billets', 'covered', 'short', 'tube'],
   9: [],
-  13: ['deep', 'plates', 'hex'],
+  13: ['deep', 'plates', 'hex', null, 'short'],
   17: ['billets', 'hex', 'tube', 'short', 'tube', 'short'],
 };
 

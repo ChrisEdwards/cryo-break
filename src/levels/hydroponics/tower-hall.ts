@@ -414,9 +414,13 @@ function build(b: LevelBuilder) {
       }
     }
   });
-  for (const [x, y, z] of towerGrips.grips) {
-    b.geo(SILVER, new THREE.BoxGeometry(0.255, 0.10, 0.255).translate(x, y, z));
-  }
+  // A handhold is bare rail between two pale collars, so the Harvester's fingers close on the bar. Where beams meet, a block.
+  towerGrips.grips.forEach((at, i) => {
+    const [x, y, z] = at, [p, q, more] = towerGrips.neighbors[i].map((n) => new THREE.Vector3(...towerGrips.grips[n]).sub(new THREE.Vector3(...at)).normalize());
+    if (!p || !q || more || p.dot(q) > -0.99) { b.geo(SILVER, new THREE.BoxGeometry(0.255, 0.10, 0.255).translate(x, y, z)); return; }
+    const turn = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), p));
+    for (const end of [-0.19, 0.19]) b.geo(SILVER, new THREE.BoxGeometry(0.17, 0.16, 0.05).translate(0, 0, end).applyMatrix4(turn).translate(x, y, z));
+  });
   for (const [i, [x, z]] of [[90, -129], [108, -127], [117, -111], [85, -112]].entries()) {
     b.waterFlow({ kind: 'mist', from: [x - 5, HALL_FLOOR + 21.9, z], to: [x + 6, HALL_FLOOR + 23.9, z - 3],
       width: 7.6, tint: 0xb3c7cb, opacity: 0.51, phase: i * 1.71, mistBatch: 'Tower crown mist' });
