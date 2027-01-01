@@ -10,8 +10,6 @@ Skills: `room-finish`, `level-design`, `playtest`; `ice-and-water` for the main.
 
 | Note in `TODO.md` | Pictures | Where |
 |---|---|---|
-| Split mould | RL12-v2, FM45 | high lane, left of the red elbow |
-| Bench by the amber key | RL13 | end of `pattern-loft.ts` |
 | Hook track into the wall | RL14 | `repair-track.ts` |
 | Ice with no pipe | TN9 | `pipeGallery` in `tunnel-stretches.ts` |
 | Freight lift label | FL6 | `casting-ports.ts` |

@@ -9,6 +9,8 @@ import { FRAME_POST, frameStations } from '../kit/foundry';
 import { stations } from './chassis';
 import { patternLoft } from './pattern-loft';
 import { patternBay } from './pattern-bay';
+import { patternBench } from './pattern-bench';
+import { splitMould } from './split-mould';
 import * as L from './layout';
 
 const { PI, cos, sin } = Math;
@@ -181,87 +183,6 @@ function large(p: Part, wood: Wood, i: number) {
     }
 }
 
-function bench(p: Part, wood: Wood, fixture: Part) {
-  wood(box(2.66, 0.105, 0.81, 0.017).translate(0, 3.94, 0.47));
-  for (const x of [-1.02, 1.02]) {
-    p.add('steel', box(0.58, 0.9, 0.7, 0.025).translate(x, 3.45, 0.46));
-    for (let k = 0; k < 5; k++) {
-      const y = 3.13 + k * 0.162;
-      p.add('castGrey', box(0.52, 0.148, 0.048).translate(x, y, 0.82));
-      p.add('railSteel', box(0.23, 0.03, 0.058).translate(x, y, 0.865));
-    }
-  }
-  // Cast vice, jaws, slide and tommy bar.
-  p.add('steel', rod(0.136, 0.105).translate(-0.86, 4, 0.76));
-  for (const z of [0.76, 0.94]) {
-    p.add('castGrey', box(0.3, 0.17, 0.112, 0.025).translate(-0.86, 4.153, z));
-    p.add('cutSteel', box(0.313, 0.035, 0.102).translate(-0.86, 4.24, z));
-  }
-  p.add(
-    'steel',
-    rod(0.052, 0.34)
-      .rotateX(PI / 2)
-      .translate(-0.86, 4.106, 0.742),
-  );
-  p.add('railSteel', rod(0.013, 0.32).rotateZ(0.32).translate(-0.82, 3.98, 1.052));
-  // Plane and curls
-  p.add('steel', box(0.31, 0.052, 0.107).translate(0.46, 4.021, 0.59));
-  p.add('cutSteel', box(0.04, 0.123, 0.085).rotateZ(0.59).translate(0.48, 4.08, 0.59));
-  wood(rod(0.031, 0.067).translate(0.57, 4.04, 0.59));
-  wood(box(0.045, 0.112, 0.054).rotateZ(0.36).translate(0.35, 4.08, 0.59));
-  for (let j = 0; j < 14; j++)
-    wood(
-      tube(
-        Array.from({ length: 12 }, (_, k): V3 => [0.024 * cos(k * 0.7), 0.024 * sin(k * 0.7), 0.004 * k]),
-        0.004,
-        4,
-      )
-        .rotateY(j * 2)
-        .translate(0.05 + 0.27 * cos(j * 4), 4.02, 0.57 + 0.18 * sin(j)),
-    );
-  p.add('steel', box(2.23, 0.08, 0.096).translate(0, 4.68, 0.13));
-  for (let k = 0; k < 13; k++) {
-    const x = (k - 6) * 0.154;
-    wood(rod(0.036, 0.18 + (k % 3) * 0.03).translate(x, 4.7, 0.169));
-    p.add('cutSteel', box(0.024 + 0.006 * k, 0.25, 0.019, 0.003).translate(x, 4.56, 0.17));
-  }
-  wood(rod(0.245, 0.065, 22).translate(0.43, 3.53, 1.29));
-  for (let j = 0; j < 4; j++)
-    p.add(
-      'steel',
-      rod(0.025, 0.55, 8)
-        .translate(0.154 * cos((j * PI) / 2), 3, 0.154 * sin((j * PI) / 2))
-        .translate(0.43, 0, 1.29),
-    );
-  fixture.add(
-    'steel',
-    tube(
-      [
-        [0, 5.36, 0],
-        [0, 5.36, 0.61],
-        [0, 5.28, 0.71],
-        [0, 5.18, 0.71],
-      ],
-      0.032,
-    ),
-  );
-  fixture.add(
-    'hullBlack',
-    turn(
-      [
-        [0, 0],
-        [0.185, 0],
-        [0.183, 0.032],
-        [0.074, 0.141],
-        [0, 0.141],
-      ],
-      18,
-    ).translate(0, 5.09, 0.71),
-  );
-  fixture.lens(rod(0.144, 0.047).translate(0, 5.055, 0.71), 0xffbf73, 2.1);
-  fixture.lamp(0, 4.92, 0.98, 0xff9c32, 14, 3.9);
-}
-
 /** The hull frames that border the loft, its doorway's two jambs included. The lining draws them; here they stop you. */
 export function loftPosts() {
   const inLoft = (i: number) =>
@@ -359,21 +280,22 @@ export function patterns(b: LevelBuilder) {
     tieBack(p, kind);
     p.place(b, matrix);
   }
+  // Left of the red elbow: how one is cast.
+  {
+    const r = runs(L.repairOutline)[47]!, x = 1.62;
+    splitMould(b, r.matrix.clone().multiply(new Matrix4().setPosition(x, 3.014, 0)), red);
+    b.physics.addStaticBox(new Vector3(...r.at(x, 3.62, 0.68)), new Vector3(1.36, 0.62, 0.6), new Quaternion().setFromRotationMatrix(r.matrix));
+  }
   for (const r of runs(L.loft).slice(1, 7)) {
     const p = new Part(),
       w = r.length;
     if (r.edge === 3) {
-      const m = new Matrix4().makeScale(1.29, 1.18, 1.13).setPosition(w / 2, -0.54, 0);
       b.physics.addStaticBox(
         new Vector3(...r.at(w / 2, 3.59, 0.54)),
         new Vector3(1.7, 0.59, 0.46),
         new Quaternion().setFromRotationMatrix(r.matrix),
       );
-      // The shade and bent arm cast a bird silhouette up the wall from their own bulb.
-      const fixture = new Part();
-      bench(p, blank(r.matrix.clone().multiply(m)), fixture);
-      p.place(b, r.matrix.clone().multiply(m));
-      fixture.place(b, r.matrix.clone().multiply(m), 0, { shadow: false });
+      patternBench().place(b, r.matrix.clone().multiply(new Matrix4().setPosition(w / 2, 3, 0)));
       continue;
     }
     const start = 0.14 + (r.edge === 2 || r.edge === 4 ? 0.38 : 0);

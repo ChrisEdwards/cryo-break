@@ -185,6 +185,9 @@ export const RING_PAINTS = p({
   patternTimber: { layer: 'patternWood', tint: 0xb06f34, metal: 0, wear: 'chalk' },
   setOil: { layer: 'steel', tint: 0x0b0a09, metal: 0.02, rough: -0.12, relief: 0.2, wear: 'chalk', trodden: true }, // rime never showed on it: old oil, still dark
   packStraw: { layer: 'jacket', tint: 0x8a744c, metal: 0, rough: 0.1, wear: 'chalk', trodden: true }, // wood wool in crates
+  benchTimber: { layer: 'patternWood', tint: 0x5f3d24, metal: 0, rough: 0.04, wear: 'chalk', trodden: true }, // a bench top dark with oil and hands
+  paleTimber: { layer: 'patternWood', tint: 0xd8b47c, metal: 0, rough: 0.06, wear: 'chalk', trodden: true }, // fresh from the plane
+  mouldSand: { layer: 'cast', tint: 0x0f0e0d, metal: 0, rough: 0.25, relief: 0.9, tile: 0.35, wear: 'chalk', trodden: true }, // black with coal dust, packed
   storeTimber: { layer: 'patternWood', tint: 0x7d6a50, metal: 0, rough: 0.1, wear: 'chalk' }, // bearers and broom handles: old, grey, handled
   // a tool board's punched sheet. Lay its uv at 2 to the metre: 17 mm holes on a 26 mm pitch
   pegSteel: { layer: 'steel', tint: 0x35363a, metal: 0.16, rough: 0.12, relief: 0.15, wear: 'slots' },

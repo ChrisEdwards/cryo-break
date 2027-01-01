@@ -15,7 +15,7 @@ export const ringAt = (x: number, y: number, z: number, r: number, n = 16): V3[]
 /** A pressed cup handle on a face at z. */
 export const cup = (q: Part, x: number, y: number, z: number, r = 0.045) => q.add('steel', turn([[r, 0], [r * 0.96, r * 0.32], [r * 0.62, r * 0.66], [0, r * 0.78]], 16, { from: PI, arc: PI, soft: true }).translate(x, y - r * 0.3, z), { shade: 0.85, wear: 1.6 });
 /** A drawer front with its gap all round. */
-function drawer(q: Part, m: Paint, x: number, y: number, z: number, w: number, h: number, shade: number) {
+export function drawer(q: Part, m: Paint, x: number, y: number, z: number, w: number, h: number, shade: number) {
   bar(q, 'black', x, y, z - 0.004, w + 0.016, h + 0.016, 0.01, 1, 0); bar(q, m, x, y, z + 0.008, w, h, 0.022, shade, 0.005, { wear: m === 'hullBlack' ? 0.5 : 1.4 }); cup(q, x, y + 0.01, z + 0.019, Math.min(0.048, h * 0.36));
 }
 interface BenchLook { h?: number; top?: Paint; shade?: number; drawers?: -1 | 1 | 0; shelf?: boolean; frame?: Paint; open?: number }
@@ -75,16 +75,16 @@ export function lay(q: Part, kind: ToolName, x: number, y: number, z: number, l:
 export function benchVice(q: Part, x: number, y: number, z: number) { const t = new Part(); vice(t, 0); q.merge(t, x, y - 0.9, z - 0.3); }
 
 /** A sprung lamp on two arms, from its foot at x, y, z: elbow over `ex`, head at `hx`, `hy` and `hz` above and out. Lays its light on the work. */
-export function jointed(q: Part, x: number, y: number, z: number, [ex, ey, ez]: V3, [hx, hy, hz]: V3, glow = 0.4, m: Paint = 'foundryOrange') {
+export function jointed(q: Part, x: number, y: number, z: number, [ex, ey, ez]: V3, [hx, hy, hz]: V3, glow = 0.4, m: Paint = 'foundryOrange', shade: Paint = 'hullBlack') {
   q.add('castDark', turn([[0, 0], [0.07, 0], [0.07, 0.016], [0.026, 0.028], [0.022, 0.07], [0, 0.07]], 20).translate(x, y, z), { shade: 1 });
   const a: V3 = [x, y + 0.07, z], e: V3 = [x + ex, y + ey, z + ez], h: V3 = [x + hx, y + hy, z + hz];
   for (const [p, r] of [[a, e], [e, h]] as const) {
     const l = hypot(r[0] - p[0], r[1] - p[1]) || 1, n: V3 = [-(r[1] - p[1]) / l, (r[0] - p[0]) / l, 0];
-    for (const s of [-1, 1]) q.add(m, tube([[p[0] + s * 0.014 * n[0], p[1] + s * 0.014 * n[1], p[2]], [r[0] + s * 0.014 * n[0], r[1] + s * 0.014 * n[1], r[2]]], 0.0075, 7), { shade: 0.8, wear: 1.5 });
-    q.add('steel', tube([[p[0] + 0.03 * n[0], p[1] + 0.03 * n[1], p[2]], [p[0] + (r[0] - p[0]) * 0.45 + 0.03 * n[0], p[1] + (r[1] - p[1]) * 0.45 + 0.03 * n[1], p[2] + (r[2] - p[2]) * 0.45]], 0.0055, 5), { shade: 0.9 });
+    for (const s of [-1, 1]) q.add(m, tube([[p[0] + s * 0.014 * n[0], p[1] + s * 0.014 * n[1], p[2]], [r[0] + s * 0.014 * n[0], r[1] + s * 0.014 * n[1], r[2]]], 0.0075, 7), { shade: 0.8, wear: 1.5, shadow: false });
+    q.add('steel', tube([[p[0] + 0.03 * n[0], p[1] + 0.03 * n[1], p[2]], [p[0] + (r[0] - p[0]) * 0.45 + 0.03 * n[0], p[1] + (r[1] - p[1]) * 0.45 + 0.03 * n[1], p[2] + (r[2] - p[2]) * 0.45]], 0.0055, 5), { shade: 0.9, shadow: false });
   }
-  for (const p of [a, e, h]) q.add('steelDark', rod(0.024, 0.05, 14).rotateX(PI / 2).translate(p[0], p[1], p[2] - 0.025), { shade: 1.1 });
-  const shell = turn([[0.13, 0], [0.126, 0.02], [0.1, 0.075], [0.056, 0.112], [0.04, 0.17], [0, 0.175]], 26); q.add('hullBlack', shell.translate(h[0], h[1] - 0.17, h[2]), { shade: 1.05, wear: 1.5 });
+  for (const p of [a, e, h]) q.add('steelDark', rod(0.024, 0.05, 14).rotateX(PI / 2).translate(p[0], p[1], p[2] - 0.025), { shade: 1.1, shadow: false });
+  const shell = turn([[0.13, 0], [0.126, 0.02], [0.1, 0.075], [0.056, 0.112], [0.04, 0.17], [0, 0.175]], 26); q.add(shade, shell.translate(h[0], h[1] - 0.17, h[2]), { shade: shade === 'hullBlack' ? 1.05 : 1.5, wear: shade === 'hullBlack' ? 0.6 : 1.6, shadow: false });
   q.merge(reflector(0.126, 0.1), h[0], h[1] - 0.172, h[2]);
   if (glow) q.wash(0xffd9a6, glow, 0.8, 0.6, h[0], y + 0.006, h[2], 0, -PI / 2);
 }
