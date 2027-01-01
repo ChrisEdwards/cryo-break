@@ -367,8 +367,11 @@ class AudioEngine {
     this.headphones = to === 'headphones';
     if (this.stage) this.stage.setHeadphones(this.headphones);
   }
-  /** once a frame, after setListener: `movers` are the robots and shots heard in motion; `away` while a guided moment shows another place */
-  update(dt: number, movers: readonly Mover[] = [], away = false): void {
+  /** a guided moment is running */
+  private close = false;
+  /** once a frame, after setListener: `movers` are the robots and shots heard in motion; `away` while a guided moment shows another place, `close` while any is running */
+  update(dt: number, movers: readonly Mover[] = [], away = false, close = away): void {
+    this.close = close;
     if (!this.isReady || this.paused) return;
     this.stage.away = away;
     this.stage.update(dt);
@@ -449,8 +452,10 @@ class AudioEngine {
     const src = ctx.createBufferSource(); src.buffer = buf;
     // on headphones SPARK is where he hovers, all round you; he is on your comms too, so his words never get far or muffled
     const K = T.sound.spark, room = ctx.createGain();
-    const spot = who === 'spark' && this.stage.headphones && this.sparkPos ? this.stage.place(this.sparkPos,
-      { steady: { far: K.far, lost: K.lost }, wall: K.wall, wallHz: K.wallHz, follow: () => this.sparkPos }, this.masterIn, room.gain, (h) => lerp(K.wet[0]!, K.wet[1]!, clamp(h.dist / K.far, 0, 1)) / K.wet[0]!) : null;
+    // In a guided moment he is talking to you, wherever the view or he has gone: close, clear and dry (Chris: no echo down a hall)
+    const engine = this, place = { get steady() { return { far: K.far, lost: engine.close ? 0 : K.lost }; }, get wall() { return engine.close ? 0 : K.wall; }, get wallHz() { return engine.close ? 20000 : K.wallHz; }, follow: () => this.sparkPos };
+    const spot = who === 'spark' && this.stage.headphones && this.sparkPos ? this.stage.place(this.sparkPos, place, this.masterIn, room.gain,
+      (h) => (this.close ? K.wetClose : lerp(K.wet[0]!, K.wet[1]!, clamp(h.dist / K.far, 0, 1))) / K.wet[0]!) : null;
     if (spot) spot.lasting = true;
     const { out, send, pan, meter: tap } = voiceChain(ctx, src, who, volume, this.masterIn, spot?.input);
     send.connect(room); room.connect(this.reverb.input);

@@ -20,10 +20,13 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const smooth = THREE.MathUtils.smoothstep, clamp = THREE.MathUtils.clamp;
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
 const POLLEN = new THREE.Color(0xffc23a), CALM = new THREE.Color(0xd8ff6a), HOT = new THREE.Color(0xfff0c8), ICE = new THREE.Color(0x7fd8ff);
-const DOWN = new THREE.Vector3(0, -1, 0);
+const DOWN = new THREE.Vector3(0, -1, 0), UP = new THREE.Vector3(0, 1, 0);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _c = new THREE.Color(), _m = new THREE.Matrix4(), _s = new THREE.Vector3();
 /** drawn a little over life size: at ten metres they must still read as machines */
 const SCALE = 1.2;
+/** m from its middle to its guards */
+const GUARD = 0.1;
+const _in = new THREE.Vector3(), _at = new THREE.Vector3();
 
 export class Pollinators extends Enemy {
   type = 'pollinator' as const;
@@ -63,9 +66,23 @@ export class Pollinators extends Enemy {
       b.p.set(this.pos.x + Math.cos(a) * 0.8, this.pos.y + rnd(-0.2, 0.2), this.pos.z + Math.sin(a) * 0.8);
       b.v.set(-Math.sin(a) * 4, 0, Math.cos(a) * 4);
       b.mode = 'fly'; b.rest = false; b.frost = 0;
+      this.within(b, this.pos);
     });
     this.list();
   }
+  /** Nothing takes a drone through a wall: its place on the ring, a shove or a fall ends where its guards touch. One that got to
+   *  the far side stayed there, out of reach, and the nursery's door never opened. */
+  private within(b: Drone, from: V) {
+    const way = _in.copy(b.p).sub(from), far = way.length();
+    if (far < 1e-5) return;
+    const hit = this.g.physics.ray(from, way.divideScalar(far), far + GUARD, Q_WORLD);
+    if (!hit) return;
+    b.p.copy(from).addScaledVector(way, Math.max(0, hit.dist - GUARD));
+    const into = b.v.dot(hit.normal);
+    if (into < 0) b.v.addScaledVector(hit.normal, -into);
+  }
+  /** All of it somewhere else, at once: for a clump that has got out of the room it belongs to (a door shut behind it) */
+  recall(at: V) { this.leg = this.round = this.dodge = null; this.trail.length = 0; this.releaseToken(); this.mode = 'mill'; this.t = 0; this.settle(at); this.scatter(); }
   onWarp() { this.mode = 'mill'; this.t = 0; this.scatter(); }
   /** settle on these spots until woken: machines asleep where they were left */
   roost(spots: V[], yaw = 0) {
@@ -177,7 +194,7 @@ export class Pollinators extends Enemy {
   private thaw() {
     this.wasFrozen = false;
     // lift the middle back over them, clear of the floor
-    const c = this.chest; this.settle(c, 0.9);
+    const c = this.chest, roof = this.g.physics.ray(c, UP, 0.9 + this.radius, Q_WORLD); this.settle(c, roof ? Math.max(0, roof.dist - this.radius) : 0.9);
     for (const b of this.drones) if (b.alive) { b.mode = 'perch'; b.wait = rnd(0.05, 0.5); b.t = 0; }
     this.cooldown = rnd(1.6, 2.4);
     audio.play('swarm_wake', { pos: c, volume: 0.7 });
@@ -370,6 +387,7 @@ export class Pollinators extends Enemy {
       b.t += dt; b.wait -= dt;
       b.frost += ((frozen ? 1 : Math.min(0.55, this.frost / 110)) - b.frost) * ease(frozen ? 9 : 5, dt);
       const at = slot++;
+      _at.copy(b.p); const was = b.mode;
       switch (b.mode) {
         case 'perch':
           if (this.mode === 'roost' || b.wait > 0) break;
@@ -394,6 +412,7 @@ export class Pollinators extends Enemy {
           break;
         }
       }
+      if (was === 'ring' || was === 'fall' || was === 'dive') this.within(b, _at);
       // pollen shakes loose as they turn, and streams off them in a dive
       if (close && !frozen && b.mode !== 'perch' && Math.random() < dt * (b.mode === 'dive' ? 34 : b.mode === 'ring' ? 10 + 30 * (this.t / K.gather) : 3.2))
         g.fx.glow.spawn(b.p, _v.copy(b.v).multiplyScalar(0.12).add(_w.set(rnd(-0.2, 0.2), rnd(-0.1, 0.2), rnd(-0.2, 0.2))), POLLEN, rnd(0.018, b.mode === 'dive' ? 0.07 : b.mode === 'ring' ? 0.06 : 0.045), rnd(0.5, 1.3), 0.12, 1.4);

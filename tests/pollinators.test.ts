@@ -139,6 +139,18 @@ describe('Pollinators', () => {
     expect(a.run(90, () => e.chest.z > -5)).toBe(true);
   });
 
+  it.each(['ring', 'frozen'])('never leaves a drone on the far side of a wall: %s', (how) => {
+    // its back to a wall, as in a corner of the nursery
+    a.physics.addStaticBox(v(0, 4, -6), v(12, 4, 0.1)); a.physics.step();
+    a.g.player.pos.set(0, 0, 0);
+    for (let go = 0; go < 6; go++) {
+      const e = clump(v(go - 3, 2.2, -5.4)); e.cooldown = 0;
+      a.run(how === 'ring' ? 5 : 1, () => { for (const b of e.drones) expect(b.p.z, b.mode).toBeGreaterThan(-5.95); });
+      if (how === 'frozen') { for (const b of e.drones) b.v.z -= 9; e.freeze(); a.run(3, () => { for (const b of e.drones) expect(b.p.z, b.mode).toBeGreaterThan(-5.95); }); }
+      e.destroy(); a.g.enemies.length = 0;
+    }
+  });
+
   it('sleeps on its roost until woken, or shot', () => {
     const spots = Array.from({ length: 10 }, (_, i) => v(i * 0.5 - 6, 0.95, -4));
     const e = a.add(new Pollinators(a.g), spots[4]!.clone());

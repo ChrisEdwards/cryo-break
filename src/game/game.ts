@@ -1249,7 +1249,7 @@ export class Game {
     this.movers.length = 0;
     for (const e of this.enemies) if (e.whirr && !e.dead && e.frozen <= 0 && e.root.visible) this.movers.push(e as Enemy & Mover);
     for (const p of this.projectiles.list) if (p.active && p.enemy) this.movers.push(p);
-    audio.update(dt, this.movers, !!shot);
+    audio.update(dt, this.movers, !!shot, this.guide.busy);
     this.hud.update(this, dt);
   }
 

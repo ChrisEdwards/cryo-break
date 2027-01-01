@@ -1,9 +1,9 @@
 // Does the sound keep up? Plays three loud moments of Level 1 in real time (into Cold Storage, the crane's fireball, the strike and the
-// purge) and watches three things that are all heard as "the sound cut out":
+// purge) and two of Level 2's (a crowd in the Tower Hall, the ice going in the Pump Hall) and watches three things that are all heard as "the sound cut out":
 //   the mixer      how long Chrome takes to make each slice of sound, against the time it has (from a trace of its audio thread);
 //   the music      how long the score is missing or faint when the track changes, on the connection you give it;
 //   the whole mix  every stretch where almost nothing comes out.
-//   node scripts/sound-gaps.ts [--net <Mbit/s>] [--delay <ms>] [--only entry,fire,strike] [--out dir] [--root <another checkout>]
+//   node scripts/sound-gaps.ts [--net <Mbit/s>] [--delay <ms>] [--only entry,fire,strike | crowd,ice] [--out dir] [--root <another checkout>]
 //                               [--nodes]  what each kind of node costs   [--linux]  as a Linux browser is served: the longer buffer
 // The Mac's audio thread has real-time priority and a fast core, so nothing drops here: read the shares, not the absence of gaps.
 import { chromium, type CDPSession } from 'playwright-core';
@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path';
 
 const args = process.argv.slice(2), after = (name: string, or: string) => args.includes(name) ? args[args.indexOf(name) + 1]! : or;
 const ROOT = resolve(after('--root', resolve(import.meta.dirname, '..'))), out = resolve(after('--out', join(ROOT, 'playtest-out/sound-gaps')));
-const net = Number(after('--net', '0')), delay = Number(after('--delay', '60')), only = after('--only', 'entry,fire,strike').split(',');
+const net = Number(after('--net', '0')), delay = Number(after('--delay', '60')), only = after('--only', 'entry,fire,strike').split(','), LEVEL = only.some((s) => /crowd|ice/.test(s)) ? 'hydroponics' : 'wake-cycle';
 mkdirSync(out, { recursive: true });
 setTimeout(() => { console.error('FAIL: gave up after 5 minutes'); process.exit(1); }, 300_000).unref();
 const server = await createServer({ root: ROOT, logLevel: 'silent', cacheDir: join(out, '.vite'), server: { port: 5470, hmr: false, watch: null } });
@@ -22,7 +22,7 @@ const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'
 const page = await browser.newPage({ viewport: { width: 960, height: 540 }, ...(args.includes('--linux') ? { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36' } : {}) });
 page.on('pageerror', (e) => { console.log('PAGE ERROR', e.message); process.exitCode = 1; });
 page.on('console', (m) => { if (/\[audio\]/.test(m.text())) console.log('  page:', m.text()); });
-await page.goto(`${server.resolvedUrls!.local[0]}?level=wake-cycle&dev`);
+await page.goto(`${server.resolvedUrls!.local[0]}?level=${LEVEL}&dev`);
 await page.waitForFunction(() => document.getElementById('loading')?.classList.contains('off'), null, { timeout: 180_000 });
 const cdp: CDPSession = await page.context().newCDPSession(page);
 if (net) await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: delay, downloadThroughput: net * 125_000, uploadThroughput: net * 125_000 });
@@ -75,6 +75,16 @@ async function play(scene: string) {
     for (const f of ['awake', 'atrium_clear', 'cold_clear']) g.flags.add(f);
     g.killAll?.(); c.killAll(); put(26.6, 0, -81); await sleep(4);
     const cs = g.script.coldStorage; cs.set('locked'); cs.set('vented'); await sleep(1.5); mark('the vapour lights'); cs.effects.ignite(cs.cloud.clone()); cs.set('thawing'); await sleep(8);
+  } else if (scene === 'crowd') { // the second visit to the Tower Hall: everything it can field, one dying now and then, and your gun
+    c.killAll(); const W = await import(/* @vite-ignore */ '/src/levels/hydroponics/' + 'tower-layout.ts'), V = P.constructor; put(100, W.HALL_FLOOR + 0.1, -130); await sleep(4); mark('the crowd arrives');
+    const all = Array.from({ length: 12 }, (_, i) => { const a = i * 0.52, e = g.spawnEnemy(i % 3 ? 'crawler' : 'pollinator', new V(100 + Math.cos(a) * 9, W.HALL_FLOOR + (i % 3 ? 0.1 : 3), -130 + Math.sin(a) * 9), false, undefined, false); e.alert(); return e; });
+    for (let t = 0; t < 110; t++) {
+      a.play('pulse_fire'); if (t % 2) a.play('impact_metal', { pos: all[t % 12].chest }); g.player.yaw += 0.05;
+      if (t % 9 === 8) { const e = all.find((x) => !x.dead); if (e) g.killEnemy(e, { amount: 999, kind: 'blast', point: e.chest.clone(), dir: new V(0, 1, 0) }); }
+      await sleep(0.12);
+    }
+  } else if (scene === 'ice') {
+    c.killAll(); const Q = await import(/* @vite-ignore */ '/src/levels/hydroponics/' + 'pump-layout.ts'), [x, z] = Q.ICE_MIDDLE; put(x + 9, Q.PUMP_FLOOR + 0.1, z); await sleep(4); mark('onto the ice'); put(x, Q.PUMP_FLOOR + 0.1, z); await sleep(9);
   } else {
     c.killAll(); put(11, 0, -78); await sleep(4); mark('the strike begins'); g.script.atrium.strike();
     await sleep(14); mark('the purge begins'); g.script.atrium.beginPurge(); if (!g.flags.has('coolant_purge')) mark('NO PURGE'); await sleep(8);

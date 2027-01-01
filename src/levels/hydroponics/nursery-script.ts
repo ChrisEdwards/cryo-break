@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
 import type { Game } from '../../game/game';
+import { insidePoly } from '../../game/level';
 import { T } from '../../tuning';
 import { fixturePlate } from './fixtures';
 import { BYPASS, NURSERY_X, NURSERY_Z } from './layout';
@@ -7,7 +8,7 @@ import type { Crawler } from '../../game/crawler';
 import type { Pollinators } from '../../game/pollinators';
 import { groundNavigation } from './ground-navigation';
 import { NURSERY, NURSERY_CLEAR, NURSERY_RELEASE } from './nursery';
-import { LANE, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_FLOOR, NURSERY_ROOST, NURSERY_ROUTES, nurseryPoint } from './nursery-layout';
+import { LANE, NURSERY_COOLANT, NURSERY_CRAWLERS, NURSERY_FLOOR, NURSERY_PLAN, NURSERY_ROOST, NURSERY_ROUTES, nurseryPoint, onPlan } from './nursery-layout';
 
 const INK = '#e6f1dd', TEAL = '#86ded1', AMBER = '#efb879';
 const WEST = -Math.PI / 2;
@@ -34,9 +35,10 @@ export function nurseryBeats(g: Game) {
   const roost = NURSERY_ROOST.map((p) => new Vector3(...p));
   const swarm = g.spawnEnemy('pollinator', roost[4], false, undefined, false) as Pollinators;
   swarm.roost(roost);
+  const room = onPlan(NURSERY_PLAN), middle = roost.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(roost.length).setY(roost[0]!.y + 1.2);
   const told = new Set<Crawler>();
-  let wakeAt = Infinity, watched = 0;
-  /** Can the player make them out: near enough, well inside the view, with nothing in the way? */
+  let wakeAt = Infinity, out = 0;
+  /** Can the player make them out: near enough, inside the view, with nothing in the way? */
   const swarmInView = () => {
     if (swarm.dead || g.guide.busy) return false;
     const eye = g.player.eye(), edge = T.nursery.swarmEdge;
@@ -109,20 +111,18 @@ export function nurseryBeats(g: Game) {
       }
       if (wakeAt === Infinity && robots.every((e) => e.dead)) {
         wakeAt = g.time.now + T.nursery.swarmDelay;
-        if (!named && swarmInView()) wakeAt += T.nursery.swarmPatience;
       }
-      // Named when you first see them, asleep or in the air, and never before. A crawler that is after you comes first.
-      watched = !named && swarmInView() ? watched + dt : 0;
-      if (watched > T.nursery.swarmGlance && !naming && !robots.some((e) => !e.dead && !e.stowed && e.frozen <= 0)) {
-        naming = true;
-        g.say('spark', 'Pollinators. They swarm. Keep moving.', {
-          priority: 'story', group: 'pollinators', finish: true, valid: () => here() && swarmInView(),
-          onStart: () => { named = true; if (swarm.roosting && wakeAt < Infinity) wakeAt = g.time.now + T.nursery.swarmNamed; },
-        });
-      }
-      // Looked away before he got to it: he waits until they are in view again.
-      if (naming && !named && !g.dialogue.pending('pollinators')) naming = false;
       if (swarm.roosting && g.time.now >= wakeAt) swarm.wake();
+      // Named once they are up and coming, and you can see what he means (Chris): asleep, nobody notices them.
+      if (!naming && !swarm.roosting && swarmInView()) {
+        naming = true;
+        g.say('spark', 'Pollinators. They swarm. Keep moving.', { priority: 'story', group: 'pollinators', finish: true, valid: () => here() && !swarm.dead, onStart: () => { named = true; } });
+      }
+      if (naming && !named && !g.dialogue.pending('pollinators')) naming = false;
+      // Out of this room, they can't be got at, and the way on waits for them: back to where they slept.
+      const at = swarm.chest;
+      out = !swarm.dead && !swarm.roosting && !insidePoly(room, at.x, at.z) ? out + dt : 0;
+      if (out > T.nursery.swarmOut) { out = 0; swarm.recall(middle); }
       if (hostile().length === 0) {
         g.emit(NURSERY_CLEAR);
         if (!reachedTransfer && depth >= 15.4 && p.y > NURSERY_FLOOR + LANE - 0.2 && Math.abs(p.z - (NURSERY_Z + 2.98)) < 1.8) {

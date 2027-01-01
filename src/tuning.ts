@@ -175,9 +175,7 @@ export const T = {
     wakePair: 6, // their canister can be shot from the mouth of their bay before they stir
     swarmDelay: 1.1, // s of quiet after the last crawler before the seed trays stir
     swarmSight: 17, swarmEdge: 0.72, // m, and how far out from the middle of the view (1 is its edge), at which you can make them out
-    swarmGlance: 0.3, // s they have to stay in view: a turn past them isn't seeing them
-    swarmNamed: 1.3, // s from the start of that line to the first of them lifting off
-    swarmPatience: 6, // s the swarm waits for him to get a word in, if you are looking at it
+    swarmOut: 1.5, // s outside the room before they are put back in it: the way on needs them dead
   },
   pumpHall: {
     supplyFlow: 0.53,
@@ -820,7 +818,7 @@ export const T = {
     shakes: 5, warns: 8,
     dip: 0.6, // the room tone, while a warning sounds
     speed: 343, lateFrom: 12, // m/s; blasts further off than this (m) are seen before they are heard
-    spark: { far: 26, lost: 3.5, wall: 3, wallHz: 6500, wet: [0.1, 0.26] }, // SPARK stays clear: dB lost at `far` m and behind a wall
+    spark: { far: 26, lost: 3.5, wall: 3, wallHz: 6500, wet: [0.1, 0.16], wetClose: 0.04 }, // SPARK stays clear: dB lost at `far` m and behind a wall, how much room is on his voice beside you and at `far` m, and in a guided moment
     movers: 6, // robots and shots heard in motion at once
   },
 };

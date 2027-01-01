@@ -55,7 +55,9 @@ check(cleared < entered - 0.15, `Three cold kills should bring the meter well do
 // The last crawler wakes the seed trays, and the room stays shut until the swarm is down.
 const swarm = g.enemies.find((e) => e.type === 'pollinator' && !e.dead && e.home.distanceTo(new V(...NL.NURSERY_ROOST[4])) < 2);
 check(swarm?.roosting && !g.flags.has(N.NURSERY_CLEAR), 'The pollinators should still be asleep.');
-check(until(() => !swarm.roosting, 9), 'The pollinators never woke.');
+face(swarm.chest); p.step(0.9);
+check(swarm.roosting && !lines.some((l) => l.text.startsWith('Pollinators.')), 'SPARK named the pollinators before they stirred.');
+check(until(() => !swarm.roosting, 2), 'The pollinators never woke.');
 const named = () => lines.filter((l) => l.text.startsWith('Pollinators.'));
 check(!named().length || named()[0].seen, 'SPARK named the pollinators before the player had seen them.');
 check(until(() => { face(swarm.chest); return named().length; }, 8), 'SPARK never named the pollinators, with the player looking at them.');
