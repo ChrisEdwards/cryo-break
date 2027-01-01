@@ -319,7 +319,9 @@ it('keeps supplies finite and sends the loader crews around the ring and off the
     for (const path of [config.routes.low, config.routes.store]) for (const [x, y, z] of path) expect(amber.distanceTo(new Vector3(x, y + 1, z))).toBeGreaterThan(7);
     expect(amber.distanceTo(new Vector3(...L.feet(L.bayEntry[0], -2)))).toBeGreaterThan(25);
     expect(waves.find(w => w.id === 'cache')!.trigger).toBe('cache_open');
-    expect(pickups.filter(p=>p.kind==='overcharge')).toHaveLength(3);
+    // Three on the way, one in the night shift's locker.
+    expect(pickups.filter(p=>p.kind==='overcharge')).toHaveLength(4);
+    expect(b.data.triggers.filter(({ id }) => id.startsWith('secret_'))).toHaveLength(foundryRefit.secrets);
     expect(pickups.filter(p=>p.kind==='health')).toHaveLength(5);
   } finally { physics.world.free(); }
 });

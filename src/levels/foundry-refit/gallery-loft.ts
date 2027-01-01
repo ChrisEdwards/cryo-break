@@ -11,11 +11,18 @@ import { hexBolt, stud } from '../kit/panels';
 import { ball, box, Faces, plate, rod, tube, turn, type V2, type V3 } from '../kit/shape';
 import { reflector } from './dispatch-shift';
 import { coat } from './heat-coat';
+import { nightShift } from './loft-hideaway';
 
 const { PI, sin, cos, hypot, atan2 } = Math;
 const DECK = 2;
 /** The loft: its floor 3 to 3.35 m over the gallery's, from the wall out to the two girders. */
 const L = { x0: -75, x1: -63.2, z0: 10.82, z1: 16.67, low: 5, top: 5.36 } as const;
+/** The deck you stand on, and its collider's top. */
+const FLOOR = 5.352;
+/** Crates kept up here: x, z, width, height, depth, turn, seed. The row along the girder hides what is behind it. */
+const CRATES = [[-64.4, 15.6, 1.0, 0.72, 0.8, 0.08, 1], [-64.5, 14.25, 0.86, 0.95, 0.94, -0.12, 2], [-64.45, 12.75, 1.1, 0.78, 1.0, PI / 2 + 0.06, 8], [-70.1, 15.7, 1.3, 0.6, 0.8, 0, 4], [-73.6, 15.5, 1.1, 0.85, 0.9, 0.05, 5], [-72.1, 15.6, 0.9, 0.55, 0.8, -0.1, 7]] as const;
+/** The gap in the rail where the hoist set loads down, in line with the last rack. Its chain hangs from one post. */
+const GAP = [-68.7, -66.4] as const;
 const block = (q: Part, m: Paint, x: number, y: number, z: number, w: number, h: number, d: number, shade = 1, c = 0.005, wear = 1) => q.add(m, box(w, h, d, c).translate(x, y, z), { shade, wear });
 const ring = (r: number, n = 14): V2[] => Array.from({ length: n }, (_, i): V2 => [r * cos((i / n) * PI * 2), r * sin((i / n) * PI * 2)]);
 
@@ -88,19 +95,26 @@ function loft(p: Part) {
     block(p, 'foundryOrange', x, L.top + 0.09, L.z1 - 0.1, 0.05, 0.22, 0.26, 0.8);
   }
   // Rails on the two open edges, a chained gap where the hoist sets loads down.
-  for (const [x, long] of [[L.x0 + 0.1, 4.3], [L.x1 - 5.1, 5]] as const) p.merge(foundryRail(long), x, L.top + 0.06, L.z1 - 0.02);
+  for (const [x, long] of [[L.x0 + 0.1, GAP[0] - L.x0 - 0.1], [GAP[1], L.x1 - 0.1 - GAP[1]]] as const) p.merge(foundryRail(long), x, L.top + 0.06, L.z1 - 0.02);
   p.merge(foundryRail(deep - 0.4), L.x1, L.top + 0.06, L.z1 - 0.1, PI / 2);
-  for (const y of [0.55, 1.02]) p.add('foundryAmber', tube(Array.from({ length: 11 }, (_, i): V3 => { const t = i / 10; return [L.x0 + 4.4 + t * 2.3, L.top + 0.06 + y - 0.5 * t * (1 - t), L.z1 - 0.02]; }), 0.012, 6), { wear: 1.2 });
+  for (const [y, long] of [[1.02, 0.94], [0.55, 0.5]] as const) {
+    // Unhooked and left: every other link seen edge on, a snap hook at the end.
+    const n = Math.round(long / 0.052), x = GAP[1] - 0.07;
+    for (let k = 0; k < n; k++) p.add('steel', tube(Array.from({ length: 11 }, (_, i): V3 => [0.014 * cos((i * PI) / 5), 0.034 * sin((i * PI) / 5), 0]), 0.0058, 5).rotateY((k * PI) / 2 + 0.3).translate(x - 0.02 * sin(k * 0.25), L.top + 0.06 + y - 0.03 - k * 0.052, L.z1 - 0.02), { wear: 1.3 });
+    p.add('steel', tube([[GAP[0], L.top + 0.06 + y, L.z1 - 0.02], [GAP[0] + 0.1, L.top + 0.06 + y, L.z1 - 0.02], [GAP[0] + 0.12, L.top + 0.03 + y, L.z1 - 0.02]], 0.007, 6));
+  }
   // What is kept up there: patterns' crates, a tarpaulin roll, drums, a coil of rope on a peg.
   const crate = (x: number, z: number, w: number, h: number, d: number, yaw: number, seed: number) => {
     const q = new Part(); block(q, 'storeTimber', 0, h / 2, 0, w, h, d, 0.5 + 0.15 * hash(seed, 1), 0.006, 0.6);
     for (const f of [-1, 1]) { for (const y of [0.05, h - 0.05]) block(q, 'storeTimber', 0, y, f * (d / 2 + 0.012), w + 0.03, 0.1, 0.024, 0.75); for (const e of [-1, 1]) block(q, 'storeTimber', e * (w / 2 - 0.045), h / 2, f * (d / 2 + 0.014), 0.09, h - 0.2, 0.022, 0.7); }
     for (const e of [-1, 1]) for (const y of [0.05, h - 0.05]) block(q, 'storeTimber', e * (w / 2 + 0.012), y, 0, 0.024, 0.1, d, 0.7);
-    p.merge(q, x, L.top + 0.03, z, yaw);
+    p.merge(q, x, FLOOR, z, yaw);
   };
-  crate(-64.4, 15.6, 1.0, 0.72, 0.8, 0.08, 1); crate(-64.6, 14.2, 0.8, 0.95, 0.9, -0.12, 2); crate(-64.35, 15.62, 0.7, 0.42, 0.56, 0.3, 3); crate(-66.4, 15.7, 1.3, 0.6, 0.8, 0, 4); crate(-73.6, 15.5, 1.1, 0.85, 0.9, 0.05, 5); crate(-72.2, 15.6, 0.9, 0.55, 0.8, -0.1, 7); crate(-64.5, 12.4, 1.1, 0.75, 1.0, PI / 2, 8);
-  p.add('olive', tube([[-67.6, L.top + 0.24, 15.4], [-69.9, L.top + 0.24, 15.75]], 0.2, 14, { caps: true }), { shade: 0.6 });
-  for (const t of [0.2, 0.75]) p.add('leatherDark', turn([[0.202, -0.025], [0.209, -0.02], [0.209, 0.02], [0.202, 0.025]], 16).rotateZ(PI / 2).rotateY(0.15).translate(-67.6 - 2.3 * t, L.top + 0.24, 15.4 + 0.35 * t));
+  for (const c of CRATES) crate(c[0], c[1], c[2], c[3], c[4], c[5], c[6]);
+  // One small one on another's lid.
+  { const q = new Part(); block(q, 'storeTimber', 0, 0.2, 0, 0.6, 0.38, 0.46, 0.6, 0.006, 0.8); for (const f of [-1, 1]) for (const y of [0.05, 0.35]) block(q, 'storeTimber', 0, y, f * 0.24, 0.62, 0.08, 0.02, 0.75); p.merge(q, -64.35, FLOOR + 0.79, 15.62, 0.3); }
+  p.add('olive', tube([[-71.2, FLOOR + 0.2, 14.5], [-73.5, FLOOR + 0.2, 14.85]], 0.2, 14, { caps: true }), { shade: 0.6 });
+  for (const t of [0.2, 0.75]) p.add('leatherDark', turn([[0.202, -0.025], [0.209, -0.02], [0.209, 0.02], [0.202, 0.025]], 16).rotateZ(PI / 2).rotateY(0.15).translate(-71.2 - 2.3 * t, FLOOR + 0.2, 14.5 + 0.35 * t));
   for (const [x, z] of [[-65.9, 13.6], [-65.5, 13.0]] as const) p.add('foundryBlue', turn([[0, 0], [0.28, 0], [0.29, 0.02], [0.28, 0.04], [0.28, 0.28], [0.293, 0.3], [0.28, 0.32], [0.28, 0.58], [0.293, 0.6], [0.28, 0.62], [0.28, 0.85], [0.29, 0.88], [0.26, 0.88], [0.26, 0.86], [0, 0.86]], 22).translate(x, L.top + 0.03, z), { shade: 1.2, wear: 1.2 });
   // Posts by the wall: rolled section on a cast foot, struck at bumper height.
   for (const x of [L.x0, L.x1 - 0.2]) {
@@ -265,6 +279,10 @@ export function galleryLoft(b: LevelBuilder) {
   collidersOnly(b, () => {
     blockMesh(b, 'cover', new BoxGeometry(2.4, 0.48, 0.48).translate(0, 0.24, 0.25).rotateY(yaw).translate(...seat));
     blockMesh(b, 'cover', new BoxGeometry(2.5, 0.88, 0.56).translate(0, 0.44, 0.28).rotateY(PI / 2 + 0.047).translate(...sink));
+  });
+  nightShift(b, p, {
+    floor: FLOOR, wall: 10.6 + face, solids: CRATES.map(([x, z, w, h, d, yaw]) => [x, z, w, h, d, yaw] as const),
+    rails: [[[L.x0 + 0.1, FLOOR, L.z1 - 0.02], [GAP[0], FLOOR, L.z1 - 0.02]], [[GAP[1], FLOOR, L.z1 - 0.02], [L.x1, FLOOR, L.z1 - 0.02]], [[L.x1, FLOOR, L.z1 - 0.1], [L.x1, FLOOR, L.z0 + 0.2]]],
   });
   p.place(b, [0, 0, 0]);
 }

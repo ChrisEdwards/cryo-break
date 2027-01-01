@@ -2,25 +2,11 @@
 
 **One job, rewritten when it changes. Never add a history:** git has it. How lead and builder work together: skill `level-refit`, *Leading Codex*. Codex paints reference pictures; Claude builds.
 
-Written 2026-12-31, night. **The job: build Chris's notes of 31 December** (`TODO.md`, *Level 3*). Codex has nothing to do.
-
-## Claude: build from batch 8
-
-Skills: `room-finish`, `level-design`, `playtest`; `ice-and-water` for the main. The pictures are `reference-images/foundry-refit/<CODE>.jpeg`; what not to copy from them is at the top of *Batch 8* in `docs/prompts/foundry-images.md`. Each view has a camera of the same name in `playtest.json`, for `compare`.
-
-| Note in `TODO.md` | Pictures | Where |
-|---|---|---|
-| Hook track into the wall | RL14 | `repair-track.ts` |
-| Ice with no pipe | TN9 | `pipeGallery` in `tunnel-stretches.ts` |
-| Freight lift label | FL6 | `casting-ports.ts` |
-| Crane ladder's platform | CB4 | `board` in `crane-walk.ts` |
-| Gaps on the west track | CB5 | `crane-walk.ts`; `crane-west.js` must still pass |
-| Loft secret | IG10, IG11 | `gallery-loft.ts`. Chris approved the hideaway and the climb (2026-12-31) |
-| Counterweight's texture slides | none | a bug in the freight shaft |
+Written 2026-12-31, night. **No job in hand.** Chris's notes of 31 December (`TODO.md`, *Level 3*) are all built; what each became is in [rooms.md](rooms.md#chriss-notes-of-31-december). Codex has nothing to do.
 
 ## Waiting for Chris
 
-1. Notes from playing the lift, gallery, repair line and tunnel.
+1. Notes from playing what was built from the last ones: the workstations, the split mould, the burst main, the track's three gaps, the gallery's secret.
 2. Sounds nobody has heard yet: `npm run listen`.
 3. Heat squads during the Titan fight: built off, one switch in `T.foundry`. Try both.
 4. Level 2's heat squads: whether every one is Eels ([question](../level-2/README.md)).

@@ -114,6 +114,20 @@ What each part is for, and where it's built. These replace the look described in
 | Repair line, high lane | The pattern store, named over its ramp: varnished giants wedged and tied to the wall, a hoist rail over the row | `patterns.ts` |
 | Dispatch tunnel | Ribs 1–6 dust lock, 7–16 weighbridge bay, 17–23 tug charging row, 24–29 split pipe gallery, 30–39 winch climb. Amber floor lines stay lit when the lamps trip | `tunnel-stretches.ts` |
 
+## Chris's notes of 31 December
+
+Built from batch 8's pictures; each has a camera of the same name.
+
+| What | How it is now | Where |
+|---|---|---|
+| Hook track (RL14) | The inner rail ends at 219.5°, short of where the hall narrows. The outer one comes down, turns in front of the door and ends in a red stop with an empty trolley against it, 2 m clear of the wall | `repair-track.ts` |
+| Burst main (TN9) | A 25 cm main and a thin one on the ice side, from gland to gland; the seam torn open over the ice, the shut valve, the clamp and spanner left on the deck. A guard collider keeps the eye 0.7 m off both walls' pipes | `burst-main.ts` |
+| Freight door (FL6) | No sign: FREIGHT 1 stencilled at shoulder height, a small caged beacon on the header | `casting-ports.ts`, `freight-drive.ts` |
+| Step under the crane's ladders (CB4) | Hangs from the crane's own ties on braced flat bar, 5 cm clear of the walkway, its guards on its hangers. Both ends | `craneStep` in `crane-walk.ts` |
+| West track (CB5) | Three gaps of 6° (3.2 m) at 90, 127.5 and 147°, each with a painted edge and two lamps a side. 19 of 20 shaky runners cross; you can't stand on the rail beside a gap | `GAPS` in `crane-walk.ts`, `crane-west.js` |
+| The gallery's secret (IG10, IG11) | Rungs and a board on the far side of the last stock rack, a jump to the gap in the loft's rail. Behind the crates: a bed, a hand of cards, a kettle, a lamp, 27 nights marked on the wall, a shield in the locker. From the floor, only warm light on the wall | `loft-hideaway.ts`, `loft-secret.js` |
+| Counterweight | Its frost and wear travel with it, as do the platform's and the door weights' | `rides` in `kit/live.ts` |
+
 ## Ingot gallery · first pass
 
 The ten racks hold pyramids of round bar between stakes, crossed billets on dunnage and flat plates. The stock test checks every support to 5 mm. The ends face down the aisle, with open sides and local saw arcs. The low beam test dealt 0 / 22 / 22 damage for away / turn / stay. The ramp is darker than the reference.

@@ -99,9 +99,10 @@ export function ingotGallery(b: LevelBuilder, gaps: Opening[]) {
   // The key crosses the bend from the racks onto the trench's far wall; the second lays its bars over the floor you walk in on.
   louvredFlood(b, ingot(6.4, 74.6), 10.9, ingot(-4.4, 66), -0.7, 6200, 0.46);
   louvredFlood(b, ingot(23, 75.4), 10.9, [-17.6, 11.6], 2, 4200, 0.55);
-  for (const a of [-19, 10]) {
+  // The western one hangs between two racks: over the last one it would stand in the way of anybody on top of it (loft-hideaway.ts).
+  for (const [a, to] of [[-17, -20], [10, 9]] as const) {
     const [x, z] = ingot(a, 75.6),
-      [u, v] = ingot(a - 1, 68);
+      [u, v] = ingot(to, 68);
     shopFlood(b, [x, 11.1, z], [u, -2, v], 2370, 0.48, 21, 12.2);
   }
   galleryRoof(b);

@@ -58,3 +58,4 @@ Read before you choose or write a material, and when something looks like plasti
 - **Rime settles on everything that faces up,** so oil, wood wool and seats went white in the Foundry. Give what must keep its colour a paint marked `trodden` (`setOil`, `packStraw`).
 - **Dark painted steel shows its rubbed edges as a chalk outline.** On `hullBlack` keep `wear` near 0.5; 1.4 drew every bench like a cartoon.
 - **Overspray and soot are a pale soft decal in a colour** (`frost` with `color`), laid in a ring round the shape that was sprayed. `bloom` is dark by itself and hides the colour. Use one seed and one proportion, or the label sheet fills (`zfight.test.ts` says so).
+- **Ring paint on a moving thing scrolls** (Chris saw it on the lift's counterweight). Call `rides()` from `kit/live.ts` on it. To prove it, photograph it at two heights from a camera that moves with it: the marks must match.

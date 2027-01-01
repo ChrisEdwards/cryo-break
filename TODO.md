@@ -86,7 +86,7 @@
 
 ## Room: Ingot Gallery
 - [x] There was a pause when entering this room and something loaded.
-- [ ] It looks like you should be able to get up on the top of the platform before you exit this room. Put a secret up there, and a way to get up there that is not obvious.
+- [x] It looks like you should be able to get up on the top of the platform before you exit this room. Put a secret up there, and a way to get up there that is not obvious.
 
 ## Room: Tool Crib
 - [ ] 
@@ -95,28 +95,28 @@
 - [x] Should be a ladder on both sides of the crane so the player can run ether direction and get on and walk across to the cab.
 - [x] You can fall through the rim that is above the doors allo the way around. We found this when jumping off the crane.
 - [x] When you push the button in the crane to open the door, you can't really see it. Spark needs to tell you its open. Maybe a guided moment showing the door open so you see it happen.
-- [ ] The freight lift label is too unrealistic. Have it be a stenciled or less professional looking label. Thats way too prominent. Its not like an airport sign for people who have no idea where to go. This is for a factory where the same people work there every day. make it realistic to the use case.
-- [ ] Add missing platforms in the run around the top going the opposite direction to get to the cab. Not a lot, but a few to jump over. 
-- [ ] The ladder to get on the crane support beam has a platform beneath it that is attached to the wall walkway. The crane beam rotates, so that can't be a stationary platform. Either make it attached to the crane so it moves with it, or remove it and put the ladder closer to the fixed walkway so you don't need a platform.
+- [x] The freight lift label is too unrealistic. Have it be a stenciled or less professional looking label. Thats way too prominent. Its not like an airport sign for people who have no idea where to go. This is for a factory where the same people work there every day. make it realistic to the use case.
+- [x] Add missing platforms in the run around the top going the opposite direction to get to the cab. Not a lot, but a few to jump over. 
+- [x] The ladder to get on the crane support beam has a platform beneath it that is attached to the wall walkway. The crane beam rotates, so that can't be a stationary platform. Either make it attached to the crane so it moves with it, or remove it and put the ladder closer to the fixed walkway so you don't need a platform.
 
 ## Room: Repair Line
 - [x] We talked about having a mold that was split open so you could see the wood  mold and how it was used and actual metal one beside it or something like that. It was never implemented.
 - [x] Most of the workstations in here are low quality. need to bump up the quality on them all to meet the expectations of this game. tool crib is the standard.
 - [x] In past sessions we discussed whatever is behind the glass windows on the right. I don't know what it is. I thought we were going to make it obivous what it is and populate that space. It still has the same odd thing that was there when I brought that up. YOu may want to search the session transcripts and see what we discussed and if we missed anything else we discussed. If so, add it to the TODO.md.
-- [ ] By the door to the last bay, the track the hook rides on above the player runs into the wall.
+- [x] By the door to the last bay, the track the hook rides on above the player runs into the wall.
 - [x] The workstation by the amber key looks very basic and poor. Not up to the tool crib level of quality.
 
 ## Room: The Last Bay
 - [ ] 
 
 ## Room: Dispatch Tunnel
-- [ ] Past the ambush room, there is water and ice coming out of the wall on the right. It looks like it was supposed to be coming fromthe pipes on the left, or pipes are missing on the right. it looks like there is a model rupture of a pipe...but no pipe.
+- [x] Past the ambush room, there is water and ice coming out of the wall on the right. It looks like it was supposed to be coming fromthe pipes on the left, or pipes are missing on the right. it looks like there is a model rupture of a pipe...but no pipe.
 
 ## Room: Casting Floor (Titan fight)
 - [ ] 
 
 ## Room: Freight Lift
-- [ ] When the counter-weight goes down, the texture doesnt go down with it so it looks odd...like the tedxtrue is scrolling over the weight.
+- [x] When the counter-weight goes down, the texture doesnt go down with it so it looks odd...like the tedxtrue is scrolling over the weight.
 
 
 Other

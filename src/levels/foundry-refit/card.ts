@@ -8,6 +8,6 @@ export const foundryCard: Omit<LevelDef, 'build' | 'script'> = {
   status: 'playable',
   heatReadout: 'unlocked',
   par: 8 * 60,
-  secrets: 0,
+  secrets: 1,
   coldLoadout: { weapons: ['wrench', 'pulse', 'scatter', 'lance'], current: 'pulse', cells: 120, lanceAmmo: 6 },
 };
