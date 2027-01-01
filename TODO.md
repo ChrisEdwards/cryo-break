@@ -25,7 +25,7 @@
 - [x] DISCUSS: Pulling the lever on the crane doesn't work when there are enemies up on the top. Need to consider how to make that flow.
   - Discussed 2026-12-30: no prompt and no use while robots are alive, and no message about it. Once they're dead, SPARK sends you to the lever (decision 296). Built.
 - [ ] When entering the cold storage, the audio cut out for a bit. When I blew up the fire for the crane, it also cut out. This was on my BC-250 with Chrome.
-  - Built 2026-12-31, not yet played on the BC-250: two causes. The sound thread had too much to do (now about half) and too small a buffer on Linux (now 45 ms). And the room's music was only fetched at the door: on a slow connection that left 8 s without any. The fireball still dips the music for 1.8 s on purpose.
+  - Built 2026-12-31, not yet played on the BC-250: two causes. The sound thread had too much to do (now about half) and too small a buffer on Linux (now 45 ms). And the room's music was only fetched at the door: on a slow connection that left 8 s without any. The fireball still dips the music for 1.8 s on purpose, and that stays (Chris, 2027-01-01).
 
 ## Room: Atrium (after Cold Storage)
 - [x] DISCUSS: The player can get the amber keycard and run into the room and the lines will not have had enough time to play. How should we handle this?
@@ -35,7 +35,7 @@
   - Discussed 2026-12-30: he leaps up after you and throws you over the rail, or punches the walk from below when he is under you. Dodge the leap and he is off balance, open even through his shields (decision 301). Built.
 - [x] After killing bulwark prime, it left ice mid-air.
 - [ ] When Halcyon does lock down, the sound also cuts out. Last time it was starved threads for sound. I am guessing its the same.
-  - Built 2026-12-31, not yet played on the BC-250: the same fix. The music also stops on purpose from just before the hit until the purge; if that is what you heard, say so.
+  - Built 2026-12-31, not yet played on the BC-250: the same fix. The music also stops on purpose from just before the hit until the purge, and that stays (Chris, 2027-01-01).
 
 ## Room: Spire Lift
 - [ ] 
