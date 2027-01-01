@@ -3,6 +3,7 @@
 // node) a job is painted in place, so nothing ever shows up blank.
 import type * as THREE from 'three';
 import { breathe } from '../boot/breathe';
+import { staffing } from '../staff';
 import { paint, washBrushes, type Painted, type PaintJob } from './paint-jobs';
 
 interface Task { id: number; job: PaintJob; again?: () => PaintJob; done: (p: Painted) => void; by: Painter }
@@ -20,7 +21,7 @@ export function openStudio() {
   if (open || typeof Worker === 'undefined') return;
   open = true; easels.done = easels.asked = 0;
   // One core stays with the page, one with the GPU's process.
-  const most = Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 4) - 2));
+  const most = staffing().painters;
   while (painters.length < most) hire();
 }
 /** The painters are at their easels (or it's taking so long that waiting costs more than it saves). */

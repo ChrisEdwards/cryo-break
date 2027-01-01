@@ -2,12 +2,33 @@
 // holds the page, and on Windows the whole browser, until it is: seconds each there. So nothing here asks but `isReady`,
 // which never waits, and nothing should be drawn before its program is ready.
 import type * as THREE from 'three';
-import { wait } from '../boot/breathe';
+import { breathe, wait } from '../boot/breathe';
 
 interface Program { id: number; name: string; type: string; program?: WebGLProgram; isReady(): boolean }
 const label = (p: Program) => p.name && p.name !== p.type ? p.name : p.type;
 
+/** On Linux the graphics driver links a shader on the one thread that also draws the browser, so every one asked for is a time in
+ *  which nothing on the screen can change, this page's count included. Asked for all at once they were minutes of a dead browser. */
+export const linksInLine = (agent: string) => /Linux|X11|CrOS/.test(agent) && !/Android/.test(agent);
+
 export class ShaderWatch {
+  /** Ask for one shader at a time, and let the browser draw between them. */
+  readonly single = linksInLine(navigator.userAgent);
+  private asked = 0; private drew = 0;
+  /** After asking for some: let the page answer. Where they hold up the browser, wait for them, and for a frame. */
+  async turn() {
+    const made = (this.renderer.info.programs ?? []).length, more = made !== this.asked; this.asked = made;
+    if (!this.single || !more) return breathe();
+    const gl = this.renderer.getContext() as WebGL2RenderingContext, sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    gl.flush();
+    // (a driver without the means to say when a shader is done calls it done at once: the fence comes after it in the queue)
+    while (sync && !gl.isContextLost() && gl.getSyncParameter(sync, gl.SYNC_STATUS) !== gl.SIGNALED) await wait(3);
+    gl.deleteSync(sync);
+    for (this.look(); this.pending.size && !gl.isContextLost(); this.look()) await wait(3);
+    if (performance.now() - this.drew < 50) return breathe();
+    await Promise.race([new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))), wait(200)]); // (a hidden tab draws none)
+    this.drew = performance.now();
+  }
   private begun = new Map<Program, number>();
   private pending = new Set<Program>();
   /** Slowest first: seconds from asking to done, waiting for a free thread included. */

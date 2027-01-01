@@ -155,9 +155,9 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     // Get the shaders ready, so that the first fight doesn't hitch. The driver works on them beside the page: nothing is drawn, or
     // asked of one, before it is done (render/shader-watch.ts).
     g.rehearse(); await breathe();
-    const asking = (left: number) => { shaders.look(); progress.count('shaders', shaders.done, shaders.total + left, '', true); return breathe(); };
-    await compileScene(renderer, g.scene, g.camera, asking);
-    await compileScene(renderer, g.vmScene, g.vmCam, asking);
+    const asking = (left: number) => { shaders.look(); progress.count('shaders', shaders.done, shaders.total + left, '', true); return shaders.turn(); }, few = shaders.single ? 1 : undefined;
+    await compileScene(renderer, g.scene, g.camera, asking, few);
+    await compileScene(renderer, g.vmScene, g.vmCam, asking, few);
     await p.compile(asking);
     const warm = warming = new Warming(renderer, g.scene, g.camera, p.composer.inputBuffer);
     clock = took('shaders', clock);
@@ -168,7 +168,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     clock = took('last of it', clock);
     // Every shader's first draw, a few at a time, then the level's first picture.
     warm.plain(); const draws = warm.left + 2; progress.count('frame', 0, draws);
-    while (warm.left) { const moved = warm.step(4); progress.count('frame', Math.max(0, draws - 2 - warm.left), draws); await (moved ? breathe() : wait(1)); }
+    while (warm.left) { const moved = warm.step(few ?? 4); progress.count('frame', Math.max(0, draws - 2 - warm.left), draws); await (moved ? breathe() : wait(1)); }
     clock = took('first draws', clock);
     g.movingShadows.update(g.camera, renderer.shadowMap.enabled); // so that this draws with the same shaders as the game will
     if (g.foliage) { g.foliage.prewarm(renderer, g.scene, g.camera, g.spotPool, p.composer.inputBuffer); clock = took('foliage', clock); }
@@ -183,7 +183,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
   }
   /** Behind the title: the shaders with moving shadows, asked for a few at a time and drawn as they are done. The driver does them in
    *  order, so a long queue would hold up whatever a level picked from the title needs first (11 s, as on Windows). */
-  function warmOn() { const w = warming; if (w && !w.done) void w.extra(async () => { do await wait(6); while (warming === w && !loading && !!shaders.waiting && (shaders.look(), shaders.waiting > 6)); }, 4).catch((e) => console.error(e)); }
+  function warmOn() { const w = warming; if (w && !w.done) void w.extra(async () => { do await wait(6); while (warming === w && !loading && !!shaders.waiting && (shaders.look(), shaders.waiting > 6)); if (shaders.single) await shaders.turn(); }, shaders.single ? 1 : 4).catch((e) => console.error(e)); }
 
   void firstFiles.then(() => screen.progress.finish('download'));
   await loadLevel(first, first.coldLoadout, playtest);
@@ -351,8 +351,8 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
   async function finishWarming(w: Warming) {
     const { progress } = screen, from = performance.now(), before = shaders.done;
     const tell = (left = 0) => { shaders.look(); progress.count('shadows', shaders.done - before, shaders.total - before + left, shaders.on, left > 0); };
-    await w.extra(async (left) => { tell(left); await breathe(); });
-    while (!w.done && (playtest || performance.now() - from < PATIENCE)) { tell(); uploads?.step(); await (w.step(4) ? breathe() : wait(4)); }
+    await w.extra(async (left) => { tell(left); await shaders.turn(); }, shaders.single ? 1 : undefined);
+    while (!w.done && (playtest || performance.now() - from < PATIENCE)) { tell(); uploads?.step(); await (w.step(shaders.single ? 1 : 4) ? breathe() : wait(4)); }
     while (uploads?.left) { uploads.step(); await breathe(); }
     if (!w.done) screen.note(`${w.left} of the shaders with moving shadows weren't ready, and finish during play`);
   }

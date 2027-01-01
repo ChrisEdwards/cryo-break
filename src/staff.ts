@@ -14,3 +14,11 @@ export function attend<T>({ worker, heard, broke }: Hired, message: (e: MessageE
   for (const e of heard.splice(0)) message(e);
   if (broke) error(broke);
 }
+
+/** How many workers build a level and paint its pictures. Each holds its own copy of the level's code and shapes, or the scratch
+ *  for a 3072 picture: with eleven, loading Level 2 took the page to 7.9 GB, and a machine whose 16 GB is shared with the graphics
+ *  card kills the page (Chrome on Linux: "Error code: 5"). With five it is 5 GB, and the load at most 0.7 s longer. */
+export function staffing(n: { hardwareConcurrency?: number; deviceMemory?: number } = navigator) {
+  const roomy = (n.deviceMemory ?? 0) > 16, threads = n.hardwareConcurrency || 4;
+  return { builders: Math.max(2, Math.min(roomy ? 5 : 2, threads - 3)), painters: Math.max(1, Math.min(roomy ? 6 : 3, threads - 2)) };
+}

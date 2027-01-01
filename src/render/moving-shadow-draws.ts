@@ -380,11 +380,11 @@ async function compile(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera
 }
 /** Start on a scene's shaders as the game will use them, but for those with the moving shadows: they are for `Warming`. (The
  *  hands' scene has no shadows, and draws its materials as they are.) */
-export async function compileScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, pause: (left: number) => Promise<void> = async () => {}) {
+export async function compileScene(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera, pause: (left: number) => Promise<void> = async () => {}, atOnce?: number) {
   // As they will be used: a shader for a render target isn't the one for the screen.
   let shadows = false; if (renderer.shadowMap.enabled) scene.traverse((o) => { if ((o as THREE.Light).isLight && o.castShadow) shadows = true; });
   const target = new THREE.WebGLRenderTarget(1, 1), into = (then: () => void) => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); try { then(); } finally { renderer.setRenderTarget(was); } };
-  try { await compile(renderer, scene, camera, drawable(scene), (m) => shadows && isLit(m) ? twinOf(m, PLAIN) : m, into, pause); }
+  try { await compile(renderer, scene, camera, drawable(scene), (m) => shadows && isLit(m) ? twinOf(m, PLAIN) : m, into, pause, atOnce); }
   finally { target.dispose(); }
 }
 

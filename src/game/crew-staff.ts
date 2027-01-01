@@ -1,5 +1,5 @@
 // Hiring a level's crew (level-crew.ts).
-import { hire, type Hired } from '../staff';
+import { hire, staffing, type Hired } from '../staff';
 
 export interface Orders { id: string; bake: string; hand: number; hands: number }
 /** The levels a crew can build (levels/crewed.ts), and the one behind the title. */
@@ -10,7 +10,7 @@ export const bakedAt = (id: string) => new URL(`${import.meta.env.BASE_URL}baked
 /** They start on the level at once: a message to a worker that is starting up waits for the page to have a moment, so their orders are in their name. */
 function hireCrew(id: string) {
   // The painters are at work too, and so is the page.
-  const hands = Math.max(2, Math.min(5, (navigator.hardwareConcurrency || 4) - 3));
+  const hands = staffing().builders;
   return Array.from({ length: hands }, (_, hand) => {
     const name = JSON.stringify({ id, bake: bakedAt(id), hand, hands } satisfies Orders);
     return hire(id === 'foundry-refit'

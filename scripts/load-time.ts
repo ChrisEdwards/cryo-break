@@ -5,6 +5,8 @@
 // `--continue`: a saved run at that level; from the click on Continue, that many seconds after the title is up (0), to
 // the level's first frame. It also says how long the click took to be answered on screen.
 // `--windows`: shaders take as long, and hold the page in the same places, as in Chrome on Windows on a first visit (windows-shim.js).
+// `--linux`: shaders are linked one after another on the thread that draws the browser. It says how long the browser would have stood
+//   still (`--unpaced`: if the game asked for them as it does elsewhere). The seconds are a guess: 0.15 of Windows'.
 // Each run is a fresh page with a warm HTTP cache, timed until the title has been drawn and the page answers. Compare runs on a machine doing nothing else.
 import { chromium } from 'playwright-core';
 import { build, preview } from 'vite';
@@ -21,13 +23,13 @@ const resume = args.includes('--continue'), think = Number(args[args.indexOf('--
 const up = () => { const e = document.getElementById('loading')!; return e.classList.contains('off') || getComputedStyle(e).display === 'none'; };
 /** ms since the page was asked for, once the title has been drawn and the page answers. */
 const answers = () => new Promise<number>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(performance.now()))));
-const windows = args.includes('--windows'), shim = windows ? readFileSync(join(ROOT, 'scripts/windows-shim.js'), 'utf8') : '';
+const linux = args.includes('--linux'), windows = linux || args.includes('--windows'), shim = windows ? (linux ? 'window.__shimLine = true;' : '') + readFileSync(join(ROOT, 'scripts/windows-shim.js'), 'utf8') : '';
 const outDir = join(tmpdir(), `cryo-load-${process.pid}`);
 if (against) await compare(against);
 await build({ root: ROOT, logLevel: 'error', build: { outDir, emptyOutDir: true, minify: profile ? false : undefined } });
 const server = await preview({ root: ROOT, logLevel: 'silent', build: { outDir }, preview: { port: 5400 } });
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--use-angle=metal', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
-const context = await browser.newContext({ viewport: { width: 1280, height: 720 } }), times: number[] = [];
+const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...(linux && !args.includes('--unpaced') ? { userAgent: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36' } : {}) }), times: number[] = [];
 if (windows) await context.addInitScript({ content: shim });
 if (resume) await context.addInitScript((id) => localStorage.setItem('cryo-break.save', JSON.stringify({ v: 1, difficulty: 'veteran', level: id, loadout: { weapons: ['wrench', 'pulse'], current: 'pulse', cells: 60, lanceAmmo: 0 }, results: {} })), level);
 for (let i = 0; i <= runs; i++) {
