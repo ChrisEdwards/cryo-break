@@ -24,6 +24,7 @@
 ## Room: Cold Storage
 - [x] DISCUSS: Pulling the lever on the crane doesn't work when there are enemies up on the top. Need to consider how to make that flow.
   - Discussed 2026-12-30: no prompt and no use while robots are alive, and no message about it. Once they're dead, SPARK sends you to the lever (decision 296). Built.
+- [ ] When entering the cold storage, the audio cut out for a bit. When I blew up the fire for the crane, it also cut out. This was on my BC-250 with Chrome.
 
 ## Room: Atrium (after Cold Storage)
 - [x] DISCUSS: The player can get the amber keycard and run into the room and the lines will not have had enough time to play. How should we handle this?
@@ -32,6 +33,7 @@
 - [x] DISCUSS: You can just shoot at bulwark prime from the upper level. May need to consider how to stop this...maybe he could jump up? Not sure.
   - Discussed 2026-12-30: he leaps up after you and throws you over the rail, or punches the walk from below when he is under you. Dodge the leap and he is off balance, open even through his shields (decision 301). Built.
 - [x] After killing bulwark prime, it left ice mid-air.
+- [ ] When Halcyon does lock down, the sound also cuts out. Last time it was starved threads for sound. I am guessing its the same.
 
 ## Room: Spire Lift
 - [ ] 
@@ -39,7 +41,8 @@
 
 
 # Level 2: Hydroponics
-- [ ] 
+- [ ] When compiling shaders on the load screen the browser goes unresponsive in the BC-250. It doesn't even update the number of shaders compiled.
+- [ ] The attack music gets too repetitive on this level. And sometimes in the tower hall, the music (not attack) is also too repetitive. Not sure what track, but it was getting old hearing the same thing repeat so long.
 
 ## Room: Spire Shaft
 - [ ] 
@@ -48,13 +51,15 @@
 - [x] The eel just goes through the wall as it exits. Looks bad.
   
 ## Room: Nursery
-- [ ] 
+- [ ] Spark tells you about the pollinators before they attack. You don't even see them. Wait till they attack, then spark can say what they are.
+- [ ] When I shot the pollinators, one of them went through the wall and was behind the door to the atrium. This must be a bug...this was on the bc250. Because I couldn't kill it (it was on the other side of the wall), i could not open the door as they all need to be killed before the door opens. So this stopped the game. I had to restart the level.
 
 ## Room: Tower Hall
-- [ ] 
+- [ ] The letterbox scene, spark's voice echoes like he is far away down a hall. It shouldn't. This is both when he tells you about the pipe, and when he tells you to enter the heart. This was on the bc250
+- [ ] On the 2nd time in Tower Hall, the sound cuts out a lot when tehre are many enemies attacking. This was on the bc250
 
 ## Room: Pump Hall
-- [ ] 
+- [ ] When the eel fell through the ice, the sound cut out.
 
 ## Room: Brine Gallery
 - [ ] 
@@ -76,7 +81,7 @@
 
 
 # Level: 3. Foundry
-- [ ] 
+- [ ] It won't load this level on the bc250. I got Error Code 5 in chrome.
 
 ## Room: Quench Channel
 - [ ] 
