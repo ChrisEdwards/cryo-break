@@ -77,6 +77,8 @@ function feed(q: Part, x: number, y: number, to: number) {
 }
 export const bar = (q: Part, m: Paint, x: number, y: number, z: number, w: number, h: number, d: number, shade = 1, c = 0.006, o: Coat = {}) => q.add(m, box(w, h, d, c).translate(x, y, z), { shade, wear: 1.3, ...o });
 /** An enamel shade on a bent arm, and the light it lays on tile and floor. */
+/** Every Foundry wall is dark plate this high from the floor, and pale tile above (`lining` in kit/foundry.ts). */
+export const DARK_FOOT = 1.2;
 export function lamp(q: Part, x: number, y: number, reach = 0.95, wide = 3.6, color = 0xffd3a0, wall = 0.045, floor = 0.055, face = 0.5) {
   bar(q, 'castDark', x, y + 0.34, 0.03, 0.16, 0.26, 0.05, 1, 0.012);
   q.add('steelDark', tube([[x, y + 0.36, 0.04], [x, y + 0.52, 0.12], [x, y + 0.56, 0.34], [x, y + 0.56, reach - 0.22], [x, y + 0.5, reach - 0.05], [x, y + 0.36, reach]], 0.021, 8));
@@ -88,7 +90,7 @@ export function lamp(q: Part, x: number, y: number, reach = 0.95, wide = 3.6, co
   q.add('steelDark', tube(Array.from({ length: 21 }, (_, i): V3 => [x + 0.17 * cos((i * PI) / 10), y - 0.045, reach + 0.17 * sin((i * PI) / 10)]), 0.005, 5), { shade: 1.1 });
   q.add('castDark', plate([[-0.03, -0.12], [0.03, -0.12], [0.014, 0.1], [-0.014, 0.1]], 0.02, { back: true, c: 0.003 }).rotateY(PI / 2).translate(x, y + 0.36, 0.08), { shade: 1 }); for (const s of [-1, 1]) for (const t of [-1, 1]) q.add('steel', hexBolt(0.012).translate(x + s * 0.055, y + 0.34 + t * 0.095, 0.056), { shade: 0.8 });
   q.merge(reflector(0.3, 0.24), x, y, reach);
-  q.wash(color, face, wide, 3.8, x, y - 1.05, wall); q.wash(color, floor, wide * 1.5, 4.6, x, 0.02, reach + 0.7, 0, -PI / 2); q.wash(color, floor * 0.7, wide * 0.8, 2.4, x, 0.026, reach + 0.4, 0, -PI / 2);
+  q.washWall(color, face, wide, 3.8, x, y - 1.05, wall, DARK_FOOT); q.wash(color, floor, wide * 1.5, 4.6, x, 0.02, reach + 0.7, 0, -PI / 2); q.wash(color, floor * 0.7, wide * 0.8, 2.4, x, 0.026, reach + 0.4, 0, -PI / 2);
   return [x, y - 0.1, reach] as [number, number, number];
 }
 /** A bench on angle legs with a shelf. */

@@ -20,7 +20,7 @@ function clip(q: Part, x: number, y: number, z: number, r: number, across: boole
 }
 const collar = (q: Part, m: Paint, x: number, y: number, z: number, r: number, across = false) => { const g = new Part(); for (const y of [-0.026, 0.004]) g.add(m, turn([[r, y], [r + 0.045, y], [r + 0.045, y + 0.022], [r, y + 0.022]], 20), { shade: 0.8, wear: 1.2 }); for (let i = 0; i < 6; i++) g.add('steel', hexBolt(0.01).rotateX(-PI / 2).translate((r + 0.028) * Math.cos(i * 1.047), 0.026, (r + 0.028) * Math.sin(i * 1.047)), { shade: 0.7 }); q.merge(g, x, y, z, 0, 0, across ? PI / 2 : 0); };
 
-function kit(kind: Kind, w: number, top: number, seed: number) {
+function kit(kind: Kind, w: number, top: number, seed: number, bend: (x: number) => number) {
   const q = new Part(), half = w / 2;
   if (kind === 'lamp') {
     const y = top - 0.72;
@@ -29,7 +29,7 @@ function kit(kind: Kind, w: number, top: number, seed: number) {
     q.lens(box(1.06, 0.06, 0.12, 0.02).rotateX(0.5).translate(0, y - 0.065, 0.205), 0xe6f1ff, 2);
     for (let i = 0; i < 5; i++) q.add('steelDark', tube([[-0.44 + i * 0.22, y + 0.03, 0.25], [-0.44 + i * 0.22, y - 0.09, 0.28], [-0.44 + i * 0.22, y - 0.13, 0.17]], 0.007, 6), { shade: 1 });
     q.add('steelDark', tube([[0.7, top + 0.3, 0.045], [0.7, y + 0.1, 0.045], [0.6, y + 0.02, 0.1]], 0.018, 8), { shade: 1.1 }); clip(q, 0.7, y + 0.42, 0.045, 0.018, false);
-    for (const [k, a, h] of [[0.2, 1.7, 1.5], [0.13, 2.7, 2.4]] as const) q.wash(0xdcebff, k, a, h, 0, y - 0.15 - h * 0.3, 0.05);
+    for (const [k, a, h] of [[0.2, 1.7, 1.5], [0.13, 2.7, 2.4]] as const) q.wash(0xdcebff, k, a, h, 0, y - 0.15 - h * 0.3, 0.06, 0, 0, bend);
   } else if (kind === 'riser') {
     // Cold comes down, turns at the foot and leaves through the post for the next bay.
     const x = pick(-0.7, 0.4, seed), z = 0.15, r = 0.075; q.add('stainless', tube([[x, top + 0.5, z], [x, 1.0, z], [x, 0.78, z], [x + 0.06, 0.66, z], [x + 0.2, 0.62, z], [half, 0.62, z]], r, 14), { shade: 0.42, wear: 1.1, frost: 0.2 });
@@ -63,7 +63,10 @@ export function quenchServices(shell: Part, posts: number[], waterline: number) 
       if (Math.abs(a.y - c.y) > 0.05) continue;
       // The chord's place, nudged out where the wall bows into the channel.
       const w = hypot(c.x - a.x, z1 - z0) - 0.1, bow = Math.max(0, s * (m.x - (a.x + c.x) / 2));
-      shell.merge(kit(kind, w, waterline - m.y, k * 7 + s), (a.x + c.x) / 2 + s * (bow + 0.012), m.y, z, atan2(s * (z1 - z0), -s * (c.x - a.x)));
+      const x = (a.x + c.x) / 2 + s * (bow + 0.012), yaw = atan2(s * (z1 - z0), -s * (c.x - a.x)), sin = Math.sin(yaw), cos = Math.cos(yaw);
+      // The wall is flat from rib to rib, so its face wanders behind the chord by a few centimetres.
+      const bend = (u: number) => { const v = z - u * sin; return (on(v).x - x) * sin + (v - z) * cos; };
+      shell.merge(kit(kind, w, waterline - m.y, k * 7 + s, bend), x, m.y, z, yaw);
     }
   }
 }

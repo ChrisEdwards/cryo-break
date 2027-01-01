@@ -143,8 +143,17 @@ export class Part {
     return this;
   }
   /** A soft pool of light on a flat surface: `rx`, `ry` its reach in metres. Faces +z unless turned. */
-  wash(color: number, strength: number, w: number, h: number, x: number, y: number, z: number, ry = 0, rx = 0) {
-    this.extras.push((b, m) => putWash(b, move(washQuad(color, strength, w, h), x, y, z, ry, rx).applyMatrix4(m)));
+  /** `bend` is how far the wall stands out at a place along it: a flat pool on a curved wall ends in a hard line where it sinks in. */
+  wash(color: number, strength: number, w: number, h: number, x: number, y: number, z: number, ry = 0, rx = 0, bend?: (along: number) => number) {
+    this.extras.push((b, m) => putWash(b, move(washQuad(color, strength, w, h, -1, 1, bend), x, y, z, ry, rx).applyMatrix4(m)));
+    return this;
+  }
+  /** A wash on a wall whose foot is dark up to `foot`. A wash only adds light, so a pool across both paints shows on the dark one as a
+   * pale disc: below the line it is as weak as what that paint gives back. */
+  washWall(color: number, strength: number, w: number, h: number, x: number, y: number, z: number, foot: number, dark = 0.16) {
+    const t = (foot - y) / (h / 2);
+    if (t <= -1) return this.wash(color, strength, w, h, x, y, z);
+    this.extras.push((b, m) => { for (const [lo, hi, k] of [[-1, Math.min(1, t), dark], [t, 1, 1]] as const) if (hi > lo) putWash(b, move(washQuad(color, strength * k, w, h, lo, hi), x, y, z).applyMatrix4(m)); });
     return this;
   }
   lamp(x: number, y: number, z: number, color: number, intensity: number, distance: number, o?: LampOptions) {
@@ -215,9 +224,10 @@ export function putIce(b: LevelBuilder, g: G, thick: number) {
   });
   b.geo(ICE, g, { nativeUV: true, batch: 'kit-ice', castShadow: false });
 }
-function washQuad(color: number, strength: number, w: number, h: number) {
-  const g = tintAll(new THREE.PlaneGeometry(w, h).toNonIndexed(), color, strength), uv = g.getAttribute('uv') as THREE.BufferAttribute;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2 - 1, uv.getY(i) * 2 - 1);
+/** `lo` and `hi` cut a strip out of the pool, in half heights from its middle. */
+function washQuad(color: number, strength: number, w: number, h: number, lo = -1, hi = 1, bend?: (along: number) => number) {
+  const g = tintAll(new THREE.PlaneGeometry(w, h, bend ? 24 : 1).toNonIndexed(), color, strength), uv = g.getAttribute('uv') as THREE.BufferAttribute, at = g.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < uv.count; i++) { const v = uv.getY(i) > 0.5 ? hi : lo; uv.setXY(i, uv.getX(i) * 2 - 1, v); at.setY(i, (v * h) / 2); if (bend) at.setZ(i, bend(at.getX(i))); }
   return g;
 }
 export function putWash(b: LevelBuilder, g: G) {

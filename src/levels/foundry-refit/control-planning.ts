@@ -4,7 +4,7 @@ import { hash, Part, pick, type Paint } from '../kit/paint';
 import { hexBolt, stud } from '../kit/panels';
 import { box, rod, tube, turn, type V3 } from '../kit/shape';
 import { readingLamp } from './dispatch-desk';
-import { bar, lamp } from './casting-stations';
+import { bar, DARK_FOOT, lamp } from './casting-stations';
 
 const { PI, sin, cos } = Math;
 type Solid = [x: number, width: number, depth: number, height: number];
@@ -144,6 +144,6 @@ export function planning(edge: number): { p: Part; solid: Solid[] } | null {
   else return null;
   // The lamps' light off the ceiling and the table, over the whole wall: without it everything between two pools was black.
   // On the tile, behind the boards: a wash adds light, so in front of them it is fog.
-  for (const [k, w, h, z] of [[0.13, 10.4, 4.2, 0.004], [0.1, 8, 3, 0.008]] as const) p.wash(0xffe2bd, k, w, h, 5.4, 2.5, TILE + z);
+  for (const [k, w, h, z] of [[0.13, 10.4, 4.2, 0.004], [0.1, 8, 3, 0.008]] as const) p.washWall(0xffe2bd, k, w, h, 5.4, 2.5, TILE + z, DARK_FOOT, 0.3);
   return { p, solid };
 }

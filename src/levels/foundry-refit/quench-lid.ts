@@ -141,7 +141,14 @@ export function fallenLid(b: LevelBuilder) {
 
     pieces.push(bank(sign, wall));
     // A continuous frozen fillet follows the tile, including behind the gaps.
-    const crust = new Faces();
+    // White frost lies on top of it. Its face and its underside are the same clear ice as the shelves: frost paint in its own shade is stone.
+    const crust = new Faces(), pos: number[] = [], clear: number[] = [];
+    const glass = (a: number[], b: number[], c: number[], d: number[], j: number) => {
+      for (const [q, top] of [[a, 1], [b, 1], [c, 0], [a, 1], [c, 0], [d, 0]] as const) {
+        pos.push(...q);
+        clear.push(!j || (j === 1 && top) ? 1 : j === 1 ? 0.3 : 0.12, 0.42, j === 1 && top ? 0.5 : 0.16, j === 3 ? 0.35 : 0.85);
+      }
+    };
     const section = (i:number) => {
       const z = -73.92+(crossing+73.92)*i/390;
       const r = (j:number)=>.36*hash(i,sign,j)+.64*hash(Math.floor(i/4),sign,j);
@@ -155,10 +162,12 @@ export function fallenLid(b: LevelBuilder) {
     for(let i=1;i<=390;i++) {
       const next = section(i), [a,c] = sign>0 ? [prev,next] : [next,prev];
       for(let j=0;j<4;j++) {
+        if (j) { glass(a[j],c[j],c[j+1],a[j+1],j); continue; }
         const u = i*.16, v = u+sign*.16, h = j*.14;
         crust.flat(a[j],c[j],c[j+1],a[j+1],[[u,h],[v,h],[v,h+.14],[u,h+.14]], [1,.94,.68,.78][j]);
       }
-      if(hash(i,sign)>.82) fringe(frost,prev[3],next[3],{max:.34,density:16,seed:i,cover:.84,far:true});
+      // In clusters, where the melt ran: bare stretches between them.
+      if(hash(i,sign)>(Math.sin(i*.21+sign)+Math.sin(i*.083)>.35?.35:.9)) fringe(frost,prev[3],next[3],{max:.5,density:16,seed:i,cover:.84,far:true});
       prev=next;
     }
     frost.add('frost',crust.build(),{frost:.5});
@@ -169,10 +178,26 @@ export function fallenLid(b: LevelBuilder) {
       last=z;
       const post = (dz:number): [number,number,number] =>
         [wall(z)+sign*(.095+.5*Math.cos(dz*2.3)),y-.12+.05*Math.sin(z+dz*6),z+dz];
-      rime(frost,post(-.68),post(0),{r:.23,cover:1,seed:z,needles:2});
-      rime(frost,post(0),post(.68),{r:.25,cover:1,seed:-z,needles:2});
+      // Where the lid froze round a post it left a collar: a lump of the same ice, white on its back.
+      const ring = (q:number) => {
+        const t = q/9*2-1, [x,h,v] = post(t*.72), r = .25*Math.sqrt(1-t*t*.94);
+        return Array.from({length:9},(_,n): [number,number,number] => {
+          const a = n/9*2*Math.PI, lump = r*(.8+.42*hash(z,q,n));
+          return [x+lump*Math.cos(a)*sign,h+lump*.86*Math.sin(a),v+.05*(hash(n,q,z)-.5)];
+        });
+      };
+      for (let q=0;q<9;q++) {
+        const [a,c] = sign>0 ? [ring(q),ring(q+1)] : [ring(q+1),ring(q)];
+        for (let n=0;n<9;n++) { const m = (n+1)%9; glass(a[m],c[m],c[n],a[n], n>0&&n<4 ? 0 : n<5 ? 1 : 2); }
+      }
       fringe(frost,post(-.34),post(.34),{max:.64,density:14,seed:z,cover:.94});
     }
+    const face = new BufferGeometry();
+    for (const name of ['position', 'aRest']) face.setAttribute(name, new Float32BufferAttribute(pos, 3));
+    face.setAttribute('aIce', new Float32BufferAttribute(clear, 4));
+    face.setAttribute('uv', new Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2));
+    face.computeVertexNormals();
+    overhead.push(face);
   }
   frost.place(b, [0, 0, 0], 0, { shadow: false });
   const ice = lakeIce({ absorb: { x: 1.65, y: 1.3, z: 0.95 }, deep: 0x09141e, pale: 0x738491, milk: 0.21, glow: 0.66, below: 0x476785 });
