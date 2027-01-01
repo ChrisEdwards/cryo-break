@@ -45,7 +45,7 @@ export const STATIONS = {
 export type StationName = keyof typeof STATIONS;
 
 /** A drop of paint between two points: the fat outline first, then the pocket over it. */
-function blob(f: Faces, ax: number, ay: number, bx: number, by: number, r: number, z: number) {
+export function blob(f: Faces, ax: number, ay: number, bx: number, by: number, r: number, z: number) {
   const a = Math.atan2(by - ay, bx - ax), n = 7, pts: V2[] = [];
   for (let i = 0; i <= n; i++) pts.push([bx + r * cos(a - PI / 2 + (i * PI) / n), by + r * sin(a - PI / 2 + (i * PI) / n)]);
   for (let i = 0; i <= n; i++) pts.push([ax + r * cos(a + PI / 2 + (i * PI) / n), ay + r * sin(a + PI / 2 + (i * PI) / n)]);
@@ -187,7 +187,7 @@ export function toolbox(p: Part, x: number, y: number, z: number, w: number, pai
 
 // --- on the bench: one job each, left when the shift stopped ---------------------------------------------------------------------
 const lying = (p: Part, kind: ToolName, x: number, z: number, l: number, turned: number, v = 0) => { const t = new Part(); TOOLS[kind](t, l, v, () => {}); p.merge(t, x, BENCH + 0.018, z, turned, -PI / 2); };
-function vice(p: Part, x: number) {
+export function vice(p: Part, x: number) {
   const y = BENCH, z = 0.3, blue = { shade: 1.5, wear: 1 };
   p.add('foundryBlue', turn([[0, 0], [0.1, 0], [0.1, 0.02], [0.066, 0.036], [0.06, 0.07], [0, 0.07]], 20).translate(x, y, z - 0.02), blue);
   for (const e of [-1, 1]) p.add('steel', hexBolt(0.013).rotateX(-PI / 2).translate(x + e * 0.08, y + 0.021, z - 0.02));

@@ -101,8 +101,8 @@
 
 ## Room: Repair Line
 - [ ] We talked about having a mold that was split open so you could see the wood  mold and how it was used and actual metal one beside it or something like that. It was never implemented.
-- [ ] Most of the workstations in here are low quality. need to bump up the quality on them all to meet the expectations of this game. tool crib is the standard.
-- [ ] In past sessions we discussed whatever is behind the glass windows on the right. I don't know what it is. I thought we were going to make it obivous what it is and populate that space. It still has the same odd thing that was there when I brought that up. YOu may want to search the session transcripts and see what we discussed and if we missed anything else we discussed. If so, add it to the TODO.md.
+- [x] Most of the workstations in here are low quality. need to bump up the quality on them all to meet the expectations of this game. tool crib is the standard.
+- [x] In past sessions we discussed whatever is behind the glass windows on the right. I don't know what it is. I thought we were going to make it obivous what it is and populate that space. It still has the same odd thing that was there when I brought that up. YOu may want to search the session transcripts and see what we discussed and if we missed anything else we discussed. If so, add it to the TODO.md.
 - [ ] By the door to the last bay, the track the hook rides on above the player runs into the wall.
 - [ ] The workstation by the amber key looks very basic and poor. Not up to the tool crib level of quality.
 

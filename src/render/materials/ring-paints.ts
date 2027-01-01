@@ -183,6 +183,8 @@ export const RING_PAINTS = p({
   wornPath: { layer: 'treadSteel', tint: 0x858890, metal: 0.58, rough: -0.18, wear: 'polish' },
   frozenMetal: { layer: 'oxide', tint: 0x7b7f88, metal: 0.42, rough: 0.16, relief: 0.55, wear: 'polish' },
   patternTimber: { layer: 'patternWood', tint: 0xb06f34, metal: 0, wear: 'chalk' },
+  setOil: { layer: 'steel', tint: 0x0b0a09, metal: 0.02, rough: -0.12, relief: 0.2, wear: 'chalk', trodden: true }, // rime never showed on it: old oil, still dark
+  packStraw: { layer: 'jacket', tint: 0x8a744c, metal: 0, rough: 0.1, wear: 'chalk', trodden: true }, // wood wool in crates
   storeTimber: { layer: 'patternWood', tint: 0x7d6a50, metal: 0, rough: 0.1, wear: 'chalk' }, // bearers and broom handles: old, grey, handled
   // a tool board's punched sheet. Lay its uv at 2 to the metre: 17 mm holes on a 26 mm pitch
   pegSteel: { layer: 'steel', tint: 0x35363a, metal: 0.16, rough: 0.12, relief: 0.15, wear: 'slots' },

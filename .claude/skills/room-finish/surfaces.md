@@ -55,3 +55,6 @@ Read before you choose or write a material, and when something looks like plasti
 - Flat shadows under scale flakes shared 865 cm² with the deck. Turning the edges down into a dark rim passed the Foundry overlap test.
 - IG4 at 1600×900 showed camouflage when each scale layer changed the billet colour. Put the layer in relief (0.23 mm), vary the base at 3.2 cycles/m and keep the rust at the foot.
 - On IG5 the grille at local z = 0.94 m showed through but the fan behind it was inside the curved lining. Set the whole extractor 26 cm farther into the room and check the blades through the grille at 1600×900.
+- **Rime settles on everything that faces up,** so oil, wood wool and seats went white in the Foundry. Give what must keep its colour a paint marked `trodden` (`setOil`, `packStraw`).
+- **Dark painted steel shows its rubbed edges as a chalk outline.** On `hullBlack` keep `wear` near 0.5; 1.4 drew every bench like a cartoon.
+- **Overspray and soot are a pale soft decal in a colour** (`frost` with `color`), laid in a ring round the shape that was sprayed. `bloom` is dark by itself and hides the colour. Use one seed and one proportion, or the label sheet fills (`zfight.test.ts` says so).

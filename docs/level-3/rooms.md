@@ -107,7 +107,8 @@ What each part is for, and where it's built. These replace the look described in
 |---|---|---|
 | Freight lift | Control stand on the back rail: green button, red stop, brake, load dial, height glass. On the shaft wall: height marks every 3 m, the fitters' ladder, cables with limit switches, a landing chained shut, buffers. The ride watches the counterweight drop past | `freight-console.ts`, `freight-walls.ts` |
 | Ingot gallery | One job to each gap between the racks: timber bearers, rolling steps, a wash-down branch that split and froze, switchgear, long bar on end, fire point, stock board, gas bottles, cold saw; the scrap skip at the east end; track spares and the winch's isolator in the west | `gallery-stores.ts` |
-| Repair line, low lane | A loader's arm in eight steps: parts in (172°), strip (180), wash (184), weld (188), hydraulics (196), fit (200), paint (204), out (212). Ladders at 176, 192 and 208 | `repair-stations.ts` |
+| Repair line, low lane | One loader's arm (`loader-arm.ts`) in nine steps: parts in (172°), strip (180), wash (184), weld (188), hydraulics (196), fit (200), paint (204), out (212), packing (216). Ladders at 176, 192 and 208. Shared benches, cabinets, lamps and tool boards: `shop-kit.ts` | `repair-bays.ts`, placed by `repair-stations.ts` |
+| Repair line, the glazed front | The load-test cell at 192°: an arm proving itself against hung weights, its burst hose frozen; waiting arms at 200°, control desk outside at 195° | `load-test.ts` |
 | Repair line, high lane | The pattern store, named over its ramp: varnished giants wedged and tied to the wall, a hoist rail over the row | `patterns.ts` |
 | Dispatch tunnel | Ribs 1–6 dust lock, 7–16 weighbridge bay, 17–23 tug charging row, 24–29 split pipe gallery, 30–39 winch climb. Amber floor lines stay lit when the lamps trip | `tunnel-stretches.ts` |
 

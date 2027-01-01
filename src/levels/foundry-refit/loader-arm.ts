@@ -13,10 +13,12 @@ const NOSE = 1.16, PIN = 1.3, HALF = 0.125;
 /** A side plate: round about the boss, straight and narrowing to the nose. */
 export const CHEEK: V2[] = ccw([...Array.from({ length: 13 }, (_, i): V2 => { const a = 1.42 + (i / 12) * (2 * PI - 2.84); return [0.235 * cos(a), 0.235 * sin(a)]; }), [0.3, -0.225], [NOSE - 0.03, -0.145], [NOSE, -0.115], [NOSE, 0.08], [NOSE - 0.03, 0.11], [0.34, 0.2]]);
 export const CUTS: V2[][] = [slotted(0.5, 0.005, 0.34, 0.135, -0.03), slotted(0.9, -0.015, 0.29, 0.105, -0.03)];
+/** Where the boss's bearing goes through a side plate. */
+const BORE: V2[] = Array.from({ length: 20 }, (_, i) => [0.125 * cos(i * PI / 10), 0.125 * sin(i * PI / 10)]);
 const BOLTS: V2[] = [[0.3, 0.165], [0.3, -0.185], [0.7, 0.115], [0.7, -0.135], [1.08, 0.07], [1.08, -0.1]];
 
 /** One side plate on its own, face toward +z, as it hangs to be painted or leans in a rack. */
-export const cheek = (back = 0) => plate(CHEEK, 0.03, { back: true, holes: CUTS, c: 0.005 }).translate(0, 0, back);
+export const cheek = (back = 0) => plate(CHEEK, 0.03, { back: true, holes: [BORE, ...CUTS], c: 0.005 }).translate(0, 0, back);
 
 /** A ram along x: barrel, gland, chromed rod, both eyes, two ports. */
 export function cylinder(r: number, barrel: number, out: number) {

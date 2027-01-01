@@ -10,9 +10,7 @@ Skills: `room-finish`, `level-design`, `playtest`; `ice-and-water` for the main.
 
 | Note in `TODO.md` | Pictures | Where |
 |---|---|---|
-| Glass room | RL11, FM48 | `load-test.ts`, `loft-front.ts` |
 | Split mould | RL12-v2, FM45 | high lane, left of the red elbow |
-| Workstations | RS1 to RS8, RS3-pump, FM46, FM47 | `repair-stations.ts` |
 | Bench by the amber key | RL13 | end of `pattern-loft.ts` |
 | Hook track into the wall | RL14 | `repair-track.ts` |
 | Ice with no pipe | TN9 | `pipeGallery` in `tunnel-stretches.ts` |
