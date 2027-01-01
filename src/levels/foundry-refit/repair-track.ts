@@ -92,6 +92,35 @@ function hook(p: Part, y: number) {
       .translate(0, y - 0.15, -0.09),
   );
 }
+/** Past the last loaded stop the outer rail comes down over clear floor, easing in and out, then turns in front of the packing room. */
+const LOW = -4.46, BEND = { from: 231, r: 3, end: 316 }, [bendX, bendZ] = repair(BEND.from, 56 - BEND.r);
+const drop = (t: number) => { const k = Math.min(1, Math.max(0, (t - 215) / (BEND.from - 215))), e = 0.25; return (LOW * (k < e ? k * k / (2 * e) : k > 1 - e ? 1 - e - (1 - k) ** 2 / (2 * e) : k - e / 2)) / (1 - e); };
+/** What stops a trolley at a rail's loose end: a bolted plate across the whole section, its rubber on the trolley's side. `way` is the way the trolley comes. */
+function endStop(way: 1 | -1) {
+  const q = new Part();
+  q.add('red', box(0.58, 0.64, 0.05, 0.008).translate(0, 0.02, way * 0.03), { shade: 0.8, wear: 1.5 });
+  for (const s of [-1, 1]) {
+    q.add('red', box(0.2, 0.4, 0.2, 0.012).translate(s * 0.17, 0, -way * 0.09), { shade: 0.72, wear: 1.5 });
+    for (const y of [-0.24, 0, 0.28]) q.add('cutSteel', rod(0.032, 0.03, 6).rotateX((way * PI) / 2).translate(s * 0.23, y, way * 0.054));
+    // Below the flange, where the trolley's cheeks arrive.
+    q.add('red', box(0.15, 0.26, 0.05, 0.01).translate(s * 0.31, -0.3, way * 0.03), { shade: 0.8, wear: 1.5 });
+    q.add('rubber', rod(0.066, 0.13, 16).rotateX((-way * PI) / 2).translate(s * 0.31, -0.3, way * 0.006), { wear: 1.2 });
+  }
+  return q;
+}
+/** A pair of rods from a clamp on the rail's top flange to a steel `up` metres above it. */
+function rods(up: number) {
+  const q = new Part();
+  q.add('castGrey', box(0.52, 0.09, 0.56, 0.012).translate(0, 0.33, 0), { wear: 1.3 });
+  for (const s of [-1, 1]) for (const z of [-1, 1]) { q.add('castGrey', box(0.07, 0.2, 0.14, 0.01).translate(s * 0.265, 0.24, z * 0.19)); q.add('cutSteel', rod(0.03, 0.05, 6).translate(s * 0.21, 0.375, z * 0.23)); }
+  for (const z of [-0.15, 0.15]) {
+    q.add('railSteel', rod(0.036, up - 0.32, 12).translate(0, 0.34, z), { wear: 1.1 });
+    for (const y of [0.375, up - 0.09]) q.add('cutSteel', rod(0.07, 0.055, 6).translate(0, y, z));
+    q.add('castSteel', rod(0.052, 0.24, 12).translate(0, up * 0.55, z));
+  }
+  q.add('hullBlack', box(0.34, 0.05, 0.62, 0.01).translate(0, up, 0));
+  return q;
+}
 function track(p: Part, r: number, a: number, end: number, x = -50, z = -58) {
   const section: V2[] = [
     [-0.24, -0.25],
@@ -107,14 +136,13 @@ function track(p: Part, r: number, a: number, end: number, x = -50, z = -58) {
     [-0.056, -0.16],
     [-0.24, -0.19],
   ];
-  // Lower the return over the clear floor beyond the last loaded stop.
-  const rise = (t: number) => (r === 51 || r === 56 ? -4.46 * Math.max(0, (t - 215) / (end - 215)) : r < 5 ? -4.46 : 0);
+  const bend = r < 5, rise = (t: number) => (bend ? LOW : r === 56 ? drop(t) : 0);
   const bar = (s: V2[], from = a, to = end) =>
     ringBar(
       s.map(([u, v]) => [r + u, v]),
       from,
       to,
-      { step: r < 5 ? 6 : 1.5, bevel: 0, rise },
+      { step: bend ? 5 : 1.5, bevel: 0, rise },
     ).translate(x, railY, z);
   p.add('foundryOrange', bar(section), { wear: 0.93 });
   p.add(
@@ -147,19 +175,23 @@ function track(p: Part, r: number, a: number, end: number, x = -50, z = -58) {
     }
     const q = new Part();
     q.add('castGrey', box(0.415, 0.36, 0.053, 0).translate(0, 0, 0));
-    if (i % 3 === 1) {
+    if (i % 3 === 1 && !bend) {
       q.add('steel', box(0.21, 3.71 - rise(t), 0.21).translate(0, 2.14 - rise(t) / 2, 0));
       for (const h of [0.38, 3.93 - rise(t)]) q.add('hullBlack', box(0.48, 0.19, 0.52, 0.017).translate(0, h, 0));
     }
     p.merge(q, x + r * cos(angle(t)), railY + rise(t), z + r * sin(angle(t)), -angle(t));
   }
+  const on = (q: Part, t: number) => p.merge(q, x + r * cos(angle(t)), railY + rise(t), z + r * sin(angle(t)), -angle(t));
+  if (!bend) on(endStop(-1), a);
+  if (r !== 56) on(endStop(1), end);
+  if (bend) for (const t of [a + 9, end - 24]) on(rods(4.03 - LOW), t);
 }
 export function repairTrack(b: LevelBuilder) {
   const p = new Part();
-  // The inner return meets the working line tangentially at the half-circle.
-  for (const r of [51, 56]) track(p, r, 161, 236);
-  const [x, z] = repair(236, 53.5);
-  track(p, 2.5, 236, 416, x, z);
+  // The inner rail ends where the hall narrows: any further and it would run into the wall.
+  track(p, 51, 161, 219.5);
+  track(p, 56, 161, BEND.from);
+  track(p, BEND.r, BEND.from, BEND.end, bendX, bendZ);
   track(p, T.foundry.hookRadius, 164, 223);
   for (const [i, { a, r, y }] of loads.entries()) {
     const q = new Part();
@@ -208,10 +240,11 @@ export function repairTrack(b: LevelBuilder) {
       hook(q, h);
       p.merge(q, ...feet(repair(a, radius), railY), -angle(a));
     }
-  const empty = new Part();
+  // An empty trolley stands against the last stop.
+  const empty = new Part(), rest = BEND.end - 12.5;
   trolley(empty, false);
   chain(empty, 0, -0.52, -2.24);
   hook(empty, -2.24);
-  p.merge(empty, ...feet(repair(234, 56), railY - (4.46 * 19) / 21), -angle(234));
+  p.merge(empty, bendX + BEND.r * cos(angle(rest)), railY + LOW, bendZ + BEND.r * sin(angle(rest)), -angle(rest));
   p.place(b, [0, 0, 0], 0, { shadow: false });
 }

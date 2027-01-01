@@ -3,10 +3,8 @@ import { quads, type Quad } from '../shared/blockout-round';
 import { PlaneGeometry, DoubleSide, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { LevelBuilder } from '../../game/level';
 import { Part, put } from '../kit/paint';
-import { box, plate, type V2 } from '../kit/shape';
+import { box, plate, rod, tube, turn, type V2, type V3 } from '../kit/shape';
 import { foundryDoorFrame, type FoundryDoor } from '../kit/foundry-door';
-import { foundryLamp } from '../kit/foundry-fittings';
-import { glint } from '../kit/glints';
 import * as L from './layout';
 
 export function castingPorts(b: LevelBuilder) {
@@ -15,36 +13,27 @@ export function castingPorts(b: LevelBuilder) {
       dz = c[1] - a[1],
       w = Math.hypot(dx, dz);
     const p = foundryDoorFrame(w, h, kind);
-    const yaw = -Math.atan2(dz, dx), turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw);
+    const yaw = -Math.atan2(dz, dx), face = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), yaw);
     // What stands out over a tall door bears, like the rim it interrupts. In the frame's own space, `z` out from the wall.
     const bears = (wide: number, y0: number, y1: number, z: number) =>
       b.physics.addStaticBox(
-        new Vector3(0, (y0 + y1) / 2, z / 2).applyQuaternion(turn).add(new Vector3((a[0] + c[0]) / 2, 0, (a[1] + c[1]) / 2)),
+        new Vector3(0, (y0 + y1) / 2, z / 2).applyQuaternion(face).add(new Vector3((a[0] + c[0]) / 2, 0, (a[1] + c[1]) / 2)),
         new Vector3(wide / 2, (y1 - y0) / 2, z / 2),
-        turn,
+        face,
       );
     if (kind === 'freight') {
-      const y = h + 3.68;
       bears(w + 2.7, h, h + 0.58, 1.32);
-      bears(w + 0.72, y - 0.89, y + 0.89, 0.6);
-      p.add('hullBlack', box(w + 0.72, 1.78, 0.24, 0.06).translate(0, y, 0.48), { wear: 1.64 });
-      for (const s of [-1, 1]) {
-        p.add('steelDark', box(0.21, 2.26, 0.53, 0.018).translate(s * (w / 2 - 0.31), y - 0.31, 0.18));
-        p.add('railSteel', box(w + 0.61, 0.047, 0.076, 0.009).translate(0, y + s * 0.786, 0.605));
-        for (const dy of [-0.62, 0.62])
-          p.add('galv', box(0.08, 0.08, 0.065, 0.014).translate(s * (w / 2 + 0.19), y + dy, 0.609));
-      }
-      p.decal({ kind: 'stencil', text: 'FREIGHT LIFT', size: 1.16, color: 0xffffff, worn: 0.03 }, 0, y, 0.606);
-      p.add('hullBlack', box(0.68, 0.94, 1.03, 0.04).translate(-1.21, h + 1.86, 0.49));
-      p.merge(foundryLamp(), -1.21, h + 1.86, 1);
-      p.lens(box(0.34, 0.58, 0.13, 0.055).translate(-1.21, h + 1.86, 1.11), 0xff7508, 2.1);
-      for (const y of [-0.29, -0.12, 0.12, 0.29])
-        p.add('steel', box(0.48, 0.039, 0.28).translate(-1.21, h + 1.86 + y, 1.088));
-      for (const x of [-0.17, 0, 0.17]) p.add('railSteel', box(0.026, 0.67, 0.04).translate(-1.21 + x, h + 1.86, 1.23));
-      p.lamp(-1.21, h + 1.86, 1.65, 0xff6508, 16, 5);
-      p.wash(0xff7416, 0.41, 2.35, 2.1, -1.21, h + 1.86, 1.21);
-      glint(p, [-1.21, h + 1.65, 1.28], [-1.21, h + 2.07, 1.28], 0xff9022, 24);
-      p.decal({ kind: 'bloom', w: 5, h: 3.4, color: 0x0a0907, strength: 1 }, 0, h + 2.45, 0.116);
+      // The leaves say what this is. Over them, only the beacon that turns while they move.
+      const top = h + 0.58, z = 1.06;
+      p.add('hullBlack', box(0.4, 0.07, 0.4, 0.014).translate(0, top + 0.035, z), { wear: 1.4 });
+      p.add('castDark', rod(0.15, 0.09, 20).translate(0, top + 0.07, z));
+      p.lens(rod(0.1, 0.3, 18).translate(0, top + 0.16, z), 0xff7508, 1.7);
+      p.add('castDark', turn([[0.15, 0], [0.15, 0.03], [0.05, 0.075], [0, 0.08]], 20).translate(0, top + 0.47, z));
+      for (let k = 0; k < 6; k++) { const a = (k * Math.PI) / 3; p.add('steel', rod(0.011, 0.34, 6).translate(0.138 * Math.cos(a), top + 0.14, z + 0.138 * Math.sin(a))); }
+      for (const y of [0.25, 0.37]) p.add('steel', tube(Array.from({ length: 25 }, (_, k): V3 => [0.138 * Math.cos((k * Math.PI) / 12), top + y, z + 0.138 * Math.sin((k * Math.PI) / 12)]), 0.009, 6));
+      p.add('steelDark', tube([[0.15, top + 0.09, z - 0.1], [0.3, top + 0.06, z - 0.16], [0.34, top + 0.03, 0.5], [0.34, top + 0.03, 0.02]], 0.016, 7));
+      p.lamp(0, top + 0.34, z + 0.5, 0xff6508, 7, 4);
+      p.wash(0xff7416, 0.3, 1.5, 1.3, 0, top + 0.4, 0.14);
       for (const s of [-1, 1]) p.lamp(s * 2.05, h * 0.54, 2.14, 0xb7daff, 11, 9);
     }
     if (kind === 'open') {

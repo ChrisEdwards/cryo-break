@@ -7,6 +7,7 @@ import { fringe, glaze, puddle, rime, skirt } from '../kit/ice';
 import { collidersOnly, hash, Part, pick, type Paint } from '../kit/paint';
 import { cableTray, gauge } from '../kit/pipes';
 import { ball, box, plate, rod, tube, turn, type V2 } from '../kit/shape';
+import { burstMain } from './burst-main';
 import { loading, tunnel, type Rib } from './layout';
 import { builtPortal, cleat, footLamp, lead, rectifier, rivetedPlate, sheaveStand, struckTile } from './tunnel-portals';
 
@@ -37,7 +38,7 @@ export function tunnelStretches(b: LevelBuilder, p: Part) {
     p.merge(q, ...at, yaw);
     if (solid) collidersOnly(b, () => blockMesh(b, 'cover', new BoxGeometry(solid[0], solid[1], solid[2]).translate(0, solid[1] / 2, solid[2] / 2).rotateY(yaw).translate(...at)));
   };
-  dustLock(b, p, on); charging(b, p, on); pipeGallery(b, p, on); climb(b, p, on);
+  dustLock(b, p, on); charging(b, p, on); burstMain(b, p); b.lamp(mix(point(tunnel[26]!, 0.42, 1.5), point(tunnel[27]!, 0.42, 1.5), 0.5), 0x9fc8ff, 9, 6); climb(b, p, on);
 }
 type On = (i: number, side: 0 | 1, q: Part, solid?: [number, number, number]) => void;
 const ribYaw = (r: Rib) => -atan2(r.right[1] - r.left[1], r.right[0] - r.left[0]);
@@ -158,27 +159,6 @@ function charging(b: LevelBuilder, p: Part, on: On) {
     bar(q, 'hullBlack', 0, 3.08, 0, 0.2, 0.1, 1.25, 0.02); q.lens(box(0.12, 0.03, 1.12).translate(0, 3.02, 0), 0xfff0d6, 2); for (const z of [-0.5, 0.5]) q.add('steel', tube([[0, 3.12, z], [0, 3.95, z]], 0.008, 5));
     p.merge(q, ...point(r, 0.5, 0), ribYaw(r)); b.lamp(point(r, 0.5, 2.4), 0xffecd0, 19, 8);
   }
-}
-
-/** A main split along its seam under the rack, and the drip built a wall of it. */
-function pipeGallery(b: LevelBuilder, p: Part, on: On) {
-  for (const [i, s] of [[26, 11], [27, 5]] as const) {
-    const { long } = panel(i, 0), q = new Part();
-    glaze(q, long * 0.95, 1.75, 0, 1.72, 0.05, s, { thick: 1 }); glaze(q, long * 0.55, 1.6, s === 5 ? 0.3 : -0.3, 1.66, 0.12, s + 3, { thick: 1 });
-    fringe(q, [-long / 2, 1.52, 0.42], [long / 2, 1.52, 0.42], { max: 0.75, cover: 0.85, seed: s }); fringe(q, [-long / 2, 1.16, 0.3], [long / 2, 1.16, 0.3], { max: 0.6, cover: 0.7, seed: s + 1 });
-    skirt(q, -long / 2, long / 2, 0, 0.05, { height: 0.42, reach: 0.5, seed: s });
-    for (let k = 0; k < 4; k++) { const h = 0.14 + 0.4 * hash(s, k); q.ice(turn([[0.08 + h * 0.12, 0], [0.05 + h * 0.07, h * 0.5], [0.03, h * 0.88], [0, h]], 9, { soft: true }).translate(pick(-0.6, 0.6, s, k), 0, pick(0.2, 0.42, s, k, 2)), 0.95); }
-    on(i, 0, q);
-  }
-  const m = mix(point(tunnel[25]!, 0.2, 0), point(tunnel[27]!, 0.2, 0), 0.5);
-  puddle(p, 1.35, 0.85, m[0], m[1] + 0.012, m[2], 7);
-  const q = new Part();
-  // The seam opened outward like a mouth.
-  for (const s of [-1, 1]) q.add('castSteel', plate([[-0.42, 0], [-0.2, s * 0.02], [0.05, s * 0.03], [0.3, s * 0.02], [0.42, 0], [0.26, s * 0.1], [0.02, s * 0.15], [-0.24, s * 0.09]].slice(0, 8).map(([x, y]): V2 => [x!, y!])[s < 0 ? 'reverse' : 'slice'](), 0.008, { back: true, c: 0.002 }).rotateX(s * 0.55).translate(0.1, 1.64, 0.5), { shade: 0.75, wear: 0.8 });
-  bar(q, 'black', 0.1, 1.64, 0.462, 0.66, 0.05, 0.02, 0.004);
-  on(27, 0, q);
-  for (let i = 25; i <= 29; i++) for (const y of [2.77, 1.78]) rime(p, point(tunnel[i - 1]!, 0.069, y), point(tunnel[i]!, 0.069, y), { r: 0.055 - 0.012 * Math.abs(i - 27), seed: i, cover: 0.9 - 0.14 * Math.abs(i - 27), needles: 8 });
-  b.lamp(mix(point(tunnel[26]!, 0.42, 1.5), point(tunnel[27]!, 0.42, 1.5), 0.5), 0x9fc8ff, 9, 6);
 }
 
 /** Orange portals up the ramp, the winch rope along one wall, treads only where people walk. */

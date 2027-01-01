@@ -10,6 +10,7 @@ import {
   Vector3,
 } from 'three';
 import type { Game } from '../../game/game';
+import { rides } from '../kit/live';
 import { RING } from '../../render/materials/ring';
 import { Part, hash } from '../kit/paint';
 import { box, plate, rod, turn, tube, type V3 } from '../kit/shape';
@@ -185,7 +186,7 @@ export function freightDrive(g: Game, leaves: Mesh[], centre: Vector3, yaw: numb
     leaf.add(pane);
     if (!i && typeof document !== 'undefined') {
       const sign = lettering();
-      sign.position.set(-0.55, h * (slotLevel - 0.5 + 0.266), -0.058);
+      sign.position.set(-0.55, 2.35 - h / 2, -0.058);
       leaf.add(sign);
     }
     for (const y of [0.63, h - 0.63]) wheels.push(make(roller(), root, x, y, 1.07));
@@ -201,7 +202,8 @@ export function freightDrive(g: Game, leaves: Mesh[], centre: Vector3, yaw: numb
     }
   }
   const weight = make(weights, root, 0, 0, 0),
-    chain = make(chains, root, 0, 0, 0);
+    chain = make(chains, root, 0, 0, 0),
+    sunk = rides(weight);
   const shift = { value: 0 };
   const spill = new Mesh(
     new PlaneGeometry(12, 8),
@@ -228,7 +230,7 @@ export function freightDrive(g: Game, leaves: Mesh[], centre: Vector3, yaw: numb
   root.add(spill);
   return (phase: number, distance: number) => {
     shift.value = distance;
-    weight.position.y = 7.2 - distance;
+    weight.position.y = 7.2 - distance; sunk.y = -distance;
     chain.position.y = -(distance % (2 * pitch));
     for (const wheel of wheels) wheel.rotation.x = distance / 0.39;
     for (const [i, pin] of pins.entries()) pin.position.x = (i % 2 ? 1 : -1) * (1.5 * drawPin(phase, i) - half / 2);

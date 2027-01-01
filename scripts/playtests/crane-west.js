@@ -2,7 +2,7 @@
 // The way to the cab round the west side: the whole crossing with real input to the freight door, twenty shaky runners
 // from the stair head, then jumps off both sides of the track and off the crane's end. The rim over the doors must catch
 // or miss you cleanly, and never keep you.
-const { cross } = await import('/scripts/playtests/crane-route.js');
+const { cross, westTrack } = await import('/scripts/playtests/crane-route.js');
 const { routes: r } = await (await fetch('/src/levels/foundry-refit/playtest.json')).json();
 const pl = g.player, at = pl.pos;
 const need = (ok, msg) => { if (!ok) throw Error(msg + ' at ' + at.toArray()); };
@@ -20,11 +20,13 @@ const time = cross(g, p, V, r, true);
 
 let seed = 20261231;
 const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-const path = [...r['crane-track-west'].slice(1), ...r['crane-beam-west']], misses = [];
+const stretches = westTrack(r), path = [...stretches.flat().slice(1), ...r['crane-beam-west']], misses = [];
+// Where each stretch of floor ends, on the centre line: a runner jumps within a stride of it, some early, some late.
+const edges = stretches.slice(0, 3).map((q) => q.at(-1));
 for (let trial = 1; trial <= 20; trial++) {
   const ahead = 1.25 + (trial - 1) / 19;
-  start(r['crane-track-west'][0]);
-  let i = 0, next = 0, target = aim(path[0]);
+  start(stretches[0][0]);
+  let i = 0, next = 0, jumps = 0, reach = 0.35 + rand() * 1.1, target = aim(path[0]);
   pl.yaw = target;
   for (let f = 0; f < 900 && at.y > 17 && !(at.x > -77.6 && at.x < -75 && at.y > 23); f++) {
     if (f === next) {
@@ -34,7 +36,9 @@ for (let trial = 1; trial <= 20; trial++) {
     }
     const d = target - pl.yaw;
     pl.yaw += Math.max(-Math.PI / 30, Math.min(Math.PI / 30, Math.atan2(Math.sin(d), Math.cos(d))));
-    step();
+    const jump = jumps < 3 && pl.grounded && dist(edges[jumps]) < reach;
+    if (jump) { jumps++; reach = 0.35 + rand() * 1.1; }
+    step(1, jump ? ['KeyW', 'Space'] : ['KeyW']);
   }
   if (at.y < 23) misses.push([trial, ...at.toArray().map((x) => +x.toFixed(1))]);
 }

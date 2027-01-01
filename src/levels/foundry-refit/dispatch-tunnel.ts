@@ -9,6 +9,7 @@ import { ball, box, rod, tube, Faces, type V2 } from '../kit/shape';
 import { quads, type Quad } from '../shared/blockout-round';
 import { rime } from '../kit/ice';
 import { loading, tunnel, feet, plan, type Rib } from './layout';
+import { galleryRun, glands } from './burst-main';
 import { LINING, stretchOf, tunnelStretches } from './tunnel-stretches';
 const { PI } = Math;
 const point = (r: Rib, t: number, h: number): V3 => [
@@ -131,7 +132,7 @@ export function dispatchTunnel(b: LevelBuilder) {
         q.add('steel', box(0.3, 0.05, 0.07).translate(x + 0.13, y - k - 0.025, -0.02));
       }
       q.add('steel', box(0.17, 0.035, 0.05).translate((0.056 - 0.5) * w - 0.09, 1.0, 0));
-      if (i % 4 === 1) {
+      if (i === 25) {
         const x = (0.932 - 0.5) * w - 0.24;
         // Body and bonnet under the wheel.
         q.add('castDark', ball(0.2, 18, 12).scale(1, 1, 1.15).translate(x + 0.24, 1.64, 0.55));
@@ -156,27 +157,12 @@ export function dispatchTunnel(b: LevelBuilder) {
     }
     p.merge(q, ...point(r, 0.5, 0), yaw);
   }
-  for (const [t, y, r] of [
-    [0.068, 1.64, 0.125],
-    [0.055, 1.24, 0.079],
-    [0.069, 2.62, 0.134],
-    [0.944, 1.03, 0.054],
-    [0.07, 0.043, 0.046],
-  ])
-    p.add(
-      y === 1.64 ? 'railSteel' : 'steel',
-      tube(
-        // Each run turns into the wall short of the doorways: nothing stops in the air.
-        [
-          point(tunnel[23]!, t > 0.5 ? -0.04 : 1.04, y),
-          ...tunnel.slice(23, 30).map((r) => point(r, 1 - t, y)),
-          point(tunnel[29]!, t > 0.5 ? -0.04 : 1.04, y),
-        ],
-        r,
-        10,
-      ),
-      { frost: 0.13 },
-    );
+  // Each run comes out of the wall through a gland past the blue portal and goes back into it short of the first orange one.
+  for (const [side, off, y, r] of [[1, 0.313, 1.64, 0.125], [1, 0.253, 1.24, 0.079], [1, 0.317, 2.62, 0.134], [0, 0.258, 1.03, 0.054], [1, 0.322, 0.043, 0.046]] as const) {
+    const from = 23.3, to = side ? 29.4 : 29.55;
+    p.add(y === 1.64 ? 'railSteel' : 'steel', tube(galleryRun(side, off, y, from, to), r, 10), { frost: 0.13 });
+    if (y > 0.1) glands(p, side, y, r, from, to);
+  }
   const mouth = tunnel.at(-1)!;
   p.lens(
     box(2.42, 0.049, 0.086)

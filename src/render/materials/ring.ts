@@ -125,6 +125,7 @@ const VERTEX_PARS = /* glsl */`
   varying vec2 vRingUv;
   varying vec3 vRingW;
   varying vec3 vRingN;
+  uniform vec3 uRingRide;
   #ifdef RING_LOTS
     attribute vec4 ringLot; // per instance: tone, rubbing, extra frost, and 0..1 which production lot
     uniform vec4 uRingNear; // instances this close are drawn by the detailed pool instead (w = metres)
@@ -317,6 +318,17 @@ export function ringLots(near?: { value: THREE.Vector4 }) {
  * they are widened. Finer than a pixel, a pale line breaks up into dashes that crawl as you move. */
 export function fineRing<M extends THREE.MeshStandardMaterial>(m: M): M { m.defines = { ...m.defines, RING_FINE: '' }; m.name += '-fine'; return m; }
 
+const STILL = { value: new THREE.Vector3() };
+/** The same material for something that travels. Damp, rub and frost are laid out in the room, so on a moving piece they would
+ * stay behind and seem to scroll over it: keep `ride` at how far it has gone. Shares the base's program. */
+export function ridingRing(base: THREE.Material, ride: THREE.Vector3): THREE.Material {
+  const m = base.clone(), own = { value: ride };
+  m.name = base.name; m.defines = { ...base.defines };
+  m.onBeforeCompile = (shader, renderer) => { base.onBeforeCompile(shader, renderer); shader.uniforms.uRingRide = own; };
+  m.customProgramCacheKey = () => base.customProgramCacheKey();
+  return m;
+}
+
 /** `weather` is RING_COLD, or your own for something whose frost comes and goes. */
 export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: THREE.Vector3 } = RING_COLD, lots?: { value: THREE.Vector4 }) {
   if (!lots && weather === RING_COLD) ringMaps(renderer);
@@ -327,7 +339,7 @@ export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: T
     ringMaps(renderer);
     Object.assign(shader.uniforms, {
       uRingColor: U.color, uRingData: U.data, uRingFrost: U.frost, uRingMacro: { value: macroNoise() },
-      uRingPaint: U.paint, uRingCold: weather, ...(lots ? { uRingNear: lots } : {}), ...(m.defines?.RING_FINE !== undefined ? { uRingLens: lensNow } : {}),
+      uRingPaint: U.paint, uRingCold: weather, uRingRide: STILL, ...(lots ? { uRingNear: lots } : {}), ...(m.defines?.RING_FINE !== undefined ? { uRingLens: lensNow } : {}),
     });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERTEX_PARS}`)
@@ -351,7 +363,8 @@ export function ringMaterial(renderer?: THREE.WebGLRenderer, weather: { value: T
           vRingUv += fract(ringLot.w * vec2(17.3, 41.7)) * 5.0;
           vRingHue = ringLot.w;
           if (distance(ringM[3].xyz, uRingNear.xyz) < uRingNear.w) transformed = vec3(0.0);
-        #endif`);
+        #endif
+        vRingW -= uRingRide;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${PARS}`)
       .replace('#include <map_fragment>', SURFACE)

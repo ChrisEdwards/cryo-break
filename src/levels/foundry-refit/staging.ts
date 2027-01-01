@@ -8,6 +8,7 @@ import type { Game } from '../../game/game';
 import { TitanMotor } from '../../game/titan';
 import { setLevelMeshShadows } from '../../render/lampshadows';
 import { buildTitan, titanSkin } from '../../render/titan';
+import { rides } from '../kit/live';
 import { freightParts } from './freight-shaft';
 import { T } from '../../tuning';
 
@@ -211,7 +212,7 @@ function workOrder(g: Game, mount: THREE.Object3D) {
 }
 
 export function freight(g: Game) {
-  const { deck, weight } = freightParts(g);
+  const { deck, weight } = freightParts(g), up = rides(deck), down = rides(weight);
   const [cx, cz] = FREIGHT.centre;
   deck.position.set(cx, -0.16, cz);
   g.scene.add(deck, weight);
@@ -223,7 +224,7 @@ export function freight(g: Game) {
   g.handGear.carry(FREIGHT.signal, deck);
   weight.position.set(-31.5, 19, -78);
   return (height: number) => {
-    deck.position.y = height - 0.16;
-    weight.position.y = 19 - height;
+    deck.position.y = height - 0.16; up.y = height;
+    weight.position.y = 19 - height; down.y = -height;
   };
 }

@@ -35,7 +35,7 @@ it('keeps both triangles of each curved tread facing the same way, even at flare
 });
 
 it('holds heat squads from the first stair through the track and cab while leaving the decks live', () => {
-  for (const key of ['crane-stairs', 'crane-track', 'crane-track-west', 'crane-beam-west'] as const)
+  for (const key of ['crane-stairs', 'crane-track', 'crane-west-1', 'crane-west-2', 'crane-west-3', 'crane-west-4', 'crane-beam-west'] as const)
     for (const [x,y,z] of config.routes[key].slice(key === 'crane-stairs' ? 1 : 0))
       expect(L.onCrane({ x,y,z }), key + ' ' + [x,y,z]).toBe(true);
   expect(L.onCrane(new Vector3(...L.cabSwitch))).toBe(true);

@@ -6,6 +6,7 @@ import type { LevelBuilder } from '../../game/level';
 import { ensureMaterials } from '../../render/materials';
 import { cook } from '../../render/later';
 import { DECAL } from '../../render/materials/ring-extras';
+import { RING, ridingRing } from '../../render/materials/ring';
 import { norm } from '../../render/models';
 import type { Part } from './paint';
 
@@ -31,6 +32,12 @@ export function liveGroup(part: Part, mats: Record<string, THREE.Material>): THR
     group.add(mesh);
   }
   return group;
+}
+/** Make the wear and frost on kit pieces travel with them. Keep the vector you get back at how far they have gone. */
+export function rides(o: THREE.Object3D): THREE.Vector3 {
+  const ride = new THREE.Vector3(), made = new Map<THREE.Material, THREE.Material>();
+  o.traverse((m) => { if (!(m instanceof THREE.Mesh) || Array.isArray(m.material) || m.material.name !== RING) return; const own = made.get(m.material) ?? ridingRing(m.material, ride); made.set(m.material, own); m.material = own; });
+  return ride;
 }
 /** A Part's painted shapes as one plain geometry, for something that has to fall to pieces (FractDef.chunks). */
 export const loose = (part: Part) => plain(norm(cook(part.bake()), 1));

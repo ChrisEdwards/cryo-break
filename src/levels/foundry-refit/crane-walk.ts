@@ -11,8 +11,10 @@ import { grating, rect, ringBar } from '../kit/round';
 import { Mesh, Quaternion, Vector3 } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { Part, hash, collidersOnly, type Paint } from '../kit/paint';
-import { box, Faces, rod, tube, turn } from '../kit/shape';
+import { box, Faces, plate, rod, tube, turn, type V2 } from '../kit/shape';
 import { startButton } from '../shared/start-button';
+import { blockMesh } from '../shared/blockout';
+import { quads, type Quad } from '../shared/blockout-round';
 import { strip } from './shell';
 import { cabSwitch, crushed, feet, span, stairPoint as stair, stairYaw, wheel } from './layout';
 
@@ -35,23 +37,56 @@ const deck = 18.4,
 const at = (angle: number, radius: number, y = deck) => feet(wheel(angle, radius), y);
 
 // Local x across the panel, z down the run. The thin cross rods sit below the bearing bars.
-function lattice(width: number, length: number) {
+function lattice(width: number, length: number, paint?: Paint) {
   const part = new Part(),
     n = Math.ceil(length / 0.135);
   for (let i = 0; i <= n; i++) {
     const end = i === 0 || i === n;
     part.add(
-      end ? 'railSteel' : 'dispatchSteel',
+      paint ?? (end ? 'railSteel' : 'dispatchSteel'),
       box(width - 0.048, 0.026, end ? 0.024 : 0.013, 0).translate(0, -0.013, (length - 0.024) * (i / n - 0.5)),
       { shadow: false, frost: 0.07 + hash(i, length) * 0.16, wear: 1.8 },
     );
   }
   for (const s of [-1, 1]) {
-    part.add('steel', box(0.024, 0.07, length, 0).translate(s * (width / 2 - 0.012), -0.035, 0), { shadow: false });
+    part.add(paint ?? 'steel', box(0.024, 0.07, length, 0).translate(s * (width / 2 - 0.012), -0.035, 0), { shadow: false });
     for (const f of [0.12, 0.34])
       part.add('railSteel', box(0.011, 0.015, length, 0).translate(s * width * f, -0.025, 0), { shadow: false });
   }
   return part;
+}
+
+/** What carries the step under the ladder: flat hangers from the crane's own ties, braced, with its guards on them. From the
+ * middle of the step's top, x toward the walkway. */
+function craneStep() {
+  const p = new Part(), orange = { wear: 1.35, shade: 0.95 }, head = 2.62, W = 0.965, xs = [-0.47, 0.43] as const;
+  for (const x of xs) {
+    // A bearer under the grating, and a cross head under the ties.
+    p.add('craneOrange', box(0.075, 0.1, 2 * W, 0.006).translate(x, -0.125, 0), orange);
+    p.add('craneOrange', box(0.11, 0.1, 2 * W + 0.12, 0.008).translate(x, head, 0), orange);
+    for (const s of [-1, 1]) for (const e of [-0.03, 0.03]) p.add('cutSteel', rod(0.017, 0.022, 6).translate(x + e, head + 0.048, s * (0.52 + 0.11)));
+  }
+  for (const s of [-1, 1]) {
+    p.add('craneOrange', box(1.06, 0.14, 0.02, 0.003).translate(-0.02, -0.07, s * (W + 0.022)), orange);
+    for (const [k, x] of xs.entries()) {
+      const way = k ? -1 : 1, z = s * (W + 0.006);
+      p.add('craneOrange', box(0.095, head + 0.14, 0.02, 0.003).translate(x, (head - 0.14) / 2, z), orange);
+      // Foot plate and head gusset, each bolted through.
+      p.add('craneOrange', plate([[-0.085, -0.12], [0.085, -0.12], [0.085, 0.07], [0.05, 0.15], [-0.05, 0.15], [-0.085, 0.07]], 0.014, { back: true, c: 0.003 }).translate(x, 0, s * (W + 0.032) + 0.007), orange);
+      for (const [dx, y] of [[-0.05, -0.085], [0.05, -0.085], [0, 0.0], [0, 0.09]] as const) p.add('cutSteel', rod(0.015, 0.014, 6).rotateX((s * Math.PI) / 2).translate(x + dx, y, s * (W + 0.038)));
+      p.add('craneOrange', plate([[0, 0], [0, -0.3], [0.05, -0.3], [0.24, -0.04], [0.24, 0]].map(([u, v]): V2 => [u * way, v])[way > 0 ? 'slice' : 'reverse'](), 0.014, { back: true, c: 0.002 }).translate(x, head - 0.05, s * (W - 0.014) + 0.007), orange);
+      // The brace from half-way up the hanger down to the step's middle.
+      const long = Math.hypot(0.4, 0.72);
+      p.add('craneOrange', box(0.05, long, 0.016, 0.002).rotateZ(way * Math.atan2(0.4, 0.72)).translate(x + way * 0.2, 0.39, s * (W - 0.013)), orange);
+      for (const [dx, y] of [[0.012, 0.73], [0.385, 0.05]] as const) p.add('cutSteel', rod(0.015, 0.016, 6).rotateX((s * Math.PI) / 2).translate(x + way * dx, y, s * (W - 0.004) - s * 0.022));
+    }
+    // Hand and knee rails go hanger to hanger: nothing of the step touches the ring.
+    for (const y of [0.52, 1.02]) p.add('railSteel', tube([[-0.5, y, s * (W - 0.03)], [0.46, y, s * (W - 0.03)]], 0.019, 8), { wear: 1.4 });
+  }
+  // A moving edge is painted.
+  p.add('craneOrange', box(0.024, 0.13, 2 * W + 0.03, 0.003).translate(0.545, -0.063, 0), orange);
+  p.decal({ kind: 'hazard', w: 1.9, h: 0.075 }, 0.49, 0.0035, 0, Math.PI / 2, -Math.PI / 2);
+  return p;
 }
 
 // The wire runs through eyes on dog-legged posts. Keep the bottom angle continuous between them.
@@ -177,6 +212,7 @@ function wornTrack(p: Part, from: number, to: number, clips: number, scratches: 
   for (let i = 0; i < scratches; i++) {
     const t = from + 1 + hash(i, 7) * (to - from - 1),
       r = 31.23 + hash(i, 3) * 0.55;
+    if (gone(t)) continue;
     p.add(
       i % 4 ? 'dispatchSteel' : 'railSteel',
       box(0.001 + hash(i) * 0.002, 0.009, 0.04 + hash(i, 9) * 0.31, 0)
@@ -206,15 +242,61 @@ function wornTrack(p: Part, from: number, to: number, clips: number, scratches: 
   }
 }
 
+/** Where the west side has lost its floor: no grating and no flange between the rail's beam and the edge wire. In the crown's
+ * steps of 1.5 degrees, and between the work lamps, so each far side is lit. */
+const GAPS = [[90, 96], [127.5, 133.5], [147, 153]] as const;
+const gone = (t: number) => GAPS.some(([a, c]) => t > a && t < c);
+/** What is left of a stretch once the gaps are out of it. */
+function floored(a: number, c: number): [number, number][] {
+  const out: [number, number][] = [];
+  for (const [lo, hi] of GAPS) if (lo > a && hi < c) { out.push([a, lo]); a = hi; }
+  return [...out, [a, c]];
+}
+/** A gap's ends: sawn bearers, a painted nosing, the two lamps the crew hung there, and the beams that still cross. */
+function gaps(b: LevelBuilder, p: Part) {
+  for (const [n, [lo, hi]] of GAPS.entries()) {
+    // The side beam that carried the gratings' inner edge, still whole; the rail's own beam is behind you.
+    p.add('dispatchSteel', ringBar(rect(30.19, 30.31, 18.2, deck - 0.01), lo - 0.4, hi + 0.4, { step: 1.5, bevel: 0 }).translate(-52, 0, -30), { wear: 1.5 });
+    p.add('steelDark', ringBar(rect(30.15, 30.35, 18.17, 18.2), lo - 0.4, hi + 0.4, { step: 1.5, bevel: 0 }).translate(-52, 0, -30));
+    for (const [t, way] of [[lo, 1], [hi, -1]] as const) {
+      const q = new Part();
+      // Local x is outward, z the way the angle grows; the gap is on the `way` side.
+      q.add('foundryOrange', box(1.3, 0.085, 0.035, 0.004).translate(0.02, -0.052, way * 0.02), { wear: 1.8 });
+      q.decal({ kind: 'hazard', w: 0.92, h: 0.08 }, -0.1, 0.0045, -way * 0.06, 0, -Math.PI / 2);
+      for (const x of [-0.5, -0.18, 0.14, 0.46]) q.add('cutSteel', rod(0.018, 0.018, 6).rotateX((way * Math.PI) / 2).translate(x, -0.05, way * 0.038));
+      // Bearers cut back at different lengths, with the clips that held the grating still on them.
+      for (const [k, x] of [-0.28, 0.3].entries()) { const long = 0.1 + 0.34 * hash(n, k, way); q.add('steelDark', box(0.05, 0.06, long, 0.004).translate(x, -0.13, way * (long / 2)), { wear: 1.5 }); if (long > 0.2) q.add('galvDark', box(0.1, 0.02, 0.05, 0.003).rotateZ(0.3).translate(x, -0.09, way * (long - 0.07))); }
+      for (const x of [-0.5, 0.56]) {
+        q.add('hullBlack', box(0.085, 0.05, 0.085, 0.008).translate(x, 0.025, -way * 0.055));
+        q.lens(turn([[0, 0.05], [0.028, 0.05], [0.032, 0.07], [0.032, 0.125], [0.022, 0.15], [0, 0.155]], 14, { soft: true }).translate(x, 0, -way * 0.055), 0xffb55c, 1.5);
+        q.add('hullBlack', turn([[0.02, 0.148], [0.044, 0.15], [0.04, 0.164], [0.014, 0.18], [0, 0.18]], 14).translate(x, 0, -way * 0.055));
+        for (let k = 0; k < 4; k++) q.add('steelDark', tube([[0.041, 0.045, 0], [0.041, 0.152, 0]], 0.0045, 5).rotateY((k * Math.PI) / 2 + 0.4).translate(x, 0, -way * 0.055));
+        q.add('rubber', tube([[x, 0.02, -way * 0.1], [x, 0.012, -way * 0.3], [x > 0 ? 0.6 : -0.47, 0.01, -way * 0.6]], 0.008, 5));
+      }
+      p.merge(q, ...at(t, 30.725 + 0.0), -t * rad);
+    }
+    // You can't stand on the crane's rail where the floor beside it is missing: a slope no one sees sets you down in the gap.
+    const shy = [[lo + 0.05, 32.15], [lo + 1.3, 31.72], [hi - 1.3, 31.72], [hi - 0.05, 32.15]] as const, faces: Quad[] = [];
+    for (let i = 1; i < shy.length; i++) { const [[t, r], [u, v]] = [shy[i - 1]!, shy[i]!]; faces.push([at(t, r, 22), at(u, v, 22), at(u, v, 17.3), at(t, r, 17.3)], [at(u, v, 22), at(t, r, 22), at(t, r, 17.3), at(u, v, 17.3)]); }
+    collidersOnly(b, () => blockMesh(b, 'cover', quads(faces)));
+  }
+  // One grating still hangs in the second gap by a corner.
+  const hung = new Part();
+  hung.merge(lattice(0.9, 1.5, 'galvDark'), 0.4, -0.72, 0, 0, Math.PI / 2 - 0.08, 0);
+  hung.add('steel', tube([[-0.02, 0.1, 0.02], [0.0, 0.02, 0.05], [0.02, -0.03, 0.02]], 0.011, 6));
+  p.merge(hung, ...at(128.1, 30.5, deck - 0.14), -128.1 * rad - Math.PI / 2 + 0.3, 0, -0.42);
+}
+
 function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
   // The flange runs up to the rail's foot. Its inner 70 cm remain clear even where the brackets are empty.
   for (const [r0, r1, y0, y1, paint] of [
-    [31.2, 32.18, 18.31, deck - 0.03, 'dispatchSteel'],
+    [31.79, 32.18, 18.31, deck - 0.03, 'dispatchSteel'],
     [31.81, 31.93, 17.44, 18.31, 'steelDark'],
     [31.49, 32.2, 17.35, 17.44, 'steel'],
     [31.9, 32.1, deck, 18.45, 'hullBlack'],
   ] as const)
     p.add(paint, ringBar(rect(r0, r1, y0, y1), 0, 360, { step: 1.5, bevel: 0 }).translate(-52, 0, -30));
+  for (const [a, c] of floored(0, 360)) p.add('dispatchSteel', ringBar(rect(31.2, 31.79, 18.31, deck - 0.03), a, c, { step: 1.5, bevel: 0 }).translate(-52, 0, -30));
   // Roll the crown in one piece. The mill grain runs across the flange, the grease follows the track.
   const crown = new Faces();
   const bands = [
@@ -238,13 +320,13 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
         wear: 0,
       };
     };
-    for (let j = 1; j < bands.length; j++) crown.quad(v(j - 1, i), v(j - 1, i + 1), v(j, i + 1), v(j, i));
+    for (let j = gone(1.5 * i + 0.75) ? bands.findIndex(([r]) => r === 31.79) + 1 : 1; j < bands.length; j++) crown.quad(v(j - 1, i), v(j - 1, i + 1), v(j, i + 1), v(j, i));
   }
   p.add('dispatchSteel', crown.build(), { shade: 0.9 });
-  for (const r of [31.21, 32.17])
+  for (const [r, a, c] of [...floored(0, 360).map(([a, c]) => [31.21, a, c] as const), [32.17, 0, 360] as const, ...GAPS.map(([a, c]) => [31.795, a, c] as const)])
     p.add(
       'railSteel',
-      ringBar(rect(r - 0.01, r + 0.01, 18.38, 18.414), 0, 360, { step: 1.5, bevel: 0 }).translate(-52, 0, -30),
+      ringBar(rect(r - 0.01, r + 0.01, 18.38, 18.414), a, c, { step: 1.5, bevel: 0 }).translate(-52, 0, -30),
       { frost: 0.35 },
     );
   const surface = (lo: number, hi: number, inside: number, outside: number) => {
@@ -255,7 +337,7 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     }));
     collidersOnly(b, () => strip(b, ribs, 18.3, 'floor', true));
   };
-  surface(-4, 356, 31.2, 31.9);
+  for (const [a, c] of floored(-4, 356)) surface(a, c, 31.2, 31.9);
   // The shallow rail head catches a drift away from the open edge.
   for (let t = -4; t < 356; t += 1.5) {
     if (t >= 59 && t < 65) continue; // cross at the stair landing
@@ -265,7 +347,7 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     [-4, 12],
     [15, 39],
     [46.5, 65],
-    [65, 356],
+    ...floored(65, 356),
   ]) {
     surface(a, c, 30.25, 31.2);
     const grates = new Part();
@@ -283,7 +365,7 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
       shadow: false,
     });
     for (let t = a; t < c; t += 2) {
-      const [x, , z] = at(t + 1, 30.725);
+      const [x, , z] = at(Math.min(t + 1, c - 1), 30.725);
       b.surface([x - 0.83, 18.3, z - 0.83], [x + 0.83, deck, z + 0.83], 'grate');
     }
   }
@@ -306,8 +388,12 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     ...span(65, 356, 97).slice(1, -1),
   ]) {
     const shoe = new Part();
-    shoe.add('steelDark', box(1.64, 0.08, 0.075, 0).translate(-0.56, -0.115, 0));
-    shoe.add('steel', box(1.51, 0.055, 0.047, 0).rotateZ(-0.44).translate(-0.45, -0.47, 0));
+    // In a gap the bracket went with the floor, sheared off short.
+    if (gone(t)) shoe.add('steelDark', box(0.26 + 0.14 * hash(t), 0.08, 0.075, 0).rotateZ(0.05).translate(0.12, -0.115, 0));
+    else {
+      shoe.add('steelDark', box(1.64, 0.08, 0.075, 0).translate(-0.56, -0.115, 0));
+      shoe.add('steel', box(1.51, 0.055, 0.047, 0).rotateZ(-0.44).translate(-0.45, -0.47, 0));
+    }
     shoe.add('steel', box(0.14, 0.59, 0.14, 0).translate(0.205, -0.45, 0));
     if (t >= 39 && t <= 46.5) {
       shoe.add('railSteel', box(1.32, 0.016, 0.083, 0.004).translate(-0.69, -0.07, 0), { frost: 0.36 });
@@ -332,6 +418,7 @@ function runway(b: LevelBuilder, p: Part, posts: Set<string>) {
     }
     p.merge(shoe, ...at(t, 31.6), -t * rad);
   }
+  gaps(b, p);
   // One band is still caught on the angle at 44 degrees.
   p.merge(lattice(0.95, 1.22), ...at(44.31, 30.75, 17.69), -44 * rad, 1.29, -0.12);
   for (let i = 0; i < 22; i++) {
@@ -449,27 +536,28 @@ export function craneWalk(b: LevelBuilder) {
   p.place(b, [0, 0, 0]);
   const posts = new Set<string>();
   runway(b, p, posts);
-  const grate = (x0: number, x1: number, z0: number, z1: number, y = top) => {
+  const grate = (x0: number, x1: number, z0: number, z1: number, y = top, paint?: Paint) => {
     const w = x1 - x0,
       d = z1 - z0,
       x = (x0 + x1) / 2,
       z = (z0 + z1) / 2;
     b.surface([x0, y - 0.1, z0], [x1, y, z1], 'grate');
     b.physics_box([x, y - 0.05, z], [w / 2, 0.05, d / 2]);
-    p.merge(lattice(Math.min(w, d), Math.max(w, d)), x, y, z, w > d ? Math.PI / 2 : 0);
+    p.merge(lattice(Math.min(w, d), Math.max(w, d), paint), x, y, z, w > d ? Math.PI / 2 : 0);
   };
-  // Both ends of the bridge are boarded the same way, half a turn apart. A short spur off the fixed ring reaches the
-  // hanging ladder. The grab plane starts at deck height even though the steel stops 30 cm clear of it.
+  // Both ends of the bridge are boarded the same way, half a turn apart. The step under the ladder hangs from the crane and
+  // goes round with it, 5 cm clear of the fixed walkway. The grab plane starts at deck height even though the steel stops 30 cm clear of it.
   const board = (end: 1 | -1) => {
     const on = (x: number) => (end > 0 ? x : -104 - x);
     const across = (x0: number, x1: number): [number, number] => (end > 0 ? [x0, x1] : [on(x1), on(x0)]);
-    grate(...across(-22.9, -21.78), -30.98, -29.02, deck - 0.012);
+    grate(...across(-22.9, -21.82), -30.98, -29.02, deck - 0.012, 'craneOrange');
+    p.merge(craneStep(), on(-22.36), deck - 0.012, -30, end > 0 ? 0 : Math.PI);
     const ladder = b.ladder([on(-22.85), deck + 0.35, -30], [on(-22.85), top, -30], (end * Math.PI) / 2);
     ladder.base.y = deck;
     grate(...across(-24.8, -22.95), -30.72, -29.28);
     for (const side of [-1, 1]) {
       const z = -30 + 0.98 * side;
-      wire(b, p, [on(-21.75), deck, z], [on(-22.9), deck, z], posts);
+      b.physics.addRail(new Vector3(on(-21.75), deck, z), new Vector3(on(-22.9), deck, z), 0.72, 0.012);
       const edge = -30 + side * 0.68;
       guard([on(-24.8), top, edge], [on(-22.98), top, edge]);
       p.add(
