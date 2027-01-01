@@ -89,6 +89,14 @@ All of them linked. The compiler works on other threads, but asking an unfinishe
 
 Others hit the same: [67.8 to 2.4 s](https://github.com/hazeglow/hazeglow/pull/17), [73 s, then a lost context](https://github.com/dongnguyenvie/the-unfinished-hand-online/pull/124), [ANGLE compiling again at a draw](https://groups.google.com/g/angleproject/c/yQb5DaCzcWg).
 
+## Linux (Chris's BC-250, Chrome)
+
+Three faults seen there on 2026-12-31. None can be tried on the Mac; each fix was measured against an imitation or by its cost.
+
+- **The browser stood still while shaders compiled.** Likely cause: the driver links each one on the thread that draws the browser. `ShaderWatch.turn` asks for one at a time and waits for a frame. `npm run load-time -- <level> --linux` (`--unpaced` for the old way): longest standstill 12.7 s before, 0.3 s now, Level 1 up 3 s later.
+- **The Foundry died with "Error code: 5".** Likely cause: memory. `node scripts/load-memory.ts` measures it. Peak for the page, 12 threads: Level 1 4.2 GB, Level 2 7.9, Level 3 6.4. Most of it was 11 workers. `staffing` (`src/staff.ts`) gives a machine with 16 GB or less 2 builders and 3 painters: 3.3, 5.0 and 4.5 GB, at most 0.7 s slower.
+- **The sound dropped out:** skill `sfx`, *When the sound cuts out*.
+
 ## Built: the 1440p rule
 
 Contact shadows and the copy of the frame that glass and water bend go to half size by the size of the screen, not the size drawn (`src/render/output-size.ts`). Before, lowering RENDER RESOLUTION on a 4K screen could switch them to full size and cost more. On a 4K screen at reduced resolution they are now coarser than they were. At 1440p and below, 100%, nothing changes.

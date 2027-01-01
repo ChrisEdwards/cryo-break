@@ -33,13 +33,25 @@ You can't hear. Get the brief right, check what can be measured, and say plainly
 | Source at the side | 7 dB and 750 us between the ears |
 | Front against behind; above against below, share over 4 kHz | 3.2 dB; 4.6 dB |
 | 7 m ahead: open, by a doorway to the right, behind a wall | -30, -37 (6.6 dB to the right), -48 dB |
-| 28 sounds through the ear model | 5 to 9% of the audio thread; panned by level, 4 to 7% |
+| 28 sounds through the ear model | 5.5% of the audio thread; panned by level, 4% |
 | Finding a way; the whole stage per frame | 0.05 ms; 0.04 to 0.08 ms |
 
 - **Look for ways past the wall first.** Trying the points in the listener's own room first ran out of tries before it reached the doorway. Points beyond the first hit, then the rest: 78 ways found became 130 of 488 pairs in the Foundry, for about the same time.
 - **Turn the fan of rays a little each time round:** a doorway 6 m off fits between two rays 15 degrees apart.
 - **Glide everything, the listener too.** At 60 steps a second a level buzzes.
 - The offline engines can't be resumed or paused: guard `resume()` with `'startRendering' in ctx`.
+
+## When the sound cuts out
+
+`node scripts/sound-gaps.ts` (1 min) plays loud moments in real time and tells three faults apart: the mixer out of time, music that hasn't arrived (`--net 8`), a dip made on purpose. `--root <checkout>` compares with the old code, `--nodes` prices each kind of node.
+
+- **A Mac never drops out.** Read the share of each slice's time: 40 to 48% here was too much for a machine half as fast, where Linux also gives the sound thread no priority.
+- **Linux needs a longer buffer, asked for in seconds.** Chrome takes `'balanced'` as 10 ms there, often less than the card's own. `latencyFor` asks for 0.045.
+- **Filters and panners move by the slice** (`thrifty`, `k-rate`), or 128 positions are worked out per slice: ten moving sounds cost 5.9% of the thread, now 2.5%, and still don't buzz.
+- **A convolver left connected costs as much as ten moving sounds.** Only the room you are in is fed.
+- **Anything that plays for ever is rendered once** into a seamless loop (`bed` in `ambience.ts`).
+- **Name a level's music in `tracks`.** A track fetched when it was wanted left 8 s of nothing at 8 Mbit/s; now the old one plays until the new one is here.
+- Chrome counts its own gaps (`playbackStats`). The load report has them: ask for *Copy load report*.
 
 ## Write the brief
 

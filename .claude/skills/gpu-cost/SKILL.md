@@ -20,6 +20,8 @@ Measurements and what is built: `docs/performance.md`. This is how to get them r
 - **Ask a program nothing before `program.isReady()` says so:** no status, uniform or draw. On Windows each is seconds, and the whole browser stands still. `ShaderWatch` waits the right way. Test a change with `npm run load-time -- <level> --windows`: no wait in its last line should be over about 0.2 s.
 - **Linked isn't drawn.** Send first draws a few at a time, each behind a `fenceSync`. One a frame without a fence piled up into a frame of 10 s.
 - **The driver takes programs in order.** Ask last for what can wait: a queue of shadow shaders held the next level's first shader for 11 s.
+- **On Linux a link holds up the whole browser's drawing** (likely: reported, then imitated). Ask through `ShaderWatch.turn`, one mesh at a time there, and check with `npm run load-time -- <level> --linux`.
+- **Count what workers hold.** Eleven of them took Level 2's load to 7.9 GB; five take 5 GB and 0.7 s longer (`scripts/load-memory.ts`).
 - **A loop with a constant count is written out by Windows' compiler,** a big body once per lamp. Let a uniform end it as well (`&& k < int( count )`): 4.7 to 2.0 s a shader, same picture.
 
 ## Time it

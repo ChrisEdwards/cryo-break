@@ -25,6 +25,7 @@
 - [x] DISCUSS: Pulling the lever on the crane doesn't work when there are enemies up on the top. Need to consider how to make that flow.
   - Discussed 2026-12-30: no prompt and no use while robots are alive, and no message about it. Once they're dead, SPARK sends you to the lever (decision 296). Built.
 - [ ] When entering the cold storage, the audio cut out for a bit. When I blew up the fire for the crane, it also cut out. This was on my BC-250 with Chrome.
+  - Built 2026-12-31, not yet played on the BC-250: two causes. The sound thread had too much to do (now about half) and too small a buffer on Linux (now 45 ms). And the room's music was only fetched at the door: on a slow connection that left 8 s without any. The fireball still dips the music for 1.8 s on purpose.
 
 ## Room: Atrium (after Cold Storage)
 - [x] DISCUSS: The player can get the amber keycard and run into the room and the lines will not have had enough time to play. How should we handle this?
@@ -34,6 +35,7 @@
   - Discussed 2026-12-30: he leaps up after you and throws you over the rail, or punches the walk from below when he is under you. Dodge the leap and he is off balance, open even through his shields (decision 301). Built.
 - [x] After killing bulwark prime, it left ice mid-air.
 - [ ] When Halcyon does lock down, the sound also cuts out. Last time it was starved threads for sound. I am guessing its the same.
+  - Built 2026-12-31, not yet played on the BC-250: the same fix. The music also stops on purpose from just before the hit until the purge; if that is what you heard, say so.
 
 ## Room: Spire Lift
 - [ ] 
@@ -42,7 +44,9 @@
 
 # Level 2: Hydroponics
 - [ ] When compiling shaders on the load screen the browser goes unresponsive in the BC-250. It doesn't even update the number of shaders compiled.
+  - Built 2026-12-31, not yet played on the BC-250: on Linux the driver links shaders on the thread that draws the browser, so they are now asked for one at a time. Imitated on the Mac, the longest standstill went from 12.7 s to 0.3 s.
 - [ ] The attack music gets too repetitive on this level. And sometimes in the tower hall, the music (not attack) is also too repetitive. Not sure what track, but it was getting old hearing the same thing repeat so long.
+  - Needs new recordings, which cost credits: waiting for your OK.
 
 ## Room: Spire Shaft
 - [ ] 
@@ -51,15 +55,18 @@
 - [x] The eel just goes through the wall as it exits. Looks bad.
   
 ## Room: Nursery
-- [ ] Spark tells you about the pollinators before they attack. You don't even see them. Wait till they attack, then spark can say what they are.
-- [ ] When I shot the pollinators, one of them went through the wall and was behind the door to the atrium. This must be a bug...this was on the bc250. Because I couldn't kill it (it was on the other side of the wall), i could not open the door as they all need to be killed before the door opens. So this stopped the game. I had to restart the level.
+- [x] Spark tells you about the pollinators before they attack. You don't even see them. Wait till they attack, then spark can say what they are.
+- [x] When I shot the pollinators, one of them went through the wall and was behind the door to the atrium. This must be a bug...this was on the bc250. Because I couldn't kill it (it was on the other side of the wall), i could not open the door as they all need to be killed before the door opens. So this stopped the game. I had to restart the level.
 
 ## Room: Tower Hall
 - [ ] The letterbox scene, spark's voice echoes like he is far away down a hall. It shouldn't. This is both when he tells you about the pipe, and when he tells you to enter the heart. This was on the bc250
+  - Built 2026-12-31, nobody has listened yet: in every letterbox scene he is now close and almost dry, however far off he hovers.
 - [ ] On the 2nd time in Tower Hall, the sound cuts out a lot when tehre are many enemies attacking. This was on the bc250
+  - Built 2026-12-31, not yet played on the BC-250: the same fix as Cold Storage's.
 
 ## Room: Pump Hall
 - [ ] When the eel fell through the ice, the sound cut out.
+  - Built 2026-12-31, not yet played on the BC-250: the same fix as Cold Storage's.
 
 ## Room: Brine Gallery
 - [ ] 
@@ -82,6 +89,7 @@
 
 # Level: 3. Foundry
 - [ ] It won't load this level on the bc250. I got Error Code 5 in chrome.
+  - Built 2026-12-31, not yet played on the BC-250: the likely cause is memory. Loading took up to 11 workers and 6.5 GB; now 5 workers and about 4.5 GB. If it still fails, press *Copy load report* on the title screen and send it.
 
 ## Room: Quench Channel
 - [ ] 

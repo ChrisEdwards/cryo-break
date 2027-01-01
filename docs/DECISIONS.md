@@ -423,3 +423,5 @@ The full set of grilling rounds, with Chris's reasoning.
 316. **Foundry waits through the quench lesson, then sends crawler pairs on Veteran with 44 s between dispatch and the next warning.** Three crawlers at the shared pace more than doubled health lost on the hot high route. [Six runs](level-3/blockout.md#hot-against-cold).
 317. **The gallery loft hides a night-shift hideaway,** reached by rungs on the far side of a stock rack and a jump across (Chris, 2026-12-31: "That's good"). Pictures IG10 and IG11.
 318. **The station's exterior pictures are approved,** ST2, ST3 and SD1 to SD6 (Chris, 2026-12-31: "Exterior pics look good"). The 3D model is built from them, with sizes from [station.md](station.md).
+319. **Linux gets a 45 ms sound buffer, and machines with 16 GB or less load with 5 workers, not 11.** Chris's BC-250 dropped sound, froze on shaders and crashed on the Foundry. A little delay and up to 0.7 s of loading are worth that. [Measurements](performance.md#linux-chriss-bc-250-chrome).
+320. **SPARK names the Pollinators once they attack, not asleep** (Chris, 2026-12-31: "You don't even see them"). Replaces naming them at first sight.

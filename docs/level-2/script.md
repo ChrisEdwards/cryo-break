@@ -55,7 +55,7 @@ In play order. **Each line's trigger is in bold.**
 - **The nursery,** as crawlers go down *(recorded, live)*. SPARK answers what you did, once for each way (decisions 210, 252):
   - Shattered while frozen: *"Frozen, then shattered. Do them all like that."*
   - Any other way: *"That one ran us hot. Freeze them first, then shatter them."*
-- **The first time you see the Pollinators,** asleep on the seed trays or already in the air, and never before (Chris) *(recorded, live)*. SPARK: *"Pollinators. They swarm. Keep moving."* A crawler that is after you comes first. They wake when the last crawler falls; if you are looking at them, they lift off about a second into his line.
+- **Once the Pollinators are up and you can see them,** never while they sleep (Chris) *(recorded, live)*. SPARK: *"Pollinators. They swarm. Keep moving."* They wake 1.1 s after the last crawler falls.
 - **The Tower Hall, the Harvester's first swing** *(recorded, live)*. As you walk out from under the deck it swings along the front row of towers toward you. SPARK: *"Harvester. It climbs the towers. Look up."* It notices you about 2.6 s after he starts, or at once if you shoot or run in.
 - **The first time you pass the heat threshold,** wherever that is, but never before the Harvester's entrance. HALCYON: *"You are running hot, Engineer. I am sending help."* Her squad lines rotate after that (below).
 - **The pipe scene, a beat after the Tower Hall's last robot falls,** wherever you are *(recorded, live)*. One skippable guided moment with its own camera (decision 175). The first shot climbs the supply pipe with SPARK; the irrigation main it feeds rises to the Foundry, and it's full of water (decision 147).

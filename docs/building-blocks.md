@@ -219,6 +219,7 @@ For guided moments (`src/game/guided.ts`), example `src/levels/hydroponics/lift-
 - **A standing hum:** push an `EmitterDef` to `b.data.sounds`. **A moving one:** give the robot a `whirr` (`Mover` in `emitters.ts`).
 - **A new loud, warning or far-carrying sound** goes in the lists in `placing.ts`: how big it is, and how much a wall may take.
 - Walls, doors and glass need nothing: any solid collider with two big sides stops sound, and posts, crates and rails don't.
+- **Music:** list every track a level plays in `tracks` on its `LevelScript`, so each is fetched before it is wanted.
 - Numbers: `T.sound`.
 
 ## Painters
