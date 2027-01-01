@@ -67,4 +67,5 @@ Taped inside the open locker in Level 3's last bay. The words of the other paper
 ## What is still to do
 
 1. [ST2](../reference-images/station/ST2.jpeg) (side) and [ST3](../reference-images/station/ST3.jpeg) (from below) are painted to match [ST1](../reference-images/station/ST1.jpeg), which Chris approved on 2026-12-29. Chris has not seen these two yet.
-2. A textured 3D model from it, for Level 4's bunk and the hull in Levels 6 and 8 (`TODO.md`).
+2. Close-ups of each part for the model, `SD1` to `SD6` ([prompts](prompts/station-images.md)).
+3. A textured 3D model from it, for Level 4's bunk and the hull in Levels 6 and 8 (`TODO.md`).

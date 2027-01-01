@@ -9,6 +9,7 @@ Shapes and facts: [station.md](../station.md). Words on the papers: [level-3/scr
 | ST1 | `docs/img/station/above.jpg` | `reference-images/station/ST1.jpeg` |
 | ST2 | `docs/img/station/side.jpg` | `reference-images/station/ST2.jpeg` |
 | ST3 | `docs/img/station/below.jpg` | `reference-images/station/ST3.jpeg` |
+| SD1–SD6 | none: attach ST1, then ST2 or ST3 as named | `reference-images/station/SD1.jpeg` and so on |
 | PN1–PN4 | none | `reference-images/station/PN1.jpeg` and so on |
 
 **Make a station picture again if:** a part has moved, grown or gone; it isn't the same all the way round; the vault isn't the widest part; there aren't six domes, six glasshouses, two docks; a glasshouse is green or glows; the radiators are open; any engine, flag, logo, name or lettering shows; Earth shows in ST1 or ST2; it looks like a toy, a render or a cartoon.
@@ -41,6 +42,64 @@ Seen straight from the side, level with the crew drum, the whole station upright
 
 ```text
 Seen from below and to one side. The wide ribbed underside of the wheel, the seven clamps, the black module and the dish are nearest. The underside is lit only by the dim cool light from below.
+```
+
+### DETAIL
+
+```text
+The attached photographs show a real space station, 510 metres tall. Paint a sheet of one part of it for the artist who will build its 3D model: exactly the part named above, in the same shape, proportions, colours, age and light as in the photographs. Left two thirds: the part from close by, in three-quarter view, with its joints to the parts beside it. Right third, stacked: a straight view of one repeating piece, a section through its edge, and a close-up of the surface 3 metres across.
+
+Construction: thousands of separate parts launched in pieces and bolted together. Quilted pale thermal blankets laced at the seams, bare aluminium and gunmetal frames, shield panels of slightly different whites, handrails, cable runs in clips, junction boxes, vents, floodlight brackets, access hatches one metre across that give the true scale. Eleven years of sun: yellowed blankets, faint streaks below vents, small impact pits, a few missing panels. Cold and shut down, whole and cared for, never a wreck.
+
+Photorealistic. One hard white sun from the upper left, crisp black shadows, a dim cool light from below on the undersides. Plain black behind. No stars, no Earth, no people, no ships, no glow, no flame, no lettering, no numbers, no flags, no logos. 16:9, highest resolution.
+```
+
+### SD1
+
+Second picture: ST3.
+
+```text
+The rim of the great wheel: the outer edge of one of its six wings, a wall 46 metres high with deep upright ribs at an even pitch, pale blanketed bays between them with hatches and vents, a walkway with a handrail along the top edge, the roof running inward with its radial seams, and the start of the ribbed underside below.
+```
+
+### SD2
+
+Second picture: ST2.
+
+```text
+Two of the six low domes on the wheel's roof and the two long glasshouses beside them. Each dome is ringed with bolted panels and has one thick round dark window on top. Each glasshouse is a long rounded shell of dark glazing bars, its glass white and opaque with thick frost on the inside: no green, no light. Cable runs and walkways pass between them.
+```
+
+### SD3
+
+Second picture: ST2.
+
+```text
+The industrial ring and one of its two docks: dark gunmetal plate, heavy external ribs, pipe runs and vents, and a docking bay built out from it with a closed pressure door as tall as a house, guide rails, bumpers, unlit floodlights, and a faded yellow gantry crane frame reaching out over it with its hoist parked.
+```
+
+### SD4
+
+Second picture: ST2.
+
+```text
+The pale crew drum and the foot of the boom: three rows of small windows in deep sills, a few faintly lit, most dark; white blanketed panels between them; a shallow domed roof with hatches, antennas and walkways; and, rising from its middle, the six-sided open lattice boom with a slim pale tram tube inside it and cables clipped to its corner posts.
+```
+
+### SD5
+
+Second picture: ST2.
+
+```text
+The reactor at the top of the boom: a small dark drum with heavy ribs, pipework and a bolted cap, and round it six stacks of radiators, each a pack of tall black panels folded flat against one another like a shut fan, on a hinged arm with its rams, manifold and flexible hoses. All six are shut. The lattice boom joins it from below.
+```
+
+### SD6
+
+Second picture: ST3.
+
+```text
+Below the centre of the wheel: its pale ribbed underside, seven yellow docking clamps in a ring, each a massive hooked jaw with a hydraulic ram, closed on the collar of a blunt black windowless module; the module's plain dark plates with a few flush hatches; and under it a large mesh dish on a tripod mount, pointing down.
 ```
 
 ### PN1
