@@ -1625,6 +1625,14 @@ Second picture: `PM1.jpeg`.
 Add one thing to the empty wall on the left, between the steel post and the red wooden pipe elbow on its stand: a display that shows how such an elbow was cast. A low steel stand at knee height, under the hanging hook. On it, left to right: half of a red-painted wooden elbow pattern lying flat side up, pale laminated timber and two brass dowels in its joint; a heavy cast-iron moulding box split open like a book, the lower half flat, the upper half propped upright behind it on a steel strut, packed with black sand, and in both faces the clean smooth hollow of the same elbow with its pouring channel; then the elbow itself in raw grey steel, flanges at both ends, one flange cut bright, the stub of its feeder still on. All three are plainly the same shape and size, 60 cm long. A trowel and a brush lie in the spilled sand. A guarded lamp on the post lights it from the side.
 ```
 
+### RL12-v2
+
+Edit `RL12.jpeg`. Keep everything but what is listed.
+
+```text
+Keep the whole picture exactly as it is and correct two objects on the low stand. 1. The wooden pattern on the left is not a shell: it is solid. Show half an elbow cut along its middle, lying on its round red-painted back with the flat cut face up, and that face is filled from edge to edge with pale laminated timber, glue lines and grain, with two brass dowel pins standing in it. No hollow anywhere. 2. The black box is not a carrying case: no hinges, latches, handle or foam. It is two separate heavy moulding frames of thick, rusty-brown cast iron, open at top and bottom, with outside ribs, a lug with a round pin hole at each end and a stub trunnion on each side. The lower one lies flat; the upper one stands on its edge behind it, held by the steel strut. Each is rammed full of coarse black moulding sand, slightly crumbled at the rim, with the smooth hollow of the elbow and its flanges and pouring channel pressed into it.
+```
+
 ### RS1
 
 Second picture: `TL1-v2.jpeg`.
