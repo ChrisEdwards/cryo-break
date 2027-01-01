@@ -4,7 +4,7 @@
 // into Level 2). The player is unhurt and never runs dry unless `mortal`.
 (() => {
 const FRAME = 1 / 60, r1 = (n) => +n.toFixed(1);
-globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = false, to = null } = {}) {
+globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = false, to = null, gpu = false } = {}) {
   const p = c.playtest, g = c.game, { player } = g, w = g.weapons, log = [], seen = new Set(), snags = [], views = []; let stopped = null;
   const REACHED = new Error(`reached "${to}"`), now = () => g.time.now, note = (kind, what) => log.push([r1(clock), kind, what]);
   let clock = 0, frames = 0, stageName = 'start', peak = {}, objective = '', zone = '';
@@ -24,9 +24,24 @@ globalThis.playLevel1 = async function ({ c, shot }, { mortal = false, skip = fa
     for (const q of g.waves) { const s = `${q.idx}${q.done ? ' done' : ''}`; if (waves.get(q) !== s) { if (waves.has(q)) note('wave', `${q.def.id} ${s}`); waves.set(q, s); } }
     for (const f of g.flags) if (!f.startsWith('ev:')) once('flag', f);
   }
+  // What the page asks of the machine in play: each of these is a burst of work on other threads, and on Linux the sound
+  // is mixed on an ordinary one (skill `sfx`). Shaders by their mesh, pictures by their size, and slow steps.
+  let sent = 0;
+  if (gpu) {
+    const R = c.renderer, draw = R.renderBufferDirect, P = R.getContext();
+    R.renderBufferDirect = function (...a) {
+      const had = R.info.programs.length; draw.apply(this, a); if (R.info.programs.length === had) return;
+      const m = a[3], path = []; for (let q = a[4]; q && path.length < 4; q = q.parent) path.push(q.name || q.type);
+      once('shader', `${m.name || m.type} on ${path.join(' < ')}`);
+    };
+    const size = (a) => { const x = a.find((v) => v && typeof v === 'object'); return x?.byteLength ?? (x?.width ? x.width * x.height * 4 : 0); };
+    for (const n of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'bufferData', 'bufferSubData']) { const real = P[n]; P[n] = function (...a) { sent += size(a); return real.apply(this, a); }; }
+  }
   function step(opts) {
+    const began = performance.now(); sent = 0;
     if (!mortal) { player.health = 100; if (w.owned.has('pulse') && w.cells < 40) w.cells = 40; }
-    p.step(FRAME, opts); clock += FRAME; frames++; watch();
+    p.step(FRAME, opts); const took = performance.now() - began; clock += FRAME; frames++; watch();
+    if (gpu) { p.render(); if (took > 25) note('slow step', `${took.toFixed(0)} ms`); if (sent > 2e7) note('sent', `${(sent / 1e6).toFixed(0)} MB`); }
     if (frames % 12 === 0) { const q = (p.render(), c.render()), calls = q.calls - (q.shadowCalls ?? 0); const k = zone ?? '-'; const was = peak[k] ?? 0; if (calls > was) { peak[k] = calls; peak[`${k} at`] = `${stageName} ${player.pos.toArray().map(r1)} yaw ${r1(player.yaw)}`; if (calls > 280) peak[`${k} parts`] = parts(); } }
   }
   /** Who drew it: draws by room, then the commonest materials that no room owns. */

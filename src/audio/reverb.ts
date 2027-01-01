@@ -53,60 +53,65 @@ export function generateIR(ctx: BaseAudioContext, kind: ReverbKind): AudioBuffer
 
 const rand = (a: number, b: number): number => a + Math.random() * (b - a);
 
-/** Two convolvers A/B; setting a new kind loads the idle one and crossfades. */
+const KINDS = Object.keys(SPECS) as ReverbKind[];
+/** s after a change of room before the old one stops being fed: its fade is over by then */
+const FADED = 2.5;
+
+interface Room { conv: ConvolverNode; gain: GainNode; fed: boolean; /** s: how long it rings on */ rings: number }
+
+/** One convolver a kind of room, made once; a change of room crossfades. Only the room you are in is fed: a convolver costs the
+ *  sound thread as much as ten moving sounds, and the one you left used to run on for good. */
 export class Reverb {
   readonly input: GainNode;
   readonly output: GainNode;
-  private readonly conv: [ConvolverNode, ConvolverNode];
-  private readonly gains: [GainNode, GainNode];
-  private readonly irs = new Map<ReverbKind, AudioBuffer>();
-  private active = 0;
+  private readonly feed: BiquadFilterNode;
+  private readonly rooms = new Map<ReverbKind, Room>();
   private kind: ReverbKind;
+  private change = 0;
 
   constructor(private readonly ctx: AudioContext, initial: ReverbKind = 'corridor') {
     this.input = ctx.createGain();
     this.output = ctx.createGain();
     this.output.gain.value = 0.9;
     // slight low-cut on the send to keep the reverb out of the sub range
-    const hp = ctx.createBiquadFilter();
-    hp.type = 'highpass';
-    hp.frequency.value = 120;
-    this.input.connect(hp);
-    this.conv = [ctx.createConvolver(), ctx.createConvolver()];
-    this.gains = [ctx.createGain(), ctx.createGain()];
-    for (let i = 0; i < 2; i++) {
-      const c = this.conv[i] as ConvolverNode;
-      const g = this.gains[i] as GainNode;
-      hp.connect(c);
-      c.connect(g);
-      g.connect(this.output);
-      g.gain.value = i === 0 ? 1 : 0;
-    }
+    this.feed = ctx.createBiquadFilter();
+    this.feed.type = 'highpass';
+    this.feed.frequency.value = 120;
+    this.input.connect(this.feed);
     this.kind = initial;
-    (this.conv[0] as ConvolverNode).buffer = this.ir(initial);
+    const first = this.room(initial);
+    this.open(first); first.gain.gain.value = 1;
+    // the others one at a time while nobody waits: making one in a doorway cost that frame up to 13 ms
+    KINDS.filter((k) => k !== initial).forEach((k, i) => setTimeout(() => this.room(k), 400 + 250 * i));
   }
 
-  private ir(kind: ReverbKind): AudioBuffer {
-    let b = this.irs.get(kind);
-    if (!b) {
-      b = generateIR(this.ctx, kind);
-      this.irs.set(kind, b);
+  private room(kind: ReverbKind): Room {
+    let r = this.rooms.get(kind);
+    if (!r) {
+      const conv = this.ctx.createConvolver(), gain = this.ctx.createGain(), ir = generateIR(this.ctx, kind);
+      conv.buffer = ir; gain.gain.value = 0; conv.connect(gain);
+      this.rooms.set(kind, r = { conv, gain, fed: false, rings: ir.duration });
     }
-    return b;
+    return r;
   }
+  private open(r: Room): void { if (!r.fed) { r.fed = true; this.feed.connect(r.conv); r.gain.connect(this.output); } }
+
+  /** how many are being worked out */
+  get running(): number { let n = 0; for (const r of this.rooms.values()) if (r.fed) n++; return n; }
 
   set(kind: ReverbKind): void {
     if (kind === this.kind) return;
     this.kind = kind;
-    const idle = 1 - this.active;
-    (this.conv[idle] as ConvolverNode).buffer = this.ir(kind);
-    const now = this.ctx.currentTime;
-    const a = (this.gains[this.active] as GainNode).gain;
-    const b = (this.gains[idle] as GainNode).gain;
-    a.cancelScheduledValues(now);
-    b.cancelScheduledValues(now);
-    a.setTargetAtTime(0, now, 0.35);
-    b.setTargetAtTime(1, now, 0.35);
-    this.active = idle;
+    const now = this.ctx.currentTime, to = this.room(kind), change = ++this.change;
+    this.open(to);
+    for (const r of this.rooms.values()) if (r.fed) { r.gain.gain.cancelScheduledValues(now); r.gain.gain.setTargetAtTime(r === to ? 1 : 0, now, 0.35); }
+    setTimeout(() => { if (change === this.change) this.rest(to); }, FADED * 1000);
+  }
+  /** Stop feeding the rooms you have left. Each rings out unheard first, or its old echo would be waiting when you come back. */
+  private rest(keep: Room): void {
+    for (const r of this.rooms.values()) if (r !== keep && r.fed) {
+      r.fed = false; this.feed.disconnect(r.conv);
+      setTimeout(() => { if (!r.fed) r.gain.disconnect(); }, r.rings * 1000 + 200);
+    }
   }
 }

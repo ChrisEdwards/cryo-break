@@ -52,6 +52,7 @@ export class Casting {
     if (id === 'bay_clear') for (const w of this.g.waves) if (/^(hooks|cache)/.test(w.def.id)) for (const e of w.stages.flat()) this.g.removeEnemy(e);
   }
   onCard(card: string) { if (card === 'amber') this.g.emit('cache_open'); }
+  readonly tracks: readonly CueId[] = ['forge', 'forge_battle_2', 'titan', 'aftermath'];
   musicCue(): CueId { return this.titan ? 'titan' : this.g.flags.has('titan_dead') ? 'aftermath' : this.battle ? 'forge_battle_2' : 'forge'; }
   /** The casting floor's own music, until its last couple of robots. Every other fight keeps the level's track. */
   private battle = false;

@@ -3,6 +3,37 @@ import { NoiseBank, Voice, rand } from './synth';
 import { samples } from './samples';
 import type { Stage } from './stage';
 
+/** s: the bed's loop. Everything in it goes round a whole number of times, so it has no seam */
+const LOOP = 24, SETTLE = 4;
+let made: Promise<AudioBuffer | null> | null = null;
+/** The synth bed under the station's room tone: mains hum, moving air, far machinery. Rendered once, off the sound thread. Played
+ *  live it was 13 oscillators and their filters, and cost that thread as much as a room's whole reverb for as long as the game ran. */
+function bed(rate: number, noises: NoiseBank): Promise<AudioBuffer | null> {
+  return made ??= (async () => {
+    const ctx = new OfflineAudioContext(1, (LOOP + SETTLE) * rate, rate), whole = (hz: number) => Math.round(hz * LOOP) / LOOP;
+    const gain = (v: number, to: AudioNode) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
+    const filter = (type: BiquadFilterType, hz: number, q: number, to: AudioNode) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = hz; f.Q.value = q; f.connect(to); return f; };
+    const osc = (type: OscillatorType, hz: number, to: AudioNode | AudioParam, g: number) => { const o = ctx.createOscillator(), v = ctx.createGain(); o.type = type; o.frequency.value = whole(hz); v.gain.value = g; o.connect(v); v.connect(to as AudioNode); o.start(); };
+    const noise = (kind: 'pink' | 'brown' | 'white', to: AudioNode) => { const s = ctx.createBufferSource(); s.buffer = noises.get(kind); s.loop = true; s.connect(to); s.start(0, Math.random() * 2); };
+    const out = ctx.destination;
+    // mains hum drone
+    const hum = gain(0.14, out), humLp = filter('lowpass', 240, 0.7, hum);
+    osc('sawtooth', 54.873, humLp, 0.5); osc('sawtooth', 55.159, humLp, 0.5);
+    osc('sine', 110, hum, 0.35); osc('sine', 60, hum, 0.18); osc('sine', 32.7, hum, 0.3);
+    osc('sine', 0.07, hum.gain, 0.04); osc('sine', 0.05, humLp.frequency, 60);
+    // air handling: slowly breathing band of pink noise + faint high hiss
+    const air = gain(0.1, out), airBp = filter('bandpass', 650, 0.6, air); noise('pink', airBp);
+    osc('sine', 0.045, airBp.frequency, 220); osc('sine', 0.09, air.gain, 0.03);
+    const hiss = gain(0.012, out); noise('white', filter('highpass', 4500, 1, hiss)); osc('sine', 0.11, hiss.gain, 0.008);
+    // distant machinery: pulsing low rumble
+    const mach = gain(0.2, out); noise('brown', filter('lowpass', 170, 1.2, mach));
+    osc('sine', 1.7, mach.gain, 0.12); osc('sine', 0.23, mach.gain, 0.05);
+    const all = (await ctx.startRendering()).getChannelData(0), loop = ctx.createBuffer(1, LOOP * rate, rate);
+    loop.copyToChannel(all.subarray(SETTLE * rate), 0); // the filters have settled by then
+    return loop;
+  })().catch(() => { made = null; return null; });
+}
+
 export class Ambience {
   private nodes: AudioNode[] = [];
   private sources: AudioScheduledSourceNode[] = [];
@@ -29,6 +60,10 @@ export class Ambience {
     bus.connect(this.out);
     // the recorded station room tone (when it has decoded) fades in on top, and the synth bed thins out under it
     const synthBed = mk(ctx.createGain()); synthBed.connect(bus);
+    void bed(ctx.sampleRate, this.noises).then((buf) => {
+      if (!this.running || !buf || bus !== this.nodes[0]) return;
+      const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.connect(synthBed); s.start(); this.sources.push(s);
+    });
     samples.onLoop((name) => {
       const rec = name === 'station' && this.running ? samples.loop('station') : null;
       if (!rec) return;
@@ -37,83 +72,6 @@ export class Ambience {
       s.connect(lg); lg.connect(bus); s.start(ctx.currentTime, Math.random() * rec.buf.duration); this.sources.push(s);
       synthBed.gain.setTargetAtTime(0.35, ctx.currentTime, 1.5);
     });
-
-    const lfo = (rate: number, depth: number, target: AudioParam): void => {
-      const o = ctx.createOscillator();
-      o.frequency.value = rate;
-      const g = mk(ctx.createGain());
-      g.gain.value = depth;
-      o.connect(g);
-      g.connect(target);
-      o.start(t);
-      this.sources.push(o);
-    };
-    const osc = (type: OscillatorType, f: number, g: number, dest: AudioNode, det = 0): void => {
-      const o = ctx.createOscillator();
-      o.type = type; o.frequency.value = f; o.detune.value = det;
-      const gn = mk(ctx.createGain());
-      gn.gain.value = g;
-      o.connect(gn);
-      gn.connect(dest);
-      o.start(t);
-      this.sources.push(o);
-    };
-    const noiseLoop = (kind: 'pink' | 'brown' | 'white'): AudioBufferSourceNode => {
-      const s = ctx.createBufferSource();
-      s.buffer = this.noises.get(kind);
-      s.loop = true;
-      s.start(t, Math.random() * 2);
-      this.sources.push(s);
-      return s;
-    };
-
-    // mains hum drone
-    const humLp = mk(ctx.createBiquadFilter());
-    humLp.type = 'lowpass'; humLp.frequency.value = 240; humLp.Q.value = 0.7;
-    const humG = mk(ctx.createGain());
-    humG.gain.value = 0.14;
-    humLp.connect(humG);
-    humG.connect(synthBed);
-    osc('sawtooth', 55, 0.5, humLp, -4);
-    osc('sawtooth', 55, 0.5, humLp, 5);
-    osc('sine', 110, 0.35, humG);
-    osc('sine', 60, 0.18, humG);
-    osc('sine', 32.7, 0.3, humG);
-    lfo(0.07, 0.04, humG.gain);
-    lfo(0.05, 60, humLp.frequency);
-
-    // air handling: slowly breathing band of pink noise + faint high hiss
-    const air = noiseLoop('pink');
-    const airBp = mk(ctx.createBiquadFilter());
-    airBp.type = 'bandpass'; airBp.frequency.value = 650; airBp.Q.value = 0.6;
-    const airG = mk(ctx.createGain());
-    airG.gain.value = 0.1;
-    air.connect(airBp);
-    airBp.connect(airG);
-    airG.connect(synthBed);
-    lfo(0.045, 220, airBp.frequency);
-    lfo(0.09, 0.03, airG.gain);
-    const hiss = noiseLoop('white');
-    const hissHp = mk(ctx.createBiquadFilter());
-    hissHp.type = 'highpass'; hissHp.frequency.value = 4500;
-    const hissG = mk(ctx.createGain());
-    hissG.gain.value = 0.012;
-    hiss.connect(hissHp);
-    hissHp.connect(hissG);
-    hissG.connect(synthBed);
-    lfo(0.11, 0.008, hissG.gain);
-
-    // distant machinery: pulsing low rumble
-    const mach = noiseLoop('brown');
-    const machLp = mk(ctx.createBiquadFilter());
-    machLp.type = 'lowpass'; machLp.frequency.value = 170; machLp.Q.value = 1.2;
-    const machG = mk(ctx.createGain());
-    machG.gain.value = 0.2;
-    mach.connect(machLp);
-    machLp.connect(machG);
-    machG.connect(synthBed);
-    lfo(1.7, 0.12, machG.gain);
-    lfo(0.23, 0.05, machG.gain);
 
     const reverbSend = mk(ctx.createGain());
     reverbSend.gain.value = 0.8;

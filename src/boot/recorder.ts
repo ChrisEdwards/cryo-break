@@ -18,6 +18,8 @@ export interface LoadRecord {
   /** The shaders that took longest, slowest first. */
   shaders: [name: string, seconds: number][];
   notes: string[];
+  /** In play: the sound's buffer, and how often it has dropped out. */
+  sound?: string;
 }
 const KEY = 'cryo-break.loads', KEEP = 4, EVERY = 500;
 
@@ -62,6 +64,7 @@ export function report(records: readonly LoadRecord[]): string {
     ...r.stages.map((s) => `  ${s}`),
     `longest the page couldn't answer: ${r.longestHold} ms`,
     r.shaders.length ? `slowest shaders: ${r.shaders.map(([n, s]) => `${n} ${s} s`).join(', ')}` : '',
+    r.sound ? `sound: ${r.sound}` : '',
     ...r.notes.map((n) => `note: ${n}`),
   ].filter(Boolean).join('\n'))].join('\n');
 }

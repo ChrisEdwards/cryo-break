@@ -15,6 +15,7 @@ import { levelOf, PLAYER_POCKET, voiceChain, voicePan } from './voice-chain';
 import { Stage, type Spot } from './stage';
 import { lateBy, sizeOf, wallOf, warns } from './placing';
 import type { SoundWorld } from './space';
+import { latencyFor, thrifty, type PlaybackStats } from './thrift';
 import { T } from '../tuning';
 
 export type { Vec3, SfxName, PlayOpts } from './types';
@@ -96,7 +97,7 @@ class AudioEngine {
     const Ctor: typeof AudioContext | undefined =
       window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) throw new Error('Web Audio unavailable');
-    const ctx = offline as unknown as AudioContext | undefined ?? new Ctor({ latencyHint: 'interactive' });
+    const ctx = thrifty(offline as unknown as AudioContext | undefined ?? new Ctor({ latencyHint: latencyFor(navigator.userAgent) }));
     this.ctx = ctx;
     if (ctx.state === 'suspended' && !offline) void ctx.resume(); // never await: resume() hangs until a real user gesture
 
@@ -175,6 +176,7 @@ class AudioEngine {
     const recGain = ctx.createGain(); recGain.gain.value = 1.5; recGain.connect(this.musicBus); // mastered quieter than the synth score
     this.recorded = new RecordedScore(ctx, recGain, (import.meta.env?.BASE_URL ?? '/') + 'music/');
     await this.recorded.load();
+    this.recorded.prepare(this.score);
     void samples.load(ctx); // recorded SFX arrive in the background; synth recipes cover anything not yet decoded
     this.ambience = new Ambience(ctx, this.ambBus, musicSend, this.noises, this.stage);
     this.music.setIntensity(this.intensity); this.music.setCue(this.cue);
@@ -376,19 +378,38 @@ class AudioEngine {
     if (s) this.reverbReturn.gain.setTargetAtTime(0.85 * clamp((s.size / usual) ** 0.45, 0.6, 1.25), this.ctx!.currentTime, 0.4);
     this.watchClock();
   }
-  private clock: { wall: number; audio: number } | null = null;
+  private clock: { wall: number; audio: number; gaps: number } | null = null;
   private late = 0;
-  /** The audio clock falls behind the wall's when the machine can't keep up, and that is a gap in the sound. Do less from then on. */
+  /** gaps so far, and ms of silence in them */
+  private gaps = { count: 0, ms: 0 };
+  /** the sound has dropped out (or started): one line for the load report */
+  onHealth: (line: string) => void = () => {};
+  /**
+   * Gaps in the sound: counted by the browser where it does that, or seen as the audio clock falling behind the wall's.
+   * Do less from then on.
+   */
   private watchClock(): void {
     const ctx = this.ctx!, wall = performance.now() / 1000, audio = ctx.currentTime, was = this.clock;
     if (ctx.state !== 'running' || document.hidden) { this.clock = null; return; }
     if (was && wall - was.wall < 1) return;
-    this.clock = { wall, audio };
-    if (!was || wall - was.wall > 2) return; // the page stalled: that isn't the mixer's doing
-    const lost = wall - was.wall - (audio - was.audio);
-    if (lost < 0.1 + 2 * (ctx.baseLatency || 0) || ++this.late < 2 || this.stage.most <= 4) return;
+    const stats = (ctx as unknown as { playbackStats?: PlaybackStats }).playbackStats, gaps = (stats?.underrunDuration ?? 0) * 1000;
+    this.clock = { wall, audio, gaps };
+    if (!was) { this.health(); return; }
+    let lost = gaps - was.gaps;
+    if (!stats) {
+      if (wall - was.wall > 2) return; // the page stalled: that isn't the mixer's doing
+      lost = (wall - was.wall - (audio - was.audio)) * 1000;
+      if (lost < 100 + 2000 * (ctx.baseLatency || 0)) return;
+    } else if (lost < 5) return;
+    this.gaps.count++; this.gaps.ms += lost; this.health();
+    if (++this.late < 2 || this.stage.most <= 4) return;
     this.late = 0; this.stage.most = Math.max(4, this.stage.most >> 1);
-    console.info(`[audio] fell behind by ${Math.round(lost * 1000)} ms: ${this.stage.most} binaural voices from now on`);
+    this.stage.thin();
+    console.info(`[audio] fell behind by ${Math.round(lost)} ms: ${this.stage.most} binaural voices from now on`);
+  }
+  private health(): void {
+    const ctx = this.ctx!, ms = Math.round((ctx.baseLatency || 0) * 1000), g = this.gaps;
+    this.onHealth(`${ms} ms buffer at ${ctx.sampleRate} Hz, ${g.count ? `${g.count} s with gaps, ${Math.round(g.ms)} ms lost, ${this.stage.most} binaural voices left` : 'no gaps'}`);
   }
 
   // ------------------------------------------------------------------ recorded dialogue
@@ -491,6 +512,12 @@ class AudioEngine {
     if (this.isReady) { this.music.stop(); this.recorded?.stop(); }
   }
 
+  private score: readonly CueId[] = [];
+  /** the tracks a level will want, soonest first: fetched before they are */
+  prepareMusic(cues: readonly CueId[]): void {
+    this.score = cues;
+    if (this.isReady) this.recorded?.prepare(cues);
+  }
   /** which zone's score plays */
   setMusicCue(id: CueId): void {
     this.cue = id;

@@ -120,6 +120,8 @@ export class Stage {
     const warm = ctx.createPanner(); warm.panningModel = 'HRTF'; warm.connect(ctx.destination); setTimeout(() => warm.disconnect(), 3000);
   }
   get binaural() { let n = 0; for (const s of this.spots) if (s.binaural) n++; return n; }
+  /** no more than `most` from this moment, not only for new ones: the farthest go first */
+  thin() { [...this.spots].filter((s) => s.binaural).sort((a, b) => a.heard.dist - b.heard.dist).slice(this.most).forEach((s) => s.ears(false)); }
   distance(p: Vec3) { return Math.hypot(p.x - this.ear.x, p.y - this.ear.y, p.z - this.ear.z); }
 
   setWorld(world: SoundWorld | null) { this.space = world && new Space(world); this.known.length = 0; }

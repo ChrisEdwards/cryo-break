@@ -1,5 +1,6 @@
 // Level 1 from the title to Level 2's first minute, played by scripts/playtests/level-1-run.js, and what happened, in order.
-//   node scripts/level-1-run.ts [--root <another checkout>] [--out dir] [--mortal] [--skip] [--to <stage>]
+//   node scripts/level-1-run.ts [--root <another checkout>] [--out dir] [--mortal] [--skip] [--to <stage>] [--gpu]
+// `--gpu` also writes down what makes the machine work in bursts: shaders made in play, pictures over 20 MB sent, steps over 25 ms.
 // Exits 1 only if it stopped short or the page threw. `--to pulse` stops at a stage (13 s), for trying a change to the script many times.
 // To compare with an older version: `git worktree add --detach playtest-out/base <commit>`, link node_modules, run this
 // with `--root playtest-out/base`, and `diff` the two events.txt (times left out). Remove the worktree before `npm test`.
@@ -26,7 +27,7 @@ await page.waitForFunction(() => (window as any).__cryo?.playtest, null, { timeo
 await page.evaluate(() => document.getElementById('startBtn')!.click());
 await page.waitForFunction(() => { const g = (window as any).__cryo.game; return g.def.id === 'wake-cycle' && g.started; }, null, { timeout: 120_000 });
 await page.addScriptTag({ content: readFileSync(join(HERE, 'scripts/playtests/level-1-run.js'), 'utf8') });
-const got = await page.evaluate((o) => (window as any).playLevel1({ c: (window as any).__cryo, shot: (window as any).__shot }, o), { mortal: args.includes('--mortal'), skip: args.includes('--skip'), to: after('--to') ?? null }) as { log: [number, string, string][]; snags: string[]; stopped: string | null; peak: Record<string, number> };
+const got = await page.evaluate((o) => (window as any).playLevel1({ c: (window as any).__cryo, shot: (window as any).__shot }, o), { mortal: args.includes('--mortal'), skip: args.includes('--skip'), gpu: args.includes('--gpu'), to: after('--to') ?? null }) as { log: [number, string, string][]; snags: string[]; stopped: string | null; peak: Record<string, number> };
 let arrival = 'not reached';
 if (got.log.some(([, kind]) => kind === 'finish')) {
   arrival = await page.evaluate(() => document.getElementById('nextBtn')!.textContent!);

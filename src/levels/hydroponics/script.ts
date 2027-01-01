@@ -125,6 +125,7 @@ export function hydroponicsScript(g: Game): LevelScript {
     dispose() { tower?.dispose(); heart?.dispose(); lift?.dispose(); coilMist?.dispose(); wayBack.dispose(); },
     roster() { return tower.roster() ?? ending.roster(); },
     fractAllowed(id) { return pump.fractAllowed(id); },
+    tracks: ['cryobay', 'cold', 'purge', 'aftermath'],
     musicCue(zone) {
       if (tower.fighting()) return 'purge';
       if (zone.id === LAST_CLIMB || (zone.id === TANK && g.flags.has(TANK_FIGHT_CLEAR))) return 'aftermath';

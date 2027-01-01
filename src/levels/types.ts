@@ -85,6 +85,8 @@ export interface LevelScript {
   objective?(): string;
   /** music for a zone you just walked into (null: leave the music as it is) */
   musicCue?(zone: Zone): CueId | null;
+  /** every track the level plays, soonest first, so each is here before it is wanted. Their combat tracks come with them */
+  tracks?: readonly CueId[];
   /** the level opens in silence: starting the score is the script's job (audio.startMusic) */
   quietStart?: boolean;
   /** the music stays silent while this is true (before the player is awake) */

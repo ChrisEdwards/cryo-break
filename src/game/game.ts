@@ -1056,6 +1056,7 @@ export class Game {
     this.hud.cards(this.cards);
     this.script.start?.();
     audio.startAmbience();
+    audio.prepareMusic(this.script.tracks ?? []);
     if (this.script.quietStart) audio.stopMusic(); else audio.startMusic();
   }
   podWindow: PodWindow | null = null;

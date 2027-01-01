@@ -304,6 +304,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     };
     if (!asked) saveRun(run);
     game.difficulty = run.difficulty;
+    audio.onHealth = (line) => { const r = screen.recorder; if (r) { r.record.sound = `${line}${/no gaps/.test(line) ? '' : ` (last in ${game?.zone?.name ?? '?'}, ${Math.round(performance.now() / 1000)} s in)`}`; r.write(true); } };
     void audio.init().then(() => voice.warm()); // never block the game on audio
     for (const id of ['title', 'report', 'pause', 'settings']) $(id).classList.remove('on');
     input.reset(); pad.suppressHeld(); padMenu.clear();

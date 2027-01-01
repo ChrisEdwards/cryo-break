@@ -285,6 +285,7 @@ export class WakeCycle implements LevelScript {
     if (this.g.flags.has('lockdown_active') || this.coreArray.dim) return null;
     return ZONE_MUSIC[z.id] ?? 'cryobay';
   }
+  readonly tracks: readonly CueId[] = ['cryobay', 'thaw', 'atrium', 'ward', 'cold', 'purge', 'aftermath', 'lift'];
   musicHeld() { return !this.g.flags.has('awake') || this.hostilitiesHeld(); }
   /** the strike's shove would put you on a pad, and up on the catwalk in the middle of it */
   gravLiftsHeld() { return this.atrium.waiting || this.atrium.revealing; }
