@@ -1609,6 +1609,14 @@ The jamb of a pressure door between a tool crib and a casting hall. The ring is 
 
 Views over the plate (POLISHED); the picture named beside the code is for mood and materials only. FM codes go on SHEET. One loader's arm goes through all eight RS stations: two burnt-orange side plates 1.5 m long with oval lightening holes, a round steel boss at one end and a two-jawed steel gripper at the other. Draw it the same every time.
 
+**For whoever builds from them.** RL11 and RL12-v2 first. Not to be copied:
+- **RL12-v2:** give the sand and the pattern the flanges that the casting has.
+- **RL11:** leave out the lettering on the sill.
+- **The arm** differs from station to station: RS6's plates, holes and toothed jaws are the right ones.
+- **RS5:** each gauge has a feed of its own. **RS4:** the torch lead runs under the table, not over the floor people cross.
+- **TN9:** the lower main and the hand rail are two things, apart. Hoar grows on pipes, not in lines on the bare tile.
+- **Sunlight:** several have bright slanting patches as if from a window. There is none: light only from the lamps.
+
 ### RL11
 
 Second picture: `RL10.jpeg`.
