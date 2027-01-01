@@ -6,6 +6,7 @@ import { blockMesh } from '../shared/blockout';
 import { collidersOnly, hash, Part, pick, type Coat, type Paint } from '../kit/paint';
 import { gauge, handwheel, pipe, support } from '../kit/pipes';
 import { box, plate, rod, tube, turn, type V2 } from '../kit/shape';
+import { chain, cheek, cylinder, loaderArm } from './loader-arm';
 import { hoseReel, mainValve } from './lane-deck';
 import { feet, repair, widthAt as widthIn } from './layout';
 
@@ -92,15 +93,6 @@ function arm({ paint = 'foundryOrange', shade = 0.85, pins = true, ram = true, w
     const claw: V2[] = [[0, -0.07], [0.12, -0.12], [0.3, -0.1], [0.46, 0.02], [0.5, 0.16], [0.44, 0.13], [0.3, 0.04], [0.14, 0.04], [0.02, 0.08], [-0.06, 0]];
     q.add('castSteel', plate(claw.map(([x, y]): V2 => [1.32 + x, s * (y - 0.08)]), 0.1, { back: true, c: 0.012 }).translate(0, 0, 0.05), { shade: 0.55, wear: 1.7, slide: true });
   }
-  return q;
-}
-/** A ram lying along x: barrel, gland, chromed rod, both eyes, two ports. */
-function cylinder(r: number, barrel: number, out: number) {
-  const q = new Part(), along = (m: Paint, prof: V2[], o: Coat = {}) => q.add(m, turn(prof, 22).rotateZ(-PI / 2), { wear: 1.3, ...o });
-  along('castDark', [[0, 0], [r, 0.004], [r, barrel - 0.05], [r * 1.18, barrel - 0.048], [r * 1.18, barrel], [r * 0.6, barrel + 0.01], [0, barrel + 0.01]]);
-  along('railSteel', [[0, barrel], [r * 0.55, barrel], [r * 0.55, barrel + out], [0, barrel + out]], { shade: 1.1 });
-  for (const x of [-r * 0.7, barrel + out + r * 0.5]) q.add('castSteel', turn([[r * 0.4, 0], [r * 0.9, 0], [r * 0.9, r * 0.9], [r * 0.4, r * 0.9], [r * 0.4, 0]], 18).rotateX(PI / 2).translate(x, 0, -r * 0.45), { shade: 0.7 });
-  for (const x of [0.06, barrel - 0.1]) q.add('brass', rod(r * 0.24, r * 0.5, 6).translate(x, r * 0.95, 0));
   return q;
 }
 const wedge = (q: Part, x: number, y: number, z: number, yaw = 0) => q.add('storeTimber', plate([[0, 0], [0.2, 0], [0.2, 0.09], [0, 0.01]], 0.1, { back: true, c: 0.003 }).rotateY(yaw).translate(x, y, z), { shade: 0.7, slide: true });
