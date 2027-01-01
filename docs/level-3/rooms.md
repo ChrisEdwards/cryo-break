@@ -124,7 +124,7 @@ Built from batch 8's pictures; each has a camera of the same name.
 | Burst main (TN9) | A 25 cm main and a thin one on the ice side, from gland to gland; the seam torn open over the ice, the shut valve, the clamp and spanner left on the deck. A guard collider keeps the eye 0.7 m off both walls' pipes | `burst-main.ts` |
 | Freight door (FL6) | No sign: FREIGHT 1 stencilled at shoulder height, a small caged beacon on the header | `casting-ports.ts`, `freight-drive.ts` |
 | Step under the crane's ladders (CB4) | Hangs from the crane's own ties on braced flat bar, 5 cm clear of the walkway, its guards on its hangers. Both ends | `craneStep` in `crane-walk.ts` |
-| West track (CB5) | Three gaps of 6° (3.2 m) at 90, 127.5 and 147°, each with a painted edge and two lamps a side. 19 of 20 shaky runners cross; you can't stand on the rail beside a gap | `GAPS` in `crane-walk.ts`, `crane-west.js` |
+| West track (CB5) | Three gaps of 6° (3.2 m) at 90, 127.5 and 147°, each with a painted edge and two lamps a side. 19 of 20 shaky runners who jump cross. Without a jump you drop 1.1 m: a third catch the far edge with their hands, the rest fall; you can't stand on the rail beside a gap | `GAPS` in `crane-walk.ts`, `crane-west.js` |
 | The gallery's secret (IG10, IG11) | Rungs and a board on the far side of the last stock rack, a jump to the gap in the loft's rail. Behind the crates: a bed, a hand of cards, a kettle, a lamp, 27 nights marked on the wall, a shield in the locker. From the floor, only warm light on the wall | `loft-hideaway.ts`, `loft-secret.js` |
 | Counterweight | Its frost and wear travel with it, as do the platform's and the door weights' | `rides` in `kit/live.ts` |
 

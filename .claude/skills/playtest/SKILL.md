@@ -74,7 +74,7 @@ Open an image only when the question is visual.
 
 **vault** runs from `from` at `over` (a point on the rail), jumps and holds forward. It fails as `ceiling` (jump cut short), `blocked` (full jump, guard still in the way) or `perched` (landed on something at deck height past the rail).
 
-**walk** runs each route there, back, 0.5 m off-centre on each side, and strafing both ways. It never jumps, ignores story locks and removes robots (`--fight` keeps both). A `FAIL` names the pass, the position and any door nearby, and saves one picture. Treat it as a level bug until the picture shows the route was drawn wrong.
+**walk** runs each route there, back, 0.5 m off-centre on each side, and strafing both ways. It never jumps, ignores story locks and removes robots (`--fight` keeps both). Cut a gap in a floor and every route over it fails: end them at its edges (`rg` the route file for the old points). A `FAIL` names the pass, the position and any door nearby, and saves one picture. Treat it as a level bug until the picture shows the route was drawn wrong.
 
 For the join between Hydroponics and the Foundry use `--run scripts/playtests/pipe-join.js` on each level (30 s; its first lines give both commands). To play the whole of Level 2 across the join, `full-run.js` with `{ join: true }` takes several minutes. Omit `--hud`: the keycard banner covers both ladders.
 
