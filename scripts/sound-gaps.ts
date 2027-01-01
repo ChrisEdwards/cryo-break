@@ -13,7 +13,7 @@ import { join, resolve } from 'node:path';
 
 const args = process.argv.slice(2), after = (name: string, or: string) => args.includes(name) ? args[args.indexOf(name) + 1]! : or;
 const ROOT = resolve(after('--root', resolve(import.meta.dirname, '..'))), out = resolve(after('--out', join(ROOT, 'playtest-out/sound-gaps')));
-const net = Number(after('--net', '0')), delay = Number(after('--delay', '60')), only = after('--only', 'entry,fire,strike').split(','), LEVEL = only.some((s) => /crowd|ice/.test(s)) ? 'hydroponics' : 'wake-cycle';
+const net = Number(after('--net', '0')), delay = Number(after('--delay', '60')), head = Number(after('--head', net ? '40' : '0')), only = after('--only', 'entry,fire,strike').split(','), LEVEL = only.some((s) => /crowd|ice/.test(s)) ? 'hydroponics' : 'wake-cycle';
 mkdirSync(out, { recursive: true });
 setTimeout(() => { console.error('FAIL: gave up after 5 minutes'); process.exit(1); }, 300_000).unref();
 const server = await createServer({ root: ROOT, logLevel: 'silent', cacheDir: join(out, '.vite'), server: { port: 5470, hmr: false, watch: null } });
@@ -33,7 +33,7 @@ cdp.on('Tracing.dataCollected', (e: any) => { for (const v of e.value) traced.pu
 for (const scene of only) {
   traced.length = 0;
   await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['webaudio', 'audio', ...(args.includes('--nodes') ? ['disabled-by-default-webaudio.audionode'] : [])] }, transferMode: 'ReportEvents' } as any);
-  const r = await page.evaluate(play, scene);
+  const r = await page.evaluate(play, [scene, head] as const);
   const done = new Promise((ok) => cdp.once('Tracing.tracingComplete', ok)); await cdp.send('Tracing.end'); await done;
   writeFileSync(join(out, `${scene}.json`), JSON.stringify({ ...r, trace: traced.filter((e) => !/audionode/.test(e.cat)) }));
   // A slice is made in one call; its length is the time there was to make it.
@@ -54,7 +54,7 @@ console.log('load report says:', await page.evaluate(() => JSON.parse(localStora
 await browser.close(); await server.close();
 process.exit(process.exitCode ?? 0);
 
-async function play(scene: string) {
+async function play([scene, head]: readonly [string, number]) {
   const c = (window as any).__cryo, g = c.game, a = c.audio, ctx: AudioContext = a.ctx, notes: string[] = [];
   const tap = (n: AudioNode) => { const t = ctx.createAnalyser(); t.fftSize = 4096; n.connect(t); const buf = new Float32Array(4096); return () => { t.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x; return 10 * Math.log10(s / buf.length + 1e-10); }; };
   const music = tap(a.musicBus), ducked = tap(a.duckBus), all = tap(a.masterIn), log: { t: number; music: number; ducked: number; all: number; duck: number; cue: string }[] = [];
@@ -66,6 +66,7 @@ async function play(scene: string) {
   const watch = setInterval(() => log.push({ t: (performance.now() - began) / 1000, music: music(), ducked: ducked(), all: all(), duck: a.duckBus.gain.value, cue: a.cue }), 50);
   const mark = (what: string) => notes.push(`${((performance.now() - began) / 1000).toFixed(1)} s ${what}`);
   for (const w of g.waves) w.done ??= true;
+  if (scene === 'crowd' || scene === 'ice') { await sleep(head); log.length = 0; } // nobody is this far in before the music has had time to come
   if (scene === 'entry') {
     for (const f of ['awake', 'atrium_clear', 'theatre_done']) g.flags.add(f);
     put(6, 0, -81); await sleep(5); mark('walks into Cold Storage');

@@ -14,7 +14,7 @@ import type { CueId } from './score';
 
 const XF = 3.5;            // loop crossfade, seconds
 const ZONE_FADE = 2.5;     // zone change crossfade time constant-ish, seconds
-const LATE = 8;           // the longest the old track waits for the new one to arrive, seconds
+const LATE = 30;          // the longest the old track waits for the new one to arrive, seconds
 const COMBAT_IN = 0.28, COMBAT_OUT = 0.12, COMBAT_HOLD = 6; // intensity thresholds + seconds held after it drops
 /** which combat track each zone's fights use (null: this cue plays on through them, or is the fight itself) */
 const COMBAT_FOR: Record<CueId, string | null> = { hydro: 'hydro_battle', hydro_battle: null, forge: null, forge_battle_2: null, cryobay: 'combat', thaw: 'combat', atrium: 'combat', ward: 'combat', cold: 'combat', lift: null, purge: null, aftermath: null,
@@ -25,6 +25,18 @@ const BATTLE = new Set<string>(['forge_battle_2']);
 export const nextMark = (marks: number[], t: number) => marks.find((m) => m > t + 1) ?? marks[0] ?? t;
 
 interface Manifest { tracks: Record<string, { file: string; bpm: number; seconds: number; body?: number; marks?: number[] }> }
+
+/** A level's first track, fetched while the level loads: there is no sound engine to play it with before the first click. */
+const early = new Map<string, HTMLAudioElement>();
+const element = (url: string, preload: 'auto' | 'metadata') => { const el = new Audio(); el.crossOrigin = 'anonymous'; el.preload = preload; el.src = url; return el; };
+export async function fetchFirst(base: string, cue: CueId) {
+  try {
+    const t = ((await (await fetch(base + 'manifest.json')).json()) as Manifest).tracks[cue], url = t && base + t.file;
+    if (!url || early.has(url)) return;
+    const el = element(url, 'auto'); if (t.body) el.currentTime = t.body;
+    early.set(url, el);
+  } catch { /* it will be asked for again when it is wanted */ }
+}
 
 /** one track: two media elements leapfrogging for a seamless loop, through one level-controlled gain */
 class Deck {
@@ -40,7 +52,7 @@ class Deck {
   constructor(private ctx: AudioContext, private out: AudioNode, url: string, private body = 0, private marks: number[] = []) {
     this.level = ctx.createGain(); this.level.gain.value = 0;
     for (let i = 0; i < 2; i++) {
-      const el = new Audio(); el.src = url; el.preload = i === 0 ? 'auto' : 'metadata'; el.crossOrigin = 'anonymous';
+      const el = (!i && early.get(url)) || element(url, i ? 'metadata' : 'auto'); if (!i) early.delete(url);
       el.addEventListener('loadedmetadata', () => { if (el.currentTime < this.body) el.currentTime = this.body; }, { once: true });
       const g = ctx.createGain(); g.gain.value = i === 0 ? 1 : 0;
       ctx.createMediaElementSource(el).connect(g); g.connect(this.level);

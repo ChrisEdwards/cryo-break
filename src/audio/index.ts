@@ -9,7 +9,7 @@ import type { CueId } from './score';
 import type { Who } from './lines';
 import { Emitters, type EmitterDef, type EmitterKind, type Mover } from './emitters';
 import { Ambience } from './ambience';
-import { RecordedScore } from './recorded';
+import { fetchFirst, RecordedScore } from './recorded';
 import { samples } from './samples';
 import { levelOf, PLAYER_POCKET, voiceChain, voicePan } from './voice-chain';
 import { Stage, type Spot } from './stage';
@@ -21,6 +21,7 @@ import { T } from '../tuning';
 export type { Vec3, SfxName, PlayOpts } from './types';
 
 const MAX_VOICES = 48;
+const MUSIC = (import.meta.env?.BASE_URL ?? '/') + 'music/';
 /** -1 dBFS ceiling */
 const CEILING = 0.891;
 
@@ -174,7 +175,7 @@ class AudioEngine {
     musicSend.connect(this.reverb.input);
     this.music = new Music(ctx, this.musicBus, musicSend, this.noises);
     const recGain = ctx.createGain(); recGain.gain.value = 1.5; recGain.connect(this.musicBus); // mastered quieter than the synth score
-    this.recorded = new RecordedScore(ctx, recGain, (import.meta.env?.BASE_URL ?? '/') + 'music/');
+    this.recorded = new RecordedScore(ctx, recGain, MUSIC);
     await this.recorded.load();
     this.recorded.prepare(this.score);
     void samples.load(ctx); // recorded SFX arrive in the background; synth recipes cover anything not yet decoded
@@ -521,7 +522,7 @@ class AudioEngine {
   /** the tracks a level will want, soonest first: fetched before they are */
   prepareMusic(cues: readonly CueId[]): void {
     this.score = cues;
-    if (this.isReady) this.recorded?.prepare(cues);
+    if (this.isReady) this.recorded?.prepare(cues); else if (cues[0]) void fetchFirst(MUSIC, cues[0]);
   }
   /** which zone's score plays */
   setMusicCue(id: CueId): void {

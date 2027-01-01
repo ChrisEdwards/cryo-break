@@ -146,6 +146,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     const p = new Post(renderer, g.scene, g.camera, quality, g.vmScene, g.vmCam, def.samples);
     clock = took('post', clock);
     await g.init(renderer, mats, env, p);
+    audio.prepareMusic(g.script.tracks ?? []); // while the rest loads, and behind the title
     clock = took('game', clock);
     g.applyLoadout(loadout);
     g.onFinish = onFinish;
