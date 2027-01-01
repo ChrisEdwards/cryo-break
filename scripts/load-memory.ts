@@ -1,6 +1,6 @@
 // How much memory a level's load takes, on the built game: the page's process (workers included) and the graphics process, peak and after.
 // A browser that runs out on Linux shows "Aw, Snap! Error code: 5".
-//   node scripts/load-memory.ts [level ...] [--what] [--threads n]      `a>b` loads b from a's title screen, as Continue does. `--what`: who holds it, at the peak and after
+//   node scripts/load-memory.ts [level ...] [--what] [--threads n] [--memory GB]      `a>b` loads b from a's title screen, as Continue does. `--what`: who holds it, at the peak and after
 import { chromium } from 'playwright-core';
 import { build, preview } from 'vite';
 import { execFileSync } from 'node:child_process';
@@ -8,7 +8,7 @@ import { rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-const ROOT = resolve(import.meta.dirname, '..'), asked = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && all[i - 1] !== '--threads'), what = process.argv.includes('--what'), threads = process.argv.includes('--threads') ? Number(process.argv[process.argv.indexOf('--threads') + 1]) : 0, outDir = join(tmpdir(), `cryo-memory-${process.pid}`);
+const ROOT = resolve(import.meta.dirname, '..'), asked = process.argv.slice(2).filter((a, i, all) => !a.startsWith('--') && !/--(threads|memory)/.test(all[i - 1] ?? '')), what = process.argv.includes('--what'), threads = process.argv.includes('--threads') ? Number(process.argv[process.argv.indexOf('--threads') + 1]) : 0, memory = process.argv.includes('--memory') ? Number(process.argv[process.argv.indexOf('--memory') + 1]) : 0, outDir = join(tmpdir(), `cryo-memory-${process.pid}`);
 setTimeout(() => { console.error('FAIL: gave up after 5 minutes'); process.exit(1); }, 300_000).unref();
 await build({ root: ROOT, logLevel: 'error', build: { outDir, emptyOutDir: true } });
 const server = await preview({ root: ROOT, logLevel: 'silent', build: { outDir }, preview: { port: 5480 } }), at = server.resolvedUrls!.local[0]!;
@@ -26,6 +26,7 @@ for (const way of asked.length ? asked : ['wake-cycle', 'hydroponics', 'foundry-
   const watch = (async () => { while (on) { await look().catch(() => {}); await new Promise((r) => setTimeout(r, 120)); } })();
   const up = () => page.waitForFunction(() => document.getElementById('loading')!.classList.contains('off'), undefined, { timeout: 120_000 });
   if (threads) await page.addInitScript((n) => Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => n }), threads);
+  if (memory) await page.addInitScript((n) => Object.defineProperty(navigator, 'deviceMemory', { get: () => n }), memory);
   const [first, then] = way.split('>'), events: any[] = []; let dumped = 0;
   const dump = async () => { await cdp.send('Tracing.requestMemoryDump', { levelOfDetail: 'detailed' } as any).catch((e) => console.log(String(e))); };
   if (what) { cdp.on('Tracing.dataCollected', (e: any) => { for (const v of e.value) events.push(v); }); await cdp.send('Tracing.start', { traceConfig: { includedCategories: ['disabled-by-default-memory-infra'], excludedCategories: ['*'], memoryDumpConfig: { triggers: [] } }, transferMode: 'ReportEvents' } as any); }
