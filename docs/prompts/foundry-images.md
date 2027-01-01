@@ -1617,6 +1617,11 @@ Views over the plate (POLISHED); the picture named beside the code is for mood a
 - **RS1, RS7:** the desk and the small shelf stand in front of a ladder. Move them clear of it. **RS8:** the crate's lid needs something to lean on.
 - **FM45:** the pattern needs flanges, and the sand a pouring channel.
 - **RS5:** each gauge has a feed of its own. **RS4:** the torch lead runs under the table, not over the floor people cross.
+- **Test cell:** FM48's jointed arm says "robot arm" sooner than RL11's box frame does. Build that arm in RL11's cell, with seven weights and RL11's burst hose.
+- **CB4:** the step lies over the walkway. Keep it beside it, 5 cm clear, or the crane can't turn. **CB5:** three gaps, and the side beams run on across each.
+- **FL6:** the stencil belongs at shoulder height.
+- **IG10, IG11:** flat rungs, not pegs, and the chained opening on the same side in both. The kettle's ring and the lamp each have a cable.
+- **RL14:** the bend joins the rail that comes in, level; the buffer faces the trolley.
 - **TN9:** the lower main and the hand rail are two things, apart. Hoar grows on pipes, not in lines on the bare tile.
 - **Sunlight:** several have bright slanting patches as if from a window. There is none: light only from the lamps.
 
