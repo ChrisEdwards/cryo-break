@@ -346,6 +346,268 @@
           "hold": "medium"
         }
       ]
+    },
+    "hydro": {
+      "seconds": 270,
+      "bpm": 118,
+      "lufs": -18,
+      "cutEnd": 3.2,
+      "prompt": "HYDROPONICS, ON THE MOVE. Climbing through a colossal orbital farm that is freezing over while its plants still live. The level's exploring music for most of an hour, so each section has its own key, lead, riff and drums, held together by one rising five-note melody.",
+      "base": [
+        "cinematic AAA action game soundtrack",
+        "punchy modern drums",
+        "huge polished loud production, wide stereo",
+        "constant forward momentum, never sleepy",
+        "frozen orbital farm, living green things under ice"
+      ],
+      "avoid": [
+        "drum and bass",
+        "breakbeat",
+        "jungle",
+        "ambient",
+        "slow",
+        "sleepy",
+        "fade in",
+        "fade out",
+        "silence",
+        "quiet intro",
+        "lo-fi",
+        "cheesy",
+        "retro chiptune",
+        "meditative"
+      ],
+      "sections": [
+        {
+          "name": "Rootwork",
+          "seconds": 40,
+          "styles": [
+            "118 BPM",
+            "E minor",
+            "full groove immediately from the first beat",
+            "deep rolling analog synth bass riff",
+            "tight kick and snare groove with wooden percussion",
+            "fast plucked marimba and kalimba pattern like dripping water",
+            "rising five-note synth motif"
+          ]
+        },
+        {
+          "name": "Towers",
+          "seconds": 45,
+          "styles": [
+            "118 BPM",
+            "key change up to G major then E minor",
+            "soaring French horn and string melody built on the rising five notes",
+            "driving tom-heavy drums",
+            "wide shimmering arpeggio underneath",
+            "enormous and full of wonder, the biggest melody of the piece"
+          ]
+        },
+        {
+          "name": "Cold Water",
+          "seconds": 35,
+          "styles": [
+            "118 BPM",
+            "C minor",
+            "pulsing sidechained bass on the offbeat",
+            "glassy bell arpeggio in fast sixteenths",
+            "four-on-the-floor kick",
+            "short high strings",
+            "no melody, tense and sleek"
+          ]
+        },
+        {
+          "name": "Pumps",
+          "seconds": 35,
+          "styles": [
+            "118 BPM half-time feel",
+            "C phrygian",
+            "crushing half-time stomp like a huge pump",
+            "down-tuned electric guitar riff",
+            "struck steel pipes on every downbeat",
+            "growling low synth bass",
+            "no arpeggio"
+          ]
+        },
+        {
+          "name": "Green",
+          "seconds": 40,
+          "styles": [
+            "118 BPM",
+            "A minor",
+            "urgent solo cello melody over racing staccato violas",
+            "rolling hand drums and shakers",
+            "warm analog bass",
+            "plucked strings answering",
+            "driving and human, no electric guitar"
+          ]
+        },
+        {
+          "name": "Killing Frost",
+          "seconds": 35,
+          "styles": [
+            "118 BPM",
+            "F sharp minor",
+            "snarling distorted synth bass riff",
+            "syncopated industrial drums",
+            "icy high synth stabs",
+            "low brass swells rising in danger"
+          ]
+        },
+        {
+          "name": "Canopy",
+          "seconds": 40,
+          "hold": "medium",
+          "styles": [
+            "118 BPM",
+            "key change to B minor then E minor",
+            "everything together at full power",
+            "the rising five-note melody in horns, strings and lead synth at once",
+            "new counter-melody",
+            "marimba pattern and big cinematic drums",
+            "flows straight back into the opening riff"
+          ]
+        }
+      ]
+    },
+    "hydro_battle": {
+      "seconds": 240,
+      "bpm": 118,
+      "lufs": -15,
+      "cutEnd": 4.2,
+      "like": "hydro",
+      "prompt": "HYDROPONICS AT WAR. The battle version of `hydro`: the same tune and tempo, angry. Each section fights differently, so a long fight never hears the same half minute twice.",
+      "base": [
+        "cinematic AAA action game soundtrack",
+        "punchy modern drums",
+        "huge polished loud production, wide stereo",
+        "constant forward momentum, never sleepy",
+        "frozen orbital farm, living green things under ice"
+      ],
+      "avoid": [
+        "drum and bass",
+        "breakbeat",
+        "jungle",
+        "ambient",
+        "slow",
+        "sleepy",
+        "fade in",
+        "fade out",
+        "silence",
+        "quiet intro",
+        "lo-fi",
+        "cheesy",
+        "retro chiptune",
+        "meditative"
+      ],
+      "sections": [
+        {
+          "name": "Overgrowth",
+          "seconds": 40,
+          "styles": [
+            "118 BPM",
+            "E minor",
+            "starts at full power",
+            "distorted synth bass and down-tuned guitar on the opening riff",
+            "pounding war drums and driving kick",
+            "furious marimba pattern on top",
+            "aggressive"
+          ],
+          "from": {
+            "start": 4,
+            "end": 34,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Giants",
+          "seconds": 40,
+          "styles": [
+            "118 BPM",
+            "G major then E minor",
+            "the soaring main melody on massive low brass and full strings",
+            "thundering taiko and tom ensemble",
+            "distorted bass underneath",
+            "epic and defiant"
+          ],
+          "from": {
+            "start": 46,
+            "end": 76,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Swarm",
+          "seconds": 35,
+          "styles": [
+            "118 BPM",
+            "C minor",
+            "racing staccato strings like a swarm closing in",
+            "fast icy arpeggio",
+            "four-on-the-floor kick with double-time hats",
+            "savage synth stabs",
+            "no guitar"
+          ],
+          "from": {
+            "start": 87,
+            "end": 117,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Pressure",
+          "seconds": 35,
+          "styles": [
+            "118 BPM half-time feel",
+            "C phrygian",
+            "colossal half-time stomp",
+            "down-tuned electric guitar and tuba on one slow riff",
+            "bursting steel pipes as percussion",
+            "space between the hits"
+          ],
+          "from": {
+            "start": 122,
+            "end": 152,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Blade",
+          "seconds": 40,
+          "styles": [
+            "118 BPM",
+            "A minor",
+            "furious cello and violin melody over galloping drums",
+            "rolling taikos",
+            "brass answering in short bites",
+            "relentless"
+          ],
+          "from": {
+            "start": 158,
+            "end": 188,
+            "strength": "high"
+          }
+        },
+        {
+          "name": "Last Light",
+          "seconds": 50,
+          "styles": [
+            "118 BPM",
+            "key change to B minor then E minor",
+            "everything together at full power",
+            "the main melody in brass, strings and electric guitar at once",
+            "new counter-melody on top",
+            "double-kick, taikos and struck steel",
+            "the biggest section of the piece",
+            "flows straight back into the opening riff"
+          ],
+          "from": {
+            "start": 232,
+            "end": 262,
+            "strength": "high"
+          },
+          "hold": "medium"
+        }
+      ]
     }
   },
   "global2": "Original high-energy score for a fast, intense science-fiction action shooter set aboard a frozen deep-space cryogenic station run by a cold, controlling AI. Instrumental only. Starts IMMEDIATELY at full groove and full tempo from the very first second: no slow intro, no ambient build-up, no fade-in, no sparse opening. Constant rhythmic drive and forward momentum throughout, punchy modern drums, pumping sidechained synth bass, aggressive analog synthesizers and arpeggios, cinematic hits. Evolves every 20 to 30 seconds with new sections and at least one key change, never static. Big, polished, loud modern game-soundtrack production, wide stereo. Seamless loop: ends at full energy and flows back into the opening, no fade-out, no final hit. Avoid: slow tempo, sleepy, ambient drone, meditative, lo-fi, vocals, lyrics, cheesy chiptune, comedic."
