@@ -2,17 +2,7 @@
 
 **One job, rewritten when it changes. Never add a history:** git has it. How lead and builder work together: skill `level-refit`, *Leading Codex*. Codex paints reference pictures; Claude builds.
 
-Written 2026-12-31, night. **The job: build Chris's notes of 31 December** (`TODO.md`, *Level 3*). Codex paints close-ups of the station meanwhile.
-
-## Codex: six sheets of the station's outside, then stop and report
-
-Skills for this job: none. Change no code and commit nothing. Chris said yes to this on 2026-12-31.
-
-1. Work in `/Users/chrisedwards/projects/oss/cryo-break/.claude/worktrees/l3-polish`. Claude builds in the same folder: touch nothing but the pictures.
-2. Prompts: `node scripts/image-prompt.mjs station SD1` and so on, in `docs/prompts/station-images.md`. Attach `reference-images/station/ST1.jpeg` first, then the second picture the entry names.
-3. In this order: **SD1, SD3, SD2, SD6, SD5, SD4.** Save each as `reference-images/station/<CODE>.jpeg`, quality 90, 1920 wide, as soon as it is painted.
-4. Count before you save: six wings, six domes, six glasshouses, two docks, six radiator stacks, seven clamps. Radiators shut, glasshouses white. Edit once only if a count or shape is wrong.
-5. `hc send t3q "<codes done, faults you see, limit left>"`, and stop.
+Written 2026-12-31, night. **The job: build Chris's notes of 31 December** (`TODO.md`, *Level 3*). Codex has nothing to do.
 
 ## Claude: build from batch 8
 

@@ -44,6 +44,8 @@ Seen straight from the side, level with the crew drum, the whole station upright
 Seen from below and to one side. The wide ribbed underside of the wheel, the seven clamps, the black module and the dish are nearest. The underside is lit only by the dim cool light from below.
 ```
 
+**For whoever builds from SD1 to SD6:** counts and sizes come from [station.md](../station.md), not from these. SD1's hatches and rails are drawn several times too big for a wall 46 m high. SD3's loading platform under the gantry is the painter's. SD6's dish is a little small.
+
 ### DETAIL
 
 ```text
