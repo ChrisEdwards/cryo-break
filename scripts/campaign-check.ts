@@ -96,7 +96,7 @@ try {
   await click('restartBtn'); await click('restartBtn');
   await page.waitForFunction(() => { const g = (window as any).__cryo.game; return g.started && g.stats.deaths === 0; }, null, { timeout: 90000 });
   await finish(['quench'], 17);
-  check((await text('r-next')) === 'END OF THE CAMPAIGN SO FAR' && !!(await state()).saved.results['foundry-refit'] && !(await text('stats')).includes('SECRETS'), 'final report and saved result');
+  check((await text('r-next')) === 'END OF THE CAMPAIGN SO FAR' && !!(await state()).saved.results['foundry-refit'] && /SECRETS\s*0 \/ 1/.test(await text('stats')), 'final report and saved result');
   await click('againBtn'); await started('foundry-refit');
   s = await state();
   check(s.loadout.cells === 41 && !s.loadout.weapons.includes('quench'), 'Foundry Play Again restores entry');
@@ -117,7 +117,7 @@ try {
   await page.evaluate(() => { document.exitPointerLock(); });
   await page.waitForTimeout(500);
   await page.evaluate(() => document.dispatchEvent(new Event('pointerlockchange')));
-  check(!(await text('p-stats')).includes('Secrets') && (await text('p-stats')).includes('Robots'), 'no empty secret row on pause');
+  check(/0\/1\s*Secrets/.test(await text('p-stats')) && (await text('p-stats')).includes('Robots'), 'the pause menu counts the secret');
   await open('&level=foundry'); await click('startBtn'); await started('foundry-refit');
   await views('fresh');
   check(!errors.length, `no page errors ${errors.join(' | ')}`);
