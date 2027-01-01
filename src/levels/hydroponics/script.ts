@@ -125,11 +125,11 @@ export function hydroponicsScript(g: Game): LevelScript {
     dispose() { tower?.dispose(); heart?.dispose(); lift?.dispose(); coilMist?.dispose(); wayBack.dispose(); },
     roster() { return tower.roster() ?? ending.roster(); },
     fractAllowed(id) { return pump.fractAllowed(id); },
-    tracks: ['cryobay', 'cold', 'purge', 'aftermath'],
+    tracks: ['cryobay', 'hydro', 'purge', 'aftermath'],
     musicCue(zone) {
       if (tower.fighting()) return 'purge';
       if (zone.id === LAST_CLIMB || (zone.id === TANK && g.flags.has(TANK_FIGHT_CLEAR))) return 'aftermath';
-      return [TOWER_HALL, TOWER_TRANSFER, HEADER, PUMP_HALL, GALLERY, COIL_VAULT, JACKET_LANE, ARCHIVE, GARDEN_AIRLOCK.zone, HEART_PASSAGE, HEART, RISER, TANK].includes(zone.id) ? 'cold' : 'cryobay';
+      return /^(spire|quarantine)/.test(zone.id) ? 'cryobay' : 'hydro'; // an intro, then the level's own track
     },
     checkpointAllowed() { return tower.checkpointAllowed(); },
     onRespawn() {

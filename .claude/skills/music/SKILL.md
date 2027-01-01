@@ -32,9 +32,10 @@ One long prompt gives four minutes of one idea: two tracks composed that way mea
 - **To make a variation of a track he likes, build on the recording, not on a description of it.** Set `like` to the track and give each section `from: { start, end, strength }`, 30 s at most, in seconds of its raw take. The styles then say only what changes. Two battle versions of `forge` made this way kept its 122 BPM, and 10 of 12 sections matched the notes of their own source section better than any other.
 - A fight that deserves its own music has its own cue, set by the level's script. Every other fight plays on under the level's track.
 - The manifest's `marks` say where sections start. A track that was parked comes back at the next section, never at its opening.
+- **A first section often opens 7 to 12 dB down for four bars, whatever its style says** (`hydro`, and its battle version more so). Measure each second against the median and set `startAt` to the bar where the groove comes in; loops and `marks` follow it.
 - Takes fade over their last 2–4 s whatever the prompt says. `cutEnd` trims it so the loop meets at full level.
 - Don't name a real recording, break or band. "Amen-style breakbeat" was refused as copyrighted; "fast chopped breakbeat drums" passed.
 
 ## Check, then hand over
 
-Measure what can be measured: level at the start and end, dips of a second or more, and how different the sections are from each other compared with a track he likes. That finds faults. It can't say whether the music is good, so tell Chris which tracks nobody has listened to.
+Measure what can be measured: level at the start and end, dips of a second or more, and how different the sections are from each other compared with a track he likes. Notes by half minute (chroma distance): the two tracks Chris called repetitive scored 0.01, `forge` 0.09, `hydro` 0.18. That finds faults. It can't say whether the music is good, so tell Chris which tracks nobody has listened to.

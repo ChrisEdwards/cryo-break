@@ -113,7 +113,7 @@ export function towerReturn(g: Game, onGrip: (from: Vector3, to: Vector3) => voi
     g.after(K.settle, () => {
       onDry();
       g.unseal(HALL_EXITS);
-      audio.setMusicCue('cold');
+      audio.setMusicCue('hydro');
       clearedAt = g.time.now;
     });
     // The way on never waits for a scene that could not play.

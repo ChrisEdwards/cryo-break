@@ -73,7 +73,7 @@ async function songId(id: string, key: string): Promise<string> {
   writeFileSync(known, JSON.stringify(ids, null, 1) + '\n');
   return ids[at];
 }
-const marks = (t: Track) => t.sections?.map((_, i, all) => all.slice(0, i).reduce((n, c) => n + c.seconds, 0));
+const marks = (t: Track) => t.sections?.map((_, i, all) => Math.max(t.startAt ?? 0, all.slice(0, i).reduce((n, c) => n + c.seconds, 0)));
 
 async function compose(ids: string[], force: boolean) {
   const key = apiKey(), s = score(), m = manifest();

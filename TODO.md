@@ -46,7 +46,7 @@
 - [ ] When compiling shaders on the load screen the browser goes unresponsive in the BC-250. It doesn't even update the number of shaders compiled.
   - Built 2026-12-31, not yet played on the BC-250: on Linux the driver links shaders on the thread that draws the browser, so they are now asked for one at a time. Imitated on the Mac, the longest standstill went from 12.7 s to 0.3 s.
 - [ ] The attack music gets too repetitive on this level. And sometimes in the tower hall, the music (not attack) is also too repetitive. Not sure what track, but it was getting old hearing the same thing repeat so long.
-  - Needs new recordings, which cost credits: waiting for your OK.
+  - Recorded 2026-12-31, waiting for your ears: `hydro` (4:18, seven sections), the level's own track from the Nursery on, Tower Hall included, and `hydro_battle`, the same tune angry, for its fights. The old tracks hardly changed from one half minute to the next; these change more than the Foundry's.
 
 ## Room: Spire Shaft
 - [ ] 

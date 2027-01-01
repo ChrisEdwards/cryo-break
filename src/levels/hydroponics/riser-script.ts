@@ -218,7 +218,7 @@ export function endingBeats(g: Game) {
     if (phase === 'shut') {
       phase = 'fight';
       g.flags.add('told_stragglers'); // nobody speaks in here, and one Eel at a time is the plan, not a leftover
-      audio.setMusicCue('cold');
+      audio.setMusicCue('hydro');
       audio.startMusic();
     }
     port.burst();

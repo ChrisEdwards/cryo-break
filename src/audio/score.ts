@@ -10,7 +10,7 @@ export interface Note { step: number; midi: number; len: number; vel: number }
 export type Voice = 'bell' | 'glass' | 'choir' | 'bowed';
 export type CombatKind = 'verse' | 'chorus' | 'gallop' | 'breakdown' | 'blast';
 export type CueId = 'cryobay' | 'thaw' | 'atrium' | 'ward' | 'cold' | 'lift' | 'purge' | 'aftermath'
-  | 'forge' | 'forge_battle_2' | 'foundry_cold' | 'foundry_combat' | 'furnace' | 'titan' | 'breach';
+  | 'hydro' | 'hydro_battle' | 'forge' | 'forge_battle_2' | 'foundry_cold' | 'foundry_combat' | 'furnace' | 'titan' | 'breach';
 
 export interface Section {
   name: string;
@@ -105,6 +105,9 @@ export const CUES: Record<CueId, Cue> = {
   cold: { id: 'cold', bpm: 128, tonic: 38, mode: 'phrygian', voice: 'bowed', voice2: 'bell', form: [INTRO, HUSH, THEME, REST, FRAG, NEW, REST, VAR], combat: ['breakdown', 'verse', 'gallop', 'chorus'], melodyOct: -12 },
   lift: { id: 'lift', bpm: 140, tonic: 36, mode: 'minor', voice: 'bell', form: [HUSH, FRAG, REST, THEME], combat: ['verse', 'chorus'] },
   purge: { id: 'purge', bpm: 150, tonic: 37, mode: 'phrygian', voice: 'choir', voice2: 'bowed', form: [PULSE, BRIDGE, PULSE, VAR], combat: ['blast', 'gallop', 'verse', 'breakdown', 'chorus', 'blast'], melodyOct: -12 },
+  // Hydroponics: one long track for the climb, and the same tune at war
+  hydro: { id: 'hydro', bpm: 118, tonic: 40, mode: 'minor', voice: 'glass', voice2: 'bell', form: [PULSE, THEME, NEW, BRIDGE, PULSE, VAR], combat: ['gallop', 'verse', 'chorus', 'breakdown'] },
+  hydro_battle: { id: 'hydro_battle', bpm: 118, tonic: 40, mode: 'minor', voice: 'bell', voice2: 'bowed', form: [PULSE, NEW, BRIDGE, VAR], combat: ['verse', 'gallop', 'chorus', 'breakdown'] },
   // the Foundry's refit: one long track to move through it, two to fight to
   forge: { id: 'forge', bpm: 122, tonic: 38, mode: 'minor', voice: 'bowed', voice2: 'glass', form: [PULSE, THEME, BRIDGE, NEW, PULSE, VAR], combat: ['gallop', 'verse', 'chorus', 'breakdown'] },
   forge_battle_2: { id: 'forge_battle_2', bpm: 122, tonic: 38, mode: 'minor', voice: 'glass', voice2: 'bowed', form: [PULSE, NEW, BRIDGE, VAR], combat: ['verse', 'gallop', 'chorus', 'breakdown'] },
