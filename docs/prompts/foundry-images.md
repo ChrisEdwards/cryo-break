@@ -1612,7 +1612,10 @@ Views over the plate (POLISHED); the picture named beside the code is for mood a
 **For whoever builds from them.** RL11 and RL12-v2 first. Not to be copied:
 - **RL12-v2:** give the sand and the pattern the flanges that the casting has.
 - **RL11:** leave out the lettering on the sill.
-- **The arm** differs from station to station: RS6's plates, holes and toothed jaws are the right ones.
+- **The arm** differs from station to station: build it once, from FM46, and use it at all eight.
+- **RS3:** hoist and sink as in RS3, pump and wheel valve as in `RS3-pump`. The plate fixes which neighbour stands on which side.
+- **RS1, RS7:** the desk and the small shelf stand in front of a ladder. Move them clear of it. **RS8:** the crate's lid needs something to lean on.
+- **FM45:** the pattern needs flanges, and the sand a pouring channel.
 - **RS5:** each gauge has a feed of its own. **RS4:** the torch lead runs under the table, not over the floor people cross.
 - **TN9:** the lower main and the hand rail are two things, apart. Hoar grows on pipes, not in lines on the bare tile.
 - **Sunlight:** several have bright slanting patches as if from a window. There is none: light only from the lamps.
