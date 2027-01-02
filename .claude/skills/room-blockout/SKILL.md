@@ -26,6 +26,7 @@ description: Build a playable checkerboard room in Cryo-Break. Use for the block
 - A zone's edge is not the door's leaf. The garden airlock ends 0.9 m short of its hatch, so a door that asked only for the zone opened to a player walking back to it. Ask which side of the leaf they are on.
 - Zones are boxes, and the first match wins for the player and for drawing. Where a room's box covers a neighbour's walls, push its zone first, give it a `plan` outline, and wrap each side's geometry in `b.claim(zone, …)`. Otherwise walls vanish when a door shuts. `ownLight` stops lamps shining through walls.
 - When joining a finished room, cut every layer: the shell's `open`, the wall dressing's `openings`, and the collider behind a fake door. Look at the join from that room's floor. A raised door leaf stands 3.45 m above its frame and needs a wall behind it.
+- **A round level in polar coordinates goes fast:** `P(radius, bearing)` and `along()` in [Habitation's layout](../../../src/levels/habitation/layout.ts) gave walls, floors, walks, robot routes and tests from one list, and a whole seven-room shell in an evening. A doorway is a pair of jambs that must both be corners of the wall, with nothing between them. Put robot waypoints 1.3° off the 5° floor seams: a ray exactly on a seam misses, and 44 good legs read as blocked.
 - Build round rooms from [blockout-round.ts](../../../src/levels/shared/blockout-round.ts) (walls with gaps, ring floors, curved ramps, railings). Anything that runs through a ceiling needs a hole in its collider too: a vault that looked open stopped the climb.
 - Leave room to take a corner at combat pace, with clear floor beyond each ramp before a turn. Put the objective where it reads at eye height on approach.
 - Add `playtest.json` routes as you build: both sides of each threshold, every ramp, and the turn into the objective. Add photo spots on the entry lines and at the busiest view. Fix collision and sightlines before tuning combat.
@@ -34,6 +35,7 @@ description: Build a playable checkerboard room in Cryo-Break. Use for the block
 
 For a room with no fight, give it a reveal, a reason to look around, and light that points onward. Robots freeze during its ceasefire: enter with one clinging to the player.
 
+- **Robots waiting in another room need `hold` and `stowed`.** `hold` only stops them noticing you. Gunfire wakes everyone within 30 m through walls, and a later crew walked to its door and waited behind it (Habitation, 63 damage in a truce).
 - Field the opening robots before arrival, while the room is out of sight. If its doors will lock, ray-test every waiting robot from outside each one. A patrolling robot can be shot from the doorway, so hold it still until the player steps in.
 - Lock on position well inside, or on the first shot. Handle a player who dashes out under a falling door.
 - Prove the beat with real enemies, hazards and weapons. A debug kill can pass where the real hit does not.
@@ -48,7 +50,7 @@ For a room with no fight, give it a reveal, a reason to look around, and light t
 
 - Use the room's normal entry, door events and hand gear, and [the shared valve contract](../../../src/levels/hydroponics/ring-valves.ts) in Hydroponics. Keep a committed interaction and a cleared fight as separate facts. Count the whole roster, including robots still waiting.
 - Select the checkpoint for the side the player entered. For Hydroponics, add each side to [the arrivals table](../../../src/levels/hydroponics/ring-checkpoints.ts). Exercise death and Restart Checkpoint after an interaction, during the fight, and after clearance. Finished actions and dead robots stay that way, and an unfinished scene is neither consumed nor doubled. Use `game.after()` for timing.
-- Wire approved lines as exact speaker and subtitle text so `node scripts/voices.ts list` finds them. Give hints a relevance check and a `maxWait` that outlasts lines from the last room. For motion cued by a later line, time the tail with `linger` from the last words. A fixed hold counted earlier chatter against the loader’s 14 s walk. Never make a door wait only on a line: add a timed fallback.
+- Wire approved lines as exact speaker and subtitle text so `node scripts/voices.ts list` finds them. Give hints a relevance check and a `maxWait` that outlasts lines from the last room. For motion cued by a later line, time the tail with `linger` from the last words. A fixed hold counted earlier chatter against the loader’s 14 s walk. Never make a door wait only on a line: add a timed fallback. Never tie a line that the story needs to the room you expect the player in: ask what happens if they ran on.
 - Start verified retakes as soon as the lines are wired, one after another because they share a manifest. Read a failed take's transcript before retrying. Commit each MP3 with its manifest entry.
 
 ## Verify and hand off

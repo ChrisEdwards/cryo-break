@@ -15,10 +15,16 @@ import { parseArgs } from 'node:util';
 
 const ROOT = join(import.meta.dirname, '..');
 /** The runs that play a whole level: name, script, setup, and what its answer must contain to have reached the end. */
-const RUNS: Record<string, { name: string; file?: string; js: string; reached: RegExp }[]> = {
+const PLAYED = ['--intro', '--hud', '--fight']; // as a player gets it
+const RUNS: Record<string, { name: string; file?: string; js: string; args?: string[]; reached: RegExp }[]> = {
   'foundry-refit': [
     { name: 'full run, high lane', file: 'scripts/playtests/foundry-run.js', js: 'globalThis.trial=1;globalThis.high=true;globalThis.full=true', reached: /\["report"/ },
     { name: 'full run, low lane', file: 'scripts/playtests/foundry-run.js', js: 'globalThis.trial=3;globalThis.high=false;globalThis.full=true', reached: /\["report"/ },
+  ],
+  habitation: [
+    { name: 'full run', file: 'scripts/playtests/habitation-run.js', js: 'globalThis.trial=1; return 0', args: PLAYED, reached: /finished in/ },
+    { name: 'full run, slow and wide of the mark', file: 'scripts/playtests/habitation-run.js', js: 'globalThis.trial=3;globalThis.clumsy=true; return 0', args: PLAYED, reached: /finished in/ },
+    { name: 'the quiet stretch done wrong', file: 'scripts/playtests/habitation-quiet.js', js: 'return 0', args: PLAYED, reached: /\b0 of \d+ failed/ },
   ],
 };
 const STEPS = ['types', 'tests', 'build', 'walk', 'runs', 'cull'];
@@ -69,7 +75,7 @@ if (level) {
     }));
   }
   if (only.includes('runs')) {
-    for (const r of RUNS[level] ?? []) browsers.push(playtest(r.name, ['-e', r.js, '--run', r.file!], (o, dir) => {
+    for (const r of RUNS[level] ?? []) browsers.push(playtest(r.name, [...(r.args ?? []), '-e', r.js, '--run', r.file!], (o, dir) => {
       const ok = r.reached.test(answer(o, dir));
       return { ok, note: ok ? 'reached the end' : 'never reached the end' };
     }));

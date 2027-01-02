@@ -1,6 +1,6 @@
 # Level 4: Habitation
 
-**Start here.** Direction agreed with Chris on 2027-01-02 (decisions 323–332), from plans by Claude and Codex. **Nothing is built.** [The first plan, to scale](https://chrisedwards.github.io/cryo-break/level-4-map.html) (`public/level-4-map.html`) waits for his review. Codex reviewed it and its faults are fixed; `tests/level-4-map.test.ts` walks the map's own floors, throws its jump pads and checks headroom.
+**Start here.** Direction agreed with Chris on 2027-01-02 (decisions 323–332), from plans by Claude and Codex. **The blockout plays from the lift to the tram** at [`?level=habitation`](https://chrisedwards.github.io/cryo-break/?level=habitation) (add `&at=home` and so on to start later) and waits for Chris to play it. [The plan, to scale](https://chrisedwards.github.io/cryo-break/level-4-map.html) came first; where they differ, `src/levels/habitation/layout.ts` wins.
 
 **HALCYON leads you home, hoping your family's things will make you stop. She doesn't know Chief Briggs's message is waiting there.** Ride in, go home, catch the tram. If a detail doesn't serve that, cut it. This is where 2,184 stops being a number.
 
@@ -9,9 +9,9 @@ Freight lift → receiving → galley and dining hall → commons → your stree
 | Your job | Read |
 |---|---|
 | Lines and triggers | [STORY.md, Level 4](../STORY.md#level-4--habitation-your-own-voice-locked) |
-| Shapes and coordinates | The map's script: rooms, routes, heights. Once a room is built, its code wins |
+| Shapes and coordinates | `src/levels/habitation/layout.ts` |
 | Where it sits in the station | [station.md](../station.md) |
-| Build the blockout | [blockout.md](blockout.md): who does what, units, handoff |
+| Change the blockout | [blockout.md](blockout.md): how it is wired, how it plays, what to judge |
 | Method | skills `level-design`, `room-blockout`, `new-enemy` |
 
 Items marked **[proposal]** are Claude's and need Chris's word before they are built.
@@ -43,7 +43,7 @@ Chris: *"we need to show the doors to the docking bay. Perhaps a landing there, 
 
 ## The rooms
 
-Heights are metres above the floor where the lift lands, which is 113 m in [station.md](../station.md). About 560 m of running. The target is 10 to 12 minutes for a first clear, a guess until the blockout is timed.
+Heights are metres above the floor where the lift lands, which is 113 m in [station.md](../station.md). About 560 m of running. The target is 10 to 12 minutes for a first clear, a guess: the test player, who never looks around, takes 6 ([times](blockout.md#unit-8-how-it-plays)).
 
 | | Room | Type | Intensity | Shape and heights | What happens |
 |---|---|---|---|---|---|
@@ -121,16 +121,13 @@ The rest are robots you know. Their own colours, as on every level (decision 144
 ## To settle
 
 - **Hull clearance for the refit.** Narrow the outboard lining at the foot of Habitation as shown in [station.md](../station.md). The blockout still uses the 10 m radius.
-- **Ramps:** fill the space under each low end up to jump height, so nobody running beside one gets wedged.
 - **Loading without the results screen.** The next level loads while that screen is up. Two levels in memory at once may be too much for a 16 GB machine ([performance.md](../performance.md#linux-chriss-bc-250-chrome)). Measure it before promising a join with no wait.
 - **[proposal] Passenger lift to the vault:** a shut door in the plaza, as scenery, so nobody wonders how 2,184 people got down. No line.
 - **Level 5's start** in the same cabin waits for its review.
 
 ## Build order
 
-1. Chris reviews the map.
-2. The ride: Level 3's changes, the dock landing and the join, played across.
-3. Blockout, in units like [Level 3's](../level-3/blockout.md). Play the quiet stretch early.
-4. Porter and Attendant.
-5. Reference pictures, then the refit.
-6. Music.
+1. Chris plays the blockout, and it is tuned to what he finds.
+2. A voice for Chief Briggs and the officer.
+3. Reference pictures, then the refit.
+4. Music.

@@ -133,7 +133,7 @@
 - [ ] 
 
 ## Room: Freight Lift
-- [ ] Carry the shaft on up to Habitation, with the landing and doors to the docks on the way, and slow the counterweight to match ([what has to change](docs/level-4/README.md#what-level-3-has-to-change)).
+- [x] Carry the shaft on up to Habitation, with the landing and doors to the docks on the way, and slow the counterweight to match ([what has to change](docs/level-4/README.md#what-level-3-has-to-change)).
 - [x] When the counter-weight goes down, the texture doesnt go down with it so it looks odd...like the tedxtrue is scrolling over the weight.
 
 

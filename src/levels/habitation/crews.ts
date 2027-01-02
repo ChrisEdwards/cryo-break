@@ -52,7 +52,7 @@ export function fights(b: LevelBuilder) {
   pick('health', 30, chamberAt(41.5, 16, 20)); pick('cells', 60, at(33, 127, 19.5)); pick('coolant', 4, at(44, 163, 28)); pick('health', 30, at(33, 168, 28));
   pick('health', 30, at(21, 300, 28)); pick('cells', 60, at(21, 60, 28)); pick('health', 30, at(20.6, 412, 33)); pick('cells', 60, at(22.6, 340, 33)); pick('coolant', 4, at(22.6, 256, 33)); pick('overcharge', 0, at(15, 360, 37));
   // Cold to fight with: the galley's store, and bottles for fires wherever people worked.
-  b.data.canisters.push(at(33.3, 89.5, 0), at(36.9, 91, 0), at(46.6, 72, 1), at(46.6, 94, 1), at(22.9, 78, 4), at(22.9, 255, 4), at(27.6, 190, 12), at(27.6, 320, 20), chamberAt(38.6, -10, 18), chamberAt(38.6, 8, 18), at(41.6, 140, L.climb(140)), at(22.8, 190, 28), at(22.8, 350, 28), at(22.8, 285, 33));
+  b.data.canisters.push(at(33.3, 89.5, 0), at(33.5, 94, 0), at(46.6, 72, 1), at(46.6, 94, 1), at(20.2, 77, 4), at(20.2, 257, 4), at(27.6, 190, 12), at(27.6, 320, 20), chamberAt(38.6, -10, 18), chamberAt(38.6, 8, 18), at(41.6, 140, L.climb(140)), at(22.8, 190, 28), at(22.8, 350, 28), at(22.8, 285, 33));
 }
 
 /** Everything that walks learns the rooms: up the ramps, round the terraces, out to the platform. */

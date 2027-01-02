@@ -1,8 +1,9 @@
 import { Vector3 } from 'three';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { LevelBuilder, type V3 } from '../src/game/level';
+import { JUMP_HEADROOM, LevelBuilder, type V3 } from '../src/game/level';
 import { G_ENEMY, Physics, RAPIER } from '../src/game/physics';
 import { habitation } from '../src/levels/habitation';
+import * as L from '../src/levels/habitation/layout';
 import { COMMONS_ROUTES, DINING_ROUTES, TERMINAL_ROUTES, WALLS_ROUTES } from '../src/levels/habitation/navigation';
 import { clearFooting, groundNavigation } from '../src/levels/hydroponics/ground-navigation';
 
@@ -64,5 +65,18 @@ describe('Habitation: robot routes', () => {
       const hit = physics.ray(at(pos).setY(pos[1] + 0.5), new Vector3(0, -1, 0), 3, 0xffff0001);
       expect(hit && Math.abs(hit.dist - 0.5), `${type} at ${pos}`).toBeLessThan(0.1);
     }
+  });
+
+  it('leaves room to jump everywhere a route goes', () => {
+    const low = Object.values(rooms).flat(2).filter((p) => {
+      const r = Math.hypot(p[0], p[2]); if (r > 28.4 && r < 31.1) return false; // in a doorway
+      const hit = physics.ray(at(p).setY(p[1] + 0.3), new Vector3(0, 1, 0), JUMP_HEADROOM, 0xffff0001); return hit && hit.dist + 0.3 < JUMP_HEADROOM; });
+    expect(low.map((p) => p.map((n) => n.toFixed(1)).join())).toEqual([]);
+  });
+
+  it('keeps every room inside the hull', () => {
+    // radius by height above the landing: docs/station.md, scripts/station/schematic.py
+    const hull: [L.Outline, number][] = [[L.receiving, 56], [L.dining, 56], [L.street, 57], [L.home, 57], [L.walls, 57], [L.terminal, 45]];
+    for (const [room, r] of hull) expect(Math.max(...room.map((p) => Math.hypot(...p)))).toBeLessThan(r - 2);
   });
 });
