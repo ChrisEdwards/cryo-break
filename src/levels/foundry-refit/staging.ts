@@ -212,7 +212,7 @@ function workOrder(g: Game, mount: THREE.Object3D) {
 }
 
 export function freight(g: Game) {
-  const { deck, weight } = freightParts(g), up = rides(deck), down = rides(weight);
+  const { deck, weight, lower } = freightParts(g), up = rides(deck), down = rides(weight);
   const [cx, cz] = FREIGHT.centre;
   deck.position.set(cx, -0.16, cz);
   g.scene.add(deck, weight);
@@ -222,9 +222,10 @@ export function freight(g: Game) {
   const [start, end, r] = FREIGHT.rail, post = (deg: number) => new THREE.Vector3(cx + r * Math.cos((deg * Math.PI) / 180), 0.1, cz + r * Math.sin((deg * Math.PI) / 180));
   for (let deg = start; deg < end; deg += 12.5) g.physics.addRail(post(deg), post(deg + 12.5), 1.08);
   g.handGear.carry(FREIGHT.signal, deck);
-  weight.position.set(-31.5, 19, -78);
+  weight.position.set(-31.5, FREIGHT.weight, -78);
+  lower(0);
   return (height: number) => {
     deck.position.y = height - 0.16; up.y = height;
-    weight.position.y = 19 - height; down.y = -height;
+    lower(height); down.y = -height / 3;
   };
 }

@@ -3,7 +3,7 @@
 import type { V3 } from '../../game/level';
 import { hash, Part } from '../kit/paint';
 import { box, rod, tube, turn } from '../kit/shape';
-import { lift } from './layout';
+import { FREIGHT, lift } from './layout';
 
 const { PI, sin, cos } = Math;
 /** A piece standing on the wall's flat facet at x, facing the middle, `off` metres in from the lining's face. */
@@ -20,7 +20,7 @@ const LINING = 0.2;
 
 export function freightWalls(p: Part) {
   // Height in metres, painted on the tile where the fitters could read it from the deck.
-  for (let i = 1; i <= 7; i++) {
+  for (let i = 1; i * 3 < FREIGHT.roof; i++) {
     const q = new Part(), y = i * 3;
     q.decal({ kind: 'stencil', text: String(y), size: 0.62, color: 0xe0d2ae, worn: 0.34 }, 0, 0, 0.02);
     onWall(p, q, -31.62, y, 0.05);
@@ -31,20 +31,20 @@ export function freightWalls(p: Part) {
   }
   // Ladder on stand-offs, hooped above head height.
   const ladder = new Part();
-  for (const s of [-1, 1]) ladder.add('railSteel', box(0.05, 24.6, 0.024, 0.006).translate(s * 0.23, 12.6, 0.24), { shade: 0.62, wear: 1.5 });
-  for (let i = 0; i < 80; i++) ladder.add('railSteel', rod(0.0135, 0.45, 8).rotateZ(PI / 2).translate(0.225, 0.5 + i * 0.3, 0.24), { shade: 0.7, wear: 1.7 });
-  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) ladder.add('steelDark', box(0.045, 0.07, 0.24, 0.006).translate(s * 0.23, 1 + i * 2.9, 0.12));
+  for (const s of [-1, 1]) ladder.add('railSteel', box(0.05, FREIGHT.roof - 1.4, 0.024, 0.006).translate(s * 0.23, FREIGHT.roof / 2 - 0.4, 0.24), { shade: 0.62, wear: 1.5 });
+  for (let i = 0; 0.5 + i * 0.3 < FREIGHT.roof - 1.2; i++) ladder.add('railSteel', rod(0.0135, 0.45, 8).rotateZ(PI / 2).translate(0.225, 0.5 + i * 0.3, 0.24), { shade: 0.7, wear: 1.7 });
+  for (let i = 0; 1 + i * 2.9 < FREIGHT.roof - 1; i++) for (const s of [-1, 1]) ladder.add('steelDark', box(0.045, 0.07, 0.24, 0.006).translate(s * 0.23, 1 + i * 2.9, 0.12));
   const hoop = (y: number): V3[] => Array.from({ length: 13 }, (_, i) => { const a = (-0.12 + (i / 12) * 1.24) * PI; return [0.37 * cos(a), y, 0.33 + 0.36 * sin(a)]; });
-  for (let y = 2.7; y < 24.6; y += 0.95) ladder.add('foundryOrange', tube(hoop(y), 0.017, 6), { wear: 0.7, shade: 0.75 });
-  for (const a of [0.1, 0.5, 0.9]) ladder.add('foundryOrange', box(0.03, 21.9, 0.008, 0.002).rotateY(PI / 2 - a * PI).translate(0.37 * cos(a * PI), 13.65, 0.33 + 0.36 * sin(a * PI)), { wear: 0.7, shade: 0.75 });
+  for (let y = 2.7; y < FREIGHT.roof - 1.4; y += 0.95) ladder.add('foundryOrange', tube(hoop(y), 0.017, 6), { wear: 0.7, shade: 0.75 });
+  for (const a of [0.1, 0.5, 0.9]) ladder.add('foundryOrange', box(0.03, FREIGHT.roof - 4.1, 0.008, 0.002).rotateY(PI / 2 - a * PI).translate(0.37 * cos(a * PI), FREIGHT.roof / 2 + 0.65, 0.33 + 0.36 * sin(a * PI)), { wear: 0.7, shade: 0.75 });
   onWall(p, ladder, -30.18, 0);
   // Cable tray with its cables, breaking out to a limit switch by the west guide.
   const tray = new Part();
-  for (const s of [-1, 1]) tray.add('galvDark', box(0.018, 25, 0.075, 0.003).translate(s * 0.21, 12.6, 0.09));
-  for (let i = 0; i < 41; i++) tray.add('galvDark', box(0.42, 0.03, 0.012, 0.002).translate(0, 0.5 + i * 0.6, 0.062));
+  for (const s of [-1, 1]) tray.add('galvDark', box(0.018, FREIGHT.roof - 1, 0.075, 0.003).translate(s * 0.21, FREIGHT.roof / 2 - 0.4, 0.09));
+  for (let i = 0; 0.5 + i * 0.6 < FREIGHT.roof - 1; i++) tray.add('galvDark', box(0.42, 0.03, 0.012, 0.002).translate(0, 0.5 + i * 0.6, 0.062));
   for (let i = 0; i < 6; i++) {
     const x = -0.155 + i * 0.058;
-    tray.add(i === 4 ? 'red' : 'rubber', tube(Array.from({ length: 26 }, (_, k): V3 => [x + 0.013 * sin(k * 1.7 + i * 2), 0.2 + k * 0.98, 0.088 + 0.008 * hash(i, k)]), 0.017 + 0.007 * hash(i, 9), 7), { shade: i === 4 ? 0.55 : 0.8 + 0.5 * hash(i, 3) });
+    tray.add(i === 4 ? 'red' : 'rubber', tube(Array.from({ length: FREIGHT.roof }, (_, k): V3 => [x + 0.013 * sin(k * 1.7 + i * 2), 0.2 + k * 0.98, 0.088 + 0.008 * hash(i, k)]), 0.017 + 0.007 * hash(i, 9), 7), { shade: i === 4 ? 0.55 : 0.8 + 0.5 * hash(i, 3) });
   }
   for (const y of [5.4, 11.6, 17.7]) {
     tray.add('coldSageDeep', box(0.4, 0.54, 0.17, 0.014).translate(0.56, y, 0.09), { wear: 1.5 });

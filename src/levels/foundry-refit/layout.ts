@@ -1,3 +1,4 @@
+import { T } from '../../tuning';
 import type { V3 } from '../../game/level';
 import type { Outline } from '../shared/blockout';
 
@@ -191,7 +192,10 @@ export const bay: Outline = [...loader, [-50, -77], [-64, -77]];
 export const DOCK = { at: [-57, 0, -77], half: 4.3, depth: 1.5, clamp: 5.6, open: 0.75, head: 4.55, pins: [[-0.48, 0.24], [0.48, 0.24], [0, -0.36]] } as const;
 /** The freight deck's start button. Its pedestal backs onto the rail's post opposite the loading side and faces the middle, so the deck stays clear for cargo.
  *  `rail`: from, to and radius of the guard rail, in degrees; a post every 25. */
-export const FREIGHT = { signal: 'freight_go', centre: [-31.5, -70.5], pedestal: [-28.41, 0.09, -74.6], yaw: -0.646, rail: [182, 432, 5.46] } as const;
+export const FREIGHT = {
+  roof: 54, dock: 30, receiving: 48, resume: 20, weight: 17.5,
+  slack: 0.8, get speed() { return 18 / (T.foundry.ride - this.slack); },
+  signal: 'freight_go', centre: [-31.5, -70.5], pedestal: [-28.41, 0.09, -74.6], yaw: -0.646, rail: [182, 432, 5.46] } as const;
 export const lift: Outline = [...gate, ...angles(94, -217).map((t) => polar(-31.5, -70.5, 10, t))];
 export const bench = (a: number) => polar(-65, -115, 10.5, a);
 export const bayEntry = [bench(135), bench(165)],

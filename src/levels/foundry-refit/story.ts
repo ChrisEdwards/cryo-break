@@ -218,8 +218,14 @@ export function story(g: Game) {
           {
             id: 'freight',
             breakOnDamage: false,
-            // First the counterweight, hung 19 m up on its cables; then it drops past as you rise.
-            camera: () => ({ eye: new Vector3(-33.6, 2.05 + origin.y, -67.6), at: new Vector3(-31.2, origin.y + 9.6 - 5.4 * Math.min(1, origin.y / 11), -78) }),
+            // Track the falling stack, then swing past the left guide to the lit dock sill.
+            camera: () => {
+              const y = origin.y, t = Math.max(0, Math.min(1, (y - 7.2) / 3.6)), turn = t * t * (3 - 2 * t);
+              const eye = new Vector3(-33.6 + 2.2 * turn, y + 2.05 + 7 * Math.sin(Math.min(1, y / 14) * Math.PI / 2), -67.6 - 4.96 * turn);
+              const bearing = -1.34 - 2.95 * turn;
+              const rise = Math.min(8, FREIGHT.weight - y / 3 - eye.y + 1.72) * (1 - turn) + 9 * turn;
+              return { eye, at: eye.clone().add(new Vector3(10 * Math.cos(bearing), rise, 10 * Math.sin(bearing))) };
+            },
             onEnd(reason) {
               if (reason !== 'done' && reason !== 'skipped') return;
               fade = 0;
@@ -233,13 +239,16 @@ export function story(g: Game) {
       if (ride >= 0 && boarding) {
         ride += dt;
         // A loaded deck gathers way slowly, and is still climbing when the picture goes black: there is no landing to stop at.
-        const t = Math.max(0, ride - 0.35), slack = 0.8;
-        const h = Math.min(18, (18 * (t - slack * (1 - Math.exp(-t / slack)))) / (T.foundry.ride - slack));
+        const t = Math.max(0, ride - 0.35), slack = FREIGHT.slack;
+        const h = Math.min(18, FREIGHT.speed * (t - slack * (1 - Math.exp(-t / slack))));
         hoist(h);
         boarding.y = h + 0.1;
         g.player.teleport(boarding, g.player.yaw, g.player.pitch);
       }
       if (fade >= 0 && !g.finished) {
+        // Keep looking up at the landing when the guided camera cuts back to the player.
+        g.player.yaw = 155 * Math.PI / 180;
+        g.player.pitch = 0.85;
         fade += dt;
         g.hud.fade(Math.min(1, fade / 0.7));
         if (fade > 1) g.finishLevel();
