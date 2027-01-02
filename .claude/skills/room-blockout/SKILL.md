@@ -27,6 +27,10 @@ description: Build a playable checkerboard room in Cryo-Break. Use for the block
 - Zones are boxes, and the first match wins for the player and for drawing. Where a room's box covers a neighbour's walls, push its zone first, give it a `plan` outline, and wrap each side's geometry in `b.claim(zone, …)`. Otherwise walls vanish when a door shuts. `ownLight` stops lamps shining through walls.
 - When joining a finished room, cut every layer: the shell's `open`, the wall dressing's `openings`, and the collider behind a fake door. Look at the join from that room's floor. A raised door leaf stands 3.45 m above its frame and needs a wall behind it.
 - **A round level in polar coordinates goes fast:** `P(radius, bearing)` and `along()` in [Habitation's layout](../../../src/levels/habitation/layout.ts) gave walls, floors, walks, robot routes and tests from one list, and a whole seven-room shell in an evening. A doorway is a pair of jambs that must both be corners of the wall, with nothing between them. Put robot waypoints 1.3° off the 5° floor seams: a ray exactly on a seam misses, and 44 good legs read as blocked.
+- **Keep solids as data and generate the robots' routes from them** (`Solid` in Habitation's `low-layout.ts`, `net()` in `low-navigation.ts`). Moving a table then moves the routes. Check the net is one piece: it came out in several at first, because joint points were a rounding error apart.
+- **A room can run under another.** Register the upper one's zone first, and use a shutter that rolls up inside its own opening (`roller.ts`): a sliding one rose through the floor above.
+- **Low furniture snags a runner.** An unseen convex hump over each table (`addStaticHull`) lets you run straight across the hall.
+- **Meshes a script adds aren't in any room.** Tag them with `g.tagZone(mesh, point)`, or both points for a door between two rooms, and merge their parts. Doing that to Habitation's shutters took a quarter off every view.
 - Build round rooms from [blockout-round.ts](../../../src/levels/shared/blockout-round.ts) (walls with gaps, ring floors, curved ramps, railings). Anything that runs through a ceiling needs a hole in its collider too: a vault that looked open stopped the climb.
 - Leave room to take a corner at combat pace, with clear floor beyond each ramp before a turn. Put the objective where it reads at eye height on approach.
 - Add `playtest.json` routes as you build: both sides of each threshold, every ramp, and the turn into the objective. Add photo spots on the entry lines and at the busiest view. Fix collision and sightlines before tuning combat.
@@ -35,6 +39,7 @@ description: Build a playable checkerboard room in Cryo-Break. Use for the block
 
 For a room with no fight, give it a reveal, a reason to look around, and light that points onward. Robots freeze during its ceasefire: enter with one clinging to the player.
 
+- **A crew that waits where you walk must wake when you come near or hit it.** Level 4's last crew woke only on the platform, so you passed it a metre away, asleep.
 - **Robots waiting in another room need `hold` and `stowed`.** `hold` only stops them noticing you. Gunfire wakes everyone within 30 m through walls, and a later crew walked to its door and waited behind it (Habitation, 63 damage in a truce).
 - Field the opening robots before arrival, while the room is out of sight. If its doors will lock, ray-test every waiting robot from outside each one. A patrolling robot can be shot from the doorway, so hold it still until the player steps in.
 - Lock on position well inside, or on the first shot. Handle a player who dashes out under a falling door.

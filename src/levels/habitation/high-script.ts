@@ -182,7 +182,7 @@ export class High {
     if (!this.has('terminal_in')) return;
     this.tram.call();
     if (!this.has('gallery_live') && (p.y > 31.5 || this.has('term_floor_clear'))) g.emit('gallery_live');
-    if (r < 13 && p.y > 35.6 && !this.has('board_live')) {
+    if (!this.has('board_live') && ((r < 13 && p.y > 35.6) || this.boardDisturbed(p))) {
       g.checkpoint.pos.copy(v(at(21, 339, 33)));
       g.checkpoint.yaw = facing(P(21, 339), P(17, 359));
       g.emit('board_live');
@@ -191,6 +191,12 @@ export class High {
       g.flags.add('tram_open');
       this.tram.doors.set(false);
     }
+  }
+  /** The platform's crew waits at the top of the balcony: it wakes if you shoot it, or walk up once the balcony is won. */
+  private boardDisturbed(p: Vector3) {
+    if (!this.has('gallery_live')) return false;
+    const crew = this.g.waves.find((w) => w.def.id === 'term_board')!.stages;
+    return crew.flat().some((e) => e.dead || e.hp < e.maxHp || e.frozen > 0) || (this.has('term_gallery_clear') && crew[0]!.some((e) => e.pos.distanceTo(p) < 8));
   }
   private runTramLights() {
     const on = this.has('tram_called') && ['walls', 'fans'].includes(this.g.zone?.id ?? ''),

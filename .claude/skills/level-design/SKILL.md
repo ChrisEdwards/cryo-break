@@ -32,7 +32,7 @@ Levels support the story of the game.
 Settle each step before spending on the next.
 
 1. **Plan**: both joins (above), then a top-down sketch in the level's doc (`docs/`) with the critical path, exits, height changes, and each room's row from Pacing.
-   **Draw the map from a list of real floors and test that list** (`public/level-4-map.html`; once it is built, test `layout.ts` instead: `tests/habitation.test.ts`). Level 4's first map was drawn by eye and passed checks on slopes and overlaps, yet its route crossed two gaps and a jump pad landed on nothing. Walking the floors found those, plus a gallery 5 cm too low to jump under. Then ask at each fight and talk: what if the player just runs past?
+   **Draw the map from a list of real floors and test that list before building.** Once it is built, draw the map from the built level instead: `scripts/playtests/habitation-map.js` finds the floors by rays, lays the walked route over them and fails where it breaks. Level 4's first map was drawn by eye and passed checks on slopes and overlaps, yet its route crossed two gaps and a jump pad landed on nothing. Walking the floors found those, plus a gallery 5 cm too low to jump under. Then ask at each fight and talk: what if the player just runs past?
 2. **Blockout**: plain shapes with robots in place. Walk it and fight in it.
 3. **Dress**: big shapes, then medium, then small detail.
 4. **Light**: base level, then the route, then the fight, then mood.
@@ -52,6 +52,7 @@ From `src/tuning.ts` and `src/game/player.ts`; check there if they matter to the
 - Check Grav-Lifts with `npx vitest run tests/grav-lift.test.ts`. A clear apex alone misses the rising arc. Aiming the dais pads 45 cm nearer cleared the rail and reduced the miss from 2.07 m to 5 cm.
 - Low cover is 1.2 m or less (jumpable). Full cover is 1.75 m or more.
 - Arenas: start about 20 m across, then tune by playing.
+- **Size a level by measuring the others** (`scripts/playtests/floor-area.js`, 10 s a level). On 2027-01-02: Level 1 5,300 m², Level 2 27,500, Level 3 18,700, Level 4 17,000. The test player's time is the other half: about 8 minutes for Levels 3 and 4.
 
 ## Pacing
 
@@ -73,6 +74,8 @@ Give every room a row: **type, intensity 0–5, what is new**.
 ## Combat spaces
 
 - **Pull the player in.** Robots seen through a doorway invite shooting from the threshold. Make inside better than the door: cover a few steps in, a pickup further on, walls or height that hide part of the room, robots that can fire from where the door can't answer.
+- **Never two tracks side by side, one high and one low, from the same way in to the same way out** (Chris, decision 337: "NO MORE OF THESE. That is an antipattern"). Level 4's first build had it in four rooms. Give each height a job and a short way back into the same fight, or cut it.
+- **A very big room needs its second half to arrive.** Level 4's hall (2,500 m²) as one fight went quiet half-way. A divider that rolls up on a lit, crewed second half fixed it.
 - **Loops, not pockets.** A fight space can be circled, with no dead end to be pinned in.
 - **Two heights or more**, with a fast way up and down. Every place you can reach, a robot can threaten.
 - **Sparse cover.** It breaks sightlines without making a maze; open floor is where you strafe and dodge. Boss arenas need clear sightlines.
@@ -135,4 +138,4 @@ Use the `playtest` skill; spots and routes go in the level's `playtest.json`.
 - Add a `<zone>-entry` spot where the player comes into each room (zone checkpoints are not the entry view). Screenshot it and judge it against Composition: exit readable, depth visible, lights motivated.
 - Read `c.render()` at the heaviest views, before and after your change. `docs/DESIGN.md` budgets 300 draw calls and 1.5 M triangles; report any view over, and don't add to one that already is.
 - Go prop by prop through the three Realism questions; move or cut what fails.
-- Fight it with robots in: can you win from the doorway? If so, change the room. Report what only a person can judge (feel, frame rate).
+- Fight it with robots in: can you win from the doorway? If so, change the room (`habitation-threshold.js` tries each one). Two things cured it: a tall thing that hides the second crew from the door, and a first wave that comes at the door from two sides. Report what only a person can judge (feel, frame rate).

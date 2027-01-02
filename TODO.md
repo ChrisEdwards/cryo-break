@@ -144,5 +144,5 @@ Other
 
 
 # Level 4
-- [ ] What is up with rooms with a parallel upper and lower track? NO MORE OF THESE> That is an antipattern. No one want to choose 2 linear paths through the same room. Its bad.
-- [ ] The galley and such were supposed to be huge...serving tons of people. The one in this level is tiny. Nees to be much bigger with more playable space.  Keep it interesting.
+- [x] What is up with rooms with a parallel upper and lower track? NO MORE OF THESE> That is an antipattern. No one want to choose 2 linear paths through the same room. Its bad.
+- [x] The galley and such were supposed to be huge...serving tons of people. The one in this level is tiny. Nees to be much bigger with more playable space.  Keep it interesting.

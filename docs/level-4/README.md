@@ -1,15 +1,15 @@
 # Level 4: Habitation
 
-**Start here.** Direction agreed with Chris on 2027-01-02 (decisions 323–332), from plans by Claude and Codex. **The blockout plays from the lift to the tram** at [`?level=habitation`](https://chrisedwards.github.io/cryo-break/?level=habitation) (add `&at=home` and so on to start later) and waits for Chris to play it. [The plan, to scale](https://chrisedwards.github.io/cryo-break/level-4-map.html) came first; where they differ, `src/levels/habitation/layout.ts` wins.
+**Start here.** Direction agreed with Chris on 2027-01-02 (decisions 323–334); made bigger the same day at Chris's request (336–341), from plans by Claude and Codex. **The blockout plays from the lift to the tram** at [`?level=habitation`](https://chrisedwards.github.io/cryo-break/?level=habitation) (add `&at=home` and so on to start later) and waits for Chris to play it. [The map](https://chrisedwards.github.io/cryo-break/level-4-map.html) is drawn from the built level: redraw it with `scripts/playtests/habitation-map.js` after moving a floor.
 
 **HALCYON leads you home, hoping your family's things will make you stop. She doesn't know Chief Briggs's message is waiting there.** Ride in, go home, catch the tram. If a detail doesn't serve that, cut it. This is where 2,184 stops being a number.
 
-Freight lift → receiving → galley and dining hall → commons → your street → home → the sealed doors → behind the walls → tram terminal → tram.
+Freight lift → receiving → cold store → galley → dining hall → sports hall → commons → your street → home → the sealed doors → air intake → fans → filters → laundry → crew muster → tram terminal → tram.
 
 | Your job | Read |
 |---|---|
 | Lines and triggers | [STORY.md, Level 4](../STORY.md#level-4--habitation-your-own-voice-locked) |
-| Shapes and coordinates | `src/levels/habitation/layout.ts` |
+| Shapes and coordinates | `low-`, `quiet-` and `high-layout.ts` in `src/levels/habitation/` |
 | Where it sits in the station | [station.md](../station.md) |
 | Change the blockout | [blockout.md](blockout.md): how it is wired, how it plays, what to judge |
 | Method | skills `level-design`, `room-blockout`, `new-enemy` |
@@ -43,21 +43,29 @@ Chris: *"we need to show the doors to the docking bay. Perhaps a landing there, 
 
 ## The rooms
 
-Heights are metres above the floor where the lift lands, which is 113 m in [station.md](../station.md). About 560 m of running. The target is 10 to 12 minutes for a first clear, a guess: the test player, who never looks around, takes 6 ([times](blockout.md#unit-8-how-it-plays)).
+Heights are metres above the floor where the lift lands, which is 113 m in [station.md](../station.md). 900 m of running, 17,000 m² of floor and 118 robots; Level 3 has 18,700 m², measured the same way (`floor-area.js`). The test player, who never looks around, takes about 8 minutes, as in Level 3 ([times](blockout.md#how-it-plays)).
 
 | | Room | Type | Intensity | Shape and heights | What happens |
 |---|---|---|---|---|---|
 | 1 | **Freight lift** | ride | 0 | Round shaft, up to 0 | About 13 s: past the docks, then level with the floor |
 | 2 | **Receiving** | quiet | 0–1 | A wedge, 21 × 24 m, at 0; loading platform +1.2 | HALCYON's line as the shutters slam. Scales, bedding, cabin-tagged luggage in cages, queue rails |
-| 3 | **Galley and dining hall** | loop fight | 2–3 | A 65 m crescent along the hull. Galley 0, hall +1, window walk +4.5; all three leave one floor and meet on another at +4 | The first fight. One **Attendant** over the tables by the entrance, then the whole crescent opens up. The serving counter lets galley and hall flank each other |
-| 4 | **Commons** | arena | 4 | Round, 57 m across, 21 m high. Plaza +4 with a sunk middle, running track +12, upper terrace +20 | The tram's core up the middle, named and shut. The first **Porter**, which must reach the upper floors: nobody may stand on the +20 ring and shoot in safety. Everything is shut until the last robot falls; then one shutter lifts on the +12 terrace and morning comes up behind it |
-| 5 | **Your street** | truce | 1 | A 62 m curve at +12, homes both sides | The robots lower their tools and part. The light comes on ahead of you and goes out behind |
-| 6 | **Home** | story | 0 | One family cabin, about 60 m² | The bunk, Briggs, the war room, *"The best."* |
-| 7 | **Sealed doors** | story | 0–1 | Back along the street, up to +20, out on a bridge to the core | The master key on the way. She says no, and offers the bargain |
-| 8 | **Behind the walls** | running fight | 3–4 | A bend, **a straight fan chamber 34 m long**, a bend: +20, +18 with a walk at +20, +28 | SPARK winds open a service door. You cross the yellow line: **the morning goes out and every robot turns on you.** SPARK calls the tram from the panel there, and its lights move beyond the fans |
-| 9 | **Tram terminal** | finale | 5 | Round, 48 m across. +28, gallery +33, boarding +37 | The tram's last descent starts as you come in. Fight up round the tube, then hold the platform until the doors open |
-| 10 | **Tram** | ride | 0 | The tube, up | Into Level 5 |
+| 3 | **Cold store** | first fight | 2 | 20 × 28 m, its floor falling from 0 to −4 the way the trolleys rolled | One **Attendant**, alone on its rail. Then crawlers |
+| 4 | **Galley** | close fight | 2 | 38 × 22 m at −4, half of it low, under the commons | Kettle islands staggered across the way: no aisle from end to end. Won, the long food hatch rolls up on the hall |
+| 5 | **Dining hall** | two big fights | 3–4 | 105 m of curve, 38 m deep, 2,500 m² at −4. Low under the commons, 19 m high outside it. A dais at −2.5 | 39 tables of 14 in four sittings: **2,184 dinners**. The first half is fought over and between the tables. Then the divider between sittings rolls up, lamps come on bank by bank, and the second half has its own crew |
+| 6 | **Sports hall** | uphill fight | 3 | A court at −4 and a raked stand the full width of the room, up to +4 | The climbing wall hides the stand until you come round it |
+| 7 | **Commons** | arena | 4 | Round, 57 m across, 22 m high. Plaza +4 with a sunk middle, one landing at +12, one terrace at +20, a ramp to each | The tram's core up the middle, named and shut. The first **Porter**. Everything is shut until the last robot falls; then one shutter lifts on the landing and morning comes up behind it |
+| 8 | **Your street** | truce | 1 | A 62 m curve at +12, homes both sides | The robots lower their tools and part. The light comes on ahead of you and goes out behind |
+| 9 | **Home** | story | 0 | One family cabin, about 60 m² | The bunk, Briggs, the war room, *"The best."* |
+| 10 | **Sealed doors** | story | 0–1 | Back along the street, up to +20, out on a bridge to the core | The master key on the way. She says no, and offers the bargain |
+| 11 | **Air intake** | the line | 3 | A wedge, +20 falling to +18 | SPARK winds open a service door. You cross the yellow line: **the morning goes out and every robot turns on you.** SPARK calls the tram from the panel there |
+| 12 | **Fan chamber** | arena | 3–4 | Straight, 34 × 19 m at +18, two low plinths across it | The tram's lights move beyond the fans. The gate opens when it is won |
+| 13 | **Filter bay** | climb with a job | 3 | A bend, +18 to +24 | A filter cassette is jammed across the way out. Shoot the two orange pins; it drops into the well and becomes the way across |
+| 14 | **Laundry** | hide and seek | 3–4 | A bend, +24 to +28 | Sheets for 2,184 beds run round on a rail. They hide you and the robots, and don't stop a shot |
+| 15 | **Crew muster** | breath | 1 | A wedge at +28 | Supplies, and the terminal through its door |
+| 16 | **Tram terminal** | finale | 5 | Round, 48 m across. +28, one balcony at +33, boarding +37 | The tram's last descent starts as you come in. Fight up round the tube, then hold the platform until the doors open |
+| 17 | **Tram** | ride | 0 | The tube, up | Into Level 5 |
 
+- **One way through each room** (Chris: "NO MORE OF THESE"). No pair of high and low paths runs side by side from a room's way in to its way out. A height is somewhere to fight from, with a short way back into the same fight.
 - **Nobody runs past the commons** (as decision 231): the way home opens when it is clear. It also gives HALCYON her turn: force didn't work, so she tries home.
 - **The service door** to the walls is shut until SPARK opens it after her offer, so the back way can't be found early.
 - **Going to the sealed doors first** is allowed. They are shut and nobody speaks. The talk there waits until the bunk and Briggs's message are done or skipped.
@@ -69,7 +77,7 @@ Agreed with Chris (decision 323). It makes *"You may go home"* literally true, a
 
 - **From the lit shutter to the yellow line,** robots show pale-blue optics, tools down, and step out of your way. They never follow. **Two stand at the service door,** so you see their eyes turn amber when you cross the line; the ones on your street are out of sight by then.
 - **Shoot one** and the ones near it defend themselves. The rest hold.
-- **Nothing may follow you in.** The dining hall shuts behind you, and the lit shutter lifts only when no robot and no heat squad is left or on its way. No squads in this stretch.
+- **Nothing may follow you in.** The sports hall shuts behind you, and the lit shutter lifts only when no robot and no heat squad is left or on its way. No squads in this stretch.
 - **Nothing comes into your home,** even if you shot one on the street.
 - **The crossing is saved,** so dying behind the walls never replays the talk. The trigger covers the whole doorway, or a dash could miss it.
 - **It ends when you cross the line,** not when you remember the key: she can't hear the suit radio, so until then you haven't refused her.

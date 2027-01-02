@@ -2,12 +2,12 @@
 
 **The plan for building Habitation as a playable checkerboard**, the way [Level 3](../level-3/blockout.md) was built. Chris asked for it on 2027-01-02: Claude and Codex divide the work, and it must play from start to finish so that he can try it and tune it.
 
-**What Chris will judge by playing it:** whether the route flows, whether the rooms are the right size and feel high and low, whether the commons is a good fight, and whether the quiet walk home holds or drags.
+**Made bigger and longer on 2027-01-02.** Chris, after the first build: the level should be *"the size and length of play that is the same as the other levels"*, with no parallel high and low tracks, and a far bigger dining hall. Claude and Codex each drew a plan, merged them, and built half each.
 
 ## Decided
 
 - **Campaign Level 4** lives in `src/levels/habitation/`, status `blockout`: play it at `?level=habitation`.
-- **Shape:** `layout.ts` holds the coordinates, taken from [the map](../../public/level-4-map.html). Geometry, script and tests share it. Where play proves a number wrong, change it there, and say so in *Handoff*.
+- **Shape:** `low-`, `quiet-` and `high-layout.ts` hold the coordinates. Geometry, script, robot routes and tests share them, and [the map](../../public/level-4-map.html) is drawn from the result.
 - **No dressing.** Real outlines, floors, ceilings, ramps, large cover and landmarks as plain shapes, with simple readable light. This overrides the AAA art standard in `AGENTS.md` for this level only. The ambition goes into flow, shape, sightlines, fights, staging and timing.
 - **Checkerboard:** `src/levels/shared/blockout.ts` and `blockout-round.ts`.
 - **Progression is real:** fights, doors, truce, checkpoints and restarts all work.
@@ -15,26 +15,13 @@
 - **Heat squads stay off,** as in the other two blockouts.
 - **Porter and Attendant** are stand-ins with real behaviour and plain models.
 
-## Who does what
+## Who built what
 
 | | Claude | Codex |
 |---|---|---|
-| First | Layout, the whole shell, level registration, robot routes | Porter and Attendant ([handoff.md](handoff.md)) |
-| Then | Doors, fights, the truce, the morning, home, the sealed doors, checkpoints, the tram | The ride: Level 3's taller shaft, the dock landing, the same lift arriving here |
-| Last | Merging, whole runs, this page | A review of the finished level, trying to break it |
-
-Codex works in a worktree of its own. Claude merges.
-
-## Units
-
-- [x] **1. The whole shell.** Every room on the map, joined up and walkable from the lift to the tram.
-- [x] **2. Porter and Attendant.**
-- [x] **3. The ride in,** played across from Level 3.
-- [x] **4. Arrival and the first fight:** receiving, galley and dining hall.
-- [x] **5. The commons:** the big fight on three floors, then one shutter lifts and morning comes up.
-- [x] **6. The quiet stretch:** street, home, sealed doors, truce.
-- [x] **7. Behind the walls, the terminal and the tram.**
-- [x] **8. The whole level:** full runs, restarts at every stage, times, and a list of what to change.
+| First build | The shell, fights, truce, home, sealed doors, tram | Porter and Attendant, the ride in |
+| Bigger | Cold store, galley, dining hall, sports hall, the commons without its rings | Intake, fans, filter bay, laundry, muster, terminal, tram |
+| Last | Draw calls, the map, this page | A review of the lower half, trying to break it ([report](handoff.md#report)) |
 
 ## Every unit is done when
 
@@ -58,33 +45,39 @@ Facts the next unit needs and can't quickly find in the code.
 
 `ride.ts`, measured in [the README](README.md#the-climb). Films: `scripts/playtests/freight-join.js`.
 
-### Units 4 to 7: the level
+### How the level is wired
 
-- **Start at any stage:** `?level=habitation&at=` `dining`, `commons`, `street`, `home`, `doors`, `walls`, `terminal` or `tram`.
-- **The story is a chain of flags** in `script.ts`: `arrived`, `dining_clear`, `commons_clear`, `arch_shown`, `home_seen`, `bunk_done`, `briggs_done`, `key_said`, `refused`, `service_open`, `crossed`, `terminal_in`, `board_live`, `tram_open`, `exit`. Restarting finds the level as the flags left it.
-- **Who stands where:** `crews.ts` (fights, pickups, canisters) and `truce.ts`. Waiting crews are `hold` **and** `stowed`: with `hold` alone, gunfire in the commons woke the crews behind the walls, and they burst out of the service door during the truce for 63 damage.
+- **Start at any stage:** `?level=habitation&at=` `cold`, `galley`, `dining`, `sports`, `commons`, `street`, `home`, `doors`, `walls`, `fans`, `filters`, `laundry`, `muster`, `terminal` or `tram`.
+- **Three thirds, each with its own files:** `low-` (lift to commons), `quiet-` (street and home), `high-` (past the yellow line): layout, build, crews, navigation. `script.ts` runs the first two and hands over to `High` in `high-script.ts` at the crossing.
+- **The story is a chain of flags,** and restarting finds the level as the flags left it. `FIGHTS` in `script.ts` lists which event starts a fight and which flag ends it.
+- **Solids are data** (`Solid` in `low-layout.ts`): the same list builds the tables and cover, and `net()` in `low-navigation.ts` draws the robots' routes round them.
+- **Tables can be run over.** An unseen low hump covers each, so nothing snags; robots go round.
+- **The mess deck runs in under the commons.** The first zone that holds a point wins, so the commons is registered before the rooms below it.
+- **Two kinds of shutter:** `Shutter` slides up into the wall over it, `Roller` rolls up inside its own opening, for where there is a floor right above.
+- **Waiting crews are `hold` and `stowed`:** with `hold` alone, gunfire in the commons woke the crews behind the walls.
 - **SPARK leads** along a list of points with `lead.ts`. He opens the service door only when you have followed him to it.
-- **Changed from the map in play:** columns in from the running track (r 21.5), planters and stalls back against the plaza's wall, the fan chamber's drums 0.4 m further apart, canisters out of the running lanes. `layout.ts` and `build.ts` win over the map.
-- **Costs:** 50 to 112 draw calls a view empty. With its robots waiting, the commons from its upper terrace takes 430 (200 of them shadows), over the 300 budget; 7.5 ms a frame. Loads in 1.6 s.
+- **Draw calls, budget 300:** 156 to 307 a view with the robots waiting. In a fight they peak at 870 in the commons and 650 to 770 in the galley, hall, sports hall and behind the walls, a good part of it shadows. The smaller first build peaked at 1,248. Cut before dressing.
 
-### Unit 8: how it plays
+### How it plays
 
-Test player, real damage, no skipping: **5:42 to 6:30, lift to tram**, and 54 to 200 damage with no deaths in the last three runs. Lines are timed by reading, which is a little slower than the recordings. A person looks around, so expect 8 to 11 minutes.
+Test player, real damage, no skipping: **7:50 to 8:10, lift to tram**, with 220 to 300 damage and no deaths in the last runs. Before, it was 5:42 to 6:30; Level 3 takes 7:38 to 8:01. Lines are timed by reading, a little slower than the recordings. A person looks around, so expect 11 to 15 minutes.
 
 | Stretch | Time |
 |---|---|
 | Ride | 0:14 |
-| Receiving and dining hall | 0:20 to 0:35 |
-| Commons | 0:40 to 0:50 |
+| Cold store and galley | 0:30 |
+| Dining hall | 0:50 |
+| Sports hall | 0:25 |
+| Commons | 0:40 |
 | Lit shutter to yellow line, no fight | 3:10 |
-| Behind the walls | 0:07 to 0:11 |
-| Terminal to boarding | 0:55 to 1:15 |
+| Intake, fans, filter bay, laundry | 1:25 |
+| Terminal to boarding | 0:50 |
 
 **What to judge by playing:**
-1. **The quiet stretch.** 2:40 of its 3:10 is talk. The message alone holds the view for about a minute, and a runner reaches the sealed doors with up to half a minute of talk still to come.
-2. **Behind the walls can be outrun** in 10 s. The robots left behind are taken away when the terminal's door drops.
-3. **The dining hall can be won from its entrance.** Standing still and firing with perfect aim cleared it in 20 s with 80 health left. The same trick runs dry in the commons and kills you in the terminal. To try: break the sightline from the door, or start the first drop further in.
+1. **The dining hall.** Does it feel like it fed 2,184 people, and do its two halves play differently?
+2. **The quiet stretch** is unchanged: 2:40 of its 3:10 is talk. There is now far more fighting on each side of it.
+3. **Behind the walls:** do the orange pins read at once, and do the sheets hide too much?
+4. **The cold store can be won from its door** in 5 s by standing still with perfect aim, and the laundry in 20 s. Anywhere else the same trick kills you or runs dry (`habitation-threshold.js`).
+5. **The balance:** the test player never died, and it aims well.
 
-Codex's review, with what it broke and fixed: [handoff.md](handoff.md#review-report).
-
-**Not built:** Briggs ducking under the banter (both at once), which needs his voice; Level 5 to arrive in; the campaign's join without a results screen (decision 326).
+**Not built:** Briggs ducking under the banter (both at once), which needs his voice; heat squads; Level 5 to arrive in; the campaign's join without a results screen (decision 326).

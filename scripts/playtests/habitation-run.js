@@ -13,7 +13,7 @@ let seed = O.trial ?? 1, error = new V(), t0 = g.time.now, deaths = 0;
 const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
 pl.god = !!O.god; 
 const log = [], said = [], hits = {}, now = () => Math.round(g.time.now - t0), has = (f) => g.flags.has(f);
-const add = g.flags.add.bind(g.flags), skipFlags = /^(ev:|zone:|did_|told_|heat)/;
+const add = g.flags.add.bind(g.flags), skipFlags = /^(exit|ev:|zone:|did_|told_|heat)/;
 let lost = 0, moved = t0; // when the last flag came: 130 s without one (the message takes 70) is a stall
 
 g.flags.add = (f) => { if (!g.flags.has(f) && !skipFlags.test(f)) { log.push(`${now()}s ${f} (-${Math.round(g.stats.damageTaken - lost)}, hp ${Math.round(pl.health)})`); lost = g.stats.damageTaken; moved = g.time.now; } return add(f); };
