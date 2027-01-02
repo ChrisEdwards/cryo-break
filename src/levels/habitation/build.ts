@@ -1,4 +1,7 @@
 // Habitation as a checkerboard: every room from the freight lift to the tram, joined up. No dressing (docs/level-4/blockout.md).
+import { collidersOnly } from '../kit/paint';
+import { deckSkin } from '../foundry-refit/freight-shaft';
+import { FREIGHT } from '../foundry-refit/layout';
 import { CylinderGeometry } from 'three';
 import type { LevelBuilder, V3 } from '../../game/level';
 import { blockMesh, ICE_WINDOW, registerBlockout } from '../shared/blockout';
@@ -17,14 +20,16 @@ function light(b: LevelBuilder, r: number, a: number, y: number, color = COOL, i
 }
 
 function arrival(b: LevelBuilder) {
-  const { x, z, shaft, deck, roof } = L.LIFT;
+  const { x, z } = L.LIFT, roof = FREIGHT.roof - FREIGHT.receiving;
   zone(b, 'lift', 'FREIGHT LIFT', L.shaft, -1, roof, [x, 0, z], facing([x, z], [9.8, 43.7]), ['receiving', 'dining'], { cold: 0.35 }, () => {
-    const ring = L.shaft, hole = Array.from({ length: 48 }, (_, i): L.Point => [x + (deck + 0.04) * Math.cos(i * Math.PI / 24), z + (deck + 0.04) * Math.sin(i * Math.PI / 24)]);
-    slab(b, ring, 0, 'floor', 0.3, [hole]);
-    slab(b, hole.map(([u, w]): L.Point => [x + (u - x) * 0.994, z + (w - z) * 0.994]), 0, 'stair', 0.42);
-    walls(b, L.shaft, 0, roof, [[L.GATE, 0, L.GATE_HEIGHT]]);
-    ceiling(b, L.shaft, roof);
-    b.lamp([x, 7, z], WORK, 34, 18);
+    deckSkin().place(b, [x, -0.288, z], Math.PI / 2);
+    // The ride draws the shell and apron. One unbroken collider runs right to the throat.
+    collidersOnly(b, () => {
+      slab(b, L.shaft, 0);
+      walls(b, L.shaft, 0, roof, [[L.GATE, 0, L.GATE_HEIGHT]]);
+      ceiling(b, L.shaft, roof);
+    });
+    b.lamp([x, 4.8, z], WORK, 42, 18);
   });
   zone(b, 'receiving', 'RECEIVING', [...L.receiving, L.GATE[1], L.GATE[0]], 0, L.RECEIVING.roof, L.at(43, 21, 0), facing(L.P(43, 21), L.P(41, 42)), ['lift', 'dining'], {}, () => {
     const { roof, dock } = L.RECEIVING;

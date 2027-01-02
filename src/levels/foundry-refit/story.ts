@@ -32,7 +32,7 @@ export function story(g: Game) {
   let guide: GuideHandle | undefined,
     nextStep = 0,
     hushed = false;
-  let ride = -1,
+  let ride = -1, nextJoint = 2,
     fade = -1;
   let inspectionDistance = 0,
     framing = 0;
@@ -209,7 +209,7 @@ export function story(g: Game) {
             {
               ...lines.lift[2],
               onStart() {
-                ride = 0;
+                ride = 0; nextJoint = 2;
                 audio.play('land_heavy');
                 g.fx.addTrauma(0.25);
               },
@@ -241,13 +241,17 @@ export function story(g: Game) {
         // A loaded deck gathers way slowly, and is still climbing when the picture goes black: there is no landing to stop at.
         const t = Math.max(0, ride - 0.35), slack = FREIGHT.slack;
         const h = Math.min(18, FREIGHT.speed * (t - slack * (1 - Math.exp(-t / slack))));
+        if (h >= nextJoint) {
+          audio.play('lift_clack', { pos: new Vector3(nextJoint % 4 ? -34 : -29, h, -70.5), volume: 0.65 });
+          nextJoint += 2;
+        }
         hoist(h);
         boarding.y = h + 0.1;
         g.player.teleport(boarding, g.player.yaw, g.player.pitch);
       }
       if (fade >= 0 && !g.finished) {
         // Keep looking up at the landing when the guided camera cuts back to the player.
-        g.player.yaw = 155 * Math.PI / 180;
+        g.player.yaw = Math.atan2(p.x + 35.3, p.z + 62.34);
         g.player.pitch = 0.85;
         fade += dt;
         g.hud.fade(Math.min(1, fade / 0.7));

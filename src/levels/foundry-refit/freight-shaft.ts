@@ -1,3 +1,4 @@
+import { Group } from 'three';
 import { steelDeck } from './deck-steel';
 import type { Game } from '../../game/game';
 import type { LevelBuilder, V3 } from '../../game/level';
@@ -14,7 +15,7 @@ import { gateSwitchgear, guideArms, shaftGear } from './freight-gear';
 import { freightWalls } from './freight-walls';
 const { PI } = Math;
 
-function deckSkin() {
+export function deckSkin() {
   const p = new Part();
   p.add('charcoal', rod(5.61, 0.51, 64).translate(0, -0.25, 0));
   p.add(
@@ -107,9 +108,10 @@ function slabStack() {
 }
 
 // The drive moves these two groups, including the console on the deck.
-export function freightParts(g: Game) {
-  const deck = liveGroup(deckSkin(), g.mats), print = consolePrint();
+export function freightParts(g: Game, fixedDeck = false) {
+  const print = consolePrint();
   print.position.set(FREIGHT.pedestal[0] + 31.5, 0, FREIGHT.pedestal[2] + 70.5); print.rotation.y = FREIGHT.yaw;
+  const deck = fixedDeck ? new Group() : liveGroup(deckSkin(), g.mats);
   deck.add(print);
   const ropes = new Part();
   for (let i = 0; i < 8; i++) ropes.add('railSteel', rod(0.055, 1, 8).translate((i - 3.5) * 0.75, 0, 0));
@@ -163,8 +165,8 @@ export function freightShaft(b: LevelBuilder, openings: Opening[]) {
 // Local +Z faces the car. The projecting sill and its gussets are seen from below.
 function dockLanding(p: Part) {
   const q = new Part(), a = 115 * PI / 180;
-  q.add('castGrey', box(9, 0.38, 3.1, 0.055).translate(0, -0.19, 1.35));
-  q.add('hullBlack', box(8.6, 4.35, 0.32, 0.09).translate(0, 2.17, 0));
+  q.add('castGrey', box(12.4, 0.38, 5.92, 0.055).translate(0, -0.19, -0.06));
+  q.add('hullBlack', box(8.6, 4.35, 3.1, 0.09).translate(0, 2.17, -1.39));
   for (const s of [-1, 1]) {
     q.add('steelDark', box(3.98, 3.98, 0.2, 0.06).translate(s * 2, 2, 0.23));
     for (const y of [0.65, 2, 3.35]) {
@@ -173,7 +175,7 @@ function dockLanding(p: Part) {
     }
     q.add('foundryOrange', box(0.36, 4.24, 0.56, 0.045).translate(s * 4.2, 2.12, 0.24));
     for (const x of [1.45, 3.85]) {
-      q.add('steel', tube([[s*x, -2.1, -0.3], [s*x, -0.34, 2.65]], 0.14, 8));
+      q.add('steel', tube([[s*x, -2.1, -3.1], [s*x, -0.34, 2.65]], 0.14, 8));
       q.add('steelDark', box(0.32, 0.52, 3.05, 0.04).translate(s*x, -0.39, 1.36));
     }
   }
@@ -181,13 +183,14 @@ function dockLanding(p: Part) {
   for (let i = -5; i <= 5; i++) q.add('castGrey', box(0.37, 2.32, 0.08, 0.02).translate(i * 0.51, 1.27, 2.86));
   q.add('hullBlack', box(4.9, 1.18, 0.07, 0.02).translate(0, 1.32, 2.95));
   q.decal({ kind: 'stencil', text: 'DOCKS', size: 0.9, color: 0xffdf94 }, 0, 1.32, 3);
+  q.lens(box(3.6, 0.09, 0.16).translate(0, -0.33, 3.03), 0xffdfab, 3.5);
   q.lamp(0, 1, 5, 0xffdfa6, 38, 8);
-  q.add('foundryOrange', box(8.94, 0.34, 0.13, 0.02).translate(0, -0.18, 2.94));
+  q.add('foundryOrange', box(12.42, 0.34, 0.13, 0.02).translate(0, -0.18, 2.94));
   q.add('foundryOrange', box(5.84, 0.18, 0.24, 0.02).translate(0, 2.53, 2.79));
   q.add('hullBlack', box(8.8, 1.35, 0.63, 0.05).translate(0, 4.85, 0.25));
   q.decal({ kind: 'stencil', text: 'DOCKS', size: 0.95, color: 0xffdf94 }, 0, 4.84, 0.58);
   q.add('steelDark', box(4.9, 0.29, 0.86, 0.04).translate(0, 5.65, 0.61));
   q.lens(box(4.62, 0.13, 0.5).translate(0, 5.53, 0.84), 0xffdfab, 4);
   q.lamp(0, 4.6, 2.4, 0xffdfa6, 96, 14);
-  p.merge(q, -31.5 + 11.4 * Math.cos(a), FREIGHT.dock, -70.5 + 11.4 * Math.sin(a), -PI / 2 - a);
+  p.merge(q, -31.5 + 9 * Math.cos(a), FREIGHT.dock, -70.5 + 9 * Math.sin(a), -PI / 2 - a);
 }
