@@ -19,6 +19,13 @@ for (const [stage, door, from, to, inside] of [
   check(inside() && pl.pos.distanceTo(before) > 2, door + ' released the player');
   g.restartCheckpoint(); p.step(.5);
   check(g.zone.id === stage && inside(), stage + ' restart inside');
+  if (stage === 'commons') {
+    g.emit('commons_clear'); p.step(.5);
+    g.restartCheckpoint(); p.step(1.2);
+    check(g.guide.active?.id === 'arch', 'arch shot after restart');
+    p.step(1.2, { keys: ['Space'] }); p.step(1);
+    check(!g.guide.busy && g.flags.has('arch_shown'), 'one skip ends the arch shot');
+  }
 }
 s.skipTo('tram'); p.step(2);
 face(at(5.8, 355, 37), at(0, 355, 37));
