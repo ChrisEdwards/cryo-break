@@ -38,16 +38,16 @@ export function throat(b: LevelBuilder, [a, c]: readonly [Point, Point], [d, e]:
   blockMesh(b, 'wall', quads(faces.flatMap((f) => [f, [f[3], f[2], f[1], f[0]] as Quad])));
 }
 
-export interface Floor { r0: number; r1: number; a: number; b: number; y0: number; y1?: number; /** the floor below it: filled in wherever a body couldn't stand underneath */ over?: number; thick?: number; role?: BlockoutSurface; step?: number }
+export interface Floor { r0: number; /** the outer edge may draw in or out along the way */ r1: number | ((a: number) => number); a: number; b: number; y0: number; y1?: number; /** the floor below it: filled in wherever a body couldn't stand underneath */ over?: number; thick?: number; role?: BlockoutSurface; step?: number }
 /** A floor that follows the ring, level or climbing. */
 export function floor(b: LevelBuilder, { r0, r1, a, b: end, y0, y1 = y0, over, thick = 0.35, role, step = 3 }: Floor) {
-  const list = bearings(a, end, [], step), y = (t: number) => y0 + (y1 - y0) * (t - a) / (end - a);
+  const list = bearings(a, end, [], step), rim = typeof r1 === 'function' ? r1 : () => r1, y = (t: number) => y0 + (y1 - y0) * (t - a) / (end - a);
   const top: Quad[] = [], rest: Quad[] = [];
   // Under 3.2 m there is no room to jump, and a robot would jam: solid to the floor below.
   const foot = (t: number, u: number) => over !== undefined && Math.min(y(t), y(u)) - thick - over < 3.2 ? over : undefined;
   for (let i = 1; i < list.length; i++) {
     const [t, u] = [list[i - 1], list[i]], f = foot(t, u), [lo, hi] = [f ?? y(t) - thick, f ?? y(u) - thick];
-    const A = at(r0, t, y(t)), B = at(r1, t, y(t)), D = at(r1, u, y(u)), E = at(r0, u, y(u));
+    const A = at(r0, t, y(t)), B = at(rim(t), t, y(t)), D = at(rim(u), u, y(u)), E = at(r0, u, y(u));
     const under = (v: V3, h: number): V3 => [v[0], h, v[2]];
     top.push([A, B, D, E]);
     rest.push([B, under(B, lo), under(D, hi), D], [A, E, under(E, hi), under(A, lo)]);
@@ -78,4 +78,23 @@ export function light(b: LevelBuilder, r: number, a: number, y: number, color = 
   const [x, , z] = at(r, a, y);
   b.glow(new CylinderGeometry(0.5, 0.5, 0.06, 16).translate(x, y - 0.05, z), color, 2.4);
   b.lamp([x, y - 0.8, z], color, intensity, dist);
+}
+
+/** A wall along an open line of points. An opening is [edge, from, to, bottom, top], measured along that edge. */
+export type Gap = [edge: number, from: number, to: number, bottom: number, top: number];
+export function wallRun(b: LevelBuilder, points: Point[], lo: number, hi: number, gaps: Gap[] = [], surface: BlockoutSurface = 'wall', thick = 0.32) {
+  for (let i = 1; i < points.length; i++) {
+    const [x, z] = points[i - 1], [u, w] = points[i], length = Math.hypot(u - x, w - z), dx = (u - x) / length, dz = (w - z) / length;
+    const piece = (from: number, to: number, bottom: number, top: number) => {
+      if (to - from < 0.01 || top - bottom < 0.01) return;
+      const t = (from + to) / 2;
+      blockMesh(b, surface, new BoxGeometry(to - from, top - bottom, thick).rotateY(-Math.atan2(dz, dx)).translate(x + dx * t, (bottom + top) / 2, z + dz * t));
+    };
+    let end = -0.1;
+    for (const [, from, to, bottom, top] of gaps.filter(([edge]) => edge === i - 1).sort((p, q) => p[1] - q[1])) {
+      piece(end, from, lo, hi); piece(from, to, lo, bottom); piece(from, to, top, hi);
+      end = to;
+    }
+    piece(end, length + 0.1, lo, hi);
+  }
 }

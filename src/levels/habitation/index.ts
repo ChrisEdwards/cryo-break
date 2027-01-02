@@ -5,5 +5,5 @@ import { Habitation } from './script';
 
 export const habitation: LevelDef = {
   ...habitationCard, build, script: (g) => new Habitation(g),
-  events: ['arrived', 'dining_live', 'commons_live', 'crossed', 'chamber', 'climbing', 'terminal_in', 'gallery_live', 'board_live'],
+  events: ['arrived', 'cold_live', 'galley_live', 'dining_live', 'divider_up', 'sports_live', 'commons_live', 'crossed', 'chamber', 'climbing', 'terminal_in', 'gallery_live', 'board_live', 'filter_release'],
 };

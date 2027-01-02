@@ -17,6 +17,8 @@ import { rideIn } from './ride';
 import { bunkView, Morning } from './morning';
 import { GROUNDS } from './navigation';
 import { Shutter } from './shutter';
+import { Roller } from './roller';
+import { Sittings } from './sittings';
 import { settle, type Stage } from './stage';
 import { Truce } from './truce';
 
@@ -28,9 +30,14 @@ const YELLOW = '#ffb347';
 const TO_DOORS = [at(44, 316.7, 12), at(39, 316.7, 12), ...along(39, 312, 250, 12), at(37, 245, 12), at(25, 244.5, 12), at(18.9, 246, 12), ...along(18.9, 250, 335, 12, 20), at(20, 343, 20), ...along(25, 348, 388, 20), at(20, 390, 20), at(9.5, 388, 20)];
 const TO_SERVICE = [at(9.5, 30, 20), at(21, 30, 20), at(25, 36, 20), at(27.4, 47.3, 20)];
 
+/** Each fight on the way to the commons, in order: what starts it, and what ends it. */
+const FIGHTS = [['cold_live', 'cold_clear'], ['galley_live', 'galley_clear'], ['dining_live', 'dining_clear'], ['sports_live', 'sports_clear'], ['commons_live', 'commons_clear']] as const;
+
 export class Habitation implements LevelScript {
   readonly tracks: readonly CueId[] = ['aftermath', 'hydro', 'hydro_battle', 'forge_battle_2'];
-  private doors!: Record<'ways0' | 'ways1' | 'dining' | 'mess' | 'arch' | 'service', Shutter>;
+  private doors!: Record<'ways0' | 'ways1' | 'cold' | 'mess' | 'arch' | 'service', Shutter>;
+  private rollers!: Record<'galley' | 'pass' | 'hatch' | 'sports', Roller>;
+  private sittings!: Sittings;
   private truce!: Truce;
   private morning!: Morning;
   private high!: High;
@@ -69,11 +76,13 @@ export class Habitation implements LevelScript {
     const open = { shut: false }, S = L.COMMONS.r;
     this.doors = {
       ways0: new Shutter(g, ways[0][0], 0, 3.4, open), ways1: new Shutter(g, ways[1][0], L.RECEIVING.dock, 3.4, open),
-      dining: new Shutter(g, L.TO_DINING[0], 0, 4, open),
+      cold: new Shutter(g, L.TO_COLD[0], 0, 4, open),
       mess: new Shutter(g, L.jambs(30, L.toCommons), 4, 4),
       arch: new Shutter(g, L.jambs(S, L.arch), 12, L.arch.h, { seconds: 2.6 }),
       service: new Shutter(g, L.jambs(S, L.serviceDoor), 20, L.serviceDoor.h, { seconds: 3, color: 0x6d7468 }),
     };
+    this.rollers = { galley: new Roller(g, L.toGalley), pass: new Roller(g, L.pass), hatch: new Roller(g, L.hatch, { seconds: 1.8, color: 0x8d8f86 }), sports: new Roller(g, L.toSports) };
+    this.sittings = new Sittings(g);
     this.truce = new Truce(g);
     this.morning = new Morning(g);
     this.high = new High(g, { service: this.doors.service, talk: (group, script, valid) => this.talk(group, script, valid), sweep: (where) => this.sweep(where) });
@@ -101,8 +110,11 @@ export class Habitation implements LevelScript {
   private stages(): Stage[] {
     const { done, beat } = settle(this.g), nothing = () => {};
     return [
-      { id: 'dining', at: at(42.5, 47, 0), look: at(43, 60, 0), after: () => beat('dining') },
-      { id: 'commons', at: at(27.5, 118, 4), look: [0, 0, 0], after: () => { beat('commons'); done('arch_shown'); this.doors.arch.set(false, true); } },
+      { id: 'cold', at: at(41, 44, 0), look: at(38, 60, -2), after: () => { beat('cold'); this.doors.cold.set(true, true); this.rollers.galley.set(false, true); } },
+      { id: 'galley', at: at(34, 79, -4), look: at(30, 100, -4), after: () => { beat('galley'); this.rollers.pass.set(false, true); this.rollers.hatch.set(false, true); } },
+      { id: 'dining', at: at(21, 110.5, -4), look: at(36, 138, -4), after: () => { beat('near', 'far'); this.sittings.open(true); this.rollers.sports.set(false, true); } },
+      { id: 'sports', at: at(41.5, 235, -4), look: at(39, 270, -4), after: () => { beat('sports'); this.doors.mess.set(false, true); } },
+      { id: 'commons', at: at(27.5, 323, 4), look: [0, 0, 0], after: () => { beat('commons'); this.doors.mess.set(true, true); done('arch_shown'); this.doors.arch.set(false, true); } },
       { id: 'street', at: at(25, 244.7, 12), look: at(37, 244.7, 12), after: nothing },
       { id: 'home', at: at(39, 306, 12), look: at(39, 316, 12), after: () => done('home_seen', 'bunk_done', 'briggs_done', 'key_said') },
       { id: 'doors', at: at(39, 311, 12), look: at(39, 300, 12), after: () => done('refused', 'service_shown', 'service_open') },
@@ -135,7 +147,7 @@ export class Habitation implements LevelScript {
   }
   musicCue(): CueId {
     const f = (id: string) => this.has(id);
-    return f('crossed') ? this.high.cue() : f('commons_clear') ? 'aftermath' : f('dining_live') && !f('dining_clear') || f('commons_live') ? 'hydro_battle' : 'hydro';
+    return f('crossed') ? this.high.cue() : f('commons_clear') ? 'aftermath' : FIGHTS.some(([live, clear]) => f(live) && !f(clear)) ? 'hydro_battle' : 'hydro';
   }
   onEmit(id: string) {
     if (this.high.onEmit(id) === false) return false;
@@ -222,7 +234,8 @@ export class Habitation implements LevelScript {
   update(dt: number) {
     const g = this.g, p = g.player.pos, zone = g.zone?.id, r = this.r, b = this.bearing;
     if (this.unlocked) return;
-    for (const d of Object.values(this.doors)) d.tick(dt);
+    for (const d of [...Object.values(this.doors), ...Object.values(this.rollers)]) d.tick(dt);
+    this.sittings.update(dt);
     this.ride.update(dt); this.morning.update(dt); this.high.tick(dt);
     if (this.high.leaving) return;
     this.score(); this.point();
@@ -242,11 +255,20 @@ export class Habitation implements LevelScript {
       g.after(0.7, () => { this.doors.ways0.set(true); g.after(0.35, () => this.doors.ways1.set(true)); });
       g.after(1.6, () => this.talk('arrival', lines.arrival));
     }
-    // Dining: in, and the way back shuts once you are clear of it.
-    if (zone === 'dining' && b > 49.5) { g.emit('dining_live'); this.doors.dining.set(true); }
-    if (this.has('dining_clear') && !this.has('commons_live')) this.doors.mess.set(false);
+    // The mess deck: each room shows you the next once it is won.
+    if (zone === 'cold' && b > 49.5) { g.emit('cold_live'); this.doors.cold.set(true); }
+    if (zone === 'galley' && b > 79) g.emit('galley_live');
+    if (zone === 'dining' && b > 114) g.emit('dining_live');
+    if (zone === 'sports' && b > 239.5) g.emit('sports_live');
+    this.rollers.galley.set(!this.has('cold_clear'));
+    this.rollers.pass.set(!this.has('galley_clear')); this.rollers.hatch.set(!this.has('galley_clear'));
+    // The divider doesn't wait for the last robot of the near half: you see the hall double while you are still moving.
+    if (this.has('dining_live') && !this.has('divider_up') && this.left('near') <= 1) g.emit('divider_up');
+    if (this.has('divider_up')) this.sittings.open();
+    if (this.has('dining_clear') && this.has('near_clear')) this.rollers.sports.set(false);
+    if (this.has('sports_clear') && !this.has('commons_live')) this.doors.mess.set(false);
     if (zone === 'commons' && r < 25.6 && !this.has('commons_live')) {
-      this.doors.mess.set(true); this.sweep((e) => Math.hypot(e.pos.x, e.pos.z) > 29 && e.pos.y < 10); g.emit('commons_live');
+      this.doors.mess.set(true); this.sweep((e) => Math.hypot(e.pos.x, e.pos.z) > 29 && e.pos.y < 11); g.emit('commons_live');
     }
 
     // Home.
@@ -260,6 +282,9 @@ export class Habitation implements LevelScript {
 
     if (this.has('crossed')) this.high.update();
   }
+
+  /** How many of a fight's robots are still standing, the ones to come among them. */
+  private left(id: string) { return this.g.waves.filter((w) => w.def.id === id).flatMap((w) => w.stages.flat()).filter((e) => !e.dead).length; }
 
   /** From the lit shutter to the yellow line. */
   private quiet(dt: number, zone: string | undefined, r: number, b: number) {
@@ -314,7 +339,11 @@ export class Habitation implements LevelScript {
     if (f('bunk_done')) return ['MESSAGE', terminalScreen.clone()];
     if (f('home_seen')) return null;
     if (f('arch_shown')) return ['HOME', this.r > 31 ? v(at(42, 316.75, 13.8)) : v(at(29, 244.75, 14))];
-    if (f('dining_clear') && !f('commons_live')) return ['COMMONS', v(at(29.3, 118, 5.8))];
+    if (f('commons_live')) return null;
+    if (f('sports_clear')) return ['COMMONS', v(at(29.3, 323, 5.8))];
+    if (f('dining_clear') && f('near_clear') && !f('sports_live')) return ['SPORTS HALL', v(at(41.5, 237, -2.2))];
+    if (f('galley_clear') && !f('dining_live')) return ['DINING HALL', v(at(21, 112, -2.2))];
+    if (f('cold_clear') && !f('galley_live')) return ['GALLEY', v(at(34, 77, -2.2))];
     return null;
   }
   private point() {
@@ -327,8 +356,9 @@ export class Habitation implements LevelScript {
     const f = (id: string) => this.has(id);
     return f('crossed') ? this.high.objective() : f('refused') ? 'Follow SPARK.'
       : f('briggs_done') ? 'Go to the sealed doors, out on the bridge.' : f('bunk_done') ? 'Play the message on the terminal.' : f('home_seen') ? 'Look around your home.'
-      : f('commons_clear') ? 'Follow the light home.' : f('commons_live') ? 'Clear the commons.' : f('dining_clear') ? 'Go through to the commons.'
-      : f('dining_live') ? 'Clear the dining hall.' : 'Find a way through Habitation.';
+      : f('commons_clear') ? 'Follow the light home.' : f('commons_live') ? 'Clear the commons.' : f('sports_clear') ? 'Go through to the commons.'
+      : f('sports_live') ? 'Clear the sports hall.' : f('dining_clear') ? 'Go on through the sports hall.' : f('dining_live') ? 'Clear the dining hall.' : f('galley_clear') ? 'Go through to the dining hall.'
+      : f('galley_live') ? 'Clear the galley.' : f('cold_live') ? 'Clear the cold store.' : 'Find a way through Habitation.';
   }
 
   onRespawn() {
@@ -341,7 +371,7 @@ export class Habitation implements LevelScript {
   }
   unlockTraversal() {
     this.unlocked = true; this.ride.skip();
-    const were = Object.values(this.doors).map((d) => [d, d.shut] as const);
+    const were = [...Object.values(this.doors), ...Object.values(this.rollers), this.sittings.leaf].map((d) => [d, d.shut] as const);
     for (const [d] of were) d.set(false, true);
     const shut = this.high.unlock();
     return () => { this.unlocked = false; shut(); for (const [d, shut] of were) d.set(shut, true); };
