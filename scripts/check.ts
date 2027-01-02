@@ -24,6 +24,8 @@ const RUNS: Record<string, { name: string; file?: string; js: string; args?: str
   habitation: [
     { name: 'full run', file: 'scripts/playtests/habitation-run.js', js: 'globalThis.trial=1; return 0', args: PLAYED, reached: /finished in/ },
     { name: 'full run, slow and wide of the mark', file: 'scripts/playtests/habitation-run.js', js: 'globalThis.trial=3;globalThis.clumsy=true; return 0', args: PLAYED, reached: /finished in/ },
+    { name: 'shutters, arch and tram pushed at', file: 'scripts/playtests/habitation-review.js', js: 'return 0', args: PLAYED, reached: /^finished$|"finished"/m },
+    { name: 'the truce pushed at', file: 'scripts/playtests/habitation-truce.js', js: 'return 0', args: PLAYED, reached: /restart beyond the yellow line/ },
     { name: 'the quiet stretch done wrong', file: 'scripts/playtests/habitation-quiet.js', js: 'return 0', args: PLAYED, reached: /\b0 of \d+ failed/ },
   ],
 };

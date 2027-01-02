@@ -34,7 +34,7 @@ Codex works in a worktree of its own. Claude merges.
 - [x] **5. The commons:** the big fight on three floors, then one shutter lifts and morning comes up.
 - [x] **6. The quiet stretch:** street, home, sealed doors, truce.
 - [x] **7. Behind the walls, the terminal and the tram.**
-- [ ] **8. The whole level:** full runs, restarts at every stage, times, and a list of what to change.
+- [x] **8. The whole level:** full runs, restarts at every stage, times, and a list of what to change.
 
 ## Every unit is done when
 
@@ -83,6 +83,8 @@ Test player, real damage, no skipping: **5:42 to 6:30, lift to tram**, and 54 to
 **What to judge by playing:**
 1. **The quiet stretch.** 2:40 of its 3:10 is talk. The message alone holds the view for about a minute, and a runner reaches the sealed doors with up to half a minute of talk still to come.
 2. **Behind the walls can be outrun** in 10 s. The robots left behind are taken away when the terminal's door drops.
-3. **Fights may be short** for a player who aims as well as the test player.
+3. **The dining hall can be won from its entrance.** Standing still and firing with perfect aim cleared it in 20 s with 80 health left. The same trick runs dry in the commons and kills you in the terminal. To try: break the sightline from the door, or start the first drop further in.
+
+Codex's review, with what it broke and fixed: [handoff.md](handoff.md#review-report).
 
 **Not built:** Briggs ducking under the banter (both at once), which needs his voice; Level 5 to arrive in; the campaign's join without a results screen (decision 326).

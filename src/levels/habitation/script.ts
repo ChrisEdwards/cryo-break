@@ -153,7 +153,8 @@ export class Habitation implements LevelScript {
   /** Force didn't work, so she tries home: the view goes to the shutter as it lifts, and morning comes up behind it. */
   private showArch() {
     const g = this.g;
-    if (this.has('arch_shown') || g.player.dead) return;
+    // A restart can start this shot before the original one-second delay expires.
+    if (this.has('arch_shown') || g.player.dead || this.guide?.id === 'arch') return;
     const light = () => { g.flags.add('arch_shown'); this.doors.arch.set(false); this.morning.set('home'); };
     let shown = Infinity;
     this.guide = g.guided(at(28.6, 244.75, 14), [], {
