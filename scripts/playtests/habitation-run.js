@@ -1,11 +1,11 @@
 // The whole of Habitation, lift to tram, by a test player who walks the robots' own routes and shoots back.
 //   npm run -s playtest -- habitation --hud --run scripts/playtests/habitation-run.js
 // globalThis: trial (seed), from ('commons', 'home', 'terminal'… as in ?at=), to (a flag to stop at), god, film (a picture every n s, with --sheet),
-// restarts (dies once at every stage), clumsy (slow, wide aim). Prints when each thing happened, what it cost, and where it got stuck.
+// restarts (dies once at every stage; 'manual' uses Restart Checkpoint), reversePins (the filter bay's upper pin first), clumsy (slow, wide aim). Prints when each thing happened, what it cost, and where it got stuck.
 const nav = await import('/src/levels/habitation/navigation.ts'), L = await import('/src/levels/habitation/layout.ts');
 const { groundNavigation } = await import('/src/levels/hydroponics/ground-navigation.ts');
 const { at, along } = L, O = globalThis, pl = g.player, w = g.weapons, s = g.script;
-const street = [at(23, 241.3, 12), at(24.5, 244.75, 12), at(29, 244.75, 12), at(37.4, 245.5, 12), ...along(39, 250, 316.75, 12), at(44.2, 316.75, 12), at(48, 316.8, 12), at(50.3, 316.9, 12)];
+const street = [at(24.5, 242, 12), at(24.5, 244.75, 12), at(29, 244.75, 12), at(37.4, 245.5, 12), ...along(39, 250, 316.75, 12), at(44.2, 316.75, 12), at(48, 316.8, 12), at(50.3, 316.9, 12)];
 const arrival = [[L.LIFT.x - 2, 0, L.LIFT.z + 0.5], [9.4, 0, 43.2], at(43, 21, 0), at(40, 32, 0), at(40, 41, 0)];
 const routes = [arrival, street, [at(46.6, 318.3, 12), at(48, 316.8, 12)], ...nav.GROUNDS.flatMap((x) => x.routes), [at(8.2, 351.3, 37), at(8.2, 355, 37), at(1.5, 355, 37)]];
 const way = groundNavigation(g.physics, routes), nodes = routes.flat().map((q) => new V(...q));
@@ -28,7 +28,10 @@ const turn = (a, k) => Math.max(-k, Math.min(k, Math.atan2(Math.sin(a), Math.cos
 const aim = (to, k = O.clumsy ? 0.2 : 0.34) => { const d = to.clone().sub(pl.eye()).add(error); pl.yaw += turn(Math.atan2(-d.x, -d.z) - pl.yaw, k); pl.pitch += turn(Math.atan2(d.y, Math.hypot(d.x, d.z)) - pl.pitch, k); return pl.forward().dot(d.normalize()); };
 const keysTo = (to, sharp) => { const d = to.clone().sub(pl.pos).setY(0); if (d.length() < 0.12) return [];
   if (sharp && d.length() > 0.3 && Math.abs(turn(Math.atan2(-d.x, -d.z) - pl.yaw, 9)) > 0.5) return []; d.normalize(); const f = -Math.sin(pl.yaw) * d.x - Math.cos(pl.yaw) * d.z, r = Math.cos(pl.yaw) * d.x - Math.sin(pl.yaw) * d.z; return [...(Math.abs(f) > 0.4 ? [f > 0 ? 'KeyW' : 'KeyS'] : []), ...(Math.abs(r) > 0.4 ? [r > 0 ? 'KeyD' : 'KeyA'] : [])]; };
-const goal = () => new V(...(has('tram_open') ? at(1, 355, 37) : has('crossed') ? s.high.next()?.[1].toArray() ?? at(8.2, 350, 37) : has('service_open') ? at(33, 48.65, 20) : has('refused') ? at(24.6, 50, 20)
+const pin = () => (O.reversePins && !has('pin1') ? 1 : s.high.filter.target);
+const above = () => has('terminal_in') ? at(8.2, 350, 37) : !has('chamber') ? L.chamberAt(39, -8, 18) : !has('walls_a_clear') || !has('walls_b_clear') ? at(41, 120, 18)
+  : pin() === 0 ? at(43, 147, 18) : pin() === 1 ? at(35, 158, 24) : has('climbing') ? at(20, 227, 28) : at(43, 176, 24);
+const goal = () => new V(...(has('tram_open') ? at(1, 355, 37) : has('crossed') ? above() : has('service_open') ? at(33, 48.65, 20) : has('refused') ? at(24.6, 50, 20)
   : has('briggs_done') ? at(9, 30, 20) : has('bunk_done') ? at(46.6, 318.3, 12) : has('arch_shown') ? at(50.3, 316.9, 12) : has('commons_live') ? at(15.6, 120, 4) : has('sports_clear') ? at(23.9, 321.3, 4)
   : has('dining_clear') && has('near_clear') ? at(41.6, 244, -4) : has('divider_up') ? at(38.1, 185, -4) : has('galley_clear') ? at(21.5, 120.5, -4) : has('cold_clear') ? at(34.5, 82.6, -4) : at(37.5, 57.7, L.coldFloor(57.7))));
 const died = new Set(); let roam, roamAt = 0, delay = 0, last, still = t0, was = pl.pos.clone(), film = 0;
@@ -39,10 +42,10 @@ for (let i = 0; g.time.now - t0 < limit && !stop(); i++) {
   if (O.film && g.time.now - t0 >= film) { film += O.film; p.render(); await shot(`${now()}s ${g.zone?.id} ${Math.round(pl.health)}hp`); }
   if (pl.dead) { deaths++; log.push(`${now()}s DIED at ${pl.pos.toArray().map(Math.round)}`); p.step(3); continue; }
   const stage = [...g.flags].filter((f) => !skipFlags.test(f)).at(-1);
-  if (O.restarts && !died.has(stage) && !g.guide.active) { died.add(stage); p.step(0.5); pl.damage(9999, pl.pos); continue; }
+  if (O.restarts && !died.has(stage) && !g.guide.active) { died.add(stage); p.step(0.5); if (O.restarts === 'manual') g.restartCheckpoint(); else pl.damage(9999, pl.pos); continue; }
   const live = g.waves.filter((x) => x.idx >= 0 && !x.done).flatMap((x) => x.stages.flat()).concat(g.enemies.filter((e) => e.alerted)).filter((e, k, a) => !e.dead && !e.hold && !e.stowed && a.indexOf(e) === k).sort((a, b) => a.pos.distanceTo(pl.pos) - b.pos.distanceTo(pl.pos));
   const seen = live.filter((e) => g.physics.los(pl.eye(), e.chest)), foe = seen.find((e) => e.mode === 'latched' || e === last) ?? seen[0];
-  const running = has('crossed') && !has('terminal_in') || has('service_open') && !has('crossed');
+  const running = has('service_open') && !has('chamber');
   let to = goal();
   if (live.length && !running && !has('tram_open')) {
     if (!roam || g.time.now > roamAt || roam.distanceTo(pl.pos) < 1) {
@@ -52,7 +55,8 @@ for (let i = 0; g.time.now - t0 < limit && !stop(); i++) {
     to = roam;
   }
   const point = way(pl.pos, to, true) ?? to;
-  if (!foe) error.set(0, 0, 0), point.distanceTo(pl.pos) > 0.5 && aim(point.clone().setY(point.y + 1.5), 0.6);
+  const unpin = !live.length && g.zone?.id === 'filters' && pin() >= 0 && to.distanceTo(pl.pos) < 2.5;
+  if (!foe && !unpin) error.set(0, 0, 0), point.distanceTo(pl.pos) > 0.5 && aim(point.clone().setY(point.y + 1.5), 0.6);
   const keys = keysTo(point, !foe);
   let fire = false;
   if (foe) {
@@ -64,6 +68,7 @@ for (let i = 0; g.time.now - t0 < limit && !stop(); i++) {
     fire = aim(foe.chest) > 0.985 && g.time.now > delay && !(w.heat > 0.86) && i % 7 < 5;
     if (foe.mode === 'tell' || foe.mode === 'windup' || i % 31 === 0) keys.push(i % 2 ? 'ShiftLeft' : 'Space');
   }
+  if (unpin) { keys.length = 0; error.set(0, 0, 0); if (w.current !== 'pulse') w.select('pulse'); fire = aim(new V(...L.pins[pin()])) > 0.999 && i % 5 < 3; }
   if (g.guide.active || live.length || pl.pos.distanceTo(was) > 0.02) still = g.time.now;
   if (g.time.now - still > 45) { const feel = []; for (let a = 0; a < 360; a += 45) { const d = new V(Math.sin(a / 57.3), 0, Math.cos(a / 57.3)); for (const h of [0.3, 1]) { const hit = g.physics.ray(pl.pos.clone().setY(pl.pos.y + h), d, 1.5, 0xffffffff, pl.collider); if (hit && hit.dist > 0.01) feel.push(`${a}deg ${h}m: ${hit.dist.toFixed(2)}`); } }
     p.render(); await shot('stuck'); log.push(`${now()}s keys ${keysTo(point, true)} yaw ${pl.yaw} restrained ${JSON.stringify([...(g.restraint.held ?? [])])} touching ${feel}`); log.push(`${now()}s STUCK at ${pl.pos.toArray().map((n) => n.toFixed(1))} for ${to.toArray().map((n) => n.toFixed(1))}, waypoint ${point.toArray().map((n) => n.toFixed(1))}`); break; }
