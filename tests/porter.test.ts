@@ -36,6 +36,13 @@ describe.each([25, 60, 144])('Porter at %i fps', fps => {
     expect(until('walk')).toBe(true);
     expect(g.time.now - at).toBeCloseTo(1.5, 1);
   });
+  it('hits low cover even when the chest clears it', async () => {
+    const { physics, pl, until } = await setup();
+    physics.addStaticBox(v(0, 0.18, 4), v(3, 0.18, 0.2));
+    expect(until('charge')).toBe(true);
+    pl.teleport(v(3, 0.03, 0), 0);
+    expect(until('stunned')).toBe(true);
+  });
   it('carries once and leaves move free for the next four seconds', async () => {
     const { g, damage, pl, until, run } = await setup();
     expect(until('pin')).toBe(true);

@@ -16,11 +16,14 @@ export class Porter extends Enemy {
   private dir = new THREE.Vector3();
   private carried = 0;
   private attacks = 0;
+  private backing = 0;
   private owner = 'porter-' + this.id;
   constructor(g: Game) { super(g, K.hp); this.cooldown = 0; this.threat = 0.6; }
 
   private stop(stun = false) {
+    this.backing = 0;
     if (this.mode === 'pin') {
+      this.backing = K.backOff;
       this.g.restraint.release(this.owner);
       this.g.player.pinImmuneUntil = this.g.time.now + K.gap;
     }
@@ -31,7 +34,7 @@ export class Porter extends Enemy {
     this.rig.pose(0, 0, 0);
   }
   standDown() { this.stop(); }
-  onWarp() { this.stop(); }
+  onWarp() { this.stop(); this.backing = 0; }
   onFreeze() { this.stop(); }
   destroy() { this.stop(); super.destroy(); }
   update(dt: number, ceasefire = false) {
@@ -50,8 +53,14 @@ export class Porter extends Enemy {
     const hit = this.g.physics.ray(p.clone().setY(p.y + 0.26), down, 0.52, Q_WORLD);
     return hit && hit.normal.y > 0.9 && Math.abs(hit.point.y - p.y) < 0.13;
   }
+  private clear(dir: THREE.Vector3, distance: number) {
+    // Check fork height as well as the chest. Short crates stop the tines first.
+    const low = this.pos.clone().setY(this.pos.y + 0.6);
+    return this.g.physics.ballClear(this.chest, this.chest.addScaledVector(dir, distance), this.radius, Q_ROBOT_WAY)
+      && this.g.physics.ballClear(low, low.clone().addScaledVector(dir, distance), 0.54, Q_ROBOT_WAY);
+  }
   private lane(dir: THREE.Vector3, distance: number) {
-    if (!this.g.physics.ballClear(this.chest, this.chest.addScaledVector(dir, distance), this.radius, Q_ROBOT_WAY)) return false;
+    if (!this.clear(dir, distance)) return false;
     for (let d = 0; d < distance; d += 0.75) {
       if (!this.supported(this.pos.clone().addScaledVector(dir, d))) return false;
     }
@@ -75,7 +84,7 @@ export class Porter extends Enemy {
       return;
     }
     const step = dt * K.speed;
-    const clear = this.g.physics.ballClear(this.chest, this.chest.addScaledVector(this.dir, step), this.radius, Q_ROBOT_WAY);
+    const clear = this.clear(this.dir, step + 0.16);
     if (this.elapsed * K.speed > K.run || clear && !this.supported(this.pos.clone().addScaledVector(this.dir, step + this.radius))) {
       this.stop(); return;
     }
@@ -112,6 +121,12 @@ export class Porter extends Enemy {
     this.elapsed += dt; this.cooldown -= dt;
     switch (this.mode) {
       case 'walk': {
+        if (this.backing > 0) {
+          const back = this.dir.clone().negate(), step = Math.min(this.backing, dt * K.walk);
+          if (this.lane(back, step + this.radius)) this.move(back.multiplyScalar(step).setY(-6 * dt));
+          this.backing -= step;
+          break;
+        }
         const goal = this.alerted ? (this.chasePoint ? this.chasePoint(this.pos) : pl.pos) : null;
         const want = goal ? goal.clone().sub(this.pos).setY(0) : new THREE.Vector3();
         const distance = want.length(), direct = goal === pl.pos || !!goal && goal.distanceToSquared(pl.pos) < 0.01;

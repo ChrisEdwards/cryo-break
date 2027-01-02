@@ -69,7 +69,7 @@ export function buildAttendant(root: THREE.Object3D, m: RobotMats) {
   return { roll, pose(hang: number, fold: number, left: number, right: number, dip: number) {
     hook.position.y = 1.38 + hang * 0.54;
     torso.position.y = 0.84 - dip * 0.16;
-    torso.rotation.y = (left - right) * 0.53;
+    torso.rotation.y = (right - left) * 0.53;
     arms.forEach((arm, i) => {
       arm.rotation.x = 0.35 + fold * 2.35 + (i ? right : left) * 1.27;
       arm.rotation.z = (i ? 1 : -1) * (0.22 + 0.6 * fold);
