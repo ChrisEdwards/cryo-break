@@ -115,7 +115,7 @@ export class Habitation implements LevelScript {
     if (n > 0) beat('dining');
     if (n > 1) { beat('commons'); done('arch_shown'); this.doors.arch.set(false, true); }
     if (n > 3) done('home_seen', 'bunk_done', 'briggs_done', 'key_said');
-    if (n > 4) { done('refused', 'service_open'); this.doors.service.set(false, true); this.pair(); }
+    if (n > 4) { done('refused', 'service_shown', 'service_open'); this.doors.service.set(n > 5, true); if (n === 5) this.pair(); }
     if (n > 5) { beat('walls_a', 'walls_b', 'walls_c'); this.truce.clear(() => true); done('tram_called'); }
     if (n > 6) { beat('term_floor', 'term_gallery', 'term_board'); this.doors.terminal.set(true, true); done('greeted_terminal'); this.tram.dock(); }
     const spot = [at(42.5, 47, 0), at(27.5, 118, 4), at(25, 244.7, 12), at(39, 306, 12), at(39, 311, 12), at(25, 42, 20), at(26.5, 165.5, 28), at(14, 354, 37)][n];
