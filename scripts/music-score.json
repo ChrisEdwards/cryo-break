@@ -468,7 +468,8 @@
           ]
         }
       ],
-      "startAt": 8.14
+      "cutStart": 40.1,
+      "startAt": 0
     },
     "hydro_battle": {
       "seconds": 240,
@@ -609,7 +610,8 @@
           "hold": "medium"
         }
       ],
-      "startAt": 8.14
+      "cutStart": 40.1,
+      "startAt": 0
     }
   },
   "global2": "Original high-energy score for a fast, intense science-fiction action shooter set aboard a frozen deep-space cryogenic station run by a cold, controlling AI. Instrumental only. Starts IMMEDIATELY at full groove and full tempo from the very first second: no slow intro, no ambient build-up, no fade-in, no sparse opening. Constant rhythmic drive and forward momentum throughout, punchy modern drums, pumping sidechained synth bass, aggressive analog synthesizers and arpeggios, cinematic hits. Evolves every 20 to 30 seconds with new sections and at least one key change, never static. Big, polished, loud modern game-soundtrack production, wide stereo. Seamless loop: ends at full energy and flows back into the opening, no fade-out, no final hit. Avoid: slow tempo, sleepy, ambient drone, meditative, lo-fi, vocals, lyrics, cheesy chiptune, comedic."

@@ -141,3 +141,8 @@ Other
 - [x] Make the scatter blaster shoot a circle (or horizontal ellipse) area rather than a horizontal line. i.e. Have it scatter up and down too.
 - [x] Discuss: Would be nice to have a crouch mechanic. Or some way to really see the notes or other detail closer up.
 - [x] Update the system to use full 3d audio for a VERY immersive experience. We did this in the blackout-watch repo if you want to look there for ideas.
+
+
+# Level 4
+- [ ] What is up with rooms with a parallel upper and lower track? NO MORE OF THESE> That is an antipattern. No one want to choose 2 linear paths through the same room. Its bad.
+- [ ] The galley and such were supposed to be huge...serving tons of people. The one in this level is tiny. Nees to be much bigger with more playable space.  Keep it interesting.

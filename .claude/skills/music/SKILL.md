@@ -32,7 +32,7 @@ One long prompt gives four minutes of one idea: two tracks composed that way mea
 - **To make a variation of a track he likes, build on the recording, not on a description of it.** Set `like` to the track and give each section `from: { start, end, strength }`, 30 s at most, in seconds of its raw take. The styles then say only what changes. Two battle versions of `forge` made this way kept its 122 BPM, and 10 of 12 sections matched the notes of their own source section better than any other.
 - A fight that deserves its own music has its own cue, set by the level's script. Every other fight plays on under the level's track.
 - The manifest's `marks` say where sections start. A track that was parked comes back at the next section, never at its opening.
-- **A first section often opens 7 to 12 dB down for four bars, whatever its style says** (`hydro`, and its battle version more so). Measure each second against the median and set `startAt` to the bar where the groove comes in; loops and `marks` follow it.
+- **A first section often opens quiet and builds, whatever its style says.** `hydro` and its battle version each spent 40 s on one note in sixteenths while drums were added ("sucks… I never want to hear it again"), and skipping the quiet first 8 s with `startAt` didn't save them. Check the opening by notes as well as level: if they don't change, set `cutStart` to where the melody comes in, just before a kick. It cuts the recording for good, and `marks` follow it. `startAt` only skips.
 - Takes fade over their last 2–4 s whatever the prompt says. `cutEnd` trims it so the loop meets at full level.
 - Don't name a real recording, break or band. "Amen-style breakbeat" was refused as copyrighted; "fast chopped breakbeat drums" passed.
 

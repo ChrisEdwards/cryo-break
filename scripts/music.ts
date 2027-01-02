@@ -27,7 +27,7 @@ interface Section { name: string; seconds: number; styles: string[]; hold?: 'low
   /** Build this section on a stretch of another of our tracks (`like`), in seconds of its raw take: same tune, new arrangement. */
   from?: { start: number; end: number; strength?: 'low' | 'medium' | 'high' | 'xhigh' } }
 /** `sections` replaces the prompt when composing: `base` is said at the start and end of every section, `avoid` is ruled out in all of them */
-interface Track { seconds: number; bpm: number; lufs?: number; prompt: string; style?: 'global' | 'global2'; startAt?: number; /** s cut off a take that fades out, so the loop meets it at full level */ cutEnd?: number; base?: string[]; avoid?: string[]; sections?: Section[]; /** the track its sections' `from` points into */ like?: string }
+interface Track { seconds: number; bpm: number; lufs?: number; prompt: string; style?: 'global' | 'global2'; startAt?: number; /** s cut off a take that fades out, so the loop meets it at full level */ cutEnd?: number; /** s cut off the front for good: an opening nobody wants to hear (`startAt` only skips it) */ cutStart?: number; base?: string[]; avoid?: string[]; sections?: Section[]; /** the track its sections' `from` points into */ like?: string }
 interface Score { model: string; global: string; global2: string; tracks: Record<string, Track> }
 interface Manifest { tracks: Record<string, { file: string; sig: string; bpm: number; seconds: number; body?: number; /** where each section starts, seconds */ marks?: number[] }> }
 
@@ -73,7 +73,11 @@ async function songId(id: string, key: string): Promise<string> {
   writeFileSync(known, JSON.stringify(ids, null, 1) + '\n');
   return ids[at];
 }
-const marks = (t: Track) => t.sections?.map((_, i, all) => Math.max(t.startAt ?? 0, all.slice(0, i).reduce((n, c) => n + c.seconds, 0)));
+/** where each section that is left starts in the mastered file */
+const marks = (t: Track) => t.sections && [...new Set(t.sections.flatMap((c, i, all) => {
+  const from = all.slice(0, i).reduce((n, o) => n + o.seconds, 0), cut = t.cutStart ?? 0;
+  return from + c.seconds <= cut + 1 ? [] : [+Math.max(t.startAt ?? 0, from - cut).toFixed(2)];
+}))];
 
 async function compose(ids: string[], force: boolean) {
   const key = apiKey(), s = score(), m = manifest();
@@ -114,7 +118,8 @@ function master(id: string): number {
   if (!existsSync(raw)) { if (!existsSync(out)) return 0; mkdirSync(RAW, { recursive: true }); copyFileSync(out, raw); }
   const trim = 'silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.05,areverse,silenceremove=start_periods=1:start_threshold=-55dB:start_silence=0.05,areverse';
   const cut = score().tracks[id]?.cutEnd;
-  const src = cut ? `areverse,atrim=start=${cut},asetpts=PTS-STARTPTS,areverse` : 'anull';
+  const front = score().tracks[id]?.cutStart;
+  const src = [front && `atrim=start=${front},asetpts=PTS-STARTPTS,afade=t=in:d=0.01`, cut && `areverse,atrim=start=${cut},asetpts=PTS-STARTPTS,areverse`].filter(Boolean).join(',') || 'anull';
   const probe = spawnSync('ffmpeg', ['-hide_banner', '-i', raw, '-af', `${trim},${src},loudnorm=I=${LUFS}:TP=-1.5:LRA=18:print_format=json`, '-f', 'null', '-'], { encoding: 'utf8' });
   const j = JSON.parse(/\{[^{}]*"input_i"[^{}]*\}/.exec(probe.stderr)![0]);
   const ln = `loudnorm=I=${LUFS}:TP=-1.5:LRA=18:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`;
