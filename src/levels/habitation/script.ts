@@ -116,7 +116,7 @@ export class Habitation implements LevelScript {
     if (n > 0) beat('dining');
     if (n > 1) { beat('commons'); done('arch_shown'); this.doors.arch.set(false, true); }
     if (n > 3) done('home_seen', 'bunk_done', 'briggs_done', 'key_said');
-    if (n > 4) { done('refused', 'service_open'); this.doors.service.set(false, true); this.pair(); }
+    if (n > 4) { done('refused', 'service_shown', 'service_open'); this.doors.service.set(n > 5, true); if (n === 5) this.pair(); }
     if (n > 5) { beat('walls_a', 'walls_b', 'walls_c'); this.truce.clear(() => true); done('tram_called'); }
     if (n > 6) { beat('term_floor', 'term_gallery', 'term_board'); this.doors.terminal.set(true, true); done('greeted_terminal'); this.tram.dock(); }
     const spot = [at(42.5, 47, 0), at(27.5, 118, 4), at(25, 244.7, 12), at(39, 306, 12), at(39, 311, 12), at(25, 42, 20), at(26.5, 165.5, 28), at(14, 354, 37)][n];
@@ -129,6 +129,9 @@ export class Habitation implements LevelScript {
   hostilitiesHeld() { return !!this.guide && this.guide.state !== 'ended'; }
   squadsHeld() { return true; }
   checkpointAllowed(zone: Zone) {
+    // You can double back to the street before the shutter falls. A restart
+    // closes it, so keep the yellow-line checkpoint until the terminal.
+    if (this.has('crossed')) return zone.id === 'terminal';
     if (zone.id === 'commons') return !this.has('commons_clear');
     if (zone.id === 'walls') return false; // the yellow line saves, not the doorway
     return true;
@@ -224,6 +227,9 @@ export class Habitation implements LevelScript {
   private board() {
     const g = this.g;
     this.boarding = 0;
+    // Restart during departure keeps you inside the moving cabin.
+    g.checkpoint.pos.copy(g.player.pos).setY(L.TRAM.floor + 0.03);
+    g.checkpoint.yaw = g.player.yaw;
     this.tram.doors.set(true);
     g.restraint.hold('exit', ['move', 'act']);
     g.stats.end = g.time.now;
@@ -242,7 +248,7 @@ export class Habitation implements LevelScript {
     // Waiting robots are put away (`hold` alone still hears gunfire through a wall) until their stage is called, or you shoot one.
     for (const w of g.waves) for (const e of w.stages.flat()) {
       if (e.dead || !e.stowed) continue;
-      if (e.hold && (e.hp < e.maxHp || e.frozen > 0) && e.canSee()) { e.hold = false; e.alert(); }
+      if (e.hold && (e.alerted || e.hp < e.maxHp || e.frozen > 0) && e.canSee()) { e.hold = false; e.alert(); }
       if (!e.hold) e.stowed = false;
     }
 
@@ -262,7 +268,11 @@ export class Habitation implements LevelScript {
     // Home.
     if (this.peace && !busy) this.quiet(dt, zone, r, b);
     if (this.peace) this.truce.update(dt);
-    if (this.has('service_open') && !this.has('crossed') && p.y > 19 && r > L.YELLOW_LINE && b > 44 && b < 60) this.cross();
+    // A dash fits under the moving shutter well before SPARK finishes winding.
+    if (this.peace && (this.winding >= 0 || this.has('service_open')) && p.y > 19 && r > L.YELLOW_LINE && b > 44 && b < 60) {
+      g.flags.add('service_open');
+      this.cross();
+    }
 
     // Behind the walls. Once you are well along, the door drops and nothing else comes from the commons.
     if (this.has('crossed')) {
@@ -376,10 +386,11 @@ export class Habitation implements LevelScript {
   }
   onRespawn() {
     this.ride.skip();
+    if (this.boarding >= 0) this.g.player.teleport(this.g.checkpoint.pos.clone().setY(this.tram.height + 0.03), this.g.checkpoint.yaw);
     this.guide?.cancel(); this.guide = undefined;
     this.recall(false); audio.setVacuum(0);
     this.homeFor = 0;
-    // Shut behind you in play; back at a checkpoint on the near side it must let you through again.
+    // The saved crossing is already on the far side.
     if (this.has('crossed') && !this.has('terminal_in')) this.doors.service.set(true, true);
     if (this.has('commons_clear') && !this.has('arch_shown')) this.showArch();
   }
