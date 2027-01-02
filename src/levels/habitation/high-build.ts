@@ -134,7 +134,8 @@ export function behind(b: LevelBuilder) {
         ],
         'drum',
       );
-      ceiling(b, L.filters, 33);
+      // Leave collinear door jambs out of the ceiling. Node and Chrome triangulated them differently.
+      ceiling(b, L.sector(31, 51, 123, 171), 33);
       floor(b, { r0: 30.9, r1: 51.1, a: 123, b: 151, y0: 18 });
       floor(b, { r0: 31, r1: 38, a: 129, b: 151, y0: 18, y1: 24, over: 18 });
       floor(b, { r0: 30.9, r1: 51.1, a: 151, b: 171, y0: 24, thick: 6 });
