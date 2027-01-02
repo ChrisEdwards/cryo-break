@@ -38,7 +38,7 @@ export class High {
   constructor(private g: Game, private ties: Ties) {
     this.tram = new Tram(g);
     this.filter = new FilterBay(g);
-    this.sheets = conveyor(g);
+    this.sheets = conveyor(g); this.sheets(0);
     this.doors = {
       fans: new Shutter(g,L.fanGate,18,4),
       muster: new Shutter(g,L.musterGate,28,3.4),
@@ -57,7 +57,7 @@ export class High {
     const { done, beat } = settle(this.g);
     return [
       { id:'fans', at:L.chamberAt(39,-14,18), look:L.chamberAt(39,14,18), after:()=>{beat('walls_b'); this.doors.fans.set(false,true);} },
-      { id:'filters', at:at(41,128,18), look:L.pins[0], after:()=>{done('pin0','pin1'); this.filter.lay(1);} },
+      { id:'filters', at:at(41,128,18), look:L.pins[0], after:()=>{beat('filter');done('pin0','pin1'); this.filter.lay(1);} },
       { id:'laundry', at:at(43,176,24), look:at(39,194,24), after:()=>{beat('walls_c');this.doors.muster.set(false,true);} },
       { id:'muster', at:at(36,226,28), look:[0,28,0], after:()=>{} },
       { id: 'terminal', at: at(26.5, 227, 28), look: [0, 0, 0], after: () => { beat('term_floor', 'term_gallery', 'term_board'); this.doors.terminal.set(true, true); done('terminal_in', 'gallery_live', 'board_live'); } },
@@ -107,7 +107,7 @@ export class High {
     const g = this.g, p = g.player.pos, zone = g.zone?.id, r = Math.hypot(p.x, p.z);
     if(zone==='fans') g.emit('chamber');
     if(this.has('walls_a_clear') && this.has('walls_b_clear')) {
-      if(!this.ties.service.shut) this.ties.service.set(true);
+      if(zone==='fans' || zone==='filters') this.ties.service.set(true);
       this.doors.fans.set(false);
     }
     if(zone==='laundry' && !this.has('climbing')) g.emit('climbing');
@@ -150,6 +150,7 @@ export class High {
     if(!this.has('walls_a_clear') || !this.has('walls_b_clear')) return this.straggler(['walls_a','walls_b']);
     if(this.g.player.pos.y<23 && this.g.zone?.id!=='filters') return ['FILTERS',v(at(41,123,20))];
     if(this.filter.target>=0) return ['BREAK PIN',v(L.pins[this.filter.target])];
+    if(!this.has('filter_clear')) return this.straggler(['filter']);
     if(!this.has('climbing')) return ['LAUNDRY',v(at(43,171,25.6))];
     if(!this.has('walls_c_clear')) return this.straggler(['walls_c']);
     return ['TERMINAL', v(at(24,227,29.8))];
@@ -163,6 +164,7 @@ export class High {
       : !this.has('chamber') ? 'Fight through the air intake to the fans.'
       : !this.has('walls_a_clear') || !this.has('walls_b_clear') ? 'Clear the intake and fan chamber.'
       : this.filter.target>=0 ? 'Break both orange pins to lower the filter cassette.'
+      : !this.has('filter_clear') ? 'Clear the filter bay to release the cassette.'
       : !this.has('climbing') ? 'Cross the cassette into the laundry.'
       : !this.has('walls_c_clear') ? 'Clear the laundry.'
       : 'Reach the tram through crew muster.';
@@ -170,7 +172,7 @@ export class High {
   onRespawn() {
     if (this.leaving) this.g.player.teleport(this.g.checkpoint.pos.clone().setY(this.tram.height + 0.03), this.g.checkpoint.yaw);
     // The saved crossing is already on the far side.
-    if (this.has('crossed') && !this.has('terminal_in')) this.ties.service.set(true, true);
+    if (this.has('walls_a_clear') && this.has('walls_b_clear') && !this.has('terminal_in')) this.ties.service.set(true, true);
   }
   /** Opens every door for a walk through the level, and gives back what shuts them again. */
   unlock() {

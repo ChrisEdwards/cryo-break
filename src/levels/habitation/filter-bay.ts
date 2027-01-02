@@ -31,6 +31,7 @@ export class FilterBay {
         onHit:()=>{
           if(!g.flags.has('walls_b_clear') || g.flags.has('pin'+i)) return;
           g.flags.add('pin'+i);
+          g.emit('filter_release');
           audio.play('canister_burst',{pos:latch.position,pitch:1.5,volume:.5});
           latch.material.emissiveIntensity=0;
           latch.material.color.setHex(0x283338);
@@ -43,7 +44,7 @@ export class FilterBay {
   get target() { return pins.findIndex((_,i)=>!this.g.flags.has('pin'+i)); }
   get down() { return this.fall===1; }
   tick(dt:number){
-    if(this.down || this.target!==-1) return;
+    if(this.down || this.target!==-1 || !this.g.flags.has('filter_clear')) return;
     this.lay(Math.min(1,this.fall+dt*1.1));
     if(this.down) {
       audio.play('gate_stop',{pos:this.cassette.position});

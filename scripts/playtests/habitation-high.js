@@ -42,7 +42,7 @@ for (let i = 0; g.time.now - t0 < limit && !stop(); i++) {
   if (O.restarts && !died.has(stage) && !g.guide.active) { died.add(stage); p.step(0.5); pl.damage(9999, pl.pos); continue; }
   const live = g.waves.filter((x) => x.idx >= 0 && !x.done).flatMap((x) => x.stages.flat()).concat(g.enemies.filter((e) => e.alerted)).filter((e, k, a) => !e.dead && !e.hold && !e.stowed && a.indexOf(e) === k).sort((a, b) => a.pos.distanceTo(pl.pos) - b.pos.distanceTo(pl.pos));
   const seen = live.filter((e) => g.physics.los(pl.eye(), e.chest)), foe = seen.find((e) => e.mode === 'latched' || e === last) ?? seen[0];
-  const running = !has('chamber') || !has('terminal_in') && !has('climbing') && has('walls_a_clear') && has('walls_b_clear');
+  const running = !has('chamber');
   let to = goal();
   if (live.length && !running && !has('tram_open')) {
     if (!roam || g.time.now > roamAt || roam.distanceTo(pl.pos) < 1) {
@@ -52,7 +52,7 @@ for (let i = 0; g.time.now - t0 < limit && !stop(); i++) {
     to = roam;
   }
   const point = way(pl.pos, to, true) ?? to;
-  if (!foe && !(g.zone?.id==='filters' && s.high.filter.target>=0 && to.distanceTo(pl.pos)<2.5)) error.set(0, 0, 0), point.distanceTo(pl.pos) > 0.5 && aim(point.clone().setY(point.y + 1.5), 0.6);
+  if (!foe && !(!live.length && g.zone?.id==='filters' && s.high.filter.target>=0 && to.distanceTo(pl.pos)<2.5)) error.set(0, 0, 0), point.distanceTo(pl.pos) > 0.5 && aim(point.clone().setY(point.y + 1.5), 0.6);
   const keys = keysTo(point, !foe);
   let fire = false;
   if (foe) {
@@ -64,7 +64,7 @@ for (let i = 0; g.time.now - t0 < limit && !stop(); i++) {
     fire = aim(foe.chest) > 0.985 && g.time.now > delay && !(w.heat > 0.86) && i % 7 < 5;
     if (foe.mode === 'tell' || foe.mode === 'windup' || i % 31 === 0) keys.push(i % 2 ? 'ShiftLeft' : 'Space');
   }
-  if(!foe && g.zone?.id==='filters' && s.high.filter.target>=0 && to.distanceTo(pl.pos)<2.5){
+  if(!foe && !live.length && g.zone?.id==='filters' && s.high.filter.target>=0 && to.distanceTo(pl.pos)<2.5){
     const pin=new V(...L.pins[s.high.filter.target]);
     keys.length=0; error.set(0,0,0);
     if(w.current!=='pulse') w.select('pulse');
