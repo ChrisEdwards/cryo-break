@@ -20,7 +20,7 @@ import { Truce } from './truce';
 
 const { at, along, P } = L;
 const v = (p: readonly number[]) => new Vector3(p[0], p[1], p[2]);
-const terminalScreen = at(46.6, 319.6, 13.2), coreDoors = at(6.3, 30, 22);
+const terminalScreen = v(at(46.6, 319.6, 13.2)), table = v(at(46.6, 314.8, 12.75)), coreDoors = at(6.3, 30, 22);
 const YELLOW = '#ffb347';
 /** Back out of your door, past the arch, up the ramp and round to the bridge. */
 const TO_DOORS = [at(44, 316.7, 12), at(39, 316.7, 12), ...along(39, 312, 250, 12), at(37, 245, 12), at(25, 244.5, 12), at(18.9, 246, 12), ...along(18.9, 250, 335, 12, 20), at(20, 343, 20), ...along(25, 348, 388, 20), at(20, 390, 20), at(9.5, 388, 20)];
@@ -161,15 +161,28 @@ export class Habitation implements LevelScript {
     const g = this.g;
     this.guide = g.guided(bunkView, lines.bunk, { id: 'bunk', maxHold: 30, onEnd: (reason) => { if (reason === 'done' || reason === 'skipped') g.flags.add('bunk_done'); } });
   }
+  /** The war room, in your head: the room you are standing in goes dark, and the words stay lit. */
+  private recall(on: boolean) {
+    const home = this.g.level.zones.find((z) => z.id === 'home')!;
+    this.lit ??= home.exposure;
+    home.exposure = on ? 0.05 : this.lit;
+    if (this.g.zone === home) this.g.zoneAtmosphere();
+  }
+  private lit?: number;
   /** His message, in your helmet, and the memory it brings up: the room falls away while you hear it. */
   private briggs() {
     const g = this.g;
+    const gaze = terminalScreen.clone(), to = terminalScreen.clone(), look = (p: Vector3) => () => { to.copy(p); };
     const cue = (line: GuideLine, onStart: () => void): GuideLine => ({ ...line, onStart });
-    const [first, ...memory] = lines.memory, [back, last] = lines.after;
-    this.guide = g.guided(terminalScreen, [...lines.briggs, cue(first, () => { audio.setVacuum(0.6); audio.play('ears_ring', { volume: 0.4 }); g.fx.addTrauma(0.08); }), ...memory, cue(back, () => audio.setVacuum(0)), last], {
+    const [hello, tease, answer, back] = lines.briggs, [first, ...rest] = lines.memory, [still, coffee] = lines.after;
+    // The eyes go where the words are: him, SPARK, him, nowhere at all, him, and the table they all sat at.
+    const script = [hello, cue(tease, () => to.copy(g.spark.position)), answer, cue(back, look(terminalScreen)),
+      cue(first, () => { this.recall(true); audio.setVacuum(0.6); audio.play('ears_ring', { volume: 0.4 }); g.fx.addTrauma(0.08); }), ...rest,
+      cue(still, () => { this.recall(false); audio.setVacuum(0); }), cue(coffee, look(table))];
+    this.guide = g.guided(() => gaze.lerp(to, 0.02), script, {
       id: 'briggs', maxHold: 120, breakOnDamage: false,
       onEnd: (reason) => {
-        audio.setVacuum(0);
+        this.recall(false); audio.setVacuum(0);
         if (reason !== 'done' && reason !== 'skipped') return;
         g.flags.add('briggs_done');
         this.talk('bond', lines.bond); // queued now: the door is half a second away at a run
@@ -281,12 +294,12 @@ export class Habitation implements LevelScript {
     if (zone === 'home' && this.told('home')) {
       this.homeFor += dt;
       if (!this.has('bunk_done') && this.homeFor > 1 && (r > 48.6 || this.homeFor > 22)) return this.bunk();
-      if (this.has('bunk_done') && !this.has('briggs_done') && p.distanceTo(v(terminalScreen).setY(p.y)) < 3) return this.briggs();
+      if (this.has('bunk_done') && !this.has('briggs_done') && p.distanceTo(terminalScreen.clone().setY(p.y)) < 3) return this.briggs();
     }
     if (!this.has('briggs_done')) return;
     this.morning.set('doors');
-    // The key comes back to you walking, out in the street again.
-    if (!this.has('key_said') && zone === 'street' && this.told('bond')) { g.flags.add('key_said'); this.talk('key', lines.key); }
+    // The key comes back to you walking, wherever you have got to by the time the talk is over.
+    if (!this.has('key_said') && zone !== 'home' && this.told('bond')) { g.flags.add('key_said'); this.talk('key', lines.key); }
     if (!this.has('refused')) {
       if (zone !== 'home' && !this.lead.on) this.lead.follow(TO_DOORS);
       if (this.has('key_said') && this.told('key') && p.y > 19 && r < 13.5 && Math.abs(b - 30) < 40) { this.lead.stop(); this.refuse(); }
@@ -326,7 +339,7 @@ export class Habitation implements LevelScript {
     if (f('crossed')) return ['TERMINAL', v(at(27, 165.5, 29.8))];
     if (f('service_open')) return ['SERVICE DOOR', v(at(28.6, 48.65, 21.8))];
     if (f('briggs_done')) return f('refused') ? null : ['SEALED DOORS', v(coreDoors)];
-    if (f('bunk_done')) return ['MESSAGE', v(terminalScreen)];
+    if (f('bunk_done')) return ['MESSAGE', terminalScreen.clone()];
     if (f('home_seen')) return null;
     if (f('arch_shown')) return ['HOME', this.r > 31 ? v(at(42, 316.75, 13.8)) : v(at(29, 244.75, 14))];
     if (f('dining_clear') && !f('commons_live')) return ['COMMONS', v(at(29.3, 118, 5.8))];
@@ -357,7 +370,7 @@ export class Habitation implements LevelScript {
   }
   onRespawn() {
     this.guide?.cancel(); this.guide = undefined;
-    audio.setVacuum(0);
+    this.recall(false); audio.setVacuum(0);
     this.homeFor = 0;
     // Shut behind you in play; back at a checkpoint on the near side it must let you through again.
     if (this.has('crossed') && !this.has('terminal_in')) this.doors.service.set(true, true);

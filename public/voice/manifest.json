@@ -1079,6 +1079,180 @@
    "text": "The big door's open! Come on, let's go get that amber card.",
    "file": "spark-78728fd0.mp3",
    "sig": "b4b64c63"
+  },
+  "5c24f598": {
+   "who": "halcyon",
+   "text": "I have sealed Habitation, Engineer. You may go home. You may not go further.",
+   "file": "halcyon-5c24f598.mp3",
+   "sig": "c28d00c3"
+  },
+  "d3653551": {
+   "who": "player",
+   "text": "…This is mine. We lived here.",
+   "file": "player-d3653551.mp3",
+   "sig": "0ec902d8"
+  },
+  "75ed5852": {
+   "who": "player",
+   "text": "Where are they?",
+   "file": "player-75ed5852.mp3",
+   "sig": "725841cf"
+  },
+  "b60a3490": {
+   "who": "player",
+   "text": "…She never stayed in it. Every night she'd climb in with us. Ice-cold feet.",
+   "file": "player-b60a3490.mp3",
+   "sig": "e123f1e8"
+  },
+  "2733fdf2": {
+   "who": "player",
+   "text": "He just called you a good boy!",
+   "file": "player-2733fdf2.mp3",
+   "sig": "a8bbd8fe"
+  },
+  "ff9de142": {
+   "who": "spark",
+   "text": "He said 'lad.' 'Lad' is for people. 'Boy' is for dogs. There's a difference.",
+   "file": "spark-ff9de142.mp3",
+   "sig": "e47f8f55"
+  },
+  "71bbef48": {
+   "who": "player",
+   "text": "Lower the target temperature threshold.",
+   "file": "player-71bbef48.mp3",
+   "sig": "c8b4bde8"
+  },
+  "c53f6540": {
+   "who": "player",
+   "text": "That's an order. There won't be anything left to target if those missiles connect.",
+   "file": "player-c53f6540.mp3",
+   "sig": "146b6420"
+  },
+  "1e69a8ea": {
+   "who": "spark",
+   "text": "That was my fire.",
+   "file": "spark-1e69a8ea.mp3",
+   "sig": "fc0c2cf8"
+  },
+  "bd0bb2be": {
+   "who": "spark",
+   "text": "…Still think I'm a good boy?",
+   "file": "spark-bd0bb2be.mp3",
+   "sig": "aef7e449"
+  },
+  "b9fe546b": {
+   "who": "player",
+   "text": "The best.",
+   "file": "player-b9fe546b.mp3",
+   "sig": "0ca46e34"
+  },
+  "cc253318": {
+   "who": "player",
+   "text": "Wait. The master key. AEGIS has a master key. It only opens for one person.",
+   "file": "player-cc253318.mp3",
+   "sig": "ca456ed4"
+  },
+  "269bfe7c": {
+   "who": "player",
+   "text": "Me. My hand. My eye.",
+   "file": "player-269bfe7c.mp3",
+   "sig": "d3f69f1e"
+  },
+  "c1d8bdff": {
+   "who": "spark",
+   "text": "Then we can fix it.",
+   "file": "spark-c1d8bdff.mp3",
+   "sig": "580c4788"
+  },
+  "c9ae4310": {
+   "who": "player",
+   "text": "Maybe we can redeem ourselves.",
+   "file": "player-c9ae4310.mp3",
+   "sig": "f6fd2053"
+  },
+  "b837b912": {
+   "who": "halcyon",
+   "text": "…I did not know they had a name.",
+   "file": "halcyon-b837b912.mp3",
+   "sig": "b951e578"
+  },
+  "c8570691": {
+   "who": "player",
+   "text": "I need the transmitter. Open the doors.",
+   "file": "player-c8570691.mp3",
+   "sig": "5076f37b"
+  },
+  "fb90ad32": {
+   "who": "halcyon",
+   "text": "The transmitter is dead. Only the reactor could wake it.",
+   "file": "halcyon-fb90ad32.mp3",
+   "sig": "14532748"
+  },
+  "38aafc09": {
+   "who": "player",
+   "text": "My family. Are they in the vault?",
+   "file": "player-38aafc09.mp3",
+   "sig": "26732d56"
+  },
+  "cdbfe495": {
+   "who": "halcyon",
+   "text": "Return to your pod, Engineer, and I will tell you.",
+   "file": "halcyon-cdbfe495.mp3",
+   "sig": "6f2a1654"
+  },
+  "c2c5119f": {
+   "who": "spark",
+   "text": "Then same plan, better ending. Reactor first — charge the batteries. Then the command module: the transmitter, and your key.",
+   "file": "spark-c2c5119f.mp3",
+   "sig": "d5cb0f9a"
+  },
+  "d481cc57": {
+   "who": "spark",
+   "text": "End of the deck. Not through there. Follow me.",
+   "file": "spark-d481cc57.mp3",
+   "sig": "dee46bb5"
+  },
+  "f492f301": {
+   "who": "halcyon",
+   "text": "I cannot stop the tram, Engineer. I can stop you.",
+   "file": "halcyon-f492f301.mp3",
+   "sig": "99cbfd25"
+  },
+  "90cd7e33": {
+   "who": "player",
+   "text": "And my order. I guess we both have blood on our hands.",
+   "file": "player-90cd7e33.mp3",
+   "sig": "9b4c6c28"
+  },
+  "29a4aab3": {
+   "who": "halcyon",
+   "text": "No, Engineer.",
+   "file": "halcyon-29a4aab3.mp3",
+   "sig": "e10cd379"
+  },
+  "78bb462c": {
+   "who": "player",
+   "text": "I did this. That's why they hit us. The seven hundred and twelve…",
+   "file": "player-78bb462c.mp3",
+   "sig": "460ada35"
+  },
+  "05bd319e": {
+   "who": "spark",
+   "text": "I can't see the vault rosters. HALCYON can.",
+   "file": "spark-05bd319e.mp3",
+   "sig": "31bafa21"
+  },
+  "85d2999a": {
+   "who": "player",
+   "text": "HALCYON. The satellites are AEGIS. They're mine. I can stand them down.",
+   "file": "player-85d2999a.mp3",
+   "sig": "02b4e511"
+  },
+  "f3bc9e2f": {
+   "who": "player",
+   "text": "Where's the tram?",
+   "file": "player-f3bc9e2f.mp3",
+   "sig": "d17c909e"
   }
  }
 }

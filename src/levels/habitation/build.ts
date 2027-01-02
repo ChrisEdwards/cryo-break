@@ -194,7 +194,7 @@ function behind(b: LevelBuilder) {
       const g = new CylinderGeometry(2.2, 2.2, 0.35, 28).rotateZ(Math.PI / 2).rotateY(-4 * Math.PI / 180).translate(...L.chamberAt(42.8, s, 23.2));
       blockMesh(b, 'drum', g, false);
     }
-    for (const [out, s, h] of [[33, -9, 2.2], [36.6, -3, 1.1], [33.2, 4, 2.2], [36.8, 10, 1.1]]) { const [x, y, z] = L.chamberAt(out, s, 18); blockMesh(b, 'cover', new CylinderGeometry(1, 1, h, 10).translate(x, y + h / 2, z)); }
+    for (const [out, s, h] of [[33, -9, 2.2], [37, -3, 1.1], [33, 4, 2.2], [37.2, 10, 1.1]]) { const [x, y, z] = L.chamberAt(out, s, 18); blockMesh(b, 'cover', new CylinderGeometry(1, 1, h, 10).translate(x, y + h / 2, z)); }
     for (const a of [134, 148]) block(b, 'cover', 38.6, 39.6, a, a + 2, L.climb(a) - 0.3, L.climb(a + 2) + 1);
     for (const [r, a, y] of [[37, 52, 26], [38, 78, 26], [38, 94, 26], [38, 110, 26], [39, 126, 27], [39, 142, 30.5], [39, 156, 33], [38, 166, 33.6]]) light(b, r, a, y, WORK, 20, 13);
   });

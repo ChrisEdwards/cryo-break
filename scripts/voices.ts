@@ -52,6 +52,36 @@ interface Manifest { lines: Record<string, Entry> }
 
 /** performance direction (Eleven v3/v4 audio tags) prepended to the spoken text; keyed by exact line text */
 const DIRECTION: Record<string, string> = {
+  // Level 4
+  "I have sealed Habitation, Engineer. You may go home. You may not go further.": '[composed, unhurried, almost gentle]',
+  "…This is mine. We lived here.": '[low, gravelly, hushed, slowly recognising]',
+  "Where are they?": '[low, gravelly, quiet, afraid of the answer]',
+  "…She never stayed in it. Every night she'd climb in with us. Ice-cold feet.": '[low, gravelly, tender, a small smile]',
+  "I can't see the vault rosters. HALCYON can.": '[quiet, clearly spoken]',
+  "He just called you a good boy!": '[low, gravelly, amused, teasing]',
+  "He said 'lad.' 'Lad' is for people. 'Boy' is for dogs. There's a difference.": '[dignified, a little huffy]',
+  "Lower the target temperature threshold.": '[low, gravelly, clipped, commanding]',
+  "That's an order. There won't be anything left to target if those missiles connect.": '[low, gravelly, hard, commanding]',
+  "I did this. That's why they hit us. The seven hundred and twelve…": '[low, gravelly, hushed]',
+  "That was my fire.": '[quiet, honest]',
+  "And my order. I guess we both have blood on our hands.": '[low, gravelly, weary, honest]',
+  "…Still think I'm a good boy?": '[small, hesitant, hopeful]',
+  "The best.": '[low, gravelly, warm, certain]',
+  "Wait. The master key. AEGIS has a master key. It only opens for one person.": '[low, gravelly, sudden realisation, quickening]',
+  "Me. My hand. My eye.": '[low, gravelly, certain]',
+  "Then we can fix it.": '[quiet, hope rising]',
+  "Maybe we can redeem ourselves.": '[low, gravelly, quietly resolved]',
+  "HALCYON. The satellites are AEGIS. They're mine. I can stand them down.": '[low, gravelly, firm, urgent]',
+  "…I did not know they had a name.": '[composed, slower, something like wonder]',
+  "I need the transmitter. Open the doors.": '[low, gravelly, firm]',
+  "The transmitter is dead. Only the reactor could wake it.": '[composed, matter of fact]',
+  "No, Engineer.": '[composed]',
+  "My family. Are they in the vault?": '[low, gravelly, quiet, pleading under control]',
+  "Return to your pod, Engineer, and I will tell you.": '[composed, soft, offering a bargain]',
+  "Then same plan, better ending. Reactor first — charge the batteries. Then the command module: the transmitter, and your key.": '[brisk, determined, encouraging]',
+  "Where's the tram?": '[low, gravelly, practical]',
+  "End of the deck. Not through there. Follow me.": '[brisk, conspiratorial]',
+  "I cannot stop the tram, Engineer. I can stop you.": '[composed, cold]',
   'Coolant in the air! Shoot it!': '[urgent, crisp]',
   'Heavy security frame! A charged wrench breaks those shields!': '[urgent, crisp, clearly spoken]',
   'Shields are down! Charge the wrench and freeze it!': '[urgent, crisp, clearly spoken]',
@@ -224,6 +254,9 @@ const IN_GAME: Record<Who, string> = {
 const SPOKEN: [RegExp, string][] = [
   [/^One down\. Pump hall next\.$/, 'One down. Pump haul next.'],
   [/^The one HALCYON/, 'The one Halcyon'], // in capitals he leans on it and says "hell-seon"
+  [/rosters\. HALCYON can/, 'rosters. HALCYON... can'],
+  [/The satellites are AEGIS\./, 'The satellites are... EEgis.'],
+  [/^And my order\./, 'And... my order.'], // run together it came out as "in my order"
   [/^SPARK… HALCYON said/, 'Spark... Halcyon said'],
   [/^You are\. Thaw fog/, 'YOU are. [short pause] [gently explaining] Thaw fog'],
   [/^Hull temperature climbing/, 'HULL temperature... climbing'], // run together it came out as "whole temperature"
