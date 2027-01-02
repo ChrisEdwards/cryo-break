@@ -18,7 +18,7 @@ export class Sittings {
     this.banks = BANKS.map(([r, a, intensity]) => {
       const top = r > MESS.drum ? ROOF.hall : MESS.under, [x, , z] = at(r, a, 0);
       const mat = new MeshStandardMaterial({ color: 0x15120d, emissive: 0xffd9a8, emissiveIntensity: 0.02 });
-      const disc = new Mesh(new CylinderGeometry(0.9, 0.9, 0.08, 20), mat); disc.position.set(x, top - 0.06, z); g.scene.add(disc);
+      const disc = new Mesh(new CylinderGeometry(0.9, 0.9, 0.08, 20), mat); disc.position.set(x, top - 0.06, z); g.scene.add(disc); g.tagZone(disc, disc.position.clone().setY(top - 1), true);
       const lamp = g.addLamp({ pos: [x, top - 0.9, z], color: 0xffd9a8, intensity, dist: r > MESS.drum ? 28 : 13 });
       lamp.on = false;
       return { mat, lamp, pos: disc.position };

@@ -771,16 +771,16 @@ export class Game {
   private zoneMeshes: THREE.Object3D[] = [];
   /** live objects (pickups, doors, lamps, canisters, breakables) by zone: hidden through render layers, so their own
    *  visibility logic (a locked pickup, a flickering beam) is left alone */
-  private zoned: { parts: THREE.Object3D[]; zone: string; box?: THREE.Box3 }[] = [];
+  private zoned: { parts: THREE.Object3D[]; zones: string[]; box?: THREE.Box3 }[] = [];
   private shownKey = '';
   shadowVisibilityVersion = 0;
-  /** Tag a live object with the zone it stands in (only in levels that list what each zone sees). `still`: it stays within
+  /** Tag a live object with the zone it stands in, or the two a shutter parts (only in levels that list what each zone sees). `still`: it stays within
    *  half a metre of where it is now, so it can be left out when its place doesn't show through the doorway. */
-  tagZone(obj: THREE.Object3D, at: THREE.Vector3, still = false) {
+  tagZone(obj: THREE.Object3D, at: THREE.Vector3 | THREE.Vector3[], still = false) {
     if (!this.zoneMeshes.length) return;
-    const parts: THREE.Object3D[] = [], zone = zoneFor(this.level.zones, at.x, at.y, at.z); obj.traverse((o) => parts.push(o));
-    obj.userData.zone ??= zone; // for the tools that say what a view costs
-    this.zoned.push({ parts, zone, box: still ? new THREE.Box3().setFromObject(obj).expandByScalar(0.5) : undefined });
+    const parts: THREE.Object3D[] = [], zones = [...new Set([at].flat().map((p) => zoneFor(this.level.zones, p.x, p.y, p.z)))]; obj.traverse((o) => parts.push(o));
+    obj.userData.zone ??= zones[0]; // for the tools that say what a view costs
+    this.zoned.push({ parts, zones, box: still ? new THREE.Box3().setFromObject(obj).expandByScalar(0.5) : undefined });
     this.shownKey = '';
   }
   private sighted = new Map<string, { at: number; ray: number }>();
@@ -848,8 +848,8 @@ export class Game {
         if (trimmed(zones)) this.peeked.meshes.push({ mesh: m as THREE.Mesh, zones });
       }
       for (const o of this.zoned) {
-        const on = show(o.zone); for (const p of o.parts) p.layers.set(on ? 0 : 7);
-        if (o.box && trimmed([o.zone])) this.peeked.live.push({ parts: o.parts, box: o.box, zones: [o.zone] });
+        const on = o.zones.some(show); for (const p of o.parts) p.layers.set(on ? 0 : 7);
+        if (o.box && trimmed(o.zones)) this.peeked.live.push({ parts: o.parts, box: o.box, zones: o.zones });
       }
       for (const d of this.doors) {
         d.zones ??= doorZones(this.level.zones, d.def);

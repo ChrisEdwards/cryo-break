@@ -1,6 +1,7 @@
-import { BoxGeometry, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Vector3, type Mesh } from 'three';
 import type { Game } from '../../game/game';
 import { doorSound } from '../../game/door-sound';
+import { hangLeaf, slatted } from './leaf';
 import { wayEnds, type Way } from './low-layout';
 
 /** A shutter that rolls up into the beam over it. Unlike `Shutter`, its leaf never rises past the opening: on the mess deck there is a floor right above. */
@@ -8,17 +9,16 @@ export class Roller {
   readonly middle: Vector3;
   private readonly leaf: Mesh;
   private readonly body;
+  private readonly width: number;
   private at = 1;
   private want = 1;
   constructor(private g: Game, private w: Way, private o: { shut?: boolean; seconds?: number; color?: number } = {}) {
     const [a, b] = wayEnds(w), dx = b[0] - a[0], dz = b[1] - a[1], width = Math.hypot(dx, dz);
     this.middle = new Vector3((a[0] + b[0]) / 2, w.y, (a[1] + b[1]) / 2);
-    this.leaf = new Mesh(new BoxGeometry(width, w.h, 0.16).translate(0, -w.h / 2, 0), new MeshStandardMaterial({ color: o.color ?? 0x8a4046, roughness: 0.8 }));
-    this.leaf.rotation.y = -Math.atan2(dz, dx);
-    this.leaf.position.copy(this.middle).setY(w.y + w.h);
-    const slat = new MeshStandardMaterial({ color: 0x2c2024, roughness: 0.9 });
-    for (let y = 0.3; y < w.h; y += 0.5) { const m = new Mesh(new BoxGeometry(width, 0.06, 0.2), slat); m.position.y = -y; this.leaf.add(m); }
-    g.scene.add(this.leaf);
+    this.width = width;
+    this.leaf = slatted(width, w.h, 0.16, o.color ?? 0x8a4046, 0.5);
+    this.leaf.position.copy(this.middle);
+    hangLeaf(g, this.leaf, this.middle, -Math.atan2(dz, dx));
     this.body = g.physics.addStaticBox(this.middle.clone().setY(w.y + w.h / 2), new Vector3(width / 2, w.h / 2, 0.14), this.leaf.quaternion);
     if (o.shut === false) this.at = this.want = 0;
     this.lay();
@@ -40,9 +40,12 @@ export class Roller {
     this.lay();
   }
   private lay() {
-    this.leaf.scale.y = Math.max(0.03, this.at);
-    // Shut to bodies from the moment it is ordered down; open once there is room to run under.
-    const open = 2.1 / this.w.h;
-    this.body.setEnabled(this.want === 1 || this.travel < Math.min(0.9, open));
+    const { y, h } = this.w, drawn = Math.max(0.03, this.at);
+    this.leaf.scale.y = drawn; this.leaf.position.y = y + h * (1 - drawn);
+    // Shut to bodies from the moment it is ordered down. On its way up it stops only what would touch the leaf you see.
+    const solid = this.want ? 1 : this.at;
+    this.body.setEnabled(solid > 0.03);
+    this.body.setHalfExtents({ x: this.width / 2, y: h * Math.max(0.03, solid) / 2, z: 0.14 });
+    this.body.setTranslation({ x: this.middle.x, y: y + h * (1 - solid / 2), z: this.middle.z });
   }
 }

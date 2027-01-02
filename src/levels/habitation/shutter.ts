@@ -1,7 +1,8 @@
-import { BoxGeometry, Mesh, MeshStandardMaterial, Vector3 } from 'three';
+import { Vector3, type Mesh } from 'three';
 import type { Game } from '../../game/game';
 import { doorSound } from '../../game/door-sound';
 import type { Point } from './layout';
+import { hangLeaf, slatted } from './leaf';
 
 /** A plain shutter across a chord of the plan. It runs up into the wall over the opening. */
 export class Shutter {
@@ -16,13 +17,9 @@ export class Shutter {
     this.middle = new Vector3((a[0] + b[0]) / 2, base, (a[1] + b[1]) / 2);
     this.through = new Vector3(-dz / width, 0, dx / width);
     this.at = this.want = o.shut === false ? 0 : 1;
-    this.leaf = new Mesh(new BoxGeometry(width + 0.1, height, 0.2), new MeshStandardMaterial({ color: o.color ?? 0x8a4046, roughness: 0.8 }));
-    this.leaf.rotation.y = -Math.atan2(dz, dx);
+    this.leaf = slatted(width + 0.1, height, 0.2, o.color ?? 0x8a4046, 0.6);
     this.leaf.position.copy(this.middle);
-    // Slats, so that you can see it move.
-    const slat = new MeshStandardMaterial({ color: 0x2c2024, roughness: 0.9 });
-    for (let y = 0.4; y < height; y += 0.6) { const m = new Mesh(new BoxGeometry(width, 0.06, 0.24), slat); m.position.y = y - height / 2; this.leaf.add(m); }
-    g.scene.add(this.leaf);
+    hangLeaf(g, this.leaf, this.middle, -Math.atan2(dz, dx));
     this.body = g.physics.addStaticBox(this.middle.clone().setY(base + height / 2), new Vector3(width / 2 + 0.1, height / 2, 0.14), this.leaf.quaternion);
     this.lay();
   }
@@ -43,8 +40,8 @@ export class Shutter {
     this.lay();
   }
   private lay() {
-    const y = this.base + this.height * (0.5 + (1 - this.at) * 0.985);
-    this.leaf.position.y = y;
+    const up = this.height * (1 - this.at) * 0.985, y = this.base + this.height / 2 + up;
+    this.leaf.position.y = this.base + up;
     // Combat shutters are ordered down only once the player is clear. Seal the threshold
     // immediately: a reverse dash covers 6 m before the falling leaf reaches head height.
     this.body.setTranslation({ x: this.middle.x, y: this.want ? this.base + this.height / 2 : y, z: this.middle.z });

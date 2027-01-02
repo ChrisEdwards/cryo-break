@@ -1,6 +1,6 @@
 // The whole of Habitation, lift to tram, by a test player who walks the robots' own routes and shoots back.
 //   npm run -s playtest -- habitation --hud --run scripts/playtests/habitation-run.js
-// globalThis: trial (seed), from ('commons', 'home', 'terminal'… as in ?at=), to (a flag to stop at), god, film (a picture every n s, with --sheet),
+// globalThis: trial (seed), from ('commons', 'home', 'terminal'… as in ?at=), to (a flag to stop at), god, film (a picture every n s, with --sheet), costs (the dearest view in each room),
 // restarts (dies once at every stage; 'manual' uses Restart Checkpoint), reversePins (the filter bay's upper pin first), clumsy (slow, wide aim). Prints when each thing happened, what it cost, and where it got stuck.
 const nav = await import('/src/levels/habitation/navigation.ts'), L = await import('/src/levels/habitation/layout.ts');
 const { groundNavigation } = await import('/src/levels/hydroponics/ground-navigation.ts');
@@ -34,12 +34,13 @@ const above = () => has('terminal_in') ? at(8.2, 350, 37) : !has('chamber') ? L.
 const goal = () => new V(...(has('tram_open') ? at(1, 355, 37) : has('crossed') ? above() : has('service_open') ? at(33, 48.65, 20) : has('refused') ? at(24.6, 50, 20)
   : has('briggs_done') ? at(9, 30, 20) : has('bunk_done') ? at(46.6, 318.3, 12) : has('arch_shown') ? at(50.3, 316.9, 12) : has('commons_live') ? at(15.6, 120, 4) : has('sports_clear') ? at(23.9, 321.3, 4)
   : has('dining_clear') && has('near_clear') ? at(41.6, 244, -4) : has('divider_up') ? at(38.1, 185, -4) : has('galley_clear') ? at(21.5, 120.5, -4) : has('cold_clear') ? at(34.5, 82.6, -4) : at(37.5, 57.7, L.coldFloor(57.7))));
-const died = new Set(); let roam, roamAt = 0, delay = 0, last, still = t0, was = pl.pos.clone(), film = 0;
+const died = new Set(), peaks = {}; let roam, roamAt = 0, delay = 0, last, still = t0, was = pl.pos.clone(), film = 0;
 const stop = () => g.finished || has(O.to ?? 'nothing') || g.time.now - moved > 130;
 if (O.from) s.skipTo(O.from);
 const limit = O.limit ?? 900;
 for (let i = 0; g.time.now - t0 < limit && !stop(); i++) {
-  if (O.film && g.time.now - t0 >= film) { film += O.film; p.render(); await shot(`${now()}s ${g.zone?.id} ${Math.round(pl.health)}hp`); }
+  if (O.costs && g.time.now - t0 >= film) { film += 0.8; p.render(); const { calls } = c.render(), z = g.zone?.id; if (calls > (peaks[z]?.[0] ?? 0)) peaks[z] = [calls, now(), pl.pos.toArray().map(Math.round).join()]; }
+  else if (O.film && g.time.now - t0 >= film) { film += O.film; p.render(); await shot(`${now()}s ${g.zone?.id} ${Math.round(pl.health)}hp`); }
   if (pl.dead) { deaths++; log.push(`${now()}s DIED at ${pl.pos.toArray().map(Math.round)}`); p.step(3); continue; }
   const stage = [...g.flags].filter((f) => !skipFlags.test(f)).at(-1);
   if (O.restarts && !died.has(stage) && !g.guide.active) { died.add(stage); p.step(0.5); if (O.restarts === 'manual') g.restartCheckpoint(); else pl.damage(9999, pl.pos); continue; }
@@ -76,4 +77,4 @@ for (let i = 0; g.time.now - t0 < limit && !stop(); i++) {
   p.step(!foe && point.distanceTo(pl.pos) < 1.3 ? 0.03 : 0.1, { keys, fire }); // small steps near a waypoint: 0.1 s is a metre
 }
 if (!g.finished && !has(O.to ?? 'nothing')) log.push(`${now()}s NOT FINISHED: zone ${g.zone?.id}, at ${pl.pos.toArray().map((n) => n.toFixed(1))}, awake ${g.enemies.filter((e) => e.alerted && !e.dead && !e.hold).map((e) => `${e.type}@${e.pos.toArray().map((n) => n.toFixed(1))}`)}, guide ${!!g.guide.active}, left ${g.waves.filter((x) => x.idx >= 0 && !x.done).flatMap((x) => x.stages.flat().filter((e) => !e.dead).map((e) => `${x.def.id}:${e.type}@${e.pos.toArray().map((n) => n.toFixed(1))} ${e.mode ?? ''}${e.hold ? ' held' : ''}`)).join('; ')}`);
-return { caseLines: [`${g.finished ? 'finished' : 'stopped'} in ${now()}s, ${deaths} deaths, ${Math.round(g.stats.damageTaken)} damage ${JSON.stringify(hits)}`, ...log, ...(O.lines ? said : [`${said.length} lines said`])] };
+return { caseLines: [...(O.costs ? [`most draw calls by room, with when and where: ${JSON.stringify(peaks)}`] : []), `${g.finished ? 'finished' : 'stopped'} in ${now()}s, ${deaths} deaths, ${Math.round(g.stats.damageTaken)} damage ${JSON.stringify(hits)}`, ...log, ...(O.lines ? said : [`${said.length} lines said`])] };

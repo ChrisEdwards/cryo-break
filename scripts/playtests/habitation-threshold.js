@@ -1,7 +1,7 @@
 // Can a fight of Habitation's lower deck be won by standing where you come in? Aims perfectly, never moves.
-// One stage a run: globalThis.STAGE = cold, galley, dining, sports or commons.
+// One stage a run: globalThis.STAGE = cold, galley, dining, sports, commons, walls, fans, filters, laundry or terminal.
 //   npm run -s playtest -- habitation --intro --hud --fight -e 'globalThis.STAGE="dining"; return 0' --run scripts/playtests/habitation-threshold.js
-const [stage, clear, walk] = [['cold', 'cold_clear', 0.75], ['galley', 'galley_clear', 0.45], ['dining', 'dining_clear', 0.6], ['sports', 'sports_clear', 0.7], ['commons', 'commons_clear', 0.5]].find(([id]) => id === (globalThis.STAGE ?? 'dining'));
+const [stage, clear, walk] = [['cold', 'cold_clear', 0.75], ['galley', 'galley_clear', 0.45], ['dining', 'dining_clear', 0.6], ['sports', 'sports_clear', 0.7], ['commons', 'commons_clear', 0.5], ['walls', 'walls_a_clear', 0.9], ['fans', 'walls_b_clear', 0.1], ['filters', 'filter_clear', 0.2], ['laundry', 'walls_c_clear', 0.2], ['terminal', 'term_board_clear', 0.8]].find(([id]) => id === (globalThis.STAGE ?? 'dining'));
 const P = g.player, W = g.weapons;
 g.script.skipTo(stage); p.step(1.2); p.step(walk, { keys: ['KeyW'] });
 const t0 = g.time.now, from = P.pos.clone(); let pushed = 0;
