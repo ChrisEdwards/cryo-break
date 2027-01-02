@@ -31,7 +31,7 @@ const TO_DOORS = [at(44, 316.7, 12), at(39, 316.7, 12), ...along(39, 312, 250, 1
 const TO_SERVICE = [at(9.5, 30, 20), at(21, 30, 20), at(25, 36, 20), at(27.4, 47.3, 20)];
 
 /** Each fight on the way to the commons, in order: what starts it, and what ends it. */
-const FIGHTS = [['cold_live', 'cold_clear'], ['galley_live', 'galley_clear'], ['dining_live', 'dining_clear'], ['sports_live', 'sports_clear'], ['commons_live', 'commons_clear']] as const;
+const FIGHTS = [['cold_live', 'cold_clear'], ['galley_live', 'galley_clear'], ['dining_live', 'near_clear'], ['dining_live', 'dining_clear'], ['sports_live', 'sports_clear'], ['commons_live', 'commons_clear']] as const;
 
 export class Habitation implements LevelScript {
   readonly tracks: readonly CueId[] = ['aftermath', 'hydro', 'hydro_battle', 'forge_battle_2'];
@@ -138,8 +138,8 @@ export class Habitation implements LevelScript {
   hostilitiesHeld() { return !!this.guide && this.guide.state !== 'ended'; }
   squadsHeld() { return true; }
   checkpointAllowed(zone: Zone) {
-    // You can double back to the street before the shutter falls. A restart
-    // closes it, so keep the yellow-line checkpoint until the terminal.
+    // Keep the crossing saved if the player doubles back to the street.
+    // High owns the later checkpoints.
     if (this.has('crossed')) return this.high.checkpointAllowed(zone);
     if (zone.id === 'commons') return !this.has('commons_clear');
     if (zone.id === 'walls') return false; // the yellow line saves, not the doorway
@@ -244,6 +244,8 @@ export class Habitation implements LevelScript {
 
     // Waiting robots are put away (`hold` alone still hears gunfire through a wall) until their stage is called, or you shoot one.
     for (const w of g.waves) for (const e of w.stages.flat()) {
+      // A shot through the serving hatch can kill its target before it alerts.
+      if (w.def.id === 'near' && this.has('galley_clear') && !this.has('dining_live') && (e.dead || e.hp < e.maxHp || e.frozen > 0)) g.emit('dining_live');
       if (e.dead || !e.stowed) continue;
       if (e.hold && (e.alerted || e.hp < e.maxHp || e.frozen > 0) && e.canSee()) { e.hold = false; e.alert(); }
       if (!e.hold) e.stowed = false;
@@ -342,12 +344,19 @@ export class Habitation implements LevelScript {
     if (f('commons_live')) return null;
     if (f('sports_clear')) return ['COMMONS', v(at(29.3, 323, 5.8))];
     if (f('dining_clear') && f('near_clear') && !f('sports_live')) return ['SPORTS HALL', v(at(41.5, 237, -2.2))];
+    if (f('dining_live') && (!f('near_clear') || !f('dining_clear'))) {
+      // The divider opens with one still standing. If the player goes straight
+      // through, show the survivor behind them when the far crew is down.
+      const live = this.g.waves.filter(w => w.def.id === 'near' || (f('divider_up') && w.def.id === 'far'))
+        .flatMap(w => w.stages.flat()).filter(e => !e.dead);
+      if (live.length === 1 && !live[0].stowed) return ['LAST ROBOT', live[0].chest.clone()];
+    }
     if (f('galley_clear') && !f('dining_live')) return ['DINING HALL', v(at(21, 112, -2.2))];
     if (f('cold_clear') && !f('galley_live')) return ['GALLEY', v(at(34, 77, -2.2))];
     return null;
   }
   private point() {
-    const next = this.next(), busy = this.hostilitiesHeld(), name = next && !busy ? next[0] + Math.round(next[1].x) : '';
+    const next = this.next(), busy = this.hostilitiesHeld(), name = next && !busy ? next[0] + next[1].toArray().map(Math.round).join(',') : '';
     if (name === this.marked) return;
     this.marked = name;
     this.g.hud.objective(name ? next![1] : null, YELLOW, next?.[0] ?? '');
@@ -357,7 +366,7 @@ export class Habitation implements LevelScript {
     return f('crossed') ? this.high.objective() : f('refused') ? 'Follow SPARK.'
       : f('briggs_done') ? 'Go to the sealed doors, out on the bridge.' : f('bunk_done') ? 'Play the message on the terminal.' : f('home_seen') ? 'Look around your home.'
       : f('commons_clear') ? 'Follow the light home.' : f('commons_live') ? 'Clear the commons.' : f('sports_clear') ? 'Go through to the commons.'
-      : f('sports_live') ? 'Clear the sports hall.' : f('dining_clear') ? 'Go on through the sports hall.' : f('dining_live') ? 'Clear the dining hall.' : f('galley_clear') ? 'Go through to the dining hall.'
+      : f('sports_live') ? 'Clear the sports hall.' : f('dining_clear') && f('near_clear') ? 'Go on through the sports hall.' : f('dining_live') ? 'Clear the dining hall.' : f('galley_clear') ? 'Go through to the dining hall.'
       : f('galley_live') ? 'Clear the galley.' : f('cold_live') ? 'Clear the cold store.' : 'Find a way through Habitation.';
   }
 

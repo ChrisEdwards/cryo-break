@@ -56,13 +56,16 @@ export const TABLES: Solid[] = [
   ...bank(34.6, 121, 126.2, 131.4, 145, 150.2, 155.4), ...bank(41.6, 124, 129.2, 134.4, 148, 153.2, 158.4),
   ...bank(24, 138, 146, 154, 162), ...bank(15.5, 142, 156, 166),
   ...bank(34.6, 180, 185.2, 216, 221.2, 226.4), ...bank(41.6, 180, 185.2, 213, 218.2, 223.4), ...bank(40.6, 199.5, 204.5),
-  ...bank(24, 180, 188, 210, 218, 226), ...bank(15.5, 186, 216), ...bank(34.6, 231.6),
+  ...bank(24, 180, 188, 210, 218, 226), ...bank(15.5, 186, 216), ...bank(34.6, 230.7),
 ];
 export const SEATS = 14, SITTINGS = 4;
 /** The top table: a dais across the far half, a ramp up each of two sides and a drop on the others. */
 export const DAIS = { r0: 32, r1: 43, a: 195, b: 207.5, up: 189.5, in: 28.6, in0: 198, in1: 204.5, h: 1.5 };
 export const HALL: Solid[] = [
   ...TABLES.map((t) => t.a > DAIS.a && t.a < DAIS.b && t.r > DAIS.r0 && t.r < DAIS.r1 ? { ...t, y: MESS.y + DAIS.h } : t),
+  // The window-side return in each sitting cuts off the straight run from the hatch to sports.
+  { r: 45.15, a: 143, w: 3, d: 5.4, h: 3.4, role: 'main' },
+  { r: 45.15, a: 228, w: 3, d: 5.4, h: 3.4, role: 'main' },
   // Tray returns, taller than you: no shot goes from one end of a half to the other.
   { r: 28.2, a: 120, w: 3, d: 3, h: 2.8, role: 'drum' }, { r: 38.2, a: 139.5, w: 2.4, d: 6, h: 2.8, role: 'drum' }, { r: 19.5, a: 133, w: 2.4, d: 4, h: 2.8, role: 'drum' },
   { r: 30.5, a: 211.5, w: 2.4, d: 4.4, h: 2.8, role: 'drum' }, { r: 19.5, a: 204, w: 3.4, d: 3.4, h: 2.8, role: 'main' },
