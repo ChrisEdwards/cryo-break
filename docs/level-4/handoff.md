@@ -1,43 +1,38 @@
-# Codex's job: the Porter and the Attendant
+# Codex's job: the ride in
 
-Rewritten for each job. The whole plan is in [blockout.md](blockout.md).
+Rewritten for each job. The whole plan is in [blockout.md](blockout.md). The robots are merged; thank you.
 
-**Skills for this job:** read `.claude/skills/new-enemy/SKILL.md`, `.claude/skills/robot-animation/SKILL.md` and `.claude/skills/playtest/SKILL.md`, one file per command. The *Continuous Learning* rule in `AGENTS.md` applies to you: research first, and write what you prove into the skill that covers it, in the same change.
+**Skills for this job:** read `.claude/skills/room-blockout/SKILL.md`, `.claude/skills/level-design/SKILL.md` (*Join the levels*) and `.claude/skills/playtest/SKILL.md`, one file per command. Write what you prove into the skill that covers it, in the same change.
 
-**Where:** your own worktree, `.claude/worktrees/l4-robots`, on branch `l4-robots`. Never edit the main checkout: Claude is building the level there. Don't touch `src/levels/`, `src/audio/` recordings or `TODO.md`. No subagents.
+**Read first:** [README.md](README.md): *Joins*, *The ride past the docks*, *What Level 3 has to change*.
+
+**Where:** a new worktree, `.claude/worktrees/l4-ride`, on branch `l4-ride`. Never edit the main checkout: Claude is writing `script.ts`, `crews.ts`, `truce.ts` and `tram.ts` there. In `src/levels/habitation/` you own only `ride.ts` and the `lift` zone inside `arrival()` in `build.ts`. Don't touch recordings or `TODO.md`. No subagents.
 
 ## Build
 
-Two stand-ins: **real behaviour, tells and timing; plain models.** A clear silhouette from simple shapes in the robot kit's materials, no painted skin. Chris will judge the fights with them tomorrow morning.
+### 1. Level 3's end (`src/levels/foundry-refit/`: `freight-*.ts`, `layout.ts`, `staging.ts`, `story.ts`)
 
-### Porter (`src/game/porter.ts`, type `'porter'`)
+- **The shaft goes on up.** Roof, guides, cables and ladder rise together from 26 to 54 m above the casting floor.
+- **The dock landing** shows above you before the fade, 30 m up on the gate's side: a landing, its bridge plate folded up, a pair of shut pressure doors 8 m wide and at most 4 m high, marked for the docks, with a lamp that is lit. This room is a finished one, so build it from the same kit and materials as the rest of that shaft.
+- **The counterweight falls at a third of the deck's speed,** stops clear of its buffers and passes you at about 14 m. Retime the camera so that it still sees the weight go by, then turns towards the gate's side before the fade.
+- The deck's own speed and the fade height stay as they are.
 
-Hauled luggage and furniture. Heavy and fast, about 2.2 m tall, two long forks or arms in front, a flat back.
-- **Charges:** a tell of about 0.9 s (lowers its forks, lamps go white, a rising sound), then a straight run at about 13 m/s that it can barely steer. A dash sideways beats it.
-- **Pins what it catches:** it carries the player a few metres and holds them for about 1 s with light damage, then lets go. Firing or swinging point blank, a freeze, or its death frees the player at once. Never through a wall, off a ledge or into a place they can't leave. Never twice in a row without a gap of a few seconds.
-- **Misses:** hitting a wall or cover stuns it for about 1.5 s with its back open: extra damage there.
-- **Gets everywhere:** it follows `chasePoint` exactly as `Crawler` does (`src/game/crawler.ts:22,84-105`), up ramps about 4 m wide and 20° steep. Nobody may stand on an upper floor in safety. Without line of sight it walks the route at about 6 m/s, and charges only along ground it has checked is there (`ballClear`, and a floor under every metre of the lane).
-- About 260 health to start with. Numbers in `T.porter`.
+### 2. Level 4's start (`src/levels/habitation/ride.ts`)
 
-### Attendant (`src/game/attendant.ts`, type `'attendant'`)
+Export `rideIn(g: Game): { update(dt: number): void; skip(): void; readonly done: boolean; dispose(): void }`. It emits `arrived` on the game when the deck stops, once, whether ridden or skipped.
 
-Runs on a service rail in the ceiling and drops on you.
-- `rail?: THREE.Vector3[]`: the polyline it hangs from, set by the level after `spawnEnemy`. If its last point equals its first, it is a loop. It rides the rail towards the player at about 7 m/s, hanging about 1.2 m under it, and can be shot the whole time.
-- **The drop:** over or near the player it stops, its arms fold and a light cone marks the floor for about 0.8 s, then it falls. Landing hurts within about 1.6 m. Shot hard enough or frozen during the tell, it falls stunned instead.
-- **On the floor** it fights at close range: quick, light, two swipes and a pause. It follows `chasePoint` too. After about 8 s, if it is near its rail and hasn't been hit for 2 s, it climbs back up, which takes about 1 s and can be interrupted.
-- Without a rail it is a floor robot and never climbs.
-- About 90 health. Numbers in `T.attendant`.
-
-### Both
-
-- Registered everywhere a type must be: `EnemyType` (`src/game/enemies.ts:20`), `spawnEnemy` (`src/game/game.ts:906`), the showroom, and anything a typecheck or test names.
-- Answer every question under *What an enemy has to answer* that applies: `standDown`, `onWarp`, freezing and dying in the middle of every attack, tokens released, no colliders left behind, `hold` and `stowed` respected.
-- Sounds: reuse existing ones that fit, by name. Record nothing.
-- Tests in `tests/porter.test.ts` and `tests/attendant.test.ts` on `tests/hydro-arena.ts`, at 25, 60 and 144 fps: the charge and its miss, the pin and every way out of it, a charge beside a ledge, the drop, the stunned drop, the climb back.
+- **Move the shaft, not the player.** The player stands on the real deck at height 0, free to walk and look about, while the shaft's walls, guides, cables, counterweight, dock landing and receiving's shut gate come down past them. Nothing has to carry a moving body. An invisible collar keeps the player on the deck until it stops.
+- **28 m at Level 3's deck speed,** about 13 s: start 20 m above the casting floor, pass the dock landing without stopping, with about 3 s of it in view on the gate's side, then stop level with receiving. Ease only the stop. The scorched tile gives way to painted wall above the docks.
+- **Level 4 is a blockout:** checkerboard colours and plain shapes from `src/levels/shared/blockout.ts`, same sizes as Level 3's. Luggage trolleys and a queue rail on the side marked up to Habitation, an empty satellite cradle on the side marked down to the Foundry.
+- After it stops, the scenery must join the static room: the gate opens on receiving, no gap to fall down, nothing left overlapping. What is drawn inside the shaft is yours, so take the shaft's drawn walls out of `arrival()` and leave its colliders if that is simplest.
+- Fade in from black over 0.7 s. Hold Space to skip, like other scenes (`guided.ts`, `offerSkip`). A restart at the checkpoint never replays it.
+- No lines: HALCYON speaks after `arrived`, and Claude wires that.
+- Wire it into `index.ts` only far enough to test it. Claude replaces that on merging.
 
 ## Done when
 
-- `npm run typecheck` and `npx vitest run tests/porter.test.ts tests/attendant.test.ts` pass, and `npm test` once at the end.
-- You filmed each in a real room with `npm run playtest -- foundry-refit --fight --sheet --run <script>` and looked at the sheet. Keep the scripts as `scripts/playtests/porter.js` and `attendant.js`.
-- Committed on `l4-robots` in steps, each with a message that says what changed. Don't push or merge.
-- Then **stop and report**: write what is built, the numbers, and what you couldn't check at the end of this file, commit, and end your turn.
+- Played across in a browser: Level 3's last seconds and Level 4's first, side by side on one sheet, looking the same way. Name the mismatches and fix them.
+- `npm run check -- foundry-refit` passes on your commit, and `npm run -s playtest -- habitation walk=arrival` passes.
+- A test covers the ride: it ends once, ridden or skipped, at 25, 60 and 144 fps; the player can't leave the deck early; the floor is whole when it ends.
+- Level 3's README, `docs/station.md` and the climb under *To settle* in Level 4's README say what you built.
+- Committed in steps on `l4-ride`. Don't push or merge. Then **stop and report** at the end of this file, commit, and run `hc send t3q 'ride done'`.

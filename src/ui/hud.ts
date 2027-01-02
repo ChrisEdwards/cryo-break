@@ -12,7 +12,7 @@ import { ChargeRing } from './charge-ring';
 import { ActionPrompt, FocusBrackets, type PromptState } from './action-prompt';
 
 /** subtitle names. The player is YOU: in the cold open they ask "Who's 'Engineer'?", so the label mustn't answer first */
-const WHO_LABEL: Record<Speaker, string> = { spark: 'SPARK', halcyon: 'HALCYON', player: 'YOU' };
+const WHO_LABEL: Record<Speaker, string> = { spark: 'SPARK', halcyon: 'HALCYON', player: 'YOU', briggs: 'CHIEF BRIGGS', officer: 'OFFICER' };
 
 const $ = (id: string) => document.getElementById(id)!;
 

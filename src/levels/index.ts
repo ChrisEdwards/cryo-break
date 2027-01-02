@@ -4,13 +4,15 @@ import type { LevelDef } from './types';
 import { wakeCycle } from './wake-cycle';
 import { hydroponics } from './hydroponics';
 import { foundryCard } from './foundry-refit/card';
+import { habitationCard } from './habitation/card';
 import { campaignId } from './ids';
 
 export type LevelCard = LevelDef | (typeof foundryCard & { load(): Promise<LevelDef> });
 export const resolveLevel = (card: LevelCard) => 'load' in card ? card.load() : Promise.resolve(card);
 const foundry = { ...foundryCard, load: async () => (await import('./foundry-refit')).foundryRefit };
+const habitation = { ...habitationCard, load: async () => (await import('./habitation')).habitation };
 
-export const LEVELS: LevelCard[] = [wakeCycle, hydroponics, foundry];
+export const LEVELS: LevelCard[] = [wakeCycle, hydroponics, foundry, habitation];
 
 export function levelById(id: string): LevelCard | undefined { return LEVELS.find((l) => l.id === campaignId(id)); }
 

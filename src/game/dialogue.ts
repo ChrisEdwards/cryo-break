@@ -11,7 +11,8 @@
 import type { Who } from '../audio/lines';
 
 /** who speaks: SPARK (radio), HALCYON (station PA) or the player (the Engineer, inside the helmet) */
-export type Speaker = Who;
+/** Briggs and the officer are only read so far: no voice has been cast for them. */
+export type Speaker = Who | 'briggs' | 'officer';
 /** chatter < hint < story < urgent. A higher rank plays first and may interrupt a lower-ranked hint or chatter. */
 export type Priority = 'chatter' | 'hint' | 'story' | 'urgent';
 const RANK: Record<Priority, number> = { chatter: 0, hint: 1, story: 2, urgent: 3 };

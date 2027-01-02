@@ -7,4 +7,5 @@ export const LEVEL_FILES: Record<string, readonly string[]> = {
   'wake-cycle': [...STATION, 'textures/ice/pod.avif', 'textures/ice/canopy.avif'],
   hydroponics: [...STATION, ...ring('basinIce', 'clad', 'lining', 'paver', 'perf', 'quilt', 'soil'), 'textures/leaves-color.webp', 'textures/leaves-mask.webp'],
   'foundry-refit': [...STATION, ...ring('ceramic', 'graphite', 'kilnEnamel', 'oxide', 'treadSteel', 'patternWood', 'lining', 'perf'), 'textures/foundry-twill.webp', 'textures/inspection-film.avif', 'textures/bay-papers.webp'],
+  habitation: [...STATION],
 };
