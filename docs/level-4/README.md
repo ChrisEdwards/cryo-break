@@ -11,6 +11,7 @@ Freight lift → receiving → galley and dining hall → commons → your stree
 | Lines and triggers | [STORY.md, Level 4](../STORY.md#level-4--habitation-your-own-voice-locked) |
 | Shapes and coordinates | The map's script: rooms, routes, heights. Once a room is built, its code wins |
 | Where it sits in the station | [station.md](../station.md) |
+| Build the blockout | [blockout.md](blockout.md): who does what, units, handoff |
 | Method | skills `level-design`, `room-blockout`, `new-enemy` |
 
 Items marked **[proposal]** are Claude's and need Chris's word before they are built.
