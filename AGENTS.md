@@ -46,7 +46,7 @@ This is a core tenet, for the lead and for every subagent. Each job leaves the n
 - Read `CONTEXT.md` first: vocabulary and code rules.
 - The station from outside (shape, sizes, schematic): `docs/station.md`. Anything that shows the station follows it.
 - Level 1's refit: `docs/level-1/rooms.md` (rooms, story facts, build plan).
-- Level 2: start at `docs/level-2/README.md`. Level 3: `docs/level-3/README.md`. Each says what to read for each job; don't read the rest. Level 3's job in hand: `docs/level-3/handoff.md`.
+- Level 2: start at `docs/level-2/README.md`. Level 3: `docs/level-3/README.md`. Each says what to read for each job; don't read the rest. Level 3's job in hand: `docs/level-3/handoff.md`. Level 4, being planned: `docs/level-4/README.md`.
 - `docs/STORY.md` is the story's source of truth; Level 2's script is in `docs/level-2/script.md`. Past decisions and rejected ideas: `docs/DECISIONS.md`. Reusable engine systems: `docs/building-blocks.md`. `docs/STORY-BRAINSTORM.md` is not canon: use nothing from it without telling Chris.
 - Each fact has one home: change it there and link to it from elsewhere. When a decision changes, rewrite the text in place and add one line to `docs/DECISIONS.md` saying why.
 - Ideas Chris has put on hold: `docs/on-hold/`. Build nothing from it without asking Chris.

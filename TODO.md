@@ -6,6 +6,8 @@
   - Check every level for places where you are meant to drop, or land hard off a jump pad, before switching it on.
   - Level 3's crane: until fall damage is in, you can jump off it. Once it is, consider a safe way down: jump from the crane onto the ladle (the bucket), then down onto the casting wheel it is pouring into. Walking back the way you came always works too.
 
+- [ ] Levels run straight into each other, without stopping at the results screen; full results go in the pause menu (Chris, 2027-01-02, decision 326). First measure what loading the next level during play costs on a 16 GB machine.
+
 # Level: 1
 - [ ] 
 
@@ -63,6 +65,7 @@
   - Built 2026-12-31, nobody has listened yet: in every letterbox scene he is now close and almost dry, however far off he hovers.
 - [ ] On the 2nd time in Tower Hall, the sound cuts out a lot when tehre are many enemies attacking. This was on the bc250
   - Built 2026-12-31, not yet played on the BC-250: the same fix as Cold Storage's.
+- [ ] When the garden door closes behind you, its pure white, no texture, nothing.
 
 ## Room: Pump Hall
 - [ ] When the eel fell through the ice, the sound cut out.
@@ -100,6 +103,7 @@
 ## Room: Ingot Gallery
 - [x] There was a pause when entering this room and something loaded.
 - [x] It looks like you should be able to get up on the top of the platform before you exit this room. Put a secret up there, and a way to get up there that is not obvious.
+- [ ] Halcyon keeps sending more troops when I am not getting hotter. There is no way to cool down. This hsould happen once when in a battle, you raise the temp too high. It shoul dnot randomly happen if the temp does not go up more.
 
 ## Room: Tool Crib
 - [ ] 
@@ -129,6 +133,7 @@
 - [ ] 
 
 ## Room: Freight Lift
+- [ ] Carry the shaft on up to Habitation, with the landing and doors to the docks half-way, and slow the counterweight to match ([what has to change](docs/level-4/README.md#what-level-3-has-to-change)).
 - [x] When the counter-weight goes down, the texture doesnt go down with it so it looks odd...like the tedxtrue is scrolling over the weight.
 
 

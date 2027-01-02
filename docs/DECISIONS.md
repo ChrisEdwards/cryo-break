@@ -427,3 +427,15 @@ The full set of grilling rounds, with Chris's reasoning.
 320. **SPARK names the Pollinators once they attack, not asleep** (Chris, 2026-12-31: "You don't even see them"). Replaces naming them at first sight.
 321. **Level 2 has its own track, `hydro`, and its own fight version, `hydro_battle`** (Chris, 2026-12-31: the old ones were "too repetitive", and "You can use credits to record music"). Same pattern as the Foundry's (256, 258). `cryobay` stays for the shaft and the lobby, `purge` for the return to the Tower Hall.
 322. **Level 1's music stops from just before the strike until the purge, and dips 1.8 s at the fireball** (Chris, 2027-01-01). Both are deliberate: don't "fix" them as sound cutting out.
+
+### Session of 2027-01-02: Level 4's direction
+Planned by Claude and Codex, agreed between them, then decided by Chris ([level-4/README.md](level-4/README.md)).
+
+323. **The robots let you walk the last stretch home.** Chris: "yes." HALCYON says *"You may go home"*, and she never lies. You fight through the dining hall and the commons first. Shoot one and it defends itself. It ends when you follow SPARK into the walls. Turned down: a fight before *"Wait. The master key"*, because she can't hear you remember it, so you haven't refused her yet.
+324. **Level 4 ends with a fight up to the descending tram, and no new boss.** Chris: "yes." It follows the Titan, and it fits *"I cannot stop the tram, Engineer. I can stop you."* No timer, no switches.
+325. **Two new robots: the Porter and the Attendant.** Chris: "sure." A shield-bearing emergency robot was turned down because the Bulwark already carries a shield.
+326. **Levels run straight into each other, without stopping at the results screen,** in the whole campaign. Chris: "yes." Full results go in the pause menu. Not built; what loads the next level meanwhile is still to be measured.
+327. **The families came in at the Foundry's docks and up on the freight lift.** Chris: "yes." So a freight lift to people's homes makes sense, and you arrive the way your daughter did.
+328. **The lift passes a landing with the doors to the docks, without stopping.** Chris: "it shows the dock where things could go down to foundry, or up to habitation." It sits half-way up, at the height the docks have outside.
+329. **Briggs's message plays only in your helmet,** off HALCYON's network. Out loud, it would have told her about AEGIS before her *"…I did not know they had a name."*
+330. **The Spire Lift doesn't reach Habitation.** It stands 110 m from the centre line, and Habitation is 57 m in radius. A landing for it there was proposed and dropped.

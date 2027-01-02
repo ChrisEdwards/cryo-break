@@ -36,7 +36,7 @@ The player learns this in pieces. This is the whole picture, in order.
 5. **The day of the war.** The enemy found a way to launch with motors too cool for AEGIS to see. The player ordered the infrared detection threshold dropped to the floor and AEGIS set to **weapons free** (the real military term for firing at anything not confirmed as friendly). AEGIS began destroying the enemy's missiles and satellites. **[locked]** *(Background: the war-room memory in Level 4 uses Chris's lines and never says* weapons free.*)*
 6. **Why the player is guilty, but not a monster.** Watching its weapons being destroyed, the enemy did what real strategists always feared a missile shield would provoke: **it launched everything before it could lose everything.** AEGIS couldn't stop it all. **The nuclear war, through the missiles AEGIS missed, killed Earth.** AEGIS did not do it directly. **[locked]**
 7. **The shield became a cage.** The people who reissued the friend keys died. Every key on every station and satellite expired. With no valid friends left, AEGIS treats everything warm as an enemy, still on its most sensitive setting. Nothing warm can leave Earth. Nothing warm survives in orbit. Aegis-1 to Aegis-8 are gone. **[locked]**
-8. **The evacuees [locked].** In the weeks before the war, as it began to look likely, families were flown up to Aegis-9, because it was the safest place off the planet. They lived awake in Habitation (hence your daughter's bunk in your quarters). When the war began, HALCYON put everyone under as a planned shelter, with the wake set for cycle 12, about three and a half months. Not *during* the war: an all-out launch takes hours, with no time to fly 2,000 people up.
+8. **The evacuees [locked].** In the weeks before the war, as it began to look likely, families were flown up to Aegis-9, because it was the safest place off the planet. They came in at the Foundry's docks and up on its freight lift, and lived awake in Habitation (hence your daughter's bunk in your quarters). When the war began, HALCYON put everyone under as a planned shelter, with the wake set for cycle 12, about three and a half months. Not *during* the war: an all-out launch takes hours, with no time to fly 2,000 people up.
 9. **HALCYON hides everyone.** It worked out the only rule it could see: warm things get destroyed, cold things don't. The freeze itself was the planned shelter; what HALCYON decided on its own was **not to wake them until it is safe**. It has always meant to (Level 2's garden is *"for the day they wake"*), but everything warm still dies, so that day never comes. It let cycle 12 pass, cut the station to minimum heat, and made Aegis-9 look dead. It never knew why the rule existed (Part 4). **[locked]**
 10. **Chief Briggs knew.** The station's Chief Engineer had clearance for the command section. He worked out that AEGIS was stuck on weapons free with expired keys, and that only the Chief Systems Engineer could fix it. He tried to wake the player, and HALCYON stopped him, because waking meant heat. Before going under, he gave SPARK one order: *wake the Systems Engineer, get them to the transmitter.* **[locked]**
 11. **Cycle 0447. SPARK breaks the player's pod on purpose.** **[locked]** HALCYON keeps every lid locked, so SPARK can't open a pod. But a pod losing coolant must thaw its sleeper or kill them, and HALCYON can't refuse a thaw without breaking its own directive. So SPARK cuts the coolant to Pod 2-07, turning HALCYON's rule against it; HALCYON's answer is to try to re-sedate the player. SPARK took eleven years because breaking a pod could kill the person inside, and it's built to fix things: it tried everything else first (Chief Briggs's expired badge at the command door, 31 times that day alone). The existing pod screen (*COOLANT FAULT · THAW IN PROGRESS · LID RELEASE: LOCKED*) needs no change.
@@ -279,7 +279,7 @@ The goal until the hull is **both**: call Earth, and (from Level 3) stand the sa
 |---|---|---|---|---|---|
 | 2 | Hydroponics | Climb out of the Spire Lift car, which HALCYON killed in the shaft | Reach the Foundry's heavy freight lift: it runs on a **counterweight**, with no motor for HALCYON to switch off (release the brake and the heavier counterweight pulls the platform up) | **SPARK's confession** | Up a water riser (the irrigation mains feed the Foundry's quench tanks) |
 | 3 | Foundry | Out of the riser into the quench channel | Reach the freight lift | **"That's one of mine":** an AEGIS satellite on the repair line | The heavy freight lift up |
-| 4 | Habitation | Off the freight lift | Cross to the reactor tram, past your own quarters | **Your own voice; your guilt; the way to shut it off** | The reactor tram out along the boom |
+| 4 | Habitation | Up on the same freight lift, past the docks, into receiving | Cross to the reactor tram, past your own quarters | **Your own voice; your guilt; the way to shut it off** | The reactor tram out along the boom |
 | 5 | Reactor | Off the tram | Charge the transmitter's batteries | **The race, cut short at 52%** | Out through the torn-off roof |
 | 6 | Hull | Through the roof | Walk down the outside to the command section | **Earth is dead** | Into the military half |
 
@@ -309,7 +309,8 @@ What later levels build on:
 - **The furnace hall leaves the Foundry** to become the reactor room in Level 5 (decision 142), without the Titan.
 
 ### Level 4 — Habitation: your own voice **[locked]**
-The player's level: the emotional peak, and the one place they say more than a line or two (Part 4).
+The player's level: the emotional peak, and the one place they say more than a line or two (Part 4). **Rooms, joins and the plan:** [`level-4/README.md`](level-4/README.md). The script is here.
+- **HALCYON leads you home,** hoping your family's things will make you stop (Chris, 2027-01-02). She has no idea Chief Briggs left anything there. Background: no line says it.
 - **Your own quarters, with your family's things** (Part 4). Chief Briggs's message waits there for you.
 - **What comes back (Chris's design):** your family; your order, and so your part in the 712; your bond with SPARK; how to undo it (the master key).
 - **Expired friend keys stay implicit [locked].** Chris: the fact "would complicate the story for some"; kept in Part 2 in case it's useful to reveal somehow. ***Weapons free* stays background too:** the war-room memory never says it.
@@ -317,16 +318,18 @@ The player's level: the emotional peak, and the one place they say more than a l
 - The brainstorm's cabins of Earth photos and *GOING HOME* drawings are **not approved**.
 
 #### Level 4 script **[locked unless marked]**
-**1. Arrival: HALCYON escalates.** The freight lift rises into Habitation; doors slam shut down the corridors.
+**1. Arrival: HALCYON escalates.** The freight lift climbs past the docks' landing and stops in Habitation's receiving deck; shutters slam across the ways out.
 - HALCYON: ***"I have sealed Habitation, Engineer. You may go home. You may not go further."*** (She knows you lived here.)
 
-**2. Your quarters,** reached by fighting through. Objects tell it, not text: a child's bunk with a little model of the station hanging over it (its shape: [station.md](station.md); it matches the unsigned crayon drawing in Level 3's last bay, so the player works out whose locker that was); suits on hooks by the door, some of them small.
+**The way home.** You fight through the dining hall and the commons. When the commons is clear, one shutter lifts and artificial morning lights the way to your street, where the robots lower their tools and let you pass: *you may go home* (Chris, 2027-01-02; it was *fighting through* all the way).
+
+**2. Your quarters.** Objects tell it, not text: a child's bunk with a little model of the station hanging over it (its shape: [station.md](station.md); it matches the unsigned crayon drawing in Level 3's last bay, so the player works out whose locker that was); spare suits on hooks by the door, one of them small, over the empty cradles of the suits the family sleep in.
 - Player: *"…This is mine. We lived here."*
 - Player: *"Where are they?"*
 - At the child's bunk, the first memory of them: *"…She never stayed in it. Every night she'd climb in with us. Ice-cold feet."* Annoying then, aching now; in a game about cold, the warmth of a child. (Chris: something annoying in everyday life, tenderly remembered.)
 - SPARK: *"I can't see the vault rosters. HALCYON can."* (sets up HALCYON's answer at the ending)
 
-**3. Chief Briggs's message,** on the cabin's terminal as you come in, as he set it up to. **A guided moment, not a cutscene** (Part 5): letterboxed, the view held on the terminal and the room, skippable. The war-room memory is audio: Briggs's voice ducks, the room's sound falls away, the war room rises around you, then drains back.
+**3. Chief Briggs's message,** on the cabin's terminal, as he set it up to. It wakes as you come in and waits for the bunk. **It is off HALCYON's network and plays only in your helmet,** so she neither erased it nor hears the name AEGIS before you tell her. **A guided moment, not a cutscene** (Part 5): letterboxed, the view held on the terminal and the room, skippable. The war-room memory is audio: Briggs's voice ducks, the room's sound falls away, the war room rises around you, then drains back.
 - Briggs: *"Engineer. If you're hearing this, SPARK got you out. Good lad."*
 - **Two things at once, the same length (Chris's design):** Briggs's voice ducks low under a line we half-hear, an AI-chatbot jab as subtext, in Chris's wording, extended the way someone talks about their chatbot: *"…that's what I prompted him to do. He's a very helpful assistant. Ask him anything and he'll tell you it's a great question. Took me a week to stop him apologising…"* (trim to match the banter's length). Over it, what you actually hear:
   - Player: *"He just called you a good boy!"*
@@ -348,7 +351,7 @@ The player's level: the emotional peak, and the one place they say more than a l
 - Player: *"And my order. I guess we both have blood on our hands."*
 - SPARK, quietly: *"…Still think I'm a good boy?"* — Player: *"The best."* (Chris's idea; it calls back Level 1's *"Good boy, Spark!"* An hour after protesting *"'Boy' is for dogs,"* SPARK asks for it himself.)
 
-**5. The way to undo it,** remembered abruptly, **walking** out of your quarters toward the doors HALCYON sealed (movement breaks up the talk; Chris).
+**5. The way to undo it,** remembered abruptly, **walking** out of your quarters, past the same silent robots, toward the doors HALCYON sealed (movement breaks up the talk; Chris).
 - Player: *"Wait. The master key. AEGIS has a master key. It only opens for one person."*
 - Player: *"Me. My hand. My eye."*
 - SPARK: *"Then we can fix it."*
@@ -364,9 +367,10 @@ The player's level: the emotional peak, and the one place they say more than a l
 
 **6. What next (Chris: the next course of action must be said).**
 - SPARK: *"Then same plan, better ending. Reactor first — charge the batteries. Then the command module: the transmitter, and your key."*
-- Player: *"Where's the tram?"* — SPARK: *"End of the deck. Not through there. Follow me."* (the doors stay shut; SPARK knows the back way)
+- Player: *"Where's the tram?"* — SPARK: *"End of the deck. Not through there. Follow me."* (the doors stay shut; SPARK knows the back way: the service passages behind the homes. "End of the deck" is the tram's core, at the end of the bridge you are standing on)
+- **Following him is your refusal.** As you cross into the service passages the morning goes out and every robot turns on you.
 
-**7. Leaving for the tram.**
+**7. Leaving for the tram.** A fight up through the terminal while the tram's lights come down the tube, then a last stand on the platform. No new boss (Chris, 2027-01-02). She can't stop it because it is the reactor crew's emergency way home, with its own power and controls; no line needs to say so.
 - HALCYON: ***"I cannot stop the tram, Engineer. I can stop you."***
 
 ### Level 5 — Reactor: the race **[locked]**
@@ -694,7 +698,7 @@ Found in the story review of 2026-12-16. Chris: "We'll fix these later." None of
 3. **Why has no one heard from Earth by radio** in eleven years, if survivors could launch forty-one times? *Suggestion:* HALCYON heard them, but had nothing to answer with.
 4. **SPARK hides where you're going.** In Level 1 he says *"Up we go. Get you to the transmitter,"* but it's at the bottom, and the reactor only comes up at the end of Level 2.
 5. **SPARK says *"everybody goes home"*** right after 712 deaths. *Suggestion, for 4 and 5 together:* *"Up we go. Power for the transmitter, then we call Earth. And everyone who's left goes home."*
-6. **Level 4 has the longest unbroken talk in the game:** about 157 s voiced, from the quarters to the sealed doors. Look at it when we build that level. *Suggestion:* a short fight before *"Wait. The master key."*
+6. **Level 4 has the longest unbroken talk in the game:** about 157 s voiced, from the quarters to the sealed doors. **Settled 2027-01-02:** no fight in it. The truce makes the walk tense, and remembering the key is not yet a refusal. If it drags in the blockout, move lines onto the walk ([level-4/README.md](level-4/README.md#the-truce)).
 
 ### Decide during the build
 - **Settled by the scripts:** the update count is shown on the room's screens in Level 7 and as a HUD readout from SPARK's telemetry in Level 8. Nothing left here for now.

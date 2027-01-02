@@ -21,7 +21,7 @@ Heights are metres above Level 1's floor.
 | **Reactor** | 5 | 336 to 392 | 33 | Small, dark and alone. Six stacks of radiators hang round it, **folded shut** until Level 5 opens them |
 | **Boom** | tram | 154 to 340 | 11 | Six-sided open lattice. The tram runs in a pale tube inside it |
 | **Habitation** | 4 | 107 to 156 | 57 | A pale drum with three rows of small windows |
-| **Foundry** | 3 | 67 to 107 | 93 | A dark, heavy, ribbed ring. **Two matching docks** on opposite sides, each with a yellow crane frame, where satellites and freight come in |
+| **Foundry** | 3 | 67 to 107 | 93 | A dark, heavy, ribbed ring. **Two matching docks** on opposite sides, each with a yellow crane frame, where satellites, freight and people come in |
 | **Hydroponics** | 2 | 27 to 68 | 105 | **Six glasshouses like petals, all frozen** |
 | **Cryo vault** | 1 | −12 to 34 | **155** | **The widest part, all the way round:** a pale wheel, ribbed at the edge, in six wings, each with a dome and a round window on top |
 | **Clamps** | 8 | −20 to −12 | 38 | Seven, yellow |
@@ -36,12 +36,13 @@ Sizes for Levels 1 to 3 come from the rooms as built. **[proposal]** Those for H
 - **The atrium's round window really does see stars.** It is 102 m from the centre line, out on the wheel, in the gap between two glasshouses and clear of the Foundry above.
 - **No built room had to move.** Levels 1 and 2 already share coordinates. The centre line stands at x 100, z −60 in them, beside the Heart.
 - **The living garden can't be seen from outside.** It is hidden in the middle of Hydroponics (STORY.md, decision 51), so no glasshouse may glow or show green. A warm green window would also have drawn a satellite.
-- **Level 3 is turned a quarter and centred** to sit in its ring. Nothing in the game shows the turn. Its docks are outside the rooms you play.
+- **Level 3 is turned a quarter and centred** to sit in its ring. Nothing in the game shows the turn. Its docks are outside the rooms you play; you pass their landing on the freight lift.
 - **Seven clamps** match HALCYON's count in Level 8: *"Clamp four released. …I can hold three more."*
 
 ## What each level needs from it
 
 - **Level 3, the last bay:** a child's crayon drawing of it ([below](#the-crayon-drawing)).
+- **Level 4, the way in:** the freight lift climbs 52 m, from the casting floor (61) past the docks' landing (87) to Habitation's receiving deck (113). Its shaft stands 39.5 m from the centre line, measured from where Level 3 joins Level 2's climb. At 107 the hull is only 48 m in radius, so the shaft is narrowed there.
 - **Level 4, your quarters:** the little model over your daughter's bunk is this shape. So is anything else that shows the station.
 - **Every level before 6:** no window shows Earth. Level 1's looks straight up. Habitation's look level or up, with deep sills.
 - **Level 5:** the radiators unfold.
