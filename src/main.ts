@@ -478,7 +478,7 @@ export async function boot(screen: LoadingScreen, graphics: Graphics, firstFiles
     /** the heat Director: squads drawn, the one inbound, its budget */
     squads() { const d = game.director, c = d.core; return { called: d.called, budget: d.budget, pending: c?.pending ? { ...c.pending } : null, out: c?.out ?? 0, cooldown: c?.cooldown ?? 0, live: d.live().length, lastDispatch: d.lastDispatch }; },
     give() { for (const w of ['wrench', 'pulse', 'scatter', 'lance'] as WeaponId[]) game.weapons.give(w); game.weapons.cells = 200; game.weapons.lanceAmmo = 20; game.cards.add('cyan'); game.cards.add('amber'); game.flags.add('has_amber'); hud.cards(game.cards); },
-    spawn(type: 'wasp' | 'bulwark' | 'strider' | 'prime', x: number, y: number, z: number) { return game.spawnEnemy(type, new THREE.Vector3(x, y, z), true); },
+    spawn(type: import('./game/enemies').EnemyType, x: number, y: number, z: number) { return game.spawnEnemy(type, new THREE.Vector3(x, y, z), true); },
     freezeAll() { for (const e of game.enemies) e.freeze(); },
     killAll() { for (const e of game.enemies) e.damage({ amount: 9999, point: e.chest, dir: new THREE.Vector3(0, 0, -1), kind: 'lance' }); },
     emit(id: string) { game.emit(id); },
