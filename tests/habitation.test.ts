@@ -4,11 +4,11 @@ import { JUMP_HEADROOM, LevelBuilder, type V3 } from '../src/game/level';
 import { G_ENEMY, Physics, RAPIER } from '../src/game/physics';
 import { habitation } from '../src/levels/habitation';
 import * as L from '../src/levels/habitation/layout';
-import { COMMONS_ROUTES, DINING_ROUTES, TERMINAL_ROUTES, WALLS_ROUTES } from '../src/levels/habitation/navigation';
+import { GROUNDS } from '../src/levels/habitation/navigation';
 import { clearFooting, groundNavigation } from '../src/levels/hydroponics/ground-navigation';
 
 const at = (p: V3) => new Vector3(...p);
-const rooms = { dining: DINING_ROUTES, commons: COMMONS_ROUTES, walls: WALLS_ROUTES, terminal: TERMINAL_ROUTES };
+const rooms = Object.fromEntries(GROUNDS.map(({ id, routes }) => [id, routes]));
 /** The smallest walker and the biggest: both have to get everywhere. */
 const BODIES = { crawler: { radius: 0.34, half: 0, centre: 0.36, speed: 6.8 }, porter: { radius: 0.62, half: 0.42, centre: 1.06, speed: 6 } };
 

@@ -1,6 +1,6 @@
 // Habitation, start to finish: two fights, the walk home under a truce, the refusal, and the way to the tram.
 // What has happened is kept in the game's flags, so a restart at a checkpoint finds the level as you left it.
-import { BoxGeometry, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three';
+import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { audio } from '../../audio';
 import type { CueId } from '../../audio/score';
 import type { Enemy } from '../../game/enemies';
@@ -8,18 +8,19 @@ import type { Game } from '../../game/game';
 import { crane, type GuideHandle, type GuideLine } from '../../game/guided';
 import type { Zone } from '../../game/level';
 import type { LevelScript } from '../types';
-import { facing } from './build';
-import { guides } from './crews';
+import { guides } from './ground';
+import { High } from './high-script';
 import * as L from './layout';
 import { Lead } from './lead';
 import { lines } from './lines';
 import { rideIn } from './ride';
 import { bunkView, Morning } from './morning';
+import { GROUNDS } from './navigation';
 import { Shutter } from './shutter';
-import { Tram } from './tram';
+import { settle, type Stage } from './stage';
 import { Truce } from './truce';
 
-const { at, along, P } = L;
+const { at, along, facing, P } = L;
 const v = (p: readonly number[]) => new Vector3(p[0], p[1], p[2]);
 const terminalScreen = v(at(46.6, 319.6, 13.2)), table = v(at(46.6, 314.8, 12.75)), coreDoors = at(6.3, 30, 22);
 const YELLOW = '#ffb347';
@@ -29,19 +30,16 @@ const TO_SERVICE = [at(9.5, 30, 20), at(21, 30, 20), at(25, 36, 20), at(27.4, 47
 
 export class Habitation implements LevelScript {
   readonly tracks: readonly CueId[] = ['aftermath', 'hydro', 'hydro_battle', 'forge_battle_2'];
-  private doors!: Record<'ways0' | 'ways1' | 'dining' | 'mess' | 'arch' | 'service' | 'terminal', Shutter>;
+  private doors!: Record<'ways0' | 'ways1' | 'dining' | 'mess' | 'arch' | 'service', Shutter>;
   private truce!: Truce;
   private morning!: Morning;
-  private tram!: Tram;
+  private high!: High;
   private lead!: Lead;
   private learn!: (e: Enemy) => void;
   private guide?: GuideHandle;
-  private calls: Mesh[] = [];
   private unlocked = false;
   private marked = '';
   private winding = -1;
-  private boarding = -1;
-  private fade = 0;
   private homeFor = 0;
   private ride!: ReturnType<typeof rideIn>;
   private music?: CueId;
@@ -58,8 +56,8 @@ export class Habitation implements LevelScript {
   private told(group: string) { return !this.g.dialogue.pending(group); }
 
   init() {
-    const g = this.g, T = L.TERMINAL;
-    this.learn = guides(g);
+    const g = this.g;
+    this.learn = guides(g, GROUNDS);
     // The wide ways out of receiving: nothing behind them but the dark.
     const ways: [[L.Point, L.Point], number][] = [[[P(29.35, 33), P(29.35, 40)], 0], [[P(46.6, 42.6), P(51.6, 42.6)], L.RECEIVING.dock]];
     const black = new MeshBasicMaterial({ color: 0x030406 });
@@ -75,22 +73,15 @@ export class Habitation implements LevelScript {
       mess: new Shutter(g, L.jambs(30, L.toCommons), 4, 4),
       arch: new Shutter(g, L.jambs(S, L.arch), 12, L.arch.h, { seconds: 2.6 }),
       service: new Shutter(g, L.jambs(S, L.serviceDoor), 20, L.serviceDoor.h, { seconds: 3, color: 0x6d7468 }),
-      terminal: new Shutter(g, L.jambs(T.r, L.toTerminal), 28, 4, open),
     };
     this.truce = new Truce(g);
     this.morning = new Morning(g);
-    this.tram = new Tram(g);
+    this.high = new High(g, { service: this.doors.service, talk: (group, script, valid) => this.talk(group, script, valid), sweep: (where) => this.sweep(where) });
     this.lead = new Lead(g);
     this.ride = rideIn(g);
     // No robot follows you into your home, whatever you did in the street.
     const [a, b] = L.jambs(L.STREET.r1, L.homeDoor), mid = new Vector3((a[0] + b[0]) / 2, 13.5, (a[1] + b[1]) / 2);
     g.physics.addRobotBlock(mid, new Vector3(1.4, 1.5, 0.2), -Math.atan2(b[1] - a[1], b[0] - a[0]));
-    // The tram's lights, going by beyond the fans.
-    for (let i = 0; i < 3; i++) {
-      const m = new Mesh(new BoxGeometry(3.4, 0.5, 0.05), new MeshStandardMaterial({ color: 0x1a120a, emissive: 0xffc680, emissiveIntensity: 0 }));
-      const [x, , z] = L.chamberAt(33.2, 16.75, 0); m.position.set(x, 24 - i, z); m.rotation.y = 4 * Math.PI / 180;
-      g.scene.add(m); this.calls.push(m);
-    }
   }
   start() {
     const g = this.g;
@@ -106,21 +97,27 @@ export class Habitation implements LevelScript {
   }
   onEnemySpawn(e: Enemy) { this.learn?.(e); }
 
+  /** Where the level can be started, in order. */
+  private stages(): Stage[] {
+    const { done, beat } = settle(this.g), nothing = () => {};
+    return [
+      { id: 'dining', at: at(42.5, 47, 0), look: at(43, 60, 0), after: () => beat('dining') },
+      { id: 'commons', at: at(27.5, 118, 4), look: [0, 0, 0], after: () => { beat('commons'); done('arch_shown'); this.doors.arch.set(false, true); } },
+      { id: 'street', at: at(25, 244.7, 12), look: at(37, 244.7, 12), after: nothing },
+      { id: 'home', at: at(39, 306, 12), look: at(39, 316, 12), after: () => done('home_seen', 'bunk_done', 'briggs_done', 'key_said') },
+      { id: 'doors', at: at(39, 311, 12), look: at(39, 300, 12), after: () => done('refused', 'service_shown', 'service_open') },
+      { id: 'walls', at: at(25, 42, 20), look: at(28, 48, 20), begin: () => { this.doors.service.set(false, true); this.pair(); }, after: () => { done('crossed'); this.high.passed(); this.truce.clear(() => true); } },
+      ...this.high.stages(),
+    ];
+  }
   /** `?level=habitation&at=home`: start at a later stage, for playtesting. */
   skipTo(stage: string | null) {
-    const order = ['dining', 'commons', 'street', 'home', 'doors', 'walls', 'terminal', 'tram'], n = order.indexOf(stage ?? '');
+    const list = this.stages(), n = list.findIndex((s) => s.id === stage);
     if (n < 0) return;
-    const g = this.g, done = (...ids: string[]) => ids.forEach((id) => { g.flags.add(id); g.flags.add('ev:' + id); });
-    const beat = (...ids: string[]) => { for (const w of g.waves) if (ids.includes(w.def.id)) { for (const e of w.stages.flat()) g.removeEnemy(e); w.idx = w.def.waves.length; w.done = true; done(w.def.trigger, w.def.onDone!); } };
-    done('arrived', 'greeted'); this.ride.skip();
-    if (n > 0) beat('dining');
-    if (n > 1) { beat('commons'); done('arch_shown'); this.doors.arch.set(false, true); }
-    if (n > 3) done('home_seen', 'bunk_done', 'briggs_done', 'key_said');
-    if (n > 4) { done('refused', 'service_shown', 'service_open'); this.doors.service.set(n > 5, true); if (n === 5) this.pair(); }
-    if (n > 5) { beat('walls_a', 'walls_b', 'walls_c'); this.truce.clear(() => true); done('tram_called'); }
-    if (n > 6) { beat('term_floor', 'term_gallery', 'term_board'); this.doors.terminal.set(true, true); done('greeted_terminal'); this.tram.dock(); }
-    const spot = [at(42.5, 47, 0), at(27.5, 118, 4), at(25, 244.7, 12), at(39, 306, 12), at(39, 311, 12), at(25, 42, 20), at(26.5, 165.5, 28), at(14, 354, 37)][n];
-    const look = [at(43, 60, 0), [0, 0, 0], at(37, 244.7, 12), at(39, 316, 12), at(39, 300, 12), at(28, 48, 20), [0, 0, 0], [0, 0, 0]][n];
+    const g = this.g, { at: spot, look, begin } = list[n];
+    settle(g).done('arrived', 'greeted'); this.ride.skip();
+    for (const s of list.slice(0, n)) s.after();
+    begin?.();
     g.checkpoint.pos.copy(v(spot)); g.checkpoint.yaw = facing([spot[0], spot[2]], [look[0], look[2]]);
     g.player.teleport(g.checkpoint.pos, g.checkpoint.yaw);
   }
@@ -131,20 +128,17 @@ export class Habitation implements LevelScript {
   checkpointAllowed(zone: Zone) {
     // You can double back to the street before the shutter falls. A restart
     // closes it, so keep the yellow-line checkpoint until the terminal.
-    if (this.has('crossed')) return zone.id === 'terminal';
+    if (this.has('crossed')) return this.high.checkpointAllowed(zone);
     if (zone.id === 'commons') return !this.has('commons_clear');
     if (zone.id === 'walls') return false; // the yellow line saves, not the doorway
     return true;
   }
   musicCue(): CueId {
     const f = (id: string) => this.has(id);
-    return f('terminal_in') ? 'forge_battle_2' : f('crossed') ? 'hydro_battle' : f('commons_clear') ? 'aftermath' : f('dining_live') && !f('dining_clear') || f('commons_live') ? 'hydro_battle' : 'hydro';
+    return f('crossed') ? this.high.cue() : f('commons_clear') ? 'aftermath' : f('dining_live') && !f('dining_clear') || f('commons_live') ? 'hydro_battle' : 'hydro';
   }
   onEmit(id: string) {
-    if (id === 'exit') {
-      if (!this.has('tram_open') || this.tram.doors.travel < 0.9 || this.boarding >= 0) return false;
-      this.board();
-    }
+    if (this.high.onEmit(id) === false) return false;
     if (id === 'commons_clear') this.g.after(1, () => this.showArch());
     return undefined;
   }
@@ -219,30 +213,19 @@ export class Habitation implements LevelScript {
     this.morning.set('off');
     audio.play('power_drop', { pos: v(at(25, 48, 22)) }); audio.play('board_alert', { volume: 0.7 });
     g.fx.addTrauma(0.2);
-    this.truce.clear((e) => Math.hypot(e.pos.x, e.pos.z) > 30);
+    this.truce.clear((e) => Math.hypot(e.pos.x, e.pos.z) > 30 && e.pos.y < 17); // the street's; never the crews ahead
     this.truce.end();
     this.lead.stop();
     g.emit('crossed');
-    g.flags.add('tram_called');
+    this.high.crossed();
   }
-  private board() {
-    const g = this.g;
-    this.boarding = 0;
-    // Restart during departure keeps you inside the moving cabin.
-    g.checkpoint.pos.copy(g.player.pos).setY(L.TRAM.floor + 0.03);
-    g.checkpoint.yaw = g.player.yaw;
-    this.tram.doors.set(true);
-    g.restraint.hold('exit', ['move', 'act']);
-    g.stats.end = g.time.now;
-  }
-
   update(dt: number) {
     const g = this.g, p = g.player.pos, zone = g.zone?.id, r = this.r, b = this.bearing;
     if (this.unlocked) return;
     for (const d of Object.values(this.doors)) d.tick(dt);
-    this.ride.update(dt); this.tram.update(dt); this.morning.update(dt);
-    if (this.boarding >= 0) return this.leave(dt);
-    this.score(); this.point(); this.runTramLights();
+    this.ride.update(dt); this.morning.update(dt); this.high.tick(dt);
+    if (this.high.leaving) return;
+    this.score(); this.point();
     if (g.player.dead) return;
     const busy = this.guide && this.guide.state !== 'ended';
 
@@ -275,29 +258,7 @@ export class Habitation implements LevelScript {
       this.cross();
     }
 
-    // Behind the walls. Once you are well along, the door drops and nothing else comes from the commons.
-    if (this.has('crossed')) {
-      if (zone === 'walls' && b > 66) { g.emit('chamber'); }
-      if (zone === 'walls' && b > 80 && b < 200) { this.doors.service.set(true); this.sweep((e) => Math.hypot(e.pos.x, e.pos.z) < 29 && e.pos.y < 26.5); }
-      if (zone === 'walls' && b > 122) g.emit('climbing');
-      if (zone === 'terminal' && r < 21.8 && !this.has('terminal_in')) {
-        this.doors.terminal.set(true);
-        this.sweep((e) => Math.hypot(e.pos.x, e.pos.z) > 24.5);
-        g.emit('terminal_in');
-        this.talk('terminal', lines.terminal);
-      }
-    }
-    if (this.has('terminal_in')) {
-      this.tram.call();
-      if (p.y > 31.5 || this.has('term_floor_clear')) g.emit('gallery_live');
-      if (p.y > 35.6 && !this.has('board_live')) {
-        g.checkpoint.pos.copy(v(at(20.6, 244, 33))); g.checkpoint.yaw = facing(P(20.6, 244), P(15, 262));
-        g.emit('board_live');
-      }
-      if (!this.has('tram_open') && this.tram.docked && this.has('term_floor_clear') && this.has('term_gallery_clear') && this.has('term_board_clear')) {
-        g.flags.add('tram_open'); this.tram.doors.set(false);
-      }
-    }
+    if (this.has('crossed')) this.high.update();
   }
 
   /** From the lit shutter to the yellow line. */
@@ -339,10 +300,6 @@ export class Habitation implements LevelScript {
     for (const w of g.waves) if (w.idx >= 0 && !w.done) for (const e of w.stages.flat()) if (!e.dead && where(e)) g.removeEnemy(e);
     for (const e of [...g.enemies]) if (!e.dead && e.alerted && where(e)) g.removeEnemy(e);
   }
-  private runTramLights() {
-    const on = this.has('tram_called') && this.g.zone?.id === 'walls', t = this.g.time.now;
-    this.calls.forEach((m, i) => { (m.material as MeshStandardMaterial).emissiveIntensity = on ? 4 : 0; m.position.y = 26 - ((t * 2.2 + i * 1.1) % 8); });
-  }
   private score() {
     const cue = this.musicCue();
     if (cue !== this.music) { if (this.music) audio.setMusicCue(cue); this.music = cue; }
@@ -351,9 +308,7 @@ export class Habitation implements LevelScript {
 
   private next(): [string, Vector3] | null {
     const f = (id: string) => this.has(id);
-    if (f('tram_open')) return ['TRAM', v([0, 38.6, 0])];
-    if (f('terminal_in')) return f('board_live') ? null : ['BOARDING', v(at(14, 354, 38.4))];
-    if (f('crossed')) return ['TERMINAL', v(at(27, 165.5, 29.8))];
+    if (f('crossed')) return this.high.next();
     if (f('service_open')) return ['SERVICE DOOR', v(at(28.6, 48.65, 21.8))];
     if (f('briggs_done')) return f('refused') ? null : ['SEALED DOORS', v(coreDoors)];
     if (f('bunk_done')) return ['MESSAGE', terminalScreen.clone()];
@@ -370,37 +325,26 @@ export class Habitation implements LevelScript {
   }
   objective() {
     const f = (id: string) => this.has(id);
-    return f('tram_open') ? 'Board the tram.' : f('board_live') ? 'Hold the platform until the tram opens.' : f('terminal_in') ? 'Climb to the boarding platform.'
-      : f('crossed') ? 'Get to the tram terminal through the service passages.' : f('refused') ? 'Follow SPARK.'
+    return f('crossed') ? this.high.objective() : f('refused') ? 'Follow SPARK.'
       : f('briggs_done') ? 'Go to the sealed doors, out on the bridge.' : f('bunk_done') ? 'Play the message on the terminal.' : f('home_seen') ? 'Look around your home.'
       : f('commons_clear') ? 'Follow the light home.' : f('commons_live') ? 'Clear the commons.' : f('dining_clear') ? 'Go through to the commons.'
       : f('dining_live') ? 'Clear the dining hall.' : 'Find a way through Habitation.';
   }
 
-  private leave(dt: number) {
-    const g = this.g;
-    this.boarding += dt;
-    if (this.boarding > 1.5 && this.tram.risen === 0 && !this.tram.gone) this.tram.leave();
-    const up = this.tram.risen;
-    if (up > 0) { const p = g.player.pos.clone(); p.y = L.TRAM.floor + 0.03 + up; g.player.teleport(p, g.player.yaw, g.player.pitch); }
-    if (up > 15 && !g.finished) { this.fade += dt; g.hud.fade(Math.min(1, this.fade / 0.8)); if (this.fade > 1) g.finishLevel(); }
-  }
   onRespawn() {
     this.ride.skip();
-    if (this.boarding >= 0) this.g.player.teleport(this.g.checkpoint.pos.clone().setY(this.tram.height + 0.03), this.g.checkpoint.yaw);
+    this.high.onRespawn();
     this.guide?.cancel(); this.guide = undefined;
     this.recall(false); audio.setVacuum(0);
     this.homeFor = 0;
-    // The saved crossing is already on the far side.
-    if (this.has('crossed') && !this.has('terminal_in')) this.doors.service.set(true, true);
     if (this.has('commons_clear') && !this.has('arch_shown')) this.showArch();
   }
   unlockTraversal() {
     this.unlocked = true; this.ride.skip();
     const were = Object.values(this.doors).map((d) => [d, d.shut] as const);
     for (const [d] of were) d.set(false, true);
-    this.tram.doors.set(false, true);
-    return () => { this.unlocked = false; for (const [d, shut] of were) d.set(shut, true); };
+    const shut = this.high.unlock();
+    return () => { this.unlocked = false; shut(); for (const [d, shut] of were) d.set(shut, true); };
   }
   dispose() { this.ride?.dispose(); audio.setVacuum(0); }
 }

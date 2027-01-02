@@ -7,7 +7,7 @@ const { groundNavigation } = await import('/src/levels/hydroponics/ground-naviga
 const { at, along } = L, O = globalThis, pl = g.player, w = g.weapons, s = g.script;
 const street = [at(23, 241.3, 12), at(24.5, 244.75, 12), at(29, 244.75, 12), at(37.4, 245.5, 12), ...along(39, 250, 316.75, 12), at(44.2, 316.75, 12), at(48, 316.8, 12), at(50.3, 316.9, 12)];
 const arrival = [[L.LIFT.x - 2, 0, L.LIFT.z + 0.5], [9.4, 0, 43.2], at(43, 21, 0), at(40, 32, 0), at(41, 42, 0), at(42.5, 46.6, 0)];
-const routes = [arrival, street, [at(46.6, 318.3, 12), at(48, 316.8, 12)], ...nav.DINING_ROUTES, [at(36, 118.3, 4), at(29.3, 118, 4), at(23.5, 121.3, 4)], ...nav.COMMONS_ROUTES, ...nav.WALLS_ROUTES, ...nav.TERMINAL_ROUTES, [at(8.2, 351.3, 37), at(8.2, 355, 37), at(1.5, 355, 37)]];
+const routes = [arrival, street, [at(46.6, 318.3, 12), at(48, 316.8, 12)], [at(36, 118.3, 4), at(29.3, 118, 4), at(23.5, 121.3, 4)], ...nav.GROUNDS.flatMap((x) => x.routes), [at(8.2, 351.3, 37), at(8.2, 355, 37), at(1.5, 355, 37)]];
 const way = groundNavigation(g.physics, routes), nodes = routes.flat().map((q) => new V(...q));
 let seed = O.trial ?? 1, error = new V(), t0 = g.time.now, deaths = 0;
 const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;

@@ -13,7 +13,7 @@ for (const [stage, door, from, to, inside] of [
   s.skipTo(stage); p.step(1.3);
   face(from, to);
   p.step(.25, { keys: ['KeyW', 'ShiftLeft'] }); p.step(.6);
-  check(s.doors[door].shut && inside(), door + ' held against a dash');
+  check((s.doors[door] ?? s.high.doors[door]).shut && inside(), door + ' held against a dash');
   const before = pl.pos.clone();
   p.step(.5, { keys: ['KeyS'] });
   check(inside() && pl.pos.distanceTo(before) > 2, door + ' released the player');
@@ -31,7 +31,7 @@ s.skipTo('tram'); p.step(2);
 face(at(5.8, 355, 37), at(0, 355, 37));
 p.step(.4, { keys: ['KeyW'] }); p.step(2);
 g.restartCheckpoint(); p.step(1);
-check(s.tram.risen > 2 && radius() < 3.6 && Math.abs(pl.pos.y - s.tram.height) < .1, 'restart aboard moving tram');
+check(s.high.tram.risen > 2 && radius() < 3.6 && Math.abs(pl.pos.y - s.high.tram.height) < .1, 'restart aboard moving tram');
 p.step(6);
 check(g.finished, 'finished');
 return { caseLines: log };

@@ -1,5 +1,5 @@
 // Habitation's checkerboard pieces: everything here bends round the centre line.
-import { BoxGeometry } from 'three';
+import { BoxGeometry, CylinderGeometry } from 'three';
 import type { LevelBuilder, V3, Zone } from '../../game/level';
 import { blockMesh, blockWalls, slabGeometry, type BlockoutSurface } from '../shared/blockout';
 import { quads, railing, type Quad } from '../shared/blockout-round';
@@ -70,3 +70,12 @@ export const box = (b: LevelBuilder, role: BlockoutSurface, r: number, a: number
   const [x, z] = P(r, a);
   blockMesh(b, role, new BoxGeometry(w, h, d).rotateY(a * Math.PI / 180).translate(x, y + h / 2, z), solid);
 };
+
+export const WARM = 0xffd9a8, COOL = 0xcfe0ff, WORK = 0xfff0d8, RED = 0xff5a48;
+export const radialRail = (b: LevelBuilder, r0: number, r1: number, a: number, y: number) => railing(b, [at(r0, a, y), at(r1, a, y)], { parapet: 0 });
+/** A strip of light in a ceiling, with the lamp that it stands for. */
+export function light(b: LevelBuilder, r: number, a: number, y: number, color = COOL, intensity = 26, dist = 15) {
+  const [x, , z] = at(r, a, y);
+  b.glow(new CylinderGeometry(0.5, 0.5, 0.06, 16).translate(x, y - 0.05, z), color, 2.4);
+  b.lamp([x, y - 0.8, z], color, intensity, dist);
+}
