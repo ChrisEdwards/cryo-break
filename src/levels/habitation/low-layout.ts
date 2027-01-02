@@ -54,9 +54,9 @@ export const GALLEY: Solid[] = [
 const bank = (r: number, ...list: number[]): Solid[] => list.map((a) => ({ r, a, w: 2, d: 4.4, h: 0.84, role: 'cover', table: true }));
 export const TABLES: Solid[] = [
   ...bank(34.6, 121, 126.2, 131.4, 145, 150.2, 155.4), ...bank(41.6, 124, 129.2, 134.4, 148, 153.2, 158.4),
-  ...bank(24, 138, 146, 154, 162), ...bank(15.5, 142, 156),
-  ...bank(34.6, 180, 185.2, 216, 221.2, 226.4), ...bank(41.6, 180, 185.2, 213, 218.2, 223.4), ...bank(37.5, 199, 203.5),
-  ...bank(24, 180, 188, 210, 218, 226), ...bank(15.5, 184, 196, 212, 224),
+  ...bank(24, 138, 146, 154, 162), ...bank(15.5, 142, 156, 166),
+  ...bank(34.6, 180, 185.2, 216, 221.2, 226.4), ...bank(41.6, 180, 185.2, 213, 218.2, 223.4), ...bank(40.6, 199.5, 204.5),
+  ...bank(24, 180, 188, 210, 218, 226), ...bank(15.5, 186, 216), ...bank(34.6, 231.6),
 ];
 export const SEATS = 14, SITTINGS = 4;
 /** The top table: a dais across the far half, a ramp up each of two sides and a drop on the others. */
@@ -65,17 +65,17 @@ export const HALL: Solid[] = [
   ...TABLES.map((t) => t.a > DAIS.a && t.a < DAIS.b && t.r > DAIS.r0 && t.r < DAIS.r1 ? { ...t, y: MESS.y + DAIS.h } : t),
   // Tray returns, taller than you: no shot goes from one end of a half to the other.
   { r: 28.2, a: 120, w: 3, d: 3, h: 2.8, role: 'drum' }, { r: 38.2, a: 139.5, w: 2.4, d: 6, h: 2.8, role: 'drum' }, { r: 19.5, a: 133, w: 2.4, d: 4, h: 2.8, role: 'drum' },
-  { r: 30.5, a: 211.5, w: 2.4, d: 4.4, h: 2.8, role: 'drum' }, { r: 19.5, a: 204, w: 3.4, d: 3.4, h: 2.8, role: 'main' }, { r: 46, a: 207, w: 3, d: 2.6, h: 2.8, role: 'drum' },
+  { r: 30.5, a: 211.5, w: 2.4, d: 4.4, h: 2.8, role: 'drum' }, { r: 19.5, a: 204, w: 3.4, d: 3.4, h: 2.8, role: 'main' },
 ];
 /** What holds the commons up. */
-export const PILLARS = [82, 90, 105, 116, 128, 140, 152, 164, 176, 188, 194.6, 210, 220, 231];
+export const PILLARS = [86, 98, 116, 128, 140, 152, 164, 176, 188, 194.6, 210, 220, 231];
 /** The sports hall: a court, then a raked stand the full width of the room with the way out at its top. */
 export const STAND = { a: 288, b: 316, top: 4 };
 export const standFloor = (a: number) => a <= STAND.a ? MESS.y : a >= STAND.b ? STAND.top : MESS.y + (STAND.top - MESS.y) * (a - STAND.a) / (STAND.b - STAND.a);
 const seat = (r: number, a: number, d: number): Solid => ({ r, a, w: 0.9, d, h: 1, y: standFloor(a) - 0.3, role: 'soil' });
 export const SPORTS: Solid[] = [
-  // Folded seating down one side, boxes and a scorer's table left where they were put away.
-  { r: 46, a: 256, w: 11, d: 2.6, h: 2.6, role: 'drum' }, { r: 33.5, a: 249, w: 3.4, d: 1.6, h: 1.2, role: 'cover' }, { r: 40, a: 264, w: 2, d: 3.4, h: 1.2, role: 'cover' }, { r: 32.5, a: 272, w: 4, d: 2, h: 2.4, role: 'drum' }, { r: 43, a: 279, w: 2.6, d: 1.6, h: 1.2, role: 'cover' },
+  // The climbing wall hides the stand from the door: you have to come round it. Folded seating down one side, boxes and a scorer's table left where they were put away.
+  { r: 46, a: 256, w: 11, d: 2.6, h: 2.6, role: 'drum' }, { r: 33.5, a: 249, w: 3.4, d: 1.6, h: 1.2, role: 'cover' }, { r: 36.6, a: 258.5, w: 2, d: 3, h: 1.2, role: 'cover' }, { r: 34, a: 268, w: 4, d: 7, h: 3.4, role: 'drum' }, { r: 43, a: 279, w: 2.6, d: 1.6, h: 1.2, role: 'cover' },
   seat(34, 295, 4), seat(43.5, 297, 5), seat(38, 303, 5), seat(33, 309, 3.4), seat(44.5, 309, 4),
 ];
 /** Service rails: each crosses its room over the tables, well clear of the walls. */
@@ -109,6 +109,6 @@ export const bridge: Outline = [bridgeAt(BRIDGE.r0, -BRIDGE.half), bridgeAt(BRID
 export const BRIDGE_GAP = { a: 22.4, b: 37.6 };
 /** From the plaza to the roof, clear of the ramps: something for a Porter to run into. */
 export const COLUMNS = [14, 50, 80, 110, 132, 170, 200, 275, 300];
-export const PADS: [V3, V3][] = [[at(25, 196, 4), at(24.6, 229, 12)]];
+export const PADS: [V3, V3][] = [[at(26.9, 197, 4), at(25, 229, 12)]];
 /** A rail all the way round over the bowl, hung from the roof inside the ramps. */
 export const BOWL_RAIL: V3[] = bearings(0, 360, [], 8).map((a) => at(14, a, 10.8));

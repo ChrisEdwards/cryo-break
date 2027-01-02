@@ -49,9 +49,13 @@ function solids(b: LevelBuilder, list: L.Solid[], floorY: number) {
   for (const s of list) {
     const y = s.y ?? floorY;
     if (!s.table) { box(b, s.role, s.r, s.a, y - 0.02, s.w, s.h + 0.02, s.d); continue; }
-    // Benches are one easy step up and the top another: you can run straight over a table.
-    box(b, 'soil', s.r, s.a, y, s.w, 0.42, s.d);
-    box(b, 'cover', s.r, s.a, y + 0.42, 0.9, s.h - 0.42, s.d);
+    // You can run straight over a table.
+    box(b, 'soil', s.r, s.a, y, s.w, 0.42, s.d, false);
+    box(b, 'cover', s.r, s.a, y + 0.42, 0.9, s.h - 0.42, s.d - 1.2, false);
+    // What you feel is a low hump, a little wider than the benches: two box steps stopped a runner dead.
+    const [x, , z] = L.at(s.r, s.a, y), turn = s.a * Math.PI / 180, hull: number[] = [];
+    for (const [w, d, h] of [[1.25, s.d / 2 + 0.25, 0], [0.45, s.d / 2 - 0.6, s.h]]) for (const i of [-1, 1]) for (const k of [-1, 1]) hull.push(x + Math.cos(turn) * w * i + Math.sin(turn) * d * k, y + h, z - Math.sin(turn) * w * i + Math.cos(turn) * d * k);
+    b.physics.addStaticHull(new Float32Array(hull));
   }
 }
 const railOver = (b: LevelBuilder, points: V3[]) => { for (let i = 1; i < points.length; i++) blockMesh(b, 'interactive', between(points[i - 1], points[i], 0.08, 6), false); };
