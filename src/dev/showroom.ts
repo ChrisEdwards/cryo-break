@@ -2,7 +2,8 @@
 // close. Not part of the game build. Keys: 1-5 light rigs, W advance, D sidestep, C charge, S slow motion, F frost, A show the skin atlas, R reset.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { createEnvironment, frostify } from '../render/materials';
+import { buildPorter, buildAttendant } from '../render/robots-habitation';
+import { createEnvironment, createMaterials, frostify } from '../render/materials';
 import { buildTitan, titanSkin } from '../render/titan';
 import { T } from '../tuning';
 import { TitanMotor, chargeDistance } from '../game/titan';
@@ -13,9 +14,9 @@ import { EelMotor, type EelPose } from './eel-show';
 import { HarvesterBody } from '../game/harvester-body';
 import { HarvesterReel } from './harvester-show';
 
-const robot = new URLSearchParams(location.search).get('robot') as SkinnedRobot | null;
+const robot = new URLSearchParams(location.search).get('robot') as SkinnedRobot | 'porter' | 'attendant' | null;
 /** the model's height, for the camera and the lights (the Titan's 8 m by default) */
-const H = robot ? ({ wasp: 1, bulwark: 2.3, prime: 5.4, strider: 3, crawler: 0.8, torch: 2.3, hauler: 2.6, eel: 1.6, pollinator: 0.3, harvester: 1.6 } as const)[robot] : 8;
+const H = robot ? ({ porter: 2.2, attendant: 1.45, wasp: 1, bulwark: 2.3, prime: 5.4, strider: 3, crawler: 0.8, torch: 2.3, hauler: 2.6, eel: 1.6, pollinator: 0.3, harvester: 1.6 } as const)[robot] : 8;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
@@ -34,13 +35,19 @@ const floor = new THREE.Mesh(new THREE.CircleGeometry(20, 64), new THREE.MeshSta
 floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
 
 // the model, wearing frost-capable clones of its skin (as the boss does)
-const skin = robot ? ROBOT_SKINS[robot].materials() : titanSkin();
+function serviceMaterials() {
+  const m = createMaterials(renderer);
+  return { paint: m.robotArmor, frame: m.robotDark };
+}
+const skin = robot === 'porter' || robot === 'attendant' ? serviceMaterials() : robot ? ROBOT_SKINS[robot].materials() : titanSkin();
 const paint = frostify(skin.paint), frame = frostify(skin.frame);
 const eye = new THREE.MeshStandardMaterial({ color: 0x050505, emissive: 0xff8a2a, emissiveIntensity: 6, toneMapped: false });
 const root = new THREE.Group(); root.rotation.y = 0; scene.add(root);
 const mats = { armor: paint, dark: frame, steel: frame, rubber: frame, eye };
 let motor: TitanMotor | null = null, eel: EelMotor | null = null, harvester: HarvesterBody | null = null, reel: HarvesterReel | null = null;
-if (robot === 'harvester') { harvester = new HarvesterBody(root, mats); harvester.show('stand'); reel = new HarvesterReel(harvester); reel.rail.visible = false; scene.add(reel.rail); root.traverse((o) => { o.frustumCulled = false; }); } else if (robot) {
+if (robot === 'porter') buildPorter(root, mats);
+else if (robot === 'attendant') buildAttendant(root, mats).pose(0, 0, 0, 0, 0);
+else if (robot === 'harvester') { harvester = new HarvesterBody(root, mats); harvester.show('stand'); reel = new HarvesterReel(harvester); reel.rail.visible = false; scene.add(reel.rail); root.traverse((o) => { o.frustumCulled = false; }); } else if (robot) {
   const rig = ROBOT_SKINS[robot].build(root, mats);
   // stand it on the floor: the bipeds hang from their hips at 1 m, the strider's hull at 2 m, the wasp hovers
   if (robot === 'bulwark' || robot === 'torch') root.position.y = 0.05;
