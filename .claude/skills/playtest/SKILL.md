@@ -76,6 +76,8 @@ Open an image only when the question is visual.
 
 **walk** runs each route there, back, 0.5 m off-centre on each side, and strafing both ways. It never jumps, ignores story locks and removes robots (`--fight` keeps both). Cut a gap in a floor and every route over it fails: end them at its edges (`rg` the route file for the old points). A `FAIL` names the pass, the position and any door nearby, and saves one picture. Treat it as a level bug until the picture shows the route was drawn wrong.
 
+For the freight lift use `foundry-refit --sheet --run scripts/playtests/freight-join.js` for both sides with recorded timings (the fade started at +11.4 m). Also boot `habitation` directly. Loading it after the Foundry hid a missing material because the shaft paint was already loaded.
+
 For the join between Hydroponics and the Foundry use `--run scripts/playtests/pipe-join.js` on each level (30 s; its first lines give both commands). To play the whole of Level 2 across the join, `full-run.js` with `{ join: true }` takes several minutes. Omit `--hud`: the keycard banner covers both ladders.
 
 **What a replay can't see:** it steps the game itself, so the normal frame loop never runs. For a report of a freeze, drive the page without `playtest` (see `load-time.ts` for the browser setup) and watch `pageerror` and the frame count. An error in play is kept in the load report with where it happened: ask for *Copy load report* on the title screen.
