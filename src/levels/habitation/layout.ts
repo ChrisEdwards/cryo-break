@@ -103,10 +103,10 @@ export const YELLOW_LINE = 32.6;
 export const climb = (a: number) => a <= 121 ? 18 : a >= 160 ? 28 : 18 + 10 * (a - 121) / 39;
 
 // ---------------------------------------------------------------- the terminal and the tram
-export const TERMINAL = { r: 24, floor: 28, gallery: 33, board: 37, roof: 42.5, in0: 17.5, in1: 22.2, land0: 13, ring: 11, tube: 5 };
+export const TERMINAL = { r: 24, floor: 28, gallery: 33, board: 37, roof: 42.5, in0: 17.5, in1: 22.2, land0: 13, ring: 11, tube: 5, skylight: 7.4 };
 export const terminal = circle(TERMINAL.r, [toTerminal.a, toTerminal.b]);
 export const TRAM = { floor: 37, r: 4.6, top: 150, doors: { a: 336, b: 374 }, lights: 12 };
-export const GALLERY_RAIL: V3[] = bearings(0, 360, [], 6).map((a) => at(14.8, a, 41.2));
+export const GALLERY_RAIL: V3[] = bearings(0, 360, [], 6).map((a) => at(8.6, a, 42.1));
 
 // ---------------------------------------------------------------- routes: feet, for the walks and the robots
 const along = (r: number, a: number, b: number, y0: number, y1 = y0, step = 6) => {

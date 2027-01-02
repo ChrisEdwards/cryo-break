@@ -1,0 +1,65 @@
+// The whole of Habitation, lift to tram, by a test player who walks the robots' own routes and shoots back.
+//   npm run -s playtest -- habitation --hud --run scripts/playtests/habitation-run.js
+// globalThis: trial (seed), from ('commons', 'home', 'terminal'… as in ?at=), to (a flag to stop at), god, film (a picture every n s, with --sheet),
+// restarts (dies once at every stage), clumsy (slow, wide aim). Prints when each thing happened, what it cost, and where it got stuck.
+const nav = await import('/src/levels/habitation/navigation.ts'), L = await import('/src/levels/habitation/layout.ts');
+const { groundNavigation } = await import('/src/levels/hydroponics/ground-navigation.ts');
+const { at, along } = L, O = globalThis, pl = g.player, w = g.weapons, s = g.script;
+const street = [at(23, 240, 12), at(24.5, 244.75, 12), at(29, 244.75, 12), at(37.4, 245.5, 12), ...along(39, 250, 316.75, 12), at(44.2, 316.75, 12), at(48, 316.8, 12), at(50.3, 316.9, 12)];
+const arrival = [[L.LIFT.x - 2, 0, L.LIFT.z + 0.5], [9.4, 0, 43.2], at(43, 21, 0), at(40, 32, 0), at(41, 42, 0), at(42.5, 46.6, 0)];
+const routes = [arrival, street, [at(46.6, 318.3, 12), at(48, 316.8, 12)], ...nav.DINING_ROUTES, [at(36, 118.3, 4), at(29.3, 118, 4), at(23.5, 120, 4)], ...nav.COMMONS_ROUTES, ...nav.WALLS_ROUTES, ...nav.TERMINAL_ROUTES, [at(8.2, 350, 37), at(8.2, 355, 37), at(1.5, 355, 37)]];
+const way = groundNavigation(g.physics, routes), nodes = routes.flat().map((q) => new V(...q));
+let seed = O.trial ?? 1, error = new V(), t0 = g.time.now, deaths = 0;
+const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+pl.god = !!O.god; g.dialogue.sink.start = () => false;
+const log = [], said = [], hits = {}, now = () => Math.round(g.time.now - t0), has = (f) => g.flags.has(f);
+const add = g.flags.add.bind(g.flags), skipFlags = /^(ev:|zone:|did_|told_|heat)/;
+let lost = 0;
+g.flags.add = (f) => { if (!g.flags.has(f) && !skipFlags.test(f)) { log.push(`${now()}s ${f} (-${Math.round(g.stats.damageTaken - lost)}, hp ${Math.round(pl.health)})`); lost = g.stats.damageTaken; } return add(f); };
+const logLine = g.hud.logLine.bind(g.hud); g.hud.logLine = (who, text) => { said.push(`${now()}s ${who}: ${text.slice(0, 46)}`); logLine(who, text); };
+let acting; const watch = (e) => { const think = e.think.bind(e); e.think = (dt) => { acting = e; try { think(dt); } finally { acting = undefined; } }; return e; };
+g.enemies.forEach(watch); const spawn = g.spawnEnemy.bind(g); g.spawnEnemy = (...a) => watch(spawn(...a));
+const hurt = pl.damage.bind(pl); pl.damage = (n, from) => { const before = g.stats.damageTaken; hurt(n, from); const paid = g.stats.damageTaken - before; if (paid) { const k = acting?.type ?? 'shot'; hits[k] = Math.round((hits[k] ?? 0) + paid); } };
+const turn = (a, k) => Math.max(-k, Math.min(k, Math.atan2(Math.sin(a), Math.cos(a))));
+const aim = (to, k = O.clumsy ? 0.2 : 0.34) => { const d = to.clone().sub(pl.eye()).add(error); pl.yaw += turn(Math.atan2(-d.x, -d.z) - pl.yaw, k); pl.pitch += turn(Math.atan2(d.y, Math.hypot(d.x, d.z)) - pl.pitch, k); return pl.forward().dot(d.normalize()); };
+const keysTo = (to) => { const d = to.clone().sub(pl.pos).setY(0); if (d.length() < 0.35) return []; d.normalize(); const f = -Math.sin(pl.yaw) * d.x - Math.cos(pl.yaw) * d.z, r = Math.cos(pl.yaw) * d.x - Math.sin(pl.yaw) * d.z; return [...(Math.abs(f) > 0.4 ? [f > 0 ? 'KeyW' : 'KeyS'] : []), ...(Math.abs(r) > 0.4 ? [r > 0 ? 'KeyD' : 'KeyA'] : [])]; };
+const goal = () => new V(...(has('tram_open') ? at(1, 355, 37) : has('terminal_in') ? at(8.2, 350, 37) : has('crossed') ? at(18.5, 168, 28) : has('service_open') ? at(33, 48.65, 20) : has('refused') ? at(24.6, 50, 20)
+  : has('briggs_done') ? at(9, 30, 20) : has('bunk_done') ? at(46.6, 318.3, 12) : has('arch_shown') ? at(50.3, 316.9, 12) : has('commons_live') ? at(15.6, 120, 4) : has('dining_clear') ? at(23.5, 120, 4) : at(42.9, 56, 1)));
+const died = new Set(); let roam, roamAt = 0, delay = 0, last, stuck = 0, was = pl.pos.clone(), film = 0;
+const stop = () => g.finished || has(O.to ?? 'nothing');
+if (O.from) s.skipTo(O.from);
+const limit = O.limit ?? 900;
+for (let i = 0; g.time.now - t0 < limit && !stop(); i++) {
+  if (O.film && g.time.now - t0 >= film) { film += O.film; p.render(); await shot(`${now()}s ${g.zone?.id} ${Math.round(pl.health)}hp`); }
+  if (pl.dead) { deaths++; log.push(`${now()}s DIED at ${pl.pos.toArray().map(Math.round)}`); p.step(3); continue; }
+  const stage = [...g.flags].filter((f) => !skipFlags.test(f)).at(-1);
+  if (O.restarts && !died.has(stage) && !g.guide.active) { died.add(stage); p.step(0.5); pl.damage(9999, pl.pos); continue; }
+  const live = g.waves.filter((x) => x.idx >= 0 && !x.done).flatMap((x) => x.stages.flat()).concat(g.enemies.filter((e) => e.alerted)).filter((e, k, a) => !e.dead && !e.hold && !e.stowed && a.indexOf(e) === k).sort((a, b) => a.pos.distanceTo(pl.pos) - b.pos.distanceTo(pl.pos));
+  const seen = live.filter((e) => g.physics.los(pl.eye(), e.chest)), foe = seen.find((e) => e.mode === 'latched' || e === last) ?? seen[0];
+  const running = has('crossed') && !has('terminal_in') || has('service_open') && !has('crossed');
+  let to = goal();
+  if (live.length && !running && !has('tram_open')) {
+    if (!roam || g.time.now > roamAt || roam.distanceTo(pl.pos) < 1) {
+      const mark = foe ?? live[0], near = nodes.filter((n) => { const d = n.distanceTo(mark.pos); return d > (foe ? 6 : 0) && d < 13 && Math.abs(n.y - mark.pos.y) < 6; });
+      roam = near[Math.floor(random() * near.length)] ?? mark.pos.clone(); roamAt = g.time.now + (foe ? 1.6 : 4);
+    }
+    to = roam;
+  }
+  const point = way(pl.pos, to, true) ?? to, keys = keysTo(point);
+  let fire = false;
+  if (foe) {
+    if (foe !== last) { last = foe; delay = g.time.now + (O.clumsy ? 0.8 : 0.35) + random() * 0.3; }
+    const d = foe.pos.distanceTo(pl.pos);
+    if (i % 4 === 0) error.set(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(Math.min(2.6, d * (O.clumsy ? 0.16 : 0.09)));
+    const gun = w.lanceAmmo && foe.maxHp > 80 && !foe.frozen && d > 6 ? 'lance' : w.coolant && w.owned.has('quench') && !foe.frozen && d > 3 && d < 15 && foe.maxHp > 80 ? 'quench' : d < 9 && w.cells >= 4 ? 'scatter' : 'pulse';
+    if (w.current !== gun && w.owned.has(gun) && i % 3 === 0) w.switchTo?.(gun) ?? w.select?.(gun);
+    fire = aim(foe.chest) > 0.985 && g.time.now > delay && !(w.heat > 0.86) && i % 7 < 5;
+    if (foe.mode === 'tell' || foe.mode === 'windup' || i % 31 === 0) keys.push(i % 2 ? 'ShiftLeft' : 'Space');
+  } else aim(point.clone().setY(point.y + 1.5), 0.5);
+  if (!g.guide.active && !live.length && pl.pos.distanceTo(was) < 0.02) stuck++; else stuck = 0;
+  if (stuck > 250) { log.push(`${now()}s STUCK at ${pl.pos.toArray().map((n) => n.toFixed(1))} for ${to.toArray().map((n) => n.toFixed(1))}, waypoint ${point.toArray().map((n) => n.toFixed(1))}`); break; }
+  was.copy(pl.pos);
+  p.step(0.1, { keys, fire });
+}
+if (!g.finished) log.push(`${now()}s NOT FINISHED: zone ${g.zone?.id}, at ${pl.pos.toArray().map((n) => n.toFixed(1))}, left ${g.waves.filter((x) => x.idx >= 0 && !x.done).flatMap((x) => x.stages.flat().filter((e) => !e.dead).map((e) => `${x.def.id}:${e.type}@${e.pos.toArray().map((n) => n.toFixed(1))} ${e.mode ?? ''}${e.hold ? ' held' : ''}`)).join('; ')}`);
+return { caseLines: [`${g.finished ? 'finished' : 'stopped'} in ${now()}s, ${deaths} deaths, ${Math.round(g.stats.damageTaken)} damage ${JSON.stringify(hits)}`, ...log, ...(O.lines ? said : [`${said.length} lines said`])] };

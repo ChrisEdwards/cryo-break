@@ -126,6 +126,12 @@ export class Physics {
     c.setCollisionGroups(G_RAIL);
     return c;
   }
+  /** A box only robots feel: a doorway none of them may follow you through. */
+  addRobotBlock(center: THREE.Vector3, half: THREE.Vector3, yaw: number) {
+    const c = this.addStaticBox(center, half, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw));
+    c.setCollisionGroups(G_ENEMY_BLOCK);
+    return c;
+  }
   addStaticBox(center: THREE.Vector3, half: THREE.Vector3, quat?: THREE.Quaternion, owner?: unknown) {
     const d = RAPIER.ColliderDesc.cuboid(half.x, half.y, half.z)
       .setTranslation(center.x, center.y, center.z)

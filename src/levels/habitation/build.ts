@@ -201,7 +201,7 @@ function behind(b: LevelBuilder) {
 }
 
 function terminal(b: LevelBuilder) {
-  const M = L.TERMINAL, drum = L.circle(10);
+  const M = L.TERMINAL, drum = L.circle(M.skylight);
   zone(b, 'terminal', 'TRAM TERMINAL', L.terminal, M.floor, 80, L.at(21.5, 165.5, 28), facing(L.P(21.5, 165.5), [0, 0]), ['walls'], { amb: 1.25, fogDensity: 0.005 }, () => {
     const all = { a: 0, b: 360, step: 5 };
     floor(b, { ...all, r0: 4.8, r1: M.r + 0.1, y0: 28, thick: 0.6 });
