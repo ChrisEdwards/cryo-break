@@ -76,7 +76,7 @@ describe('Habitation: robot routes', () => {
 
   it('keeps every room inside the hull', () => {
     // radius by height above the landing: docs/station.md, scripts/station/schematic.py
-    const hull: [L.Outline, number][] = [[L.receiving, 56], [L.dining, 56], [L.street, 57], [L.home, 57], [L.walls, 57], [L.terminal, 45]];
+    const hull: [L.Outline, number][] = [[L.receiving, 56], [L.cold, 56], [L.galley, 50.1], [L.hall, 50.1], [L.sports, 50.1], [L.street, 57], [L.home, 57], [L.walls, 57], [L.terminal, 45]];
     for (const [room, r] of hull) expect(Math.max(...room.map((p) => Math.hypot(...p)))).toBeLessThan(r - 2);
   });
 });
