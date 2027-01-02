@@ -8,7 +8,7 @@ pl.god = true;
 for (const [stage, door, from, to, inside] of [
   ['cold', 'cold', at(41, 49.8, 0), at(41, 42, 0), () => bearing(pl.pos.x, pl.pos.z) > 43],
   ['commons', 'mess', at(25.4, 323, 4), at(35, 323, 4), () => radius() < 30],
-  ['terminal', 'terminal', at(21.6, 165.5, 28), at(32, 165.5, 28), () => radius() < 24],
+  ['terminal', 'terminal', at(21.6, 227, 28), at(32, 227, 28), () => radius() < 24],
 ]) {
   s.skipTo(stage); p.step(1.3);
   face(from, to);

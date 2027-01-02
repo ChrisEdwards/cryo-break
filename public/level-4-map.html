@@ -35,9 +35,9 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
     <a href="level-3-map.html"><span>03</span> Foundry</a>
     <a href="level-4-map.html" aria-current="page"><span>04</span> Habitation</a>
   </nav>
-  <p class="eyebrow">Level 4 · first plan, to scale · for review, nothing built</p>
+  <p class="eyebrow">Level 4 · playable blockout · drawn from the built level</p>
   <h1>Habitation</h1>
-  <p class="lede">HALCYON leads you home, hoping it will make you stop. The level climbs in a spiral round the commons, from the freight lift at the edge to the reactor tram at the top centre. Metres; heights are from the floor where the lift lands. The design is in <a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-4/README.md">the Level 4 notes</a>. Click a room for what happens in it.</p>
+  <p class="lede">HALCYON leads you home, hoping it will make you stop. The level climbs in a spiral round the commons, from the freight lift at the edge, down under it through the mess deck, and up to the reactor tram at the top centre. Lighter floor is higher. Metres; heights are from the floor where the lift lands. The design is in <a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-4/README.md">the Level 4 notes</a>. Click a room for what happens in it.</p>
 </header>
 <main>
   <div class="controls" id="decks" role="group" aria-label="Deck"></div>
@@ -48,8 +48,8 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
   <div class="work">
     <figure class="panel">
       <div class="head"><h2 id="deck-name"></h2><p id="route-note"></p></div>
-      <div class="scroll"><svg id="plan" viewBox="-61 -61 122 122" style="max-height:1100px" role="img" aria-label="Plan of one deck of Level 4, inside Habitation's round hull"></svg></div>
-      <figcaption class="legend"><span><b style="color:var(--ice)">━</b>To your home</span><span><b style="color:var(--red)">┅</b>After it, to the tram</span><span><b style="color:var(--ice)">◎→</b>Jump pad and where it lands</span><span><b style="color:var(--amber)">▬</b>Door or gate</span><span><b style="color:#d8ff9e">+12</b>Floor height</span><span><b style="color:#41504f">┄</b>Rooms on other decks</span></figcaption>
+      <div class="scroll"><svg id="plan" viewBox="-59 -56 118 114" style="max-height:1100px" role="img" aria-label="Plan of one deck of Level 4, inside Habitation's round hull"></svg></div>
+      <figcaption class="legend"><span><b style="color:var(--ice)">━</b>To your home</span><span><b style="color:var(--red)">┅</b>After it, to the tram</span><span><b style="color:var(--ice)">◎→</b>Jump pad and where it lands</span><span><b style="color:var(--amber)">▬</b>Door or gate</span><span><b style="color:#d8ff9e">+12</b>Floor height</span></figcaption>
     </figure>
     <aside class="panel card" aria-live="polite">
       <div><h2 id="c-name"></h2><p class="size" id="c-size"></p></div>
@@ -68,23 +68,24 @@ footer{padding-block:20px 30px;font-size:.84rem;display:flex;gap:20px;flex-wrap:
   </figure>
   <section><h2>Progression</h2>
     <ol class="steps">
-      <li>Ride up past the docks and step off where the families did. Fight through the dining hall into the commons. The tram is in sight, and shut.</li>
+      <li>Ride up past the docks and step off where the families did. Go down through the cold store and galley into the hall where 2,184 people ate in four sittings. Come up in the sports hall and take the commons. The tram is in sight, and shut.</li>
       <li>The commons falls quiet and one shutter lifts on a lit street. There the robots lower their tools and let you pass. Home: the bunk, Briggs’s message, the order you gave.</li>
       <li>Walk back past the same robots, remembering the master key. At the sealed doors HALCYON says no, and offers a bargain.</li>
-      <li>Follow SPARK into the walls instead. The morning goes out and every robot turns. Fight up through the terminal as the tram comes down, and hold the platform until its doors open.</li>
+      <li>Follow SPARK into the walls instead. The morning goes out and every robot turns. Fight through the fans, the filters and the laundry to the terminal as the tram comes down, and hold the platform until its doors open.</li>
     </ol>
   </section>
   <section class="two">
-    <div class="panel note"><h2>To prove first, in the checkerboard build</h2><ul>
-      <li>The quiet stretch, from your street to the sealed doors, is about three and a half minutes without a fight. Does it hold?</li>
-      <li>The commons at a full run, both ways round, on all three floors.</li>
-      <li>From the plaza you can read where the tram is, and which way is lit.</li></ul></div>
+    <div class="panel note"><h2>To judge by playing</h2><ul>
+      <li>Does the dining hall feel like it fed 2,184 people, and is there enough to do in both halves?</li>
+      <li>The quiet stretch, from your street to the sealed doors, is over three minutes without a fight. Does it hold?</li>
+      <li>Does the climb behind the walls stay interesting through four rooms, before the terminal?</li></ul></div>
     <div class="panel note"><h2>No window may show Earth</h2><ul>
       <li>From 1,200 km up, Earth’s edge is 33° below level.</li>
       <li>Each window is set into the wall at least twice as deep as its glass is tall. The steepest view down is then 27°, from anywhere, even in mid-jump.</li></ul></div>
   </section>
 </main>
 <footer><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/level-4/README.md">Design notes</a><a href="https://github.com/ChrisEdwards/cryo-break/blob/main/docs/STORY.md">Story and script</a></footer>
+<script src="level-4-map/data.js"></script>
 <script>
 'use strict';
 // Centre line at 0, 0. P(radius, bearing): 0 is down the page, where the lift is, and bearings run towards the right.
@@ -94,69 +95,36 @@ const arc = (r, a, b) => span(a, b, Math.max(2, Math.ceil(Math.abs(b - a) / 3)),
 const sector = (r0, r1, a, b) => [...arc(r0, a, b), ...arc(r1, b, a)];
 const ring = r => arc(r, 0, 360).slice(0, -1);
 const HULL = 57, LIFT = [0.75, 39.5], disc = (c, r) => span(0, 357, 119, t => [c[0] + r * Math.cos(rad(t)), c[1] + r * Math.sin(rad(t))]);
-const DECKS = [['Arrival and plaza', '0 to +4.5'], ['Your street', '+12'], ['Sealed doors and the walls', '+20'], ['Tram terminal', '+28 to +37']];
+const DECKS = [['Arrival and mess deck', '0, down to −4'], ['Commons plaza', '+4'], ['Your street', '+12'], ['Sealed doors and the walls', '+18 to +24'], ['Tram terminal', '+28 to +37']];
 
-// decks: which floors the room shows on. Numbers follow the route.
+// decks: which floors the room shows on. Numbers follow the route. Floors, outlines, doors and the route come from the built level (scripts/playtests/habitation-map.js).
 const rooms = [
-  { id: 'lift', n: 1, name: 'Freight Lift', decks: [0], at: [0.75, 36], poly: disc(LIFT, 10), size: 'Shaft 20 m across · the same 11 m deck as Level 3', type: 'Ride · intensity 0', facts: [['What happens', 'You are still climbing. The dock landing goes by, 30 m above the Foundry’s floor: luggage trolleys wait on the side marked up to Habitation, a satellite’s cradle on the side marked down to the Foundry. The scorched tile ends and painted wall begins.'], ['Then', 'The deck stops level with the floor and HALCYON speaks: “You may go home.”']] },
-  { id: 'receiving', n: 2, name: 'Receiving', decks: [0], at: P(41, 30), poly: sector(29, 53, 16, 43), size: 'About 21 × 24 m · 0, loading platform +1.2 · 7 m high', type: 'Quiet arrival · intensity 0–1', facts: [['What it is', 'Where everything Habitation used came in, and for a few weeks its people: scales, pallets, folded bedding, queue rails, luggage in cages with cabin numbers on the tags.'], ['What happens', 'Shutters slam across the wide ways out. One is left.']] },
-  { id: 'dining', n: 3, name: 'Galley and Dining Hall', decks: [0], at: P(41, 112), poly: sector(30, 53.5, 45, 122), size: 'A crescent 65 m long · galley 0, hall +1, window walk +4.5, all meeting at +4', type: 'Loop fight · intensity 2–3', facts: [['What happens', 'The first fight. The galley runs beside the hall with a serving counter between them, so each flanks the other. The window walk looks down on both.'], ['Learn', 'The first Attendant drops from the service rail over the tables. Watch the rail.'], ['Remember', 'Long tables pushed together for families. Nothing left on them: people tidied up.']] },
-  { id: 'commons', n: 4, name: 'The Commons', decks: [0, 1, 2], at: P(25.3, 180), poly: ring(28.6), size: '57 m across, 21 m high · plaza +4, terraces +12 and +20', type: 'Arena · intensity 4, then quiet', facts: [['The room', 'Three storeys of homes round a town square, with the tram’s glass core up the middle and its name at the top. The +12 terrace is a running track, all the way round.'], ['What happens', 'The big fight, from the plaza up. The Porter’s first. Above you the way to the tram is shut, and so is every street.'], ['Then', 'As the last robot falls, HALCYON changes tack: one shutter lifts on the +12 terrace, and morning comes up beyond it. Until then nobody can run past the fight.'], ['Way up', 'A broad ramp from plaza to track, another from track to upper terrace, and a jump pad on each side.'], ['Also here', 'The passenger lift to the vault, shuttered and dark.']] },
-  { id: 'street', n: 5, name: 'Your Street', decks: [1], at: P(39, 286), poly: sector(36.5, 41.5, 241, 332), size: 'A curve 62 m long, 5 m wide · +12', type: 'Truce · intensity 1', facts: [['What happens', 'The last two robots lower their tools and step apart. Strips of daylight come on ahead of you and go out behind. Shoot one and they defend themselves.'], ['Later', 'You walk back past the same robots. They still haven’t moved.'], ['On the way', 'A shared laundry, a play corner, a few open homes.']] },
-  { id: 'home', n: 6, name: 'Home', decks: [1], at: P(48.5, 307.5), poly: sector(42.6, 53.5, 313.5, 320), size: 'One family cabin, about 60 m² · +12', type: 'Story · intensity 0', facts: [['What happens', 'The bunk and its model of the station. Then the terminal wakes: Chief Briggs, in your helmet only. The war room. “The best.”'], ['Rule', 'No pickups, no secret, no fight. Cold-weather coats on the hooks, and three spare suits over empty cradles, one of them small.']] },
-  { id: 'doors', n: 7, name: 'The Sealed Doors', decks: [2], at: [15.5, 9.5], poly: [...span(6, 23, 2, r => { const p = P(r, 30); return [p[0] - 2.6, p[1] + 1.5]; }), ...span(23, 6, 2, r => { const p = P(r, 30); return [p[0] + 2.6, p[1] - 1.5]; })], size: 'A bridge 17 m long to the tram’s core · +20', type: 'Story · intensity 0–1', facts: [['What happens', 'You tell HALCYON what the satellites are. “…I did not know they had a name.” She won’t open the doors. She offers a bargain: your pod, and she will tell you about your family.'], ['Then', 'SPARK: “Not through there. Follow me.”']] },
-  { id: 'walls', n: 8, name: 'Behind the Walls', decks: [2], at: P(45.5, 62), poly: [], size: 'A bend, a straight chamber 34 m long, a bend · +20, +18, up to +28', type: 'Running fight · intensity 3–4', facts: [['What happens', 'SPARK winds a service door open by hand; it is shut until then. You cross the yellow line, and he calls the tram. Behind you the morning goes out, and the two robots at the door turn from blue to amber.'], ['The long view', 'The chamber runs straight across the curve, past the fans that gave the homes their air. Through the blades at its far end, the tram’s lights are moving.'], ['Two ways', 'Low through the middle at +18, or the walk along the fans at +20. Both reach the climb.']] },
-  { id: 'terminal', n: 9, name: 'Tram Terminal', decks: [3], at: P(20.6, 92), poly: ring(24), size: '48 m across · +28, gallery +33, boarding +37', type: 'Finale · intensity 5', facts: [['What happens', 'HALCYON: “I cannot stop the tram, Engineer. I can stop you.” The tram’s last descent starts as you come in, whatever your speed. Fight up round the tube, then hold the platform.'], ['Rule', 'The cabin docks and waits, its doors shut, until the platform is won. No timer and no switches.']] },
-  { id: 'tram', n: 10, name: 'Reactor Tram ↑', decks: [3], at: [0, 1], poly: ring(5), size: 'A tube 10 m across, 186 m straight up', type: 'Ending · intensity 0', facts: [['What happens', 'The doors close on them. The same cabin, still climbing, opens Level 5.']] },
-];
-// The back of the homes: a straight chamber across the curve, 34 m long, between two bends. C(distance from the centre line, metres along)
-const C = (out, on) => { const [x, z] = P(1, 94); return [x * out + z * on, z * out - x * on]; };
-rooms.find(r => r.id === 'walls').poly = [...arc(30, 46, 67), C(31, -17), C(31, 17), ...arc(30, 121, 166), ...arc(47, 166, 121), C(43, 17), C(43, -17), ...arc(47, 67, 46)];
-// Every floor you can stand on: deck, inner and outer radius, bearings, height at each bearing. tests/level-4-map.test.ts walks these.
-const S = (k, r0, r1, a, b, h0, h1 = h0) => ({ k, r0, r1, a, b, h0, h1, poly: sector(r0, r1, a, b) }), Q = (k, poly, h) => ({ k, poly, h0: h, h1: h });
-const bridge = rooms.find(r => r.id === 'doors').poly;
-const floors = [
-  Q(0, disc(LIFT, 10), 0), Q(0, [[8.6, 39], P(40.5, 17), P(49.5, 17), [5.4, 48]], 0), S(0, 29, 53, 16, 43, 0), S(0, 38, 44, 42, 46, 0),
-  // dining: galley, hall and window walk all leave the same floor and meet again on the way out
-  S(0, 30, 53.5, 45, 48, 0), S(0, 30, 37.8, 48, 96, 0), S(0, 30, 37.8, 96, 115, 0, 4), S(0, 38.5, 47.5, 48, 52, 0, 1), S(0, 38.5, 47.5, 52, 100, 1), S(0, 38.5, 47.5, 100, 115, 1, 4),
-  S(0, 47.5, 53.5, 48, 62, 0, 4.5), S(0, 47.5, 53.5, 62, 112, 4.5), S(0, 47.5, 53.5, 112, 115, 4.5, 4), S(0, 30, 53.5, 115, 122, 4), S(0, 28, 30.5, 113, 120, 4),
-  // commons: both ramps lie against the running track, and share the landing between them
-  S(0, 14.5, 28.6, 0, 360, 4), S(0, 11.5, 14.5, 0, 360, 2.8), S(0, 16.8, 21, 150, 235, 4, 12), S(1, 16.8, 21, 235, 250, 12), S(1, 21, 28.6, 0, 360, 12),
-  S(1, 16.8, 21, 250, 335, 12, 20), S(2, 16.8, 23, 335, 351, 20), S(2, 23, 28.6, 0, 360, 20), Q(2, bridge, 20),
-  S(1, 28, 37, 241.5, 248, 12), S(1, 36.5, 41.5, 241, 332, 12), S(1, 41, 43, 315, 318.5, 12), S(1, 42.6, 53.5, 313.5, 320, 12),
-  // behind the walls: the low way through the chamber, or the walk along its outer side
-  S(2, 28, 30.5, 46.3, 51, 20), S(2, 30, 47, 46, 58, 20), S(2, 31, 43, 58, 66, 20, 18), Q(2, [P(31, 65.5), C(31, -17), C(31, 17), P(31, 121.5), P(42, 121.5), C(39.5, 17), C(39.5, -17), P(43, 65.5)], 18),
-  S(2, 43, 47, 58, 68, 20), Q(2, [P(43, 65.5), C(39.5, -17), C(39.5, 17), P(42, 121.5), P(47, 121.5), C(43, 17), C(43, -17), P(47, 65.5)], 20), S(2, 42, 47, 120.5, 128.8, 20),
-  S(2, 31, 42, 121, 160, 18, 28), S(2, 42, 47, 128.8, 160, 20, 28), S(2, 30, 47, 160, 166, 28), S(3, 23.5, 30.2, 161.5, 170, 28),
-  // terminal: gallery, then a ramp against its inner edge up to the boarding platform
-  S(3, 5, 24, 0, 360, 28), S(3, 17.5, 22.2, 175, 232, 28, 33), S(3, 17.5, 24, 232, 420, 33), S(3, 13, 17.5, 246, 262, 33), S(3, 13, 17.5, 262, 345, 33, 37), S(3, 11, 17.5, 345, 363, 37), S(3, 5, 11, 0, 360, 37), S(3, 0, 5, 0, 360, 37),
-];
-// [x, z, height]
-const at = (r, a, h) => [...P(r, a), h], along = (r, a, b, h0, h1 = h0, n = 10) => span(0, 1, n, t => at(r, a + (b - a) * t, h0 + (h1 - h0) * t)), hold = (r, a, b, h) => along(r, a, b, h, h, Math.ceil(Math.abs(b - a) / 5));
-const go = [
-  ['lift', [[...LIFT, 0], [9.8, 43.7, 0]]],
-  ['receiving', [at(43, 22, 0), at(40, 32, 0), at(41, 42, 0)]],
-  ['dining', [at(42.5, 48, 0), at(43, 52, 1), ...hold(43, 56, 100, 1), ...along(43, 100, 115, 1, 4), at(36, 117.5, 4)]],
-  ['commons', [at(27, 116.5, 4), at(23, 130, 4), at(20, 144, 4), ...along(18.9, 150, 235, 4, 12), at(22, 241, 12), at(28, 244.5, 12)]],
-  ['street', [at(37, 245, 12), ...hold(39, 250, 316.7, 12)]],
-  ['home', [at(44, 316.7, 12), at(50, 316.7, 12)]]];
-const back = [
-  ['home', [at(50, 316.7, 12), at(44, 316.7, 12)]],
-  ['street', [at(39, 316.7, 12), ...hold(39, 312, 250, 12), at(37, 245, 12)]],
-  ['commons', [at(27, 244.5, 12), at(21, 244, 12), ...along(18.9, 250, 335, 12, 20), at(21, 342, 20), at(25, 349, 20), ...hold(25.8, 354, 387, 20)]],
-  ['doors', [at(20, 390, 20), at(9, 390, 20), at(20, 391, 20)]],
-  ['commons', [at(25, 396, 20), at(27, 408, 20)]],
-  ['walls', [at(33, 409, 20), at(37, 416, 20), ...along(37, 418, 426, 20, 18, 3), [...C(35.5, -15), 18], [...C(35.5, 15), 18], ...along(37, 481, 520, 18, 28)]],
-  ['terminal', [at(29, 524, 28), at(22, 526, 28), ...along(20, 535, 592, 28, 33), at(19.5, 610, 33), at(15.3, 618, 33), ...along(15.3, 622, 705, 33, 37), at(13, 712, 37), at(9, 715, 37)]],
-  ['tram', [at(3, 715, 37)]]];
-const pads = [[0, at(17, 65, 4), at(24.5, 73, 12)], [0, at(17, 330, 4), at(24.5, 340, 12)], [3, at(13.5, 45, 28), at(20.7, 42, 33)]];
+  { id: 'lift', decks: [0], at: [0.75, 36], name: 'Freight Lift', size: 'Shaft 20 m across · the same 11 m deck as Level 3', type: 'Ride · intensity 0', facts: [['What happens', 'You are still climbing. The dock landing goes by, 30 m above the Foundry’s floor. The scorched tile ends and painted wall begins.'], ['Then', 'The deck stops level with the floor and HALCYON speaks: “You may go home.”']] },
+  { id: 'receiving', decks: [0], at: P(42, 29), name: 'Receiving', size: '21 × 24 m · 0, loading platform +1.2', type: 'Quiet arrival · intensity 0–1', facts: [['What it is', 'Where everything Habitation used came in, and for a few weeks its people.'], ['What happens', 'Shutters slam across the wide ways out. One is left: the freight way into the cold store.']] },
+  { id: 'cold', decks: [0], at: P(39.5, 62), name: 'Cold Store', size: '20 × 28 m · floor falls 0 to −4', type: 'First fight · intensity 2', facts: [['What it is', 'The food for 2,184 people, still cold. The floor slopes down so that full trolleys rolled to the kitchen.'], ['Learn', 'One Attendant, alone, on its service rail. Then crawlers, among ice and crates.']] },
+  { id: 'galley', decks: [0], at: P(30.5, 91), name: 'Galley', size: '38 × 22 m · −4', type: 'Close fight · intensity 2', facts: [['What it is', 'Kettle islands, ovens and the dish lift, staggered across the way. There is no aisle from end to end.'], ['Then', 'The long hatch rolls up on the hall, and you see how big it is before you go in.']] },
+  { id: 'dining', decks: [0], at: P(39, 166), name: 'Dining Hall', size: 'A crescent 105 m along the hull, 38 m deep · −4, dais −2.5 · up to 19 m high', type: 'Two big fights · intensity 3–4', facts: [['The room', '39 tables of 14, in four sittings: 2,184 dinners. It runs in under the commons, whose round wall stands in it like a tower.'], ['First half', 'Fight over, under and between the tables. You can run straight across them; robots go round.'], ['Then', 'The divider that halved the hall between sittings rolls up, and lamps come on bank by bank over the second half, its dais and its crew.']] },
+  { id: 'sports', decks: [0], at: P(40.5, 276), name: 'Sports Hall', size: '18 × 65 m · −4, up a raked stand to +4', type: 'Uphill fight · intensity 3', facts: [['What happens', 'A climbing wall hides the stand from the door. Come round it and the whole stand is above you, its robots on the seats.'], ['Way out', 'At the top of the stand, into the plaza.']] },
+  { id: 'commons', decks: [1, 2, 3], at: [0, 12.5], name: 'The Commons', size: '57 m across, 22 m high · plaza +4, landing +12, upper terrace +20', type: 'Arena · intensity 4, then quiet', facts: [['The room', 'Three storeys of homes round a town square, with the tram’s glass core up the middle.'], ['What happens', 'The big fight, from the plaza up. The Porter’s first. The ramps climb to one landing and one terrace: there are no rings to run round above the fight.'], ['Then', 'As the last robot falls, one shutter lifts on the +12 landing, and morning comes up beyond it. Until then nobody can run past the fight.']] },
+  { id: 'street', decks: [2], at: P(33, 292), name: 'Your Street', size: 'A curve 62 m long, 5 m wide · +12', type: 'Truce · intensity 1', facts: [['What happens', 'The last robots lower their tools and step apart. Strips of daylight come on ahead of you and go out behind. Shoot one and they defend themselves.'], ['Later', 'You walk back past the same robots.']] },
+  { id: 'home', decks: [2], at: P(49, 303), name: 'Home', size: 'One family cabin, about 60 m² · +12', type: 'Story · intensity 0', facts: [['What happens', 'The bunk and its model of the station. Then Chief Briggs, in your helmet only. The war room. “The best.”'], ['Rule', 'No pickups, no secret, no fight.']] },
+  { id: 'doors', decks: [3], at: [8, 14], name: 'The Sealed Doors', size: 'A bridge 17 m long to the tram’s core · +20', type: 'Story · intensity 0–1', facts: [['What happens', 'You tell HALCYON what the satellites are. She won’t open the doors. She offers a bargain.'], ['Then', 'SPARK: “Not through there. Follow me.”']] },
+  { id: 'walls', decks: [3], at: P(42, 54), name: 'Air Intake', size: '22 × 16 m · +20 falling to +18', type: 'The line · intensity 3', facts: [['What happens', 'SPARK winds a service door open by hand. You cross the yellow line and he calls the tram. Behind you the morning goes out, and the robots at the door turn from blue to amber.']] },
+  { id: 'fans', decks: [3], at: P(41.5, 94), name: 'Fan Chamber', size: '34 m long, 19 m wide · +18', type: 'Arena · intensity 3–4', facts: [['The long view', 'It runs straight across the curve, past the fans that gave the homes their air. Through the blades the tram’s lights are moving.'], ['The fight', 'One floor, with two low plinths across it to fight over. Its gate opens when it is won.']] },
+  { id: 'filters', decks: [3], at: P(41, 140), name: 'Filter Bay', size: 'A 41 m bend · +18 up to +24', type: 'Climb with a job · intensity 3', facts: [['The job', 'A filter cassette is jammed across the way out. Shoot out the two orange pins that hold it.'], ['Then', 'It drops into the well below, and its top becomes your way across.']] },
+  { id: 'laundry', decks: [3], at: P(41, 193), name: 'Laundry', size: 'A 41 m bend · +24 up to +28', type: 'Hide and seek · intensity 3–4', facts: [['The fight', 'Sheets for 2,184 beds still run round on their rail. They hide you, and them. They don’t stop a shot.']] },
+  { id: 'muster', decks: [4], at: P(40, 227), name: 'Crew Muster', size: '17 × 27 m · +28', type: 'Breath · intensity 1', facts: [['What it is', 'Where the reactor crews waited for their tram. Supplies, and a view through the door of what is next.']] },
+  { id: 'terminal', decks: [4], at: [0, -19.5], name: 'Tram Terminal', size: '48 m across · +28, balcony +33, boarding +37', type: 'Finale · intensity 5', facts: [['What happens', 'HALCYON: “I cannot stop the tram, Engineer. I can stop you.” The tram’s last descent starts as you come in. Fight up round the tube, then hold the platform.'], ['Rule', 'The cabin docks and waits, its doors shut, until the platform is won. No timer and no switches.']] },
+  { id: 'tram', decks: [4], at: [0, 1], name: 'Reactor Tram ↑', size: 'A tube 10 m across, 186 m straight up', type: 'Ending · intensity 0', facts: [['What happens', 'The doors close on them. The same cabin, still climbing, opens Level 5.']] },
+].map((r, i) => ({ ...r, n: i + 1, poly: r.id === 'tram' ? ring(5) : BUILT.plans[r.id] }));
+const { go, back } = BUILT, flat = ([x, y, z]) => [x, z, y], pads = BUILT.pads.map(q => q.map(flat));
 
 const NS = 'http://www.w3.org/2000/svg', $ = id => document.getElementById(id);
 function el(parent, tag, attrs = {}, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; parent.append(e); return e; }
 const d = (pts, close) => 'M' + pts.map(p => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`).join('L') + (close ? 'Z' : '');
 const ICE = '#a4e7e1', AMBER = '#f0c68a', RED = '#ff9a7a', EDGE = '#6e9795', FLOOR = '#d8ff9e', quiet = { 'pointer-events': 'none' };
 let sel = 'commons', deck = 0;
-const deckOf = h => h < 8 ? 0 : h < 16.5 ? 1 : h < 27.9 ? 2 : 3;
+const deckOf = (h, r = 0) => h < 4.6 && r > 29 || h < 2 ? 0 : h < 11.9 ? 1 : h < 17.7 ? 2 : h < 27.9 ? 3 : 4, deckAt = p => deckOf(p[2], Math.hypot(p[0], p[1]));
 let labels = [];
 const draw = s => {
   const path = (pts, stroke, w, extra = {}) => el(s, 'path', { d: d(pts), fill: 'none', stroke, 'stroke-width': w, 'stroke-linejoin': 'round', 'stroke-linecap': 'butt', ...quiet, ...extra });
@@ -169,57 +137,32 @@ const DASH = { 'stroke-dasharray': '.5 .5' };
 function drawPlan() {
   const s = $('plan'), { path, shape, text } = draw(s); s.replaceChildren();
   const on = q => q.decks.includes(deck), h = (v, r, a) => text(v, ...P(r, a), 2, FLOOR, { 'font-weight': 800 });
-  shape(ring(HULL), '#0c1416', '#5a6c6e', { 'stroke-width': 1 });
-  for (const r of rooms) if (!on(r)) shape(r.poly, 'none', '#2c3c3e', { 'stroke-dasharray': '1 1' });
+  shape(ring(HULL), '#0c1416', '#5a6c6e', { 'stroke-width': .6 });
+  el(s, 'image', { href: `level-4-map/deck-${deck}.png`, x: -60, y: -60, width: 120, height: 120, ...quiet });
   for (const r of rooms.filter(on)) {
     const here = r.id === sel, g = el(s, 'g', { class: 'room', tabindex: 0, role: 'button', 'aria-label': r.name });
-    el(g, 'path', { class: 'shape', d: d(r.poly, true), fill: r.id === 'home' ? '#5a4526' : r.id === 'commons' && deck ? '#14272a' : '#203b3c', stroke: here ? ICE : EDGE, 'stroke-width': here ? .9 : .4 });
+    el(g, 'path', { class: 'shape', d: d(r.poly, true), fill: '#a4e7e1', 'fill-opacity': here ? .1 : 0, stroke: here ? ICE : EDGE, 'stroke-width': here ? .7 : .35 });
     g.onclick = () => pick(r.id); g.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r.id); } };
   }
-  const tint = f => `hsl(168 ${14 + f.h0 % 8}% ${21 + (f.h0 - [0, 12, 18, 28][deck]) * 2.1}%)`;
-  for (const f of floors) if (f.k === deck && f.h0 === f.h1) { const whole = f.b - f.a === 360; shape(f.poly, f.r0 === 42.6 ? '#5a4526' : tint(f), whole ? 'none' : EDGE); if (whole) for (const q of [f.r0, f.r1]) if (q) path([...ring(q), P(q, 0)], EDGE, .35); }
-  for (const f of floors) if (f.h0 !== f.h1 && (f.k === deck || f.k === deck - 1 && deckOf(f.h1) === deck)) { shape(f.poly, '#1a2f30', EDGE); path(arc((f.r0 + f.r1) / 2, f.a, f.b), '#4d7a73', f.r1 - f.r0 - .3, DASH); }
-  if (deck < 3) shape(ring(5), '#1c2f33', AMBER);
-  if (deck === 0) {
-    shape(disc(LIFT, 5.6), '#34504f', AMBER);
-    shape(sector(29.6, 33, 18, 41), '#2f4f4c', EDGE);                                           // loading platform
-    path(arc(38.15, 52, 95), '#c9d8d4', .7); for (let a = 64; a <= 96; a += 8) path(arc(43, a, a + 5), '#8f7a55', 1.5); // counter, tables
-    path(arc(45.6, 54, 98), RED, .3, { 'stroke-dasharray': '1.4 .8' }); path(arc(53.5, 64, 111), ICE, .9, { 'stroke-dasharray': '2.6 1.6' });
-    path([P(38, 44), P(44, 44)], AMBER, 1.2); path(arc(29.3, 113, 120), AMBER, 1.2); path([[11.2, 40.1], [7.9, 47.4]], AMBER, 1.2); path(arc(28.6, 279, 291), '#8b9a9c', 1.4);
-    h('0', 30.8, 1.4); h('0', 46, 34); h('+1.2', 31.2, 30); h('0', 34, 62); h('+1', 40.6, 72); h('+4.5', 50.3, 97); h('+4', 41, 119); h('+4', 23, 205); h('+2.8', 13, 20);
-    text('LOADING PLATFORM', ...P(34.3, 29), 1.3); text('GALLEY', ...P(34, 76), 1.7); text('WINDOW WALK', ...P(50.3, 79), 1.5); text('ATTENDANT RAIL', ...P(45.6, 66), 1.2, RED);
-    text('TO THE VAULT, SHUT', ...P(22.4, 283), 1.2); text('RAMP UP', ...P(23.2, 192), 1.3);
-  }
-  if (deck === 1) {
-    for (const q of [23.4, 25, 26.6]) path([...ring(q), P(q, 0)], '#7fa39b', .18);
-    path(arc(28.9, 239, 249), AMBER, 1.2);
-    for (let a = 250; a < 331; a += 6.5) { if (a < 313 || a > 320) shape(sector(42.6, 53.5, a, a + 6), '#14211f', '#3b5250'); shape(sector(30, 35.4, a, a + 6), '#14211f', '#3b5250'); }
-    path(arc(39, 248, 322), AMBER, .35, { 'stroke-dasharray': '2.4 1.4' }); path(arc(42, 315, 318.5), AMBER, 1.2); path(arc(53.6, 314, 319.6), ICE, .9);
-    for (const [q, a] of [[37.4, 262], [40.6, 262], [37.4, 283], [40.6, 300]]) shape(disc(P(q, a), .8), '#7fb4ff', '#0f181a');
-    h('+12', 25, 60); h('+12', 39, 326); h('+12', 18.9, 242);
-    text('RUNNING TRACK', ...P(25, 0), 1.5); text('MORNING LIGHT', ...P(44.6, 246), 1.3, AMBER); text('ROBOTS STAND ASIDE', ...P(48.5, 262), 1.3, '#9cc6ff'); text('RAMP UP', ...P(13.2, 290), 1.3); text('VOID TO THE PLAZA', ...P(9, 180), 1.3);
-  }
-  if (deck === 2) {
-    path(arc(29.3, 46.3, 51), '#f2d23f', 1.2); path([[P(6.4, 30)[0] - 2.6, P(6.4, 30)[1] + 1.5], [P(6.4, 30)[0] + 2.6, P(6.4, 30)[1] - 1.5]], RED, 1.2);
-    for (const on of [-11, -3.5, 4, 11.5]) shape(disc(C(42.9, on), 1.9), '#14211f', '#93aeb0');       // the fans, over the outer walk
-    for (const [q, a] of [[24, 44], [26.4, 53]]) shape(disc(P(q, a), .8), '#7fb4ff', '#0f181a');
-    h('+20', 26, 205); h('+20', 33.5, 54); text('+18', ...C(33, 9), 2, FLOOR, { 'font-weight': 800 }); text('+20', ...C(41, 14.5), 1.6, FLOOR, { 'font-weight': 800 }); h('+28', 36, 163);
-    text('YOU CROSS THE LINE', ...P(36.5, 42.5), 1.3, '#f2d23f'); text('FAN CHAMBER', ...C(33.4, -6), 1.3); text('CLIMB TO THE TERMINAL', ...P(44, 143), 1.3); text('REACTOR TRAM', 0, -1, 1.4, AMBER); text('CORE', 0, 1, 1.4, AMBER); text('UPPER TERRACE', ...P(26, 270), 1.3);
-  }
-  if (deck === 3) {
-    shape(ring(5), '#0b1214', AMBER); path(arc(24, 162, 170), AMBER, 1.2); path([...ring(10.9), P(10.9, 0)], AMBER, .3, DASH);
-    h('+28', 20.5, 152); h('+33', 20.5, 300); h('+37', 8, 180); text('TRAM', 0, .6, 1.8, AMBER, { 'font-weight': 800 }); text('GALLERY', ...P(20.5, 15), 1.4);
-  }
+  for (const [a, b, y] of BUILT.doors) if (deckOf(y, Math.hypot(...a)) === deck) path([a, b], AMBER, 1);
+  if (deck < 4) shape(ring(5), '#1c2f33', AMBER);
+  if (deck === 0) { h('0', 31.5, 1.4); h('+1.2', 50.5, 30); h('0', 36, 47.5); h('−4', 35, 73); h('−4', 21, 80); h('−4', 45.6, 129); h('−2.5', 38, 201.5); h('−4', 45.6, 229); h('−4', 34, 262); h('+4', 36, 318);
+    text('DIVIDER, ROLLS UP', ...P(38, 174.5), 1.2, AMBER); text('DAIS', ...P(34.5, 201.5), 1.3); text('OPEN UNDER THE COMMONS', ...P(20, 172), 1.2); text('CLIMBING WALL', ...P(44.4, 255), 1.1); text('RAKED STAND UP', ...P(39.5, 302), 1.3); }
+  if (deck === 1) { h('+4', 25.5, 60); h('+2.8', 8.5, 200); text('FROM THE SPORTS HALL', ...P(31.5, 323), 1.3); text('RAMP UP TO YOUR STREET', ...P(23.5, 190), 1.3); text('REACTOR TRAM', 0, .5, 1.3, AMBER); }
+  if (deck === 2) { h('+12', 24.5, 252); h('+12', 39, 328); text('RAMP UP', ...P(13, 300), 1.3); text('MORNING LIGHT', ...P(46, 247), 1.3, AMBER); text('ROBOTS STAND ASIDE', ...P(49, 273), 1.3, '#9cc6ff'); text('VOID TO THE PLAZA', ...P(14, 120), 1.3); }
+  if (deck === 3) { h('+20', 25.8, 11); h('+20', 34.5, 49); h('+18', 37, 104); h('+18', 34, 128); h('+24', 45, 166); h('+24', 35, 180); h('+28', 41, 214);
+    text('YOU CROSS THE LINE', ...P(31, 39), 1.3, '#f2d23f'); text('FILTERS DROP HERE', ...P(47, 160), 1.1, AMBER); text('REACTOR TRAM', 0, .5, 1.3, AMBER); }
+  if (deck === 4) { h('+28', 21, 110); h('+33', 21, 325); h('+37', 8, 180); text('UP TO THE PLATFORM', ...P(15.5, 0), 1.1); text('BALCONY', ...P(20.5, 285), 1.2); }
   if ($('routes').checked) for (const [legs, c, dash] of [[go, ICE], [back, RED, '1.6 1']]) {
-    let run = []; const end = () => { if (run.length > 1) { path(run, '#0f181a', 1.4); path(run, c, .6, dash ? { 'stroke-dasharray': dash } : {}); } run = []; };
-    for (const p of legs.flatMap(l => l[1])) { const k = deckOf(p[2]); if (k === deck) run.push(p); else { if (run.length) run.push(p); end(); } } end();
+    let run = []; const end = () => { if (run.length > 1) { path(run, '#0f181a', 1.2); path(run, c, .55, dash ? { 'stroke-dasharray': dash } : {}); } run = []; };
+    for (const p of legs.flatMap(l => l[1])) { if (deckAt(p) === deck) run.push(p); else { if (run.length) run.push(p); end(); } } end();
   }
-  if ($('pads').checked) for (const [k, p, q] of pads) if (k === deck) {
+  if ($('pads').checked) for (const [p, q] of pads) if (deckOf(p[2]) === deck) {
     const m = Math.hypot(q[0] - p[0], q[1] - p[1]), x = (q[0] - p[0]) / m, z = (q[1] - p[1]) / m;
     shape(disc(p, 1.1), '#0f181a', ICE); path([[p[0] + x * 1.3, p[1] + z * 1.3], q], ICE, .4); shape([q, [q[0] - x * 1.5 - z * .7, q[1] - z * 1.5 + x * .7], [q[0] - x * 1.5 + z * .7, q[1] - z * 1.5 - x * .7]], ICE);
   }
-  for (const r of rooms) if (on(r) && r.id !== 'tram') text(`${r.n} ${r.name.toUpperCase()}`, r.at[0], r.at[1], 1.9, '#eef6f2', { 'font-weight': 750 });
-  path([[-58, 57], [-36, 57]], '#edf2e9', .5); text('22 m = 2 s at full run', -47, 55.4, 1.8);
+  for (const r of rooms) if (on(r) && r.id !== 'tram') text(`${r.n} ${r.name.toUpperCase()}`, r.at[0], r.at[1], 1.8, '#eef6f2', { 'font-weight': 750 });
+  path([[-57, 55], [-35, 55]], '#edf2e9', .5); text('22 m = 2 s at full run', -46, 53.4, 1.8);
   flush();
   $('deck-name').textContent = `${DECKS[deck][0]} · ${DECKS[deck][1]}`;
   [...$('decks').children].forEach((b, i) => b.setAttribute('aria-pressed', i === deck));
@@ -233,26 +176,26 @@ function drawSection() {
   shape(both([[62, 107], [88, 102], [93, 95], [93, 80], [90, 74], [78, 68], [78, 58]]), '#1d1611', '#7a5636');
   shape(both([[48, 107], [56, 113], [57, 118], [57, 142], [53, 149], [34, 156]]), '#101a20', '#5a6c7e', { 'stroke-width': .6 });
   for (const [a, b] of [[-11, -11], [11, 11]]) path([[a, -154], [b, -164]], '#5a6c7e', .8);
-  box(-28.6, 28.6, 117, 138, '#1b3133'); box(-5, 5, 117, 141, '#1c2f33', AMBER); box(-24, 24, 141, 155, '#24474a'); box(-5, 5, 150, 164, '#0b1214', AMBER);
-  for (const y of [125, 133]) for (const k of [-1, 1]) path([[k * 28.6, -y], [k * 22, -y]], '#8fb5ad', .9);
-  box(-53, -30, 125, 130, '#5a4526'); box(-24, 24, 141, 141.4, '#8fb5ad');
+  box(-48, -29.5, 109, 128, '#2a4a46'); box(-29.5, -10, 109, 115, '#223f3d'); box(-51, -31, 137, 145, '#24474a'); box(-28.6, 28.6, 117, 138.6, '#1b3133'); box(-5, 5, 117, 141, '#1c2f33', AMBER); box(-24, 24, 141, 155, '#24474a'); box(-5, 5, 150, 164, '#0b1214', AMBER);
+  path([[28.6, -133], [23, -133]], '#8fb5ad', .9); path([[-28.6, -133], [-23, -133]], '#8fb5ad', .9);
+  box(-24, 24, 141, 141.4, '#8fb5ad');
   // the shaft stands at 39.5; the dock and the receiving deck lie behind this cut, on the same side
   box(29.5, 49.5, 64.6, 123, '#16282b'); box(29.5, 49.5, 64.6, 65.6, '#5b3a22', '#e08a4a'); box(49.5, 70, 94.6, 98.6, '#2a2118', AMBER); path([[70, -96.6], [92, -96.6]], AMBER, .5, { 'stroke-dasharray': '1.4 1' }); shape([[92, -75], [119, -75], [119, -99], [92, -99]], '#211a14', '#e08a4a');
   box(34, 45, 94, 94.6, AMBER, 'none'); path([[49.5, -94.6], [49.5, -98.6]], AMBER, 1.1); box(49.5, 84, 64.6, 92.6, '#241a13', '#7a5636'); text('CASTING HALL', 67, -78, 2.2, '#ffd2a0'); box(49.5, 54, 113, 120, '#24474a', AMBER);
   path([[39.5, -66.5], [39.5, -92]], ICE, .6); path([[39.5, -97], [39.5, -112]], ICE, .6); shape([[39.5, -113], [38, -110.6], [41, -110.6]], ICE);
   path([[28, -80.6], [51, -80.6]], RED, .4, { 'stroke-dasharray': '1.2 .8' });
-  text('FADE, LEVEL 3 TO 4', 27, -80, 2, RED, { 'text-anchor': 'end' }); text('FOUNDRY', -20, -84, 3.4, '#ffd2a0'); text('HABITATION', -42, -137, 2.6, '#cfe2f3');
-  text('YOUR STREET', -41.5, -126.6, 1.9); text('TERMINAL', -14.5, -146.6, 2.1); text('COMMONS', 16.5, -127.5, 2.1); text('TRAM', 0, -158, 1.9, AMBER); text('DOCK', 105.5, -86, 2.6, '#ffd2a0'); text('DOCK LANDING · a passage leads round to the dock', 51, -100.4, 1.9, AMBER, left);
-  for (const [y, v] of [[65, 'Casting floor, 48 m below'], [95, ''], [113, 'Landing, 0'], [117, '+4 plaza'], [125, '+12 street'], [133, '+20 doors'], [141, '+28 terminal'], [150, '+37 boarding']]) { path([[-64, -y], [-58.5, -y]], '#57787a', .3); text(String(y), -61.3, -y - .8, 2); if (y > 100 || y < 70) text(v, 66, -y + .6, 2, '#c9d8d4', left); }
+  text('FADE, LEVEL 3 TO 4', 27, -80, 2, RED, { 'text-anchor': 'end' }); text('FOUNDRY', -20, -84, 3.4, '#ffd2a0'); text('HABITATION', -42, -131, 2.6, '#cfe2f3');
+  text('DINING HALL', -38.7, -117, 1.9); text('LAUNDRY', -41, -140, 1.9); text('TERMINAL', -14.5, -146.6, 2.1); text('COMMONS', 16.5, -127.5, 2.1); text('TRAM', 0, -158, 1.9, AMBER); text('DOCK', 105.5, -86, 2.6, '#ffd2a0'); text('DOCK LANDING · a passage leads round to the dock', 51, -100.4, 1.9, AMBER, left);
+  for (const [y, v] of [[65, 'Casting floor, 48 m below'], [95, ''], [109, 'Mess deck, −4'], [113, 'Landing, 0'], [117, '+4 plaza'], [125, '+12 street'], [133, '+20 doors'], [141, '+28 terminal'], [150, '+37 boarding']]) { path([[-64, -y], [-58.5, -y]], '#57787a', .3); text(String(y), -61.3, -y - .8, 2); if (y > 100 || y < 70) text(v, 66, -y + .6, 2, '#c9d8d4', left); }
   flush();
 }
 
 function drawProfile() {
   const s = $('profile'); s.replaceChildren();
   let run = 0, prev = null;
-  const legs = [...go, ...back.map((l, i) => i ? l : [l[0], l[1].slice(1)])].map(([id, pts]) => { const l = { id, from: run, pts: [] }; for (const p of pts) { if (prev) run += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]); l.pts.push([run, p[2]]); prev = p; } return l; });
+  const legs = [...go, ...back].map(([id, pts]) => { const l = { id, from: run, pts: [] }; for (const p of pts) { if (prev) run += Math.hypot(p[0] - prev[0], p[1] - prev[1], p[2] - prev[2]); l.pts.push([run, p[2]]); prev = p; } return l; });
   const X = m => 46 + m / run * 940, Y = v => 225 - v * 5.4;
-  for (const v of [0, 4, 12, 20, 28, 37]) { el(s, 'path', { d: `M46 ${Y(v)}H986`, stroke: v ? '#26373a' : '#57787a', 'stroke-width': 1 }); el(s, 'text', { x: 40, y: Y(v) + 4, 'font-size': 10, 'text-anchor': 'end' }, v ? `+${v}` : '0'); }
+  for (const v of [-4, 0, 4, 12, 20, 28, 37]) { el(s, 'path', { d: `M46 ${Y(v)}H986`, stroke: v ? '#26373a' : '#57787a', 'stroke-width': 1 }); el(s, 'text', { x: 40, y: Y(v) + 4, 'font-size': 10, 'text-anchor': 'end' }, v > 0 ? `+${v}` : String(v).replace('-', '−')); }
   const seen = new Set();
   legs.forEach((l, i) => { const a = X(l.from), b = legs[i + 1] ? X(legs[i + 1].from) : X(run), r = rooms.find(q => q.id === l.id); el(s, 'rect', { x: a + .5, y: 240, width: Math.max(b - a - 1, 3), height: 14, fill: l.id === sel ? ICE : l.id === 'home' ? '#f0c68a' : '#57787a' }); if (b - a > 40 || l.id === 'home' && !seen.has('home')) el(s, 'text', { x: (a + b) / 2, y: 268 + i % 2 * 13, 'font-size': 10, 'text-anchor': 'middle' }, r.name); seen.add(l.id); });
   el(s, 'path', { d: 'M' + legs.flatMap(l => l.pts).map(p => `${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('L'), fill: 'none', stroke: ICE, 'stroke-width': 2.4, 'stroke-linejoin': 'round' });
