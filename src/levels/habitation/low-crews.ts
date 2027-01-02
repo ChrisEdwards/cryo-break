@@ -35,7 +35,7 @@ export function lowFights(b: LevelBuilder) {
       [unit('bulwark', at(15.6, 250, 4)), unit('crawler', at(8.5, 60, 2.8)), unit('crawler', at(15.6, 20, 4)), unit('wasp', at(11, 200, 10))],
       [unit('porter', at(24, 100, 4)), unit('crawler', at(24, 65, 4)), unit('wasp', at(13, 20, 11))],
       [unit('strider', at(25.3, 352, 20)), unit('attendant', hung(BOWL_RAIL[20])), unit('crawler', at(24.5, 232, 12)), unit('crawler', at(24.5, 256, 12))],
-      [unit('porter', at(24.5, 246, 12)), unit('attendant', hung(BOWL_RAIL[5])), unit('crawler', at(25.5, 376, 20)), unit('crawler', at(25.5, 398, 20)), unit('wasp', at(13, 120, 16))],
+      [unit('porter', at(24.5, 246, 12)), unit('attendant', hung(BOWL_RAIL[6])), unit('crawler', at(25.5, 376, 20)), unit('crawler', at(25.5, 398, 20)), unit('wasp', at(13, 120, 16))],
     ] },
   );
   const pick = picker(b);
