@@ -43,3 +43,26 @@ Export `rideIn(g: Game): { update(dt: number): void; skip(): void; readonly done
 - The real button and recorded timings put the fade at +11.42 m. I preserved its timing and raised the camera to see the weight pass before turning. At +20 m the blockout resumes at 2.14 m/s. The 28 m ride takes 13.57 s. Habitation remains dev-only. The replay uses `c.load` across the join, so campaign loading and audio continuity remain untested.
 - Compare `/tmp/l4-ride-final/foundry-refit-sheet.jpg` or run `npm run -s playtest -- foundry-refit --sheet --run scripts/playtests/freight-join.js`. Fixed the camera cutting back towards the weight, the apron width and projection, the hidden lamp, and the low opening view. Same deck, console, rail and gate side in both directions. The walls and waiting freight are still blockout colours. Check sound, mouse feel and real frame rate by hand.
 - All six ride tests passed. Browser Space and mid-ride restart each emitted once, including another restart. All six passes of `walk=arrival` passed. `npm run check -- foundry-refit` passed types, build, browser bake, 59/59 walks and both full runs. **Suite red** with 1,013 passing and five failures. Reran the affected files on 09f982bc and ce47c0a. Both failed the same four checks for campaign order, crew registration, missing habitation.avif and the missing Engineer recording “...This is mine. We lived here.” Pollinators freezing passed both reruns. Left those outside this job.
+
+## Review report
+
+Reviewed the dev blockout at `?level=habitation` on `l4-ride`, through 649044e9.
+
+### What broke and what changed
+
+- A reverse dash beat the dining, commons and terminal shutters. The first two also saved me outside a locked fight. Closing shutters now block passage as soon as the order comes, while the leaf takes 0.45 s to fall. All three let me move away and restart inside.
+- A dash crossed the yellow line at 71% open. Turning immediately took me past the trigger before the old 95% check. The first crossing now ends the truce. Doubling back to the street and restarting used to lock me out. The crossing now stays saved until the terminal.
+- Restarting half a second after clearing the commons queued the arch shot twice. One skip now ends it. Restarting during departure carried me up 14 m away from the tram's centre. It now keeps me in the cabin through the finish.
+- The Bulwark took shield hits without fighting back. Both guards now defend and the distant Porter stays calm. Fixed duplicate guards at `?at=walls` and the open service shutter at `?at=terminal`.
+- Moved coolant bottles clear of the galley and plaza lanes after off-centre walks snagged. All 21 walks and six vaults passed. A separate 140-jump sweep found landings on adjacent ramps and a bridge jump into a grav-lift. No fall out of the level. The live stuck check found no trap in 5,635 of 29,479 edges sampled.
+
+### Checks
+
+- Typecheck, build and all 1,034 tests passed. Trial 1 finished in 352 s without a death. Trial 3 with forced deaths finished in 424 s after 28 deaths. The truce lasted 193 s from commons clear to the line.
+- Run `npm run -s playtest -- habitation --intro --hud --fight --run scripts/playtests/habitation-review.js` for shutters, arch and tram. Substitute `habitation-truce.js` for the early bridge visit, both grav-lifts, scene skips, Briggs restart and crossing. Add `-e 'globalThis.breakTruce = true'` for the street, shield and death beyond the line.
+
+### Left for play and tuning
+
+- **Dining can be won from the entrance.** Stationary pulse fire with automatic aim cleared all three waves in 19.7 s with 80 health and 66 cells left. The same tactic ran dry in the commons and died on the terminal floor. Try breaking the dining sightline or drawing the player farther in before the first drop.
+- Robots landed hits at all 13 stationary spots within 25 s, including the bridge and upper terrace. With unlimited cells and invulnerability the commons could be cleared near the entrance in 85 s with three robot relocations. No permanent wave stall found. The final run took only 13 s from the yellow line to the terminal.
+- The locked foreground lines match. Briggs's quiet overlapping aside and the war-room crowd still need audio staging. No lines or recordings changed. Judge the quiet stretch, sound, controls and frame rate in person.
