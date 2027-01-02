@@ -76,7 +76,7 @@ export class Pollinators extends Enemy {
     const way = _in.copy(b.p).sub(from), far = way.length();
     if (far < 1e-5) return;
     const hit = this.g.physics.ray(from, way.divideScalar(far), far + GUARD, Q_WORLD);
-    if (!hit) return;
+    if (!hit || b.mode === 'fall' && hit.normal.y > 0.7) return; // `tumble` lands it: held off the floor here, 1 frozen clump in 16 kept a drone hanging 3 cm up
     b.p.copy(from).addScaledVector(way, Math.max(0, hit.dist - GUARD));
     const into = b.v.dot(hit.normal);
     if (into < 0) b.v.addScaledVector(hit.normal, -into);
