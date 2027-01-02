@@ -6,8 +6,8 @@ const check = (ok, label) => { if (!ok) throw Error(label + ' at ' + pl.pos.toAr
 const face = (from, to) => { pl.teleport(new V(...from), Math.atan2(from[0] - to[0], from[2] - to[2])); p.step(.05); };
 pl.god = true;
 for (const [stage, door, from, to, inside] of [
-  ['dining', 'dining', at(41, 49.8, 0), at(41, 42, 0), () => bearing(pl.pos.x, pl.pos.z) > 43],
-  ['commons', 'mess', at(25.4, 118, 4), at(35, 118, 4), () => radius() < 30],
+  ['cold', 'cold', at(41, 49.8, 0), at(41, 42, 0), () => bearing(pl.pos.x, pl.pos.z) > 43],
+  ['commons', 'mess', at(25.4, 323, 4), at(35, 323, 4), () => radius() < 30],
   ['terminal', 'terminal', at(21.6, 165.5, 28), at(32, 165.5, 28), () => radius() < 24],
 ]) {
   s.skipTo(stage); p.step(1.3);

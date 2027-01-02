@@ -6,8 +6,8 @@ const nav = await import('/src/levels/habitation/navigation.ts'), L = await impo
 const { groundNavigation } = await import('/src/levels/hydroponics/ground-navigation.ts');
 const { at, along } = L, O = globalThis, pl = g.player, w = g.weapons, s = g.script;
 const street = [at(23, 241.3, 12), at(24.5, 244.75, 12), at(29, 244.75, 12), at(37.4, 245.5, 12), ...along(39, 250, 316.75, 12), at(44.2, 316.75, 12), at(48, 316.8, 12), at(50.3, 316.9, 12)];
-const arrival = [[L.LIFT.x - 2, 0, L.LIFT.z + 0.5], [9.4, 0, 43.2], at(43, 21, 0), at(40, 32, 0), at(41, 42, 0), at(42.5, 46.6, 0)];
-const routes = [arrival, street, [at(46.6, 318.3, 12), at(48, 316.8, 12)], [at(36, 118.3, 4), at(29.3, 118, 4), at(23.5, 121.3, 4)], ...nav.GROUNDS.flatMap((x) => x.routes), [at(8.2, 351.3, 37), at(8.2, 355, 37), at(1.5, 355, 37)]];
+const arrival = [[L.LIFT.x - 2, 0, L.LIFT.z + 0.5], [9.4, 0, 43.2], at(43, 21, 0), at(40, 32, 0), at(40, 41, 0)];
+const routes = [arrival, street, [at(46.6, 318.3, 12), at(48, 316.8, 12)], ...nav.GROUNDS.flatMap((x) => x.routes), [at(8.2, 351.3, 37), at(8.2, 355, 37), at(1.5, 355, 37)]];
 const way = groundNavigation(g.physics, routes), nodes = routes.flat().map((q) => new V(...q));
 let seed = O.trial ?? 1, error = new V(), t0 = g.time.now, deaths = 0;
 const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
@@ -28,8 +28,9 @@ const turn = (a, k) => Math.max(-k, Math.min(k, Math.atan2(Math.sin(a), Math.cos
 const aim = (to, k = O.clumsy ? 0.2 : 0.34) => { const d = to.clone().sub(pl.eye()).add(error); pl.yaw += turn(Math.atan2(-d.x, -d.z) - pl.yaw, k); pl.pitch += turn(Math.atan2(d.y, Math.hypot(d.x, d.z)) - pl.pitch, k); return pl.forward().dot(d.normalize()); };
 const keysTo = (to, sharp) => { const d = to.clone().sub(pl.pos).setY(0); if (d.length() < 0.12) return [];
   if (sharp && d.length() > 0.3 && Math.abs(turn(Math.atan2(-d.x, -d.z) - pl.yaw, 9)) > 0.5) return []; d.normalize(); const f = -Math.sin(pl.yaw) * d.x - Math.cos(pl.yaw) * d.z, r = Math.cos(pl.yaw) * d.x - Math.sin(pl.yaw) * d.z; return [...(Math.abs(f) > 0.4 ? [f > 0 ? 'KeyW' : 'KeyS'] : []), ...(Math.abs(r) > 0.4 ? [r > 0 ? 'KeyD' : 'KeyA'] : [])]; };
-const goal = () => new V(...(has('tram_open') ? at(1, 355, 37) : has('terminal_in') ? at(8.2, 350, 37) : has('crossed') ? at(18.5, 168, 28) : has('service_open') ? at(33, 48.65, 20) : has('refused') ? at(24.6, 50, 20)
-  : has('briggs_done') ? at(9, 30, 20) : has('bunk_done') ? at(46.6, 318.3, 12) : has('arch_shown') ? at(50.3, 316.9, 12) : has('commons_live') ? at(15.6, 120, 4) : has('dining_clear') ? at(23.5, 120, 4) : at(42.9, 56, 1)));
+const goal = () => new V(...(has('tram_open') ? at(1, 355, 37) : has('crossed') ? s.high.next()?.[1].toArray() ?? at(8.2, 350, 37) : has('service_open') ? at(33, 48.65, 20) : has('refused') ? at(24.6, 50, 20)
+  : has('briggs_done') ? at(9, 30, 20) : has('bunk_done') ? at(46.6, 318.3, 12) : has('arch_shown') ? at(50.3, 316.9, 12) : has('commons_live') ? at(15.6, 120, 4) : has('sports_clear') ? at(23.9, 321.3, 4)
+  : has('dining_clear') && has('near_clear') ? at(41.6, 244, -4) : has('divider_up') ? at(38.1, 185, -4) : has('galley_clear') ? at(21.5, 120.5, -4) : has('cold_clear') ? at(34.5, 82.6, -4) : at(37.5, 57.7, L.coldFloor(57.7))));
 const died = new Set(); let roam, roamAt = 0, delay = 0, last, still = t0, was = pl.pos.clone(), film = 0;
 const stop = () => g.finished || has(O.to ?? 'nothing') || g.time.now - moved > 130;
 if (O.from) s.skipTo(O.from);

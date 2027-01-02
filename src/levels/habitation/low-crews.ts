@@ -13,19 +13,21 @@ export function lowFights(b: LevelBuilder) {
     ] },
     { id: 'galley', trigger: 'galley_live', onDone: 'galley_clear', waves: [
       [unit('crawler', at(37.5, 92, -4)), unit('crawler', at(20, 92.5, -4)), unit('wasp', at(41, 103, 1))],
-      [unit('bulwark', at(38, 104, -4)), unit('crawler', at(45.5, 104, -4)), unit('crawler', at(18.5, 105, -4))],
+      // Where the door can't see: one holds the far corner, one comes round under the commons.
+      [unit('bulwark', at(19, 106, -4)), unit('strider', at(45.5, 108, -4)), unit('crawler', at(25, 107, -4)), unit('crawler', at(38, 109, -4))],
     ] },
     { id: 'near', trigger: 'dining_live', onDone: 'near_clear', waves: [
-      [unit('crawler', at(38.1, 132, -4)), unit('crawler', at(21.5, 145, -4)), unit('attendant', hung(HALL_RAIL[3]))],
+      [unit('crawler', at(38.1, 132, -4)), unit('crawler', at(19.7, 145, -4)), unit('attendant', hung(HALL_RAIL[3]))],
       [unit('strider', at(38.1, 167, -4)), unit('crawler', at(30.9, 160, -4)), unit('crawler', at(45.9, 160, -4)), unit('wasp', at(40, 150, 5))],
+      [unit('bulwark', at(19.7, 161, -4)), unit('crawler', at(27.3, 166, -4)), unit('wasp', at(36, 160, 5))],
     ] },
     { id: 'far', trigger: 'divider_up', onDone: 'dining_clear', waves: [
       [unit('bulwark', at(38.1, 187, -4)), unit('crawler', at(31, 187, -4)), unit('crawler', at(45.9, 190, -4)), unit('wasp', at(40, 205, 4))],
-      [unit('attendant', hung(FAR_RAIL[6])), unit('crawler', at(21.5, 200, -4)), unit('crawler', at(21.5, 216, -4)), unit('strider', at(40, 229, -4)), unit('wasp', at(34, 222, 5))],
+      [unit('attendant', hung(FAR_RAIL[6])), unit('crawler', at(19.7, 193.3, -4)), unit('crawler', at(19.7, 226, -4)), unit('strider', at(40, 229, -4)), unit('wasp', at(34, 222, 5))],
       [unit('attendant', hung(FAR_RAIL[9])), unit('crawler', at(45.9, 231, -4)), unit('crawler', at(30.9, 231, -4)), unit('bulwark', at(41.6, 228, -4))],
     ] },
     { id: 'sports', trigger: 'sports_live', onDone: 'sports_clear', waves: [
-      [unit('crawler', at(36, 262, -4)), unit('crawler', at(42, 270, -4)), unit('strider', at(39, 318, 4))],
+      [unit('crawler', at(38, 274, -4)), unit('crawler', at(42, 275, -4)), unit('strider', at(37, 318, 4))],
       [unit('bulwark', at(39, 299, standFloor(299))), unit('attendant', hung(SPORTS_RAIL[5])), unit('crawler', at(42, 313, standFloor(313))), unit('wasp', at(39, 300, 7))],
       [unit('bulwark', at(36, 319, 4)), unit('crawler', at(42, 320, 4)), unit('crawler', at(35, 325, 4))],
     ] },
@@ -44,5 +46,5 @@ export function lowFights(b: LevelBuilder) {
   pick('health', 30, at(46, 241, -4)); pick('cells', 60, at(32, 283, -4)); pick('health', 30, at(46, 328, 4)); pick('coolant', 5, at(43, 328, 4)); pick('cells', 60, at(40, 328, 4));
   pick('health', 30, at(23.5, 40, 4)); pick('health', 30, at(26.5, 227, 12)); pick('cells', 45, at(23.5, 262, 4)); pick('cells', 45, at(26.5, 260, 12)); pick('health', 30, at(25.5, 130, 4)); pick('lance', 0, at(26.5, 414, 20)); pick('coolant', 3, at(25.5, 90, 4));
   // Cold to fight with: the stores, the kitchen, and bottles for fires wherever people worked.
-  b.data.canisters.push(at(38.5, 64, -3.1), at(44, 73.5, -4), at(44.5, 88, -4), at(24.8, 88.5, -4), at(36.4, 106.5, -4), at(30.6, 122.5, -4), at(38.2, 144, -4), at(21, 130.5, -4), at(30.6, 183, -4), at(33, 211.5, -4), at(44, 207, -4), at(21.8, 206, -4), at(36, 272, -4), at(41.5, 257, -4), at(36, 302, standFloor(302)), at(20.2, 77, 4), at(20.2, 257, 4), at(27.4, 229, 12), at(27.6, 352, 20));
+  b.data.canisters.push(at(38.5, 64, -3.1), at(44, 73.5, -4), at(44.5, 88, -4), at(24.8, 88.5, -4), at(36.4, 106.5, -4), at(30.6, 122.5, -4), at(38.2, 144, -4), at(21, 130.5, -4), at(30.6, 183, -4), at(33, 211.5, -4), at(44, 207, -4), at(21.8, 206, -4), at(38.6, 270, -4), at(41.5, 257, -4), at(36, 302, standFloor(302)), at(20.2, 77, 4), at(20.2, 257, 4), at(27.4, 229, 12), at(27.6, 352, 20));
 }
