@@ -247,7 +247,7 @@ export class Habitation implements LevelScript {
     // Waiting robots are put away (`hold` alone still hears gunfire through a wall) until their stage is called, or you shoot one.
     for (const w of g.waves) for (const e of w.stages.flat()) {
       if (e.dead || !e.stowed) continue;
-      if (e.hold && (e.hp < e.maxHp || e.frozen > 0) && e.canSee()) { e.hold = false; e.alert(); }
+      if (e.hold && (e.alerted || e.hp < e.maxHp || e.frozen > 0) && e.canSee()) { e.hold = false; e.alert(); }
       if (!e.hold) e.stowed = false;
     }
 

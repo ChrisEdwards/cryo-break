@@ -37,7 +37,9 @@ export class Truce {
   }
   update(dt: number) {
     const p = this.g.player.pos;
-    const hit = this.calm.find(({ e }) => e.dead || e.hp < e.maxHp || e.frozen > 0 || e.frost > 0);
+    // A shielded hit alerts the Bulwark without costing it health. Held, stowed
+    // robots ignore nearby gunfire, so an alert here is a direct hit.
+    const hit = this.calm.find(({ e }) => e.dead || e.alerted || e.hp < e.maxHp || e.frozen > 0 || e.frost > 0);
     if (hit) { this.wake(hit.e.pos, TOGETHER); return; }
     for (const { e, home, aside } of this.calm) {
       const d = e.pos.distanceTo(p), to = (d < ROOM + 1.4 ? aside : d > ROOM + 4 ? home : e.pos).clone().sub(e.pos).setY(0), left = to.length();

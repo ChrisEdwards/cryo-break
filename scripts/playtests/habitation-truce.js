@@ -17,7 +17,11 @@ if (globalThis.breakTruce) {
   check(s.truce.standing === 3 && !attendant.stowed, 'only the street Attendant wakes');
   go(44.4, 316.75, 12); p.step(8);
   check(Math.hypot(attendant.pos.x, attendant.pos.z) < 41.5, 'Attendant stays outside home');
-  go(26, 48, 20); p.step(.5); hit(guard); p.step(.5);
+  go(24.6, 35, 20); p.step(2.4);
+  const dir = bulwark.chest.clone().sub(pl.eye()).normalize();
+  pl.yaw = Math.atan2(-dir.x, -dir.z); pl.pitch = Math.asin(dir.y);
+  p.step(.45, { fire: true }); p.step(.45);
+  check(bulwark.shieldState.frac < 1 && bulwark.hp === bulwark.maxHp, 'shot absorbed by shield');
   check(s.truce.standing === 1 && !guard.stowed && !bulwark.stowed && porter.stowed, 'both guards defend, distant Porter stays calm');
   go(34, 49, 20); p.step(.5);
   pl.god = false; pl.damage(9999, pl.pos);

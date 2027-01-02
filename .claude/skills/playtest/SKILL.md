@@ -76,6 +76,8 @@ Open an image only when the question is visual.
 
 **walk** runs each route there, back, 0.5 m off-centre on each side, and strafing both ways. It never jumps, ignores story locks and removes robots (`--fight` keeps both). Cut a gap in a floor and every route over it fails: end them at its edges (`rg` the route file for the old points). A `FAIL` names the pass, the position and any door nearby, and saves one picture. Treat it as a level bug until the picture shows the route was drawn wrong.
 
+Habitation has scripted shutters outside the normal door list. Use `habitation --intro --hud --fight --run scripts/playtests/habitation-review.js` for reverse dashes and tram restart, or `habitation-truce.js` for skips and backtracking (add `-e 'globalThis.breakTruce = true'` for shield hits and death). A dash crossed the line while the service shutter was only 71% open.
+
 For the freight lift use `foundry-refit --sheet --run scripts/playtests/freight-join.js` for both sides with recorded timings (the fade started at +11.4 m). Also boot `habitation` directly. Loading it after the Foundry hid a missing material because the shaft paint was already loaded.
 
 For the join between Hydroponics and the Foundry use `--run scripts/playtests/pipe-join.js` on each level (30 s; its first lines give both commands). To play the whole of Level 2 across the join, `full-run.js` with `{ join: true }` takes several minutes. Omit `--hud`: the keycard banner covers both ladders.
