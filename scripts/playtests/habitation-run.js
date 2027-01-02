@@ -18,6 +18,9 @@ let lost = 0, moved = t0; // when the last flag came: 130 s without one (the mes
 
 g.flags.add = (f) => { if (!g.flags.has(f) && !skipFlags.test(f)) { log.push(`${now()}s ${f} (-${Math.round(g.stats.damageTaken - lost)}, hp ${Math.round(pl.health)})`); lost = g.stats.damageTaken; moved = g.time.now; } return add(f); };
 g.dialogue.sink.start = (l) => { said.push(`${now()}s ${l.who}: ${l.text.slice(0, 46)}`); g.hud.subtitle(l); return false; }; // read, not heard: stepped play outruns the audio
+const wake = s.truce.wake.bind(s.truce); s.truce.wake = (near, reach) => { if (reach < 100) log.push(`${now()}s truce broken: ${s.truce.calm.map(({ e }) => `${e.type} ${Math.round(e.hp)}/${e.maxHp} frost ${e.frost.toFixed(2)} frozen ${e.frozen}${e.dead ? ' dead' : ''} @${e.pos.toArray().map((n) => n.toFixed(1))}`).join('; ')}; you @${pl.pos.toArray().map((n) => n.toFixed(1))}`); wake(near, reach); };
+const waiting = new Set(g.waves.flatMap((x) => x.stages.flat()));
+const early = () => { for (const e of waiting) if (!e.stowed || e.alerted || e.dead) { waiting.delete(e); const x = g.waves.find((y) => y.stages.flat().includes(e)); if (x && x.idx < 0) log.push(`${now()}s WOKE EARLY: ${x.def.id} ${e.type} ${Math.round(e.hp)}/${e.maxHp} frozen ${e.frozen.toFixed(1)} @${e.pos.toArray().map((n) => n.toFixed(1))}, you @${pl.pos.toArray().map((n) => n.toFixed(1))}`); } };
 let acting; const watch = (e) => { const think = e.think.bind(e); e.think = (dt) => { acting = e; try { think(dt); } finally { acting = undefined; } }; return e; };
 g.enemies.forEach(watch); const spawn = g.spawnEnemy.bind(g); g.spawnEnemy = (...a) => watch(spawn(...a));
 const hurt = pl.damage.bind(pl); pl.damage = (n, from) => { const before = g.stats.damageTaken; hurt(n, from); const paid = g.stats.damageTaken - before; if (paid) { const k = acting?.type ?? 'shot'; hits[k] = Math.round((hits[k] ?? 0) + paid); } };
@@ -48,7 +51,7 @@ for (let i = 0; g.time.now - t0 < limit && !stop(); i++) {
     to = roam;
   }
   const point = way(pl.pos, to, true) ?? to;
-  if (!foe) point.distanceTo(pl.pos) > 0.5 && aim(point.clone().setY(point.y + 1.5), 0.6);
+  if (!foe) error.set(0, 0, 0), point.distanceTo(pl.pos) > 0.5 && aim(point.clone().setY(point.y + 1.5), 0.6);
   const keys = keysTo(point, !foe);
   let fire = false;
   if (foe) {
@@ -61,9 +64,10 @@ for (let i = 0; g.time.now - t0 < limit && !stop(); i++) {
     if (foe.mode === 'tell' || foe.mode === 'windup' || i % 31 === 0) keys.push(i % 2 ? 'ShiftLeft' : 'Space');
   }
   if (g.guide.active || live.length || pl.pos.distanceTo(was) > 0.02) still = g.time.now;
-  if (g.time.now - still > 45) { log.push(`${now()}s STUCK at ${pl.pos.toArray().map((n) => n.toFixed(1))} for ${to.toArray().map((n) => n.toFixed(1))}, waypoint ${point.toArray().map((n) => n.toFixed(1))}`); break; }
-  was.copy(pl.pos);
+  if (g.time.now - still > 45) { const feel = []; for (let a = 0; a < 360; a += 45) { const d = new V(Math.sin(a / 57.3), 0, Math.cos(a / 57.3)); for (const h of [0.3, 1]) { const hit = g.physics.ray(pl.pos.clone().setY(pl.pos.y + h), d, 1.5, 0xffffffff, pl.collider); if (hit && hit.dist > 0.01) feel.push(`${a}deg ${h}m: ${hit.dist.toFixed(2)}`); } }
+    p.render(); await shot('stuck'); log.push(`${now()}s keys ${keysTo(point, true)} yaw ${pl.yaw} restrained ${JSON.stringify([...(g.restraint.held ?? [])])} touching ${feel}`); log.push(`${now()}s STUCK at ${pl.pos.toArray().map((n) => n.toFixed(1))} for ${to.toArray().map((n) => n.toFixed(1))}, waypoint ${point.toArray().map((n) => n.toFixed(1))}`); break; }
+  was.copy(pl.pos); early();
   p.step(!foe && point.distanceTo(pl.pos) < 1.3 ? 0.03 : 0.1, { keys, fire }); // small steps near a waypoint: 0.1 s is a metre
 }
-if (!g.finished && !has(O.to ?? 'nothing')) log.push(`${now()}s NOT FINISHED: zone ${g.zone?.id}, at ${pl.pos.toArray().map((n) => n.toFixed(1))}, alerted ${g.enemies.filter((e) => e.alerted && !e.dead).map((e) => `${e.type}@${e.pos.toArray().map((n) => n.toFixed(1))}`)}, guide ${!!g.guide.active}, left ${g.waves.filter((x) => x.idx >= 0 && !x.done).flatMap((x) => x.stages.flat().filter((e) => !e.dead).map((e) => `${x.def.id}:${e.type}@${e.pos.toArray().map((n) => n.toFixed(1))} ${e.mode ?? ''}${e.hold ? ' held' : ''}`)).join('; ')}`);
+if (!g.finished && !has(O.to ?? 'nothing')) log.push(`${now()}s NOT FINISHED: zone ${g.zone?.id}, at ${pl.pos.toArray().map((n) => n.toFixed(1))}, awake ${g.enemies.filter((e) => e.alerted && !e.dead && !e.hold).map((e) => `${e.type}@${e.pos.toArray().map((n) => n.toFixed(1))}`)}, guide ${!!g.guide.active}, left ${g.waves.filter((x) => x.idx >= 0 && !x.done).flatMap((x) => x.stages.flat().filter((e) => !e.dead).map((e) => `${x.def.id}:${e.type}@${e.pos.toArray().map((n) => n.toFixed(1))} ${e.mode ?? ''}${e.hold ? ' held' : ''}`)).join('; ')}`);
 return { caseLines: [`${g.finished ? 'finished' : 'stopped'} in ${now()}s, ${deaths} deaths, ${Math.round(g.stats.damageTaken)} damage ${JSON.stringify(hits)}`, ...log, ...(O.lines ? said : [`${said.length} lines said`])] };

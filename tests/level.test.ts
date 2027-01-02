@@ -77,7 +77,7 @@ for (const def of LEVELS) describe(`Level ${def.number} (${def.id}) integrity`, 
     for (const s of [...level.waves.flatMap((w) => w.waves.flat()), ...level.dormant]) {
       expect(insideSolid(v(s.pos).add(new THREE.Vector3(0, s.type === 'wasp' ? 0 : 1.1, 0))), `${s.type} at ${s.pos} inside solid`).toBe(false);
       // hanging robots (on a hook, in a vent) drop when released: they need a floor somewhere under them, not at their feet
-      if (s.hang) expect(floorBelow(v(s.pos), 30), `${s.type} hanging at ${s.pos} over nothing`).toBeLessThan(30);
+      if (s.hang || s.type === 'attendant') expect(floorBelow(v(s.pos), 30), `${s.type} hanging at ${s.pos} over nothing`).toBeLessThan(30);
       else if (s.type !== 'wasp') expect(floorBelow(v(s.pos).add(new THREE.Vector3(0, 0.5, 0))), `${s.type} at ${s.pos} no floor`).toBeLessThan(0.8);
     }
   });

@@ -21,7 +21,7 @@ Items marked **[proposal]** are Claude's and need Chris's word before they are b
 | | In, from Level 3 | Out, to Level 5 |
 |---|---|---|
 | **Way through** | The freight lift, **still climbing**: the same round deck, 5.6 m in radius, in the same 20 m shaft, with the same rail, console and counterweight. Built by the Foundry's own functions, not redrawn | The reactor tram: a cabin that climbs 186 m straight up the tube inside the boom. Seats, handrails, a glass roof. **Level 5 starts in this same cabin,** slowing down |
-| **State** | The Titan is dead. Level 3 fades out with the deck 16 m up; this level fades in at about 20 | HALCYON has refused you, and you went anyway |
+| **State** | The Titan is dead. [Level 3 fades out](../level-3/README.md#joins) while climbing. This level fades in at +20 m | HALCYON has refused you, and you went anyway |
 | **Senses** | Dim tile and work lamps; the lift's rumble never stops across the fade. Scorched tile gives way to painted wall above the docks | The fight's noise shut out by the doors, the terminal's lights falling away below |
 | **Said** | Last: *"…I will not let you near it."* First: *"I have sealed Habitation, Engineer. You may go home. You may not go further."* | Last: *"I cannot stop the tram, Engineer. I can stop you."* First: *"Engineer. I have kept them hidden for eleven years…"* |
 
@@ -31,10 +31,10 @@ No stop at the results screen between levels (decision 326). The fade is short, 
 
 Chris: *"we need to show the doors to the docking bay. Perhaps a landing there, but we keep going through it. Thus it shows the dock where things could go down to foundry, or up to habitation."*
 
-- **Where:** about 30 m above the casting floor, a little past half-way. Lower, it would cut into the casting hall, whose roof is at 28 m on that side. It is still within the height of the docks outside ([station.md](../station.md)). The nearer dock is round to one side, so a passage leads to it from behind the doors.
+- **Where:** 30 m above the casting floor, a little past half-way. Lower, it would cut into the casting hall, whose roof is at 28 m on that side. It is still within the height of the docks outside ([station.md](../station.md)). The nearer dock is round to one side, so a passage leads to it from behind the doors.
 - **The doors are 8 m wide and no more than 4 m high,** or the passage would rise past the top of the dock.
 - **What you see,** for about 3 s, without stopping: a wide landing, its bridge plate folded up, and behind it a pair of heavy pressure doors marked for the docks.
-- **[proposal] The two ways are shown by what was left waiting.** On the side marked **up to Habitation**: luggage trolleys and a queue rail. On the side marked **down to the Foundry**: an empty cradle the size of the satellite in Level 3's last bay. Nobody mentions it.
+- **The blockout shows the two ways by what was left waiting.** On the side marked **up to Habitation**: luggage trolleys and a queue rail. On the side marked **down to the Foundry**: an empty cradle the size of the satellite in Level 3's last bay. Nobody mentions it.
 - **The doors stay shut.** There is vacuum and a way off the station behind them, and the view must not show Earth.
 - **The lamp over it is lit** because it is on the lift's own circuit and comes on as the deck nears.
 - **All three landings are on the same side of the shaft:** the Foundry's gate, the docks, receiving. The gap in the deck's rail already faces that way.
@@ -112,15 +112,15 @@ The rest are robots you know. Their own colours, as on every level (decision 144
 - **You always see it come down.** Called at the yellow line, its lights move in the distance; the last descent starts when you enter the terminal, however long you took.
 - **No timer, and no early exit.** It docks and waits with its doors shut until the platform is won.
 
-## What Level 3 has to change
+## The climb
 
-1. **The shaft goes on up.** Its roof is 26 m above the casting floor and the ride needs about 48. Roof, guides, cables and ladder go up together, and the dock landing shows above you before the fade.
-2. **The counterweight falls at a third of the deck's speed.** At today's one to one it reaches the floor when you are 19 m up. At a third it falls 16 m in all, stops clear of its buffers and passes you at about 14 m. It must look three times as heavy, and the camera shot needs timing again, turning towards the gate side before the fade.
-3. **The shaft is tight where Habitation begins.** The hull is 48 m in radius at its foot and the shaft's far side reaches about 49. Narrow the lining there on that side; the deck's rim reaches only 45.
+[The shared lift dimensions](../../src/levels/foundry-refit/layout.ts) put receiving 48 m above casting. [The Foundry](../level-3/README.md#joins) carries the guides, ladder and cables to the 54 m roof. The counterweight drops one metre for every three the deck climbs. Its centre passes the deck near +14.4 m and its bottom stops above the buffers.
+
+[The ride in](../../src/levels/habitation/ride.ts) covers the last 28 m in 13.57 s, braking only in the final second. The shaft moves around the stationary Foundry deck. Hold Space to skip. Restart Checkpoint also settles the lift. Both paths open receiving and emit `arrived` once.
 
 ## To settle
 
-- **The exact climb.** About 48 m, measured up Level 2's last ladder as built (casting floor at 64.6 in station.md's heights). The schematic puts that floor at 61. Fix one number in code when the ride is built, and use it on both sides.
+- **Hull clearance for the refit.** Narrow the outboard lining at the foot of Habitation as shown in [station.md](../station.md). The blockout still uses the 10 m radius.
 - **Ramps:** fill the space under each low end up to jump height, so nobody running beside one gets wedged.
 - **Loading without the results screen.** The next level loads while that screen is up. Two levels in memory at once may be too much for a 16 GB machine ([performance.md](../performance.md#linux-chriss-bc-250-chrome)). Measure it before promising a join with no wait.
 - **[proposal] Passenger lift to the vault:** a shut door in the plaza, as scenery, so nobody wonders how 2,184 people got down. No line.

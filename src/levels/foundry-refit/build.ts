@@ -198,14 +198,14 @@ function casting(b: LevelBuilder) {
     b.physics_box([L.DOCK.at[0], 4.5, L.DOCK.at[2] + 1.22], [6.95, 4.5, 1.22]);
     titanDock(b);
   });
-  zone(b, 'lift', 'FREIGHT LIFT', L.lift, 0, 26, [-32, 0, -70], 2.7, ['cast', 'loader', 'control', 'repair', 'crib', 'gallery', 'tunnel'], () => {
+  zone(b, 'lift', 'FREIGHT LIFT', L.lift, 0, L.FREIGHT.roof, [-32, 0, -70], 2.7, ['cast', 'loader', 'control', 'repair', 'crib', 'gallery', 'tunnel'], () => {
     let gaps: Opening[] = [];
     collidersOnly(b, () => {
       slab(b, L.lift, 0);
-      ceiling(b, L.lift, 26);
-      gaps = walls(b, L.lift, 0, 26, [[L.gate, 0, 12]]);
+      ceiling(b, L.lift, L.FREIGHT.roof);
+      gaps = walls(b, L.lift, 0, L.FREIGHT.roof, [[L.gate, 0, 12]]);
       slab(b, [...L.angles(146, 444).map((t) => L.polar(-31.5, -70.5, 5.6, t))], 0.08, 'stair', 0.14);
-      for (const x of [-35.5,-27.5]) blockBox(b, 'cover', [x-.15,0,-78.5], [x+.15,26,-77.5]);
+      for (const x of [-35.5,-27.5]) blockBox(b, 'cover', [x-.15,0,-78.5], [x+.15,L.FREIGHT.roof,-77.5]);
       blockBox(b, 'interactive', [-37, 0, -76], [-36, 4, -75]);
     });
     freightShaft(b, gaps);

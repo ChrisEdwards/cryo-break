@@ -87,7 +87,7 @@ describe('save slot', () => {
 
 describe('level order', () => {
   it('runs Wake Cycle, Hydroponics, Foundry for every player, not only in dev mode', () => {
-    expect(LEVELS.map((l) => l.id)).toEqual(['wake-cycle', 'hydroponics', 'foundry-refit']);
+    expect(LEVELS.map((l) => l.id)).toEqual(['wake-cycle', 'hydroponics', 'foundry-refit', 'habitation']);
     expect(nextLevel('wake-cycle', false)?.id).toBe('hydroponics');
     expect(nextLevel('hydroponics', false)?.id).toBe('foundry-refit');
     expect(nextLevel('foundry-refit', false)).toBeUndefined();

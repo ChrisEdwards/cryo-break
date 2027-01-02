@@ -5,9 +5,9 @@ import type { LevelBuilder, V3 } from '../../game/level';
 import { hash, Part } from '../kit/paint';
 import { hexBolt, stud } from '../kit/panels';
 import { box, plate, rod, tube, turn, type V2 } from '../kit/shape';
-import { hall } from './layout';
+import { FREIGHT, hall } from './layout';
 
-const { PI, cos, sin, atan2 } = Math, TOP = 25.6;
+const { PI, cos, sin, atan2 } = Math, TOP = FREIGHT.roof - 0.4;
 /** Round the shaft by degrees. The guides stand clear of the counterweight's side; the platform's arms reach for the same three. */
 export const GUIDES = [70, 163, 317] as const;
 const X = -31.5, Z = -70.5, FACE = 9.79;

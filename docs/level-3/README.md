@@ -23,8 +23,8 @@ Items marked **[proposal]** are Claude's and need Chris's word before they are b
 
 | | In, from Level 2 | Out, to Level 4 |
 |---|---|---|
-| **Way through** | The drained water main, up through the QUENCH FEED grate behind the start: [the quench channel](#the-quench-channel) | The freight lift: a round deck, 5.6 m in radius, in a shaft 10 m in radius, with rails, the control stand at the back rail and one flat side with the gate. Level 4 starts on this same deck. Habitation is the next section up ([station.md](../station.md)), so up is right. [What the join needs changed here](../level-4/README.md#what-level-3-has-to-change) |
-| **State** | Drained by you, freezing now | The Titan is dead. The lift is still climbing when the picture goes black, about 16 m up a tiled shaft with height marks |
+| **Way through** | The drained water main, up through the QUENCH FEED grate behind the start: [the quench channel](#the-quench-channel) | The freight lift: a round deck, 5.6 m in radius, in a shaft 10 m in radius, with rails, the control stand at the back rail and one flat side with the gate. Level 4 starts on this same deck. The roof is 54 m up. [The dock landing](../level-4/README.md#the-ride-past-the-docks) and receiving are on the gate side. |
+| **State** | Drained by you, freezing now | The Titan is dead. The camera rises past the descending counterweight and turns towards the lit DOCKS sign. With the current recordings the fade starts about 11.4 m up, still climbing at 2.14 m/s |
 | **Senses** | Cold white, wet walls, ice at the old waterline | Dim, cold tile and work lamps; the music after the fight (`aftermath`) |
 | **Said last** | SPARK: *"This was all underwater until you pulled the plug."* | HALCYON: *"There is only one thing up there warm enough to matter. I will not let you near it."* Level 4 opens with her acting on it: *"I have sealed Habitation, Engineer. You may go home. You may not go further."* |
 
@@ -47,7 +47,7 @@ Heights are metres above the casting floor; x east, z south.
 | 7 | **The last bay** | quiet, story | 0 | Round, −3, flat, under an inspection hood | Behind the amber door. The satellite in the middle, half taken apart |
 | | **Dispatch tunnel** | short ambush | 1 | −3 down to −6, a 17 × 15 m loading bay, then under the Titan's bay and up to 0 over the last 17 m | You step on the weighbridge: the plate drops, crates bang, and three robots come out of the cradles one after another. Then the Titan's footsteps overhead |
 | 8 | **Casting floor, second visit** | boss | 5 | As room 5 | The Titan, between you and the gate |
-| 9 | **Freight lift** | ride | 1 | A round shaft with a flat-faced cage | Amber card. Up, looking back down onto the frozen pour |
+| 9 | **Freight lift** | ride | 1 | A round shaft with a flat-faced cage | Amber card. Up past the counterweight, looking towards the docks |
 
 **Allowances for the blockout** (Codex worked these out from the map, for 11 m/s and well under the 50° climb limit):
 - **Quench:** 6 m of ramp up 1, 12 m up 4. **Gallery trench:** 15 m down, 12 flat, 15 up. **Crib:** 6 m down, level again before the gate. **Repair:** 9 m for each first 3 m of change, 18 m from the store down to −3. **Tunnel:** down 3, level under the bay, then up 6 around a bend over about 19 m. The mouth flares after the turn.

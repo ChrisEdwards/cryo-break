@@ -903,7 +903,8 @@ export class Game {
   maxTokens() { return this.guide.frame.grace ? 0 : (this.difficulty === 'ironclad' ? 3 : T.combat.attackTokens); }
   overclockMove() { return this.overclock > 0 ? 1.08 : 1; }
   hitstop(t: number) { this.time.hitstop = Math.max(this.time.hitstop, t); }
-  alertNear(p: THREE.Vector3, r: number) { for (const e of this.enemies) if (!e.dead && e.pos.distanceTo(p) < r) e.alert(); }
+  /** Gunfire heard through walls. Robots put away for a later fight don't answer it. */
+  alertNear(p: THREE.Vector3, r: number) { for (const e of this.enemies) if (!e.dead && !(e.stowed && e.hold) && e.pos.distanceTo(p) < r) e.alert(); }
   /** what a first kill leaves behind, made while the level loads */
   rehearse() { this.fx.rehearse(this.enemies.map((e) => e.root)); this.dropModels.rehearse(); castShadows(this.scene); }
 

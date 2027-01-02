@@ -13,6 +13,7 @@ import { guides } from './crews';
 import * as L from './layout';
 import { Lead } from './lead';
 import { lines } from './lines';
+import { rideIn } from './ride';
 import { bunkView, Morning } from './morning';
 import { Shutter } from './shutter';
 import { Tram } from './tram';
@@ -42,7 +43,7 @@ export class Habitation implements LevelScript {
   private boarding = -1;
   private fade = 0;
   private homeFor = 0;
-  private sinceArrival = 0;
+  private ride!: ReturnType<typeof rideIn>;
   private music?: CueId;
   constructor(private g: Game) {}
 
@@ -80,6 +81,7 @@ export class Habitation implements LevelScript {
     this.morning = new Morning(g);
     this.tram = new Tram(g);
     this.lead = new Lead(g);
+    this.ride = rideIn(g);
     // No robot follows you into your home, whatever you did in the street.
     const [a, b] = L.jambs(L.STREET.r1, L.homeDoor), mid = new Vector3((a[0] + b[0]) / 2, 13.5, (a[1] + b[1]) / 2);
     g.physics.addRobotBlock(mid, new Vector3(1.4, 1.5, 0.2), -Math.atan2(b[1] - a[1], b[0] - a[0]));
@@ -94,7 +96,7 @@ export class Habitation implements LevelScript {
     const g = this.g;
     for (const w of g.waves) {
       const cadence = { next: 0 };
-      for (const e of w.stages.flat()) { e.hold = true; e.cadence = cadence; e.tellGap = 0.45; e.cooldown += (e.id % 3) * 0.5; }
+      for (const e of w.stages.flat()) { e.hold = e.stowed = true; e.cadence = cadence; e.tellGap = 0.45; e.cooldown += (e.id % 3) * 0.5; }
     }
     // The two on your street are there before its shutter lifts.
     this.truce.stand('porter', at(39, 272, 12), at(40.6, 273, 12));
@@ -109,7 +111,7 @@ export class Habitation implements LevelScript {
     if (n < 0) return;
     const g = this.g, done = (...ids: string[]) => ids.forEach((id) => { g.flags.add(id); g.flags.add('ev:' + id); });
     const beat = (...ids: string[]) => { for (const w of g.waves) if (ids.includes(w.def.id)) { for (const e of w.stages.flat()) g.removeEnemy(e); w.idx = w.def.waves.length; w.done = true; done(w.def.trigger, w.def.onDone!); } };
-    done('arrived', 'greeted');
+    done('arrived', 'greeted'); this.ride.skip();
     if (n > 0) beat('dining');
     if (n > 1) { beat('commons'); done('arch_shown'); this.doors.arch.set(false, true); }
     if (n > 3) done('home_seen', 'bunk_done', 'briggs_done', 'key_said');
@@ -230,17 +232,20 @@ export class Habitation implements LevelScript {
     const g = this.g, p = g.player.pos, zone = g.zone?.id, r = this.r, b = this.bearing;
     if (this.unlocked) return;
     for (const d of Object.values(this.doors)) d.tick(dt);
-    this.tram.update(dt); this.morning.update(dt);
+    this.ride.update(dt); this.tram.update(dt); this.morning.update(dt);
     if (this.boarding >= 0) return this.leave(dt);
     this.score(); this.point(); this.runTramLights();
     if (g.player.dead) return;
     const busy = this.guide && this.guide.state !== 'ended';
 
-    // Anyone waiting who is shot stops waiting.
-    for (const w of g.waves) for (const e of w.stages.flat()) if (!e.dead && e.hold && (e.hp < e.maxHp || e.frozen > 0)) { e.hold = false; e.alert(); }
+    // Waiting robots are put away (`hold` alone still hears gunfire through a wall) until their stage is called, or you shoot one.
+    for (const w of g.waves) for (const e of w.stages.flat()) {
+      if (e.dead || !e.stowed) continue;
+      if (e.hold && (e.hp < e.maxHp || e.frozen > 0) && e.canSee()) { e.hold = false; e.alert(); }
+      if (!e.hold) e.stowed = false;
+    }
 
-    // Arrival: the shutters slam, and she speaks.
-    if (!this.has('arrived') && (this.sinceArrival += dt) > 1.2) g.emit('arrived');
+    // The lift has stopped: the shutters slam, and she speaks.
     if (this.has('arrived') && !this.has('greeted')) {
       g.flags.add('greeted');
       g.after(0.7, () => { this.doors.ways0.set(true); g.after(0.35, () => this.doors.ways1.set(true)); });
@@ -369,6 +374,7 @@ export class Habitation implements LevelScript {
     if (up > 15 && !g.finished) { this.fade += dt; g.hud.fade(Math.min(1, this.fade / 0.8)); if (this.fade > 1) g.finishLevel(); }
   }
   onRespawn() {
+    this.ride.skip();
     this.guide?.cancel(); this.guide = undefined;
     this.recall(false); audio.setVacuum(0);
     this.homeFor = 0;
@@ -377,11 +383,11 @@ export class Habitation implements LevelScript {
     if (this.has('commons_clear') && !this.has('arch_shown')) this.showArch();
   }
   unlockTraversal() {
-    this.unlocked = true;
+    this.unlocked = true; this.ride.skip();
     const were = Object.values(this.doors).map((d) => [d, d.shut] as const);
     for (const [d] of were) d.set(false, true);
     this.tram.doors.set(false, true);
     return () => { this.unlocked = false; for (const [d, shut] of were) d.set(shut, true); };
   }
-  dispose() { audio.setVacuum(0); }
+  dispose() { this.ride?.dispose(); audio.setVacuum(0); }
 }

@@ -3,7 +3,8 @@
 // name, or everyone would download Level 3's refit with the title.
 import type { LevelBuilder } from '../game/level';
 import { build as buildFoundryRefit } from './foundry-refit/build';
+import { build as buildHabitation } from './habitation/build';
 import { buildHydroponics } from './hydroponics/build';
 import { buildLevel1 } from './wake-cycle/build';
 
-export const CREWED: Record<string, (b: LevelBuilder) => void> = { hydroponics: buildHydroponics, 'wake-cycle': buildLevel1, 'foundry-refit': buildFoundryRefit };
+export const CREWED: Record<string, (b: LevelBuilder) => void> = { hydroponics: buildHydroponics, 'wake-cycle': buildLevel1, 'foundry-refit': buildFoundryRefit, habitation: buildHabitation };

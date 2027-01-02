@@ -24,6 +24,7 @@ export function loadFiles(): Plugin {
           for (const id of ['wake-cycle', 'hydroponics']) (list.levels[id] ??= []).push(file);
         }
         if (name.startsWith('assets/foundry.worker-')) (list.levels['foundry-refit'] ??= []).push(add(name, body));
+        if (name.startsWith('assets/habitation.worker-')) (list.levels.habitation ??= []).push(add(name, body));
         const level = name.match(/^baked\/(.+)\.json$/)?.[1]; if (level) (list.levels[level] ??= []).push(add(name, body));
       }
       for (const [level, files] of Object.entries(LEVEL_FILES)) for (const f of files) (list.levels[level] ??= []).push(add(f, readFileSync(resolve(root, 'public', f))));

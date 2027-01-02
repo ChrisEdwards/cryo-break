@@ -37,7 +37,7 @@ export function fights(b: LevelBuilder) {
       [unit('porter', at(16.3, 300, 28)), unit('crawler', at(16.3, 20, 28))],
     ] },
     { id: 'term_gallery', trigger: 'gallery_live', onDone: 'term_gallery_clear', waves: [
-      [unit('crawler', at(20.6, 296, 33)), unit('crawler', at(20.6, 320, 33)), unit('strider', at(20.6, 376, 33)), unit('wasp', at(15, 340, 36))],
+      [unit('crawler', at(20.6, 296, 33)), unit('crawler', at(20.6, 320, 33)), unit('strider', at(20.6, 376, 33)), unit('wasp', at(20.3, 332, 36.5))],
     ] },
     { id: 'term_board', trigger: 'board_live', onDone: 'term_board_clear', waves: [
       [unit('attendant', hung(at(8.6, 90, 42.1))), unit('crawler', at(20.6, 392, 33)), unit('crawler', at(20.6, 400, 33)), unit('wasp', at(18, 100, 39))],
