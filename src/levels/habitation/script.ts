@@ -101,6 +101,7 @@ export class Habitation implements LevelScript {
     // The two on your street are there before its shutter lifts.
     this.truce.stand('porter', at(39, 272, 12), at(40.6, 273, 12));
     this.truce.stand('attendant', at(39.2, 297, 12), at(37.3, 298, 12));
+    g.player.yaw = g.level.startYaw; // the title has been swinging the view about
     this.skipTo(new URLSearchParams(typeof location === 'undefined' ? '' : location.search).get('at'));
   }
   onEnemySpawn(e: Enemy) { this.learn?.(e); }

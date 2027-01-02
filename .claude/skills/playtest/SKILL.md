@@ -81,7 +81,7 @@ For the freight lift use `foundry-refit --sheet --run scripts/playtests/freight-
 
 For the join between Hydroponics and the Foundry use `--run scripts/playtests/pipe-join.js` on each level (30 s; its first lines give both commands). To play the whole of Level 2 across the join, `full-run.js` with `{ join: true }` takes several minutes. Omit `--hud`: the keycard banner covers both ladders.
 
-**What a replay can't see:** it steps the game itself, so the normal frame loop never runs. For a report of a freeze, drive the page without `playtest` (see `load-time.ts` for the browser setup) and watch `pageerror` and the frame count. An error in play is kept in the load report with where it happened: ask for *Copy load report* on the title screen.
+**What a replay can't see:** it steps the game itself, so the normal frame loop never runs. The title also turns the player's view while it waits, so a level played by its address starts facing anywhere unless its script sets `player.yaw` in `start()`: Habitation opened on a blank wall, with the docks going by behind you, and every film looked right. For a report of a freeze, drive the page without `playtest` (see `load-time.ts` for the browser setup) and watch `pageerror` and the frame count. An error in play is kept in the load report with where it happened: ask for *Copy load report* on the title screen.
 
 ## `-e` and `--run file.js`
 

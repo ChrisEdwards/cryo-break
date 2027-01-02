@@ -65,7 +65,7 @@ Facts the next unit needs and can't quickly find in the code.
 - **Who stands where:** `crews.ts` (fights, pickups, canisters) and `truce.ts`. Waiting crews are `hold` **and** `stowed`: with `hold` alone, gunfire in the commons woke the crews behind the walls, and they burst out of the service door during the truce for 63 damage.
 - **SPARK leads** along a list of points with `lead.ts`. He opens the service door only when you have followed him to it.
 - **Changed from the map in play:** columns in from the running track (r 21.5), planters and stalls back against the plaza's wall, the fan chamber's drums 0.4 m further apart, canisters out of the running lanes. `layout.ts` and `build.ts` win over the map.
-- **Costs:** 50 to 112 draw calls and at most 47,000 triangles a view, empty.
+- **Costs:** 50 to 112 draw calls a view empty. With its robots waiting, the commons from its upper terrace takes 430 (200 of them shadows), over the 300 budget; 7.5 ms a frame. Loads in 1.6 s.
 
 ### Unit 8: how it plays
 
