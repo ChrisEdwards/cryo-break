@@ -42,7 +42,7 @@ Sizes for Levels 1 to 3 come from the rooms as built. **[proposal]** Those for H
 ## What each level needs from it
 
 - **Level 3, the last bay:** a child's crayon drawing of it ([below](#the-crayon-drawing)).
-- **Level 4, the way in:** the freight lift climbs 52 m, from the casting floor (61) past the docks' landing (87) to Habitation's receiving deck (113). Its shaft stands 39.5 m from the centre line, measured from where Level 3 joins Level 2's climb. At 107 the hull is only 48 m in radius, so the shaft is narrowed there.
+- **Level 4, the way in:** the freight lift climbs about 48 m, from the casting floor (64.6) past the docks' landing (about 95) to Habitation's receiving deck (113). Its shaft stands 39 m from the centre line. Both are measured up Level 2's last ladder as built; the schematic draws Level 3 about 4 m lower and turned a little further. At 107 the hull is only 48 m in radius, so the shaft is narrowed there.
 - **Level 4, your quarters:** the little model over your daughter's bunk is this shape. So is anything else that shows the station.
 - **Every level before 6:** no window shows Earth. Level 1's looks straight up. Habitation's look level or up, with deep sills.
 - **Level 5:** the radiators unfold.

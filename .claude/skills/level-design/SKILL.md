@@ -32,6 +32,7 @@ Levels support the story of the game.
 Settle each step before spending on the next.
 
 1. **Plan**: both joins (above), then a top-down sketch in the level's doc (`docs/`) with the critical path, exits, height changes, and each room's row from Pacing.
+   **Draw the map from a list of real floors and test that list** (`public/level-4-map.html`, `tests/level-4-map.test.ts`). Level 4's first map was drawn by eye and passed checks on slopes and overlaps, yet its route crossed two gaps and a jump pad landed on nothing. Walking the floors found those, plus a gallery 5 cm too low to jump under. Then ask at each fight and talk: what if the player just runs past?
 2. **Blockout**: plain shapes with robots in place. Walk it and fight in it.
 3. **Dress**: big shapes, then medium, then small detail.
 4. **Light**: base level, then the route, then the fight, then mood.

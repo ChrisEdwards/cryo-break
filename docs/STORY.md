@@ -370,7 +370,7 @@ The player's level: the emotional peak, and the one place they say more than a l
 - Player: *"Where's the tram?"* — SPARK: *"End of the deck. Not through there. Follow me."* (the doors stay shut; SPARK knows the back way: the service passages behind the homes. "End of the deck" is the tram's core, at the end of the bridge you are standing on)
 - **Following him is your refusal.** As you cross into the service passages the morning goes out and every robot turns on you.
 
-**7. Leaving for the tram.** A fight up through the terminal while the tram's lights come down the tube, then a last stand on the platform. No new boss (Chris, 2027-01-02). She can't stop it because it is the reactor crew's emergency way home, with its own power and controls; no line needs to say so.
+**7. Leaving for the tram.** A fight up through the terminal while the tram's lights come down the tube, then a last stand on the platform until its doors open. No new boss (Chris, 2027-01-02). She can't stop it because it is the reactor crew's emergency way home, with its own power and controls; no line needs to say so.
 - HALCYON: ***"I cannot stop the tram, Engineer. I can stop you."***
 
 ### Level 5 — Reactor: the race **[locked]**
