@@ -1,23 +1,39 @@
-// Where robots can walk past the yellow line.
+// Foot routes for the upper deck. Keep the two sides of the cassette separate
+// until the bridge is down. The running player can then link the two graphs.
 import type { V3 } from '../../game/level';
 import type { Ground } from './ground';
-import { chamberAt, GALLERY_RAIL } from './high-layout';
-import { along, at, on, ring } from './polar';
+import { chamberAt, GALLERY_RAIL, laundryRail } from './high-layout';
+import { along, at, bearing, on, ring } from './polar';
 
-const WALLS_ROUTES: V3[][] = [
-  [on(24.6, 50, 20), at(28.6, 48.65, 20), at(33, 48.65, 20), at(37, 58, 20), at(37, 65, 18), chamberAt(35.2, -14, 18), chamberAt(35.2, 14, 18), at(37, 121, 18), ...along(37, 121, 160, 18, 28).slice(1), at(35, 165.5, 28), at(27, 165.5, 28), at(22.5, 165.5, 28)],
-  [at(33, 48.65, 20), at(45, 57, 20), at(45, 66, 20), chamberAt(41.3, -14, 20), chamberAt(41.3, 14, 20), at(45, 121, 20), at(45, 128.8, 20), ...along(45, 128.8, 160, 20, 28).slice(1), at(35, 165.5, 28)],
+const intake: V3[][] = [
+  [at(25,48.65,20),at(29,48.65,20),at(36,49,20),at(37,54.9,20),at(37,62.1,18),at(37,66.3,18),chamberAt(39,-13,18),chamberAt(39,13,18),at(41,121,18)],
+  [chamberAt(39,-13,18),chamberAt(47,-12,18),chamberAt(47,0,18),chamberAt(39,0,18)],
+  [chamberAt(39,0,18),chamberAt(34,0,18),chamberAt(34,12,18),chamberAt(39,13,18)],
+];
+const filters: V3[][] = [
+  [at(41,121,18),at(41,128,18),at(34.5,128,18),...along(34.5,129.2,150.8,18.055,23.945,4),at(34.5,159,24),at(43,159,24)],
+  [at(41,128,18),...along(43,131,148,18)],
+];
+const laundry: V3[][] = [
+  [at(43,159,24),at(43,168,24),at(43,175,24),at(41,182,24),at(40,195,24),...along(40,196,208,24,28),at(36.5,213,28),at(36.5,227,28),at(26,227,28)],
+  [at(43,175,24),at(48.5,180,24),at(48.5,195,24),at(40,195,24)],
+  [at(43,175,24),at(33,176,24),at(33,193,24),at(40,195,24)],
 ];
 
-const TERMINAL_ROUTES: V3[][] = [
-  ring(12, 28), ring(16.3, 28),
-  ...[30, 130, 180, 240, 290, 350].map((a): V3[] => [on(12, a, 28), on(16.3, a, 28)]),
-  [at(27, 165.5, 28), at(22.5, 165.5, 28), on(16.3, 170, 28), at(19.8, 172, 28), ...along(19.8, 175, 232, 28, 33), at(20.6, 240, 33), at(20.6, 246, 33), ...along(20.6, 254, 416, 33)],
-  [at(20.6, 254, 33), at(15.3, 255, 33), at(15.3, 262, 33), ...along(15.3, 262, 345, 33, 37).slice(1), at(14, 354, 37), on(8.2, 350, 37)],
-  ring(8.2, 37),
+const terminal: V3[][] = [
+  ring(12,28),ring(16.3,28),
+  ...[30,130,180,240,290,350].map((a):V3[]=>[on(12,a,28),on(16.3,a,28)]),
+  [at(26,227,28),at(21,227,28),on(16.3,230,28)],
+  [on(16.3,240,28),at(21.45,244,28),...along(21.45,250.3,309.7,28.025,32.975),...along(21.45,315,370,33,33,5)],
+  [at(21.45,360,33),at(19.55,359,33),at(11.05,359,37),on(8.2,0,37)],ring(8.2,37),
 ];
-
+const highSector = (a:number,b:number): Ground['holds'] => (p) => {
+  const t=bearing(p.x,p.z);
+  return p.y>17 && Math.hypot(p.x,p.z)>=29.5 && t>=a && t<b;
+};
 export const HIGH_GROUNDS: Ground[] = [
-  { id: 'terminal', routes: TERMINAL_ROUTES, rails: [GALLERY_RAIL], holds: (p) => p.y > 26.5 && Math.hypot(p.x, p.z) < 26 },
-  { id: 'walls', routes: WALLS_ROUTES, holds: (p) => p.y > 16 && Math.hypot(p.x, p.z) >= 29.5 },
+  {id:'terminal', routes:terminal, rails:[GALLERY_RAIL], holds:p=>p.y>26.5 && Math.hypot(p.x,p.z)<26},
+  {id:'walls', routes:intake, holds:highSector(46,123)},
+  {id:'filters', routes:filters, holds:highSector(123,162)},
+  {id:'laundry',routes:laundry, rails:[laundryRail], holds:highSector(162,237)},
 ];
