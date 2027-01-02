@@ -223,6 +223,9 @@ export class Habitation implements LevelScript {
   private board() {
     const g = this.g;
     this.boarding = 0;
+    // Restart during departure keeps you inside the moving cabin.
+    g.checkpoint.pos.copy(g.player.pos).setY(L.TRAM.floor + 0.03);
+    g.checkpoint.yaw = g.player.yaw;
     this.tram.doors.set(true);
     g.restraint.hold('exit', ['move', 'act']);
     g.stats.end = g.time.now;
@@ -375,6 +378,7 @@ export class Habitation implements LevelScript {
   }
   onRespawn() {
     this.ride.skip();
+    if (this.boarding >= 0) this.g.player.teleport(this.g.checkpoint.pos.clone().setY(this.tram.height + 0.03), this.g.checkpoint.yaw);
     this.guide?.cancel(); this.guide = undefined;
     this.recall(false); audio.setVacuum(0);
     this.homeFor = 0;

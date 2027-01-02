@@ -31,7 +31,8 @@ export class Shutter {
   get shut() { return this.at > 0.98; }
   set(closed: boolean, now = false) {
     this.want = closed ? 1 : 0;
-    if (now) { this.at = this.want; this.lay(); }
+    if (now) this.at = this.want;
+    if (now || (closed && this.at < 1)) this.lay();
   }
   tick(dt: number) {
     if (this.at === this.want) return;
@@ -44,6 +45,8 @@ export class Shutter {
   private lay() {
     const y = this.base + this.height * (0.5 + (1 - this.at) * 0.985);
     this.leaf.position.y = y;
-    this.body.setTranslation({ x: this.middle.x, y, z: this.middle.z });
+    // Combat shutters are ordered down only once the player is clear. Seal the threshold
+    // immediately: a reverse dash covers 6 m before the falling leaf reaches head height.
+    this.body.setTranslation({ x: this.middle.x, y: this.want ? this.base + this.height / 2 : y, z: this.middle.z });
   }
 }
