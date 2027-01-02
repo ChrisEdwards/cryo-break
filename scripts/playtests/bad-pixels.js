@@ -57,7 +57,7 @@ export function watch(c, every = 3) {
   return seen;
 }
 
-const ROBOTS = ['crawler', 'pollinator', 'eel', 'wasp', 'bulwark', 'strider', 'prime'], WEAPONS = ['pulse', 'scatter', 'lance', 'nova', 'wrench'];
+const ROBOTS = ['porter', 'attendant', 'crawler', 'pollinator', 'eel', 'wasp', 'bulwark', 'strider', 'prime'], WEAPONS = ['pulse', 'scatter', 'lance', 'nova', 'wrench'];
 /** Stand at each spot and fight each robot with each weapon in turn, then freeze one and shatter it. */
 export async function fights({ c, p, V }, { spots: names, every = 3, ...how }) {
   const seen = watch(c, every), { spots } = await (await fetch(`/src/levels/${c.game.def.id}/playtest.json`)).json();

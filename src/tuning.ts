@@ -1,5 +1,14 @@
 // Every number a designer might want to change lives here. Edit + save: Vite hot-reloads.
 export const T = {
+  porter: {
+    hp: 260, walk: 6, range: 18, tell: 0.9, speed: 13, run: 23, reach: 1.6,
+    carry: 3, hold: 1, backOff: 1.4, damage: 9, gap: 4, stun: 1.5, rear: 2.5, recover: 1.2,
+  },
+  attendant: {
+    hp: 90, ride: 7, hang: 1.2, near: 1.35, tell: 0.8, interrupt: 20, gravity: 32,
+    radius: 1.6, damage: 15, stun: 1.5, walk: 6, reach: 1.5, swipe: 0.32, cut: 5, pause: 1.1,
+    floor: 8, quiet: 2, returnRange: 3, climb: 1,
+  },
   pad: { dead: 0.15, outer: 0.95, curve: 1.85, yaw: 5, pitch: 3.5, precision: 0.38, trigger: 0.25, menuThreshold: 0.5, repeatDelay: 360, repeat: 110, scroll: 1100, reportGuard: 700, mouseWake: 24 },
   motion: {
     biped: {

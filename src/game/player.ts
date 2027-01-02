@@ -64,6 +64,7 @@ export const STILL = {
 } as unknown as Input;
 
 export class Player {
+  pinImmuneUntil = 0;
   pos = new THREE.Vector3(); // feet
   vel = new THREE.Vector3();
   yaw = 0; pitch = 0;

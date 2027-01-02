@@ -51,6 +51,7 @@ export class Weapons {
   private hushReload: (() => void)[] = [];
   /** Nova Mortar shells in flight, and the launcher's moving parts (drum index, barrel recoil) */
   shells: NovaShells; private drumA = 0; private drumTo = 0; private barrelKick = 0;
+  attacks = 0; // actual shots and swings, including misses
   heat = 0; overheated = 0; cooldown = 0; burst = 0;
   switchT = 0; vms = new Map<WeaponId, VM>();
   holder = new THREE.Group();
@@ -150,6 +151,7 @@ export class Weapons {
     this.overheated = Math.max(0, this.overheated - dt);
     this.heat = Math.max(0, this.heat - dt * (this.overheated > 0 ? 0.9 : 0.55));
     if (!input.fire) this.burst = Math.max(0, this.burst - dt * 12);
+    const previousCooldown = this.cooldown;
     const oc = g.overclock > 0;
     const id = this.current;
     if (!id && input.firePressed && ready && this.cooldown <= 0) this.punch();
@@ -190,6 +192,7 @@ export class Weapons {
         } else if (input.firePressed) this.dryFire(id);
       } else if (id === 'quench' && this.hasty > 0 && this.reload.ready && this.coolant > 0) this.fireQuench();
     }
+    if (this.cooldown > previousCooldown) this.attacks++;
     this.updateHeat(dt);
     const sv = this.vms.get('scatter')!; sv.pump!.position.z *= Math.max(0, 1 - dt * 8);
 

@@ -17,7 +17,7 @@ import type { ModelSkin } from '../render/skin/model';
 import { sphere, skinify } from '../render/models';
 import { Laser } from '../render/laser';
 
-export type EnemyType = 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan' | 'harvester' | 'eel' | 'pollinator';
+export type EnemyType = 'porter' | 'attendant' | 'wasp' | 'bulwark' | 'strider' | 'prime' | 'crawler' | 'torch' | 'hauler' | 'titan' | 'harvester' | 'eel' | 'pollinator';
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 export const PASSIVE = new THREE.Color(0xa9c7ff), ENGAGED = new THREE.Color(0xff8a2a), ALARM = new THREE.Color(0xff2b3a);
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _down = new THREE.Vector3(0, -1, 0);

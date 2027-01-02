@@ -34,6 +34,8 @@ import { Prime } from './prime';
 import { Harvester } from './harvester';
 import { Eel } from './eel';
 import { Pollinators } from './pollinators';
+import { Attendant } from './attendant';
+import { Porter } from './porter';
 import { Crawler } from './crawler';
 import { Torch } from './torch';
 import { Hauler, slag } from './hauler';
@@ -62,6 +64,8 @@ import type { Post } from '../render/post';
 export const ENEMY_TYPES: Partial<Record<EnemyType, (g: Game) => Enemy>> = {
   wasp: (g) => new Wasp(g), bulwark: (g) => new Bulwark(g), strider: (g) => new Strider(g), prime: (g) => new Prime(g),
   harvester: (g) => new Harvester(g), eel: (g) => new Eel(g), pollinator: (g) => new Pollinators(g),
+  attendant: (g) => new Attendant(g),
+  porter: (g) => new Porter(g),
   crawler: (g) => new Crawler(g), torch: (g) => new Torch(g), hauler: (g) => new Hauler(g), titan: (g) => new Titan(g),
 };
 const v3 = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -177,8 +181,8 @@ export class Game {
   dialogue = new Dialogue({
     start: (l) => {
       this.hud.subtitle(l); this.hud.logLine(l.who, l.text);
-      if (l.who !== 'player' && l.opts.cue !== false) audio.play(l.who === 'spark' ? 'spark_chirp' : 'halcyon_voice', { volume: 0.6 });
-      return voice.speak(l.who, l.text, l.opts.volume);
+      if (l.who !== 'player' && l.opts.cue !== false) audio.play(l.who === 'halcyon' ? 'halcyon_voice' : 'spark_chirp', { volume: 0.6 });
+      return l.who !== 'briggs' && l.who !== 'officer' && voice.speak(l.who, l.text, l.opts.volume);
     },
     end: (_l, cut) => { if (cut) voice.stop(); this.hud.subtitle(null); },
     voiceBusy: () => voice.busy,

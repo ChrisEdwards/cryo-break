@@ -46,3 +46,10 @@ Codex works in a worktree of its own. Claude merges.
 ## Handoff
 
 Facts the next unit needs and can't quickly find in the code.
+
+### Unit 2: the robots
+
+- `Porter` (`src/game/porter.ts`, `T.porter`) and `Attendant` (`src/game/attendant.ts`, `T.attendant`) are stand-ins with plain models and real behaviour. Set `chasePoint(from)` on each, as on a Crawler, and `rail` on an Attendant after spawning it.
+- **Porter:** 260 health. White lamps and lowering forks for 0.9 s, then 13 m/s in a straight line for up to 23 m. A wall or crate stuns it for 1.5 s with its back open (2.5 times the damage). A catch costs 9 health and holds for about a second; firing, swinging, a freeze or its death frees you. All Porters share 4 s of mercy after a catch.
+- **Attendant:** 90 health. Hangs 1.2 m under its rail at 7 m/s. A light cone marks the floor for 0.8 s before it drops (15 damage within 1.6 m). 20 damage or a freeze during that makes it fall stunned. On the floor: two swipes of 5, then a pause. It winches back up after 8 s if nobody has hit it for 2 s.
+- Films: `scripts/playtests/porter.js` and `attendant.js`.
